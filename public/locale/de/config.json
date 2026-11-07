@@ -52,6 +52,8 @@
         "OnlyAllowRollOnDefaultableSkillsDescription": "Wenn deaktiviert, können unbekannte Fertigkeiten auch getestet werden, wenn sie nicht improvisierbar sind.",
         "OnlyAutoRollNPCInCombat": "Auto-Initiative nur für NSCs",
         "OnlyAutoRollNPCInCombatDescription": "Initiative wird für NSCs und SCs automatisch gewürfelt.",
+        "RequireRiggerInterfaceDescription": "Wenn aktiviert, wird das Hineinspringen in ein Fahrzeug ohne Rigger-Interface blockiert. Wenn deaktiviert (Standard), sendet G.O.D. eine Ingame-Warnung im Chat.",
+        "RequireRiggerInterfaceName": "Erfordere Rigger-Interface Pflicheinstellung",
         "ShowGlitchAnimationDescription": "Soll die Patzeranimation als Teil des Textes der Würfelkarte angezeigt werden?",
         "ShowGlitchAnimationName": "Zeige Patzeranimation",
         "ShowSkillsWithDetails": "Fertigkeitenliste Zusatzdetails",
@@ -856,7 +858,11 @@
                 "label": "Fertigkeiten"
             },
             "SkillsPacksSection": "Fertigkeitskompendien",
-            "Title": "System Kompendien"
+            "Title": "System Kompendien",
+            "VehicleActionsPack": {
+                "hint": "[MISSING]",
+                "label": "[MISSING]"
+            }
         },
         "CompendiumBrowser": {
             "Filters": {
@@ -1028,6 +1034,13 @@
             "ViewItem": "Gegenstand öffnen"
         },
         "Continue": "Fortsetzen",
+        "ControlMode": "Steuerungsmodus",
+        "ControlModes": {
+            "Autopilot": "Autopilot",
+            "Manual": "Manuell",
+            "Remote": "Fernsteuerung",
+            "Rigger": "Hineingesprungen"
+        },
         "ControlRig": "Riggerkontrolle",
         "Cost": "Kosten",
         "Cover": "Deckung",
@@ -1271,6 +1284,8 @@
             "MasterDeviceIsMissing": "Das Mastergerät fehlt. Es werden lokale Gerätewerte verwendet.",
             "MissingSkill": "Der Charakter verfügt nicht über die benötigte Fertigkeit.",
             "NoAvailableActorFound": "Es wurde kein verfügbarer Akteur für diese Aktion gefunden",
+            "NoDriverSelectedForJumpIn": "Kein Fahrer für das Hineinspringen ausgewählt oder zugewiesen.",
+            "NoVehicleOwnership": "Du besitzt dieses Fahrzeug nicht.",
             "SkillWithoutAttribute": "Die Fertigkeit hat kein konfiguriertes Attribut.",
             "TestExpectsVehicleOnly": "Diese Probe kann nur mit einem Fahrzeug-Akteur geworfen werden",
             "TooManyActionsWithCategory": "Es darf nur eine Aktion mit der Kategorie {category} pro Akteur geben."
@@ -1534,6 +1549,8 @@
         "Infos": {
             "CantModifyHostContent": "Hostdaten können nicht von einem IC-Akteur aus verändert werden",
             "ConsumedEquippedAmmo": "Kugeln von ausgerüsteter Munition abgezogen",
+            "MatrixDamageRepaired": "{device} um {hits} Matrixschaden repariert.",
+            "NoMatrixDamageToRepair": "Gerät hat keinen zu reparierenden Matrixschaden.",
             "ResetProgressiveRecoil": "Kummulativer Rückstoß zurückgesetzt auf 0 abgefeuerte Kugeln"
         },
         "InitCatAstral": "Astrale Initiative",
@@ -1846,6 +1863,7 @@
             "Sin": "SIN",
             "Spell": "Zauberspruch",
             "SpritePower": "Spritekraft",
+            "Vehicle": "[MISSING]",
             "Weapon": "Waffe"
         },
         "Karma": "Karma",
@@ -2171,6 +2189,10 @@
                     "hint": "Würfelpoolmodifikator der Modifikation",
                     "label": "Würfelpool"
                 },
+                "isRiggerInterface": {
+                    "hint": "Ob diese Modifikation als Rigger-Interface (Riggeranpassung) fungiert",
+                    "label": "Rigger-Interface"
+                },
                 "modification_category": {
                     "hint": "Kategorie der Modifikation",
                     "label": "Kategorie"
@@ -2213,6 +2235,7 @@
             "BackgroundCount": "Hintergrundstrahlung",
             "Composure": "Selbstbeherrschung",
             "ControlRigRating": "Riggerkontrollstufe",
+            "Damage": "[MISSING]",
             "Defense": "Verteidigung",
             "DefenseBlock": "Verteidigung (Blocken)",
             "DefenseDodge": "Verteidigung (Ausweichen)",
@@ -2493,6 +2516,40 @@
         "ResultOverride": "Ergebnis-Überschreibung",
         "ResultOverrideGlitches": "Patzer",
         "ResultOverrideHits": "Erfolge",
+        "Rigger": {
+            "ActiveSensorLock": "Aktive Zielerfassung",
+            "ActiveSensorLockSuccess": "{attacker} hat Sensoren auf {target} aufgeschaltet (+{netHits} Ziel-Verteidigungsmalus)",
+            "BiofeedbackSuffered": "Fahrzeug {vehicle} hat {damage} körperlichen Schaden erlitten. {driver} muss Biofeedback-Schaden widerstehen!",
+            "Disoriented": "Orientierungslos",
+            "DumpShockConnectionSevered": "Verbindung getrennt",
+            "DumpShockDeviceDestroyed": "Gerät zerstört",
+            "DumpShockSuffered": "{driver} erlitt Notauswurf aus {vehicle} ({reason}).",
+            "EWarNoiseReductionEffect": "E-War Rauschunterdrückung",
+            "EWarNoiseReductionSuccess": "{actor} erhält +{hits} Rauschunterdrückung für 1 Runde.",
+            "EmergencyExitFailure": "{actor} Notausstieg fehlgeschlagen und erleidet {damage} Aufprallschaden!",
+            "GODRiggerInterfaceWarning": "<div class='sr5-god-alert'><div class='god-header'>⚡ GRID OVERWATCH DIVISION // SYSTEMALERT</div><div class='god-body'><p><strong>WARNUNG:</strong> Fahrzeug <em>{vehicle}</em> verfügt über keine verifizierte Rigger-Interface-Verbindung. Direct Neural Interface Verbindung ohne Hardware-Link hergestellt.</p></div></div>",
+            "JumpIn": "Hineinspringen",
+            "JumpInTestFailed": "Probe zum Hineinspringen ins Fahrzeug fehlgeschlagen.",
+            "JumpInTestRequired": "Das Hineinspringen in das fremde Fahrzeug {vehicle} erfordert eine Probe.",
+            "JumpOut": "Hinausspringen",
+            "JumpedIn": "Hineingesprungen",
+            "JumpedInDriverHint": "Von Rigger gesteuert. Klick öffnet Bogen, Doppelklick zeigt Token.",
+            "JumpedInEffectName": "Hineingesprungen ({rigger})",
+            "JumpedInSuccess": "{rigger} ist in {vehicle} hineingesprungen",
+            "JumpedInVehicleHint": "In Fahrzeug hineingesprungen. Klick öffnet Bogen, Doppelklick zeigt Token.",
+            "JumpedOutSuccess": "Aus {vehicle} hinausgesprungen",
+            "MissingRiggerInterface": "Fahrzeug {vehicle} besitzt kein installiertes Rigger-Interface!",
+            "RammingBothDamaged": "{attacker} hat {target} gerammt ({damage} körperlicher Schaden)! {attacker} widersteht {selfDamage} Rückstoßschaden.",
+            "RammingSuccess": "{attacker} hat {target} gerammt und {damage} körperlichen Schaden verursacht!",
+            "RepairMatrixDamage": "Matrix-Schaden reparieren",
+            "ResistBiofeedback": "Biofeedback-Schaden widerstehen",
+            "ResistDumpShock": "Auswurfschock widerstehen",
+            "ResistRammingDamage": "Rammschaden widerstehen",
+            "RiggerInterface": "Riggeranpassung",
+            "RiggerMovingVehicle": "{rigger} steuert {vehicle}",
+            "SpunOut": "Ins Schleudern Geraten",
+            "SpunOutInfo": "{target} ist ins Schleudern geraten!"
+        },
         "RightClickToClear": "Rechtsklick zum Leeren",
         "Ritual": {
             "Anchored": "Verankert",
@@ -3088,6 +3145,8 @@
             "Type": "Typ"
         },
         "StatusEffects": {
+            "JumpedIn": "Hineingesprungen (Bewegung gesperrt)",
+            "RiggedVehicle": "Geriggtes Fahrzeug (Rigger aktiv)",
             "Running": "Laufen",
             "Sprinting": "Sprint"
         },
@@ -3162,6 +3221,8 @@
         "TemporaryModifiers": "Temporäre Modifikatoren",
         "Test": "Probe",
         "TestResults": {
+            "ActiveSensorLockFailure": "Aktive Zielerfassung fehlgeschlagen!",
+            "ActiveSensorLockSuccess": "Aktive Zielerfassung erfolgreich!",
             "AttackBlockedByHardenedArmor": "Angriff trifft, wird aber von verstärkter Panzerung abgewehrt",
             "AttackBlockedByVehicleArmor": "Angriff trifft, wird aber von Fahrzeugpanzerung abgewehrt",
             "AttackDodged": "Ausgewichen",
@@ -3210,6 +3271,7 @@
             "MeleeAttackTest": "Nahkampfangriff",
             "NaturalRecoveryPhysicalTest": "Natürliche körperliche Genesung",
             "NaturalRecoveryStunTest": "Natürliche geistige Genesung",
+            "OpposedActiveSensorLockTest": "Widerstehe aktiver Zielerfassung",
             "OpposedBruteForceTest": "Widerstehe Brute Force",
             "OpposedCheckOverwatchScoreTest": "Widerstehe Overwatch-Wert prüfen",
             "OpposedCompileSpriteTest": "Widerstehe Kompilierung",
@@ -3219,6 +3281,7 @@
             "OpposedRitualTest": "Besiegel das Ritual",
             "OpposedSummonSpiritTest": "Widerstehe Herbeirufung",
             "OpposedTest": "Vergleichende Probe",
+            "OpposedVehicleTest": "Vergleichende Fahrzeugprobe",
             "PhysicalDefenseTest": "Physische Verteidigung",
             "PhysicalResistTest": "Physischer Schadenswiderstand",
             "PilotVehicleTest": "Manövrieren",
@@ -3516,6 +3579,7 @@
             "CantSpendMulitplePointsOfEdge": "Es kann nur ein Punkt Edge für eine Probe oder Handlung gleichzeitig ausgegeben werden.",
             "CompilationNotConcluded": "Kompilieren unvollständig. Warte auf Gegenprobe des Sprites, um Schwund zu bestimmen",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Edge-Punkte können nicht auf Proben ohne Akteur angewendet werden.",
+            "HardwareSkillRequired": "Hardware-Fertigkeit > 0 ist für Matrix-Reparaturen erforderlich.",
             "HostItemOnlyAcceptIC": "Nur IC Akteure können einem Host zugefügt werden",
             "InvalidCompilationLevel": "Resonanz-Attribut zu niedrig für Sprite-Stufe",
             "InvalidMarksCount": "Du hast versucht, eine falsche Anzahl von Marken zu setzen",
@@ -3536,6 +3600,7 @@
             "SkillCantBeDefault": "Auf diese Fertigkeit kann keine Probe abgelegt werden, da sie nicht improvisiert werden kann",
             "SkillSetDefaultTypeOutsideCompendium": "Nur Skillsets im konfigurierten Skillset Kompendium beeinflussen neue Akteure.",
             "SummoningNotConcluded": "Herbeirufung unvollständig. Warte auf Gegenprobe des Geists, um Entzug zu bestimmen.",
+            "TokenMovementLockedJumpedIn": "{vehicle} ist aktuell geriggt! Metamensch-Tokenbewegung ist gesperrt.",
             "TokenSelectionNeeded": "Ein oder mehrere Tokens müssen ausgewählt sein"
         },
         "Weapon": {

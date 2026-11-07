@@ -52,6 +52,8 @@
         "OnlyAllowRollOnDefaultableSkillsDescription": "Quando desmarcado, perícias desconhecidas podem ser roladas mesmo que não permitam Teste-Padrão.",
         "OnlyAutoRollNPCInCombat": "Rolar automaticamente apenas a iniciativa de PdMs",
         "OnlyAutoRollNPCInCombatDescription": "Quando desmarcado, os jogadores devem rolar manualmente sua iniciativa a cada novo passo / turno",
+        "RequireRiggerInterfaceDescription": "[MISSING]",
+        "RequireRiggerInterfaceName": "[MISSING]",
         "ShowGlitchAnimationDescription": "Deve exibir a animação como parte do texto de falha no cartão de rolagem",
         "ShowGlitchAnimationName": "Exibir Animação de Falha",
         "ShowSkillsWithDetails": "Mostrar listas de perícias mais detalhadas",
@@ -856,7 +858,11 @@
                 "label": "Perícias"
             },
             "SkillsPacksSection": "Compêndios de Perícias",
-            "Title": "Compêndios do sistema"
+            "Title": "Compêndios do sistema",
+            "VehicleActionsPack": {
+                "hint": "[MISSING]",
+                "label": "[MISSING]"
+            }
         },
         "CompendiumBrowser": {
             "Filters": {
@@ -1028,6 +1034,13 @@
             "ViewItem": "Visualizar Item"
         },
         "Continue": "Continuar",
+        "ControlMode": "[MISSING]",
+        "ControlModes": {
+            "Autopilot": "[MISSING]",
+            "Manual": "[MISSING]",
+            "Remote": "[MISSING]",
+            "Rigger": "[MISSING]"
+        },
         "ControlRig": "Fuso de Controle",
         "Cost": "Custo",
         "Cover": "Cobertura",
@@ -1271,6 +1284,8 @@
             "MasterDeviceIsMissing": "O dispositivo mestre está ausente. Usando os valores do dispositivo local.",
             "MissingSkill": "O ator não possui a perícia solicitada.",
             "NoAvailableActorFound": "Nenhum ator disponível foi encontrado para esta ação",
+            "NoDriverSelectedForJumpIn": "Nenhum piloto selecionado ou atribuído para saltar.",
+            "NoVehicleOwnership": "[MISSING]",
             "SkillWithoutAttribute": "A perícia não tem um atributo configurado.",
             "TestExpectsVehicleOnly": "Este teste só pode ser feito com um ator do tipo veículo",
             "TooManyActionsWithCategory": "Você deve ter exatamente uma ação com a categoria {category} no seu ator"
@@ -1534,6 +1549,8 @@
         "Infos": {
             "CantModifyHostContent": "Não é possível alterar os dados da central a partir de um ator GELO.",
             "ConsumedEquippedAmmo": "Munição equipada consumida",
+            "MatrixDamageRepaired": "[MISSING]",
+            "NoMatrixDamageToRepair": "[MISSING]",
             "ResetProgressiveRecoil": "Recuo progressivo reiniciado para zero disparos"
         },
         "InitCatAstral": "Astral",
@@ -1846,6 +1863,7 @@
             "Sin": "SIN",
             "Spell": "Feitiço",
             "SpritePower": "Poder de Sprite",
+            "Vehicle": "[MISSING]",
             "Weapon": "Arma"
         },
         "Karma": "Carma",
@@ -2171,6 +2189,10 @@
                     "hint": "Modificador de Pilha de Dados a aplicar",
                     "label": "Pilha de Dados"
                 },
+                "isRiggerInterface": {
+                    "hint": "[MISSING]",
+                    "label": "[MISSING]"
+                },
                 "modification_category": {
                     "hint": "Categoria à qual esta Modificação pertence",
                     "label": "Categoria de Modificação"
@@ -2213,6 +2235,7 @@
             "BackgroundCount": "Contagem de Fundo",
             "Composure": "Compostura",
             "ControlRigRating": "Nível do Fuso de Controle",
+            "Damage": "[MISSING]",
             "Defense": "Defesa",
             "DefenseBlock": "Defesa (Bloqueio)",
             "DefenseDodge": "Defesa (Esquiva)",
@@ -2493,6 +2516,40 @@
         "ResultOverride": "Substituição de Resultado",
         "ResultOverrideGlitches": "Falhas",
         "ResultOverrideHits": "Sucessos",
+        "Rigger": {
+            "ActiveSensorLock": "Trava de Sensor Ativo",
+            "ActiveSensorLockSuccess": "{attacker} travou sensores em {target} (+{netHits} penalidade de defesa do alvo)",
+            "BiofeedbackSuffered": "[MISSING]",
+            "Disoriented": "[MISSING]",
+            "DumpShockConnectionSevered": "[MISSING]",
+            "DumpShockDeviceDestroyed": "[MISSING]",
+            "DumpShockSuffered": "[MISSING]",
+            "EWarNoiseReductionEffect": "[MISSING]",
+            "EWarNoiseReductionSuccess": "[MISSING]",
+            "EmergencyExitFailure": "[MISSING]",
+            "GODRiggerInterfaceWarning": "<div class='sr5-god-alert'><div class='god-header'>⚡ DIVISÃO DE VIGILÂNCIA DA GRADE // ALERTA DO SISTEMA</div><div class='god-body'><p><strong>AVISO:</strong> O veículo <em>{vehicle}</em> não possui uma Interface Rigger verificada.</p></div></div>",
+            "JumpIn": "Saltar para Veículo",
+            "JumpInTestFailed": "[MISSING]",
+            "JumpInTestRequired": "Saltar para o veículo {vehicle} requer um teste.",
+            "JumpOut": "Sair do Veículo",
+            "JumpedIn": "[MISSING]",
+            "JumpedInDriverHint": "[MISSING]",
+            "JumpedInEffectName": "Imerso ({rigger})",
+            "JumpedInSuccess": "{rigger} saltou para {vehicle}",
+            "JumpedInVehicleHint": "[MISSING]",
+            "JumpedOutSuccess": "Saiu de {vehicle}",
+            "MissingRiggerInterface": "O veículo {vehicle} não possui uma Interface Rigger instalada!",
+            "RammingBothDamaged": "[MISSING]",
+            "RammingSuccess": "[MISSING]",
+            "RepairMatrixDamage": "[MISSING]",
+            "ResistBiofeedback": "[MISSING]",
+            "ResistDumpShock": "[MISSING]",
+            "ResistRammingDamage": "[MISSING]",
+            "RiggerInterface": "Interface Rigger",
+            "RiggerMovingVehicle": "{rigger} está pilotando {vehicle}",
+            "SpunOut": "[MISSING]",
+            "SpunOutInfo": "[MISSING]"
+        },
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {
             "Anchored": "Ancorado",
@@ -2720,6 +2777,7 @@
             "Flight": "Voo",
             "Forgery": "Falsificação",
             "FreeFall": "Queda Livre",
+            "Groups": {},
             "Gunnery": "Artilharia",
             "Gymnastics": "Ginástica",
             "Hacking": "Hackear",
@@ -2760,6 +2818,7 @@
                 "DifferencesLoggedInConsole": "Abra o console do navegador para ver as diferenças",
                 "LogActorDifferences": "Registrar Diferenças do Ator"
             },
+            "Sets": {},
             "Skill": "Perícia",
             "SkillGroup": "Grupo de Perícias",
             "Skills": "Perícias",
@@ -3086,8 +3145,14 @@
             "Type": "Tipo"
         },
         "StatusEffects": {
+            "JumpedIn": "[MISSING]",
+            "RiggedVehicle": "[MISSING]",
             "Running": "Correndo",
-            "Sprinting": "Em Arrancada"
+            "Sprinting": "Em Arrancada",
+            "sr5jumpedIn": "Imerso no Veículo (Movimento Bloqueado)",
+            "sr5riggedVehicle": "Veículo sob Controle Rigger",
+            "sr5sensorLock": "Alvo Travado (Sensor Ativo)",
+            "sr5spunOut": "Derrapou / Descontrolou (Penalidade de Manuseio)"
         },
         "Stock": "Estoque",
         "StreetCred": "Crédito de Rua",
@@ -3160,6 +3225,8 @@
         "TemporaryModifiers": "Modificadores Temporários",
         "Test": "Teste",
         "TestResults": {
+            "ActiveSensorLockFailure": "[MISSING]",
+            "ActiveSensorLockSuccess": "[MISSING]",
             "AttackBlockedByHardenedArmor": "Ataque Acerta Mas É Bloqueado Por Armadura Endurecida",
             "AttackBlockedByVehicleArmor": "Ataque Acerta Mas É Bloqueado Por Armadura de Veículo",
             "AttackDodged": "Ataque Esquivado",
@@ -3208,6 +3275,7 @@
             "MeleeAttackTest": "Ataque de Arma Corpo a Corpo",
             "NaturalRecoveryPhysicalTest": "Recuperação Natural Física",
             "NaturalRecoveryStunTest": "Recuperação Natural de Atordoamento",
+            "OpposedActiveSensorLockTest": "[MISSING]",
             "OpposedBruteForceTest": "Opor-se à Força Bruta",
             "OpposedCheckOverwatchScoreTest": "Opor-se à Verificação de Valor de Vigilância",
             "OpposedCompileSpriteTest": "Opor-se à Compilação",
@@ -3217,6 +3285,7 @@
             "OpposedRitualTest": "Selar o Ritual",
             "OpposedSummonSpiritTest": "Opor-se à Invocação",
             "OpposedTest": "Teste de Oposição",
+            "OpposedVehicleTest": "Opposed Vehicle Test",
             "PhysicalDefenseTest": "Defesa Física",
             "PhysicalResistTest": "Resistência a Dano Físico",
             "PilotVehicleTest": "Teste de Pilotagem de Veículo",
@@ -3514,6 +3583,7 @@
             "CantSpendMulitplePointsOfEdge": "Não é possível gastar vários pontos de Trunfo em um teste ou ação",
             "CompilationNotConcluded": "Compilação incompleta. Aguarde o sprite se opor à compilação para determinar o enfraquecimento.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Pontos de trunfo não podem ser gastos em testes sem atores",
+            "HardwareSkillRequired": "[MISSING]",
             "HostItemOnlyAcceptIC": "Apenas atores GELO podem ser adicionados às centrais",
             "InvalidCompilationLevel": "Atributo de ressonância muito baixo para este nível de sprite",
             "InvalidMarksCount": "Você está tentando colocar um número estranho de marcas",
@@ -3534,6 +3604,7 @@
             "SkillCantBeDefault": "Esta perícia não pode ser lançada, pois não pode ser feita sem treinamento",
             "SkillSetDefaultTypeOutsideCompendium": "Somente conjuntos de perícias no compêndio de conjuntos de perícias configurado afetarão a criação de atores",
             "SummoningNotConcluded": "Invocação incompleta. Aguarde o espírito se opor à invocação para determinar o dreno.",
+            "TokenMovementLockedJumpedIn": "{vehicle} está sob controle rigger! Movimento do personagem bloqueado.",
             "TokenSelectionNeeded": "Um ou mais tokens precisam ser selecionados"
         },
         "Weapon": {
