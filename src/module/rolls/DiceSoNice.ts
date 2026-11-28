@@ -1,5 +1,6 @@
 import { SR5Die } from "./SR5Die";
 import { FLAGS, SYSTEM_NAME } from "../constants";
+import { GmOnlyMessageContentFlow } from "../actor/flows/GmOnlyMessageContentFlow";
 
 type DiceSoNiceDieType = `d${string}`;
 
@@ -119,6 +120,14 @@ export interface DiceSoNice {
     isEnabled: () => boolean;
 };
 
+/**
+ * Passed to the `diceSoNiceMessagePreProcess` hook on every client; set `willTrigger3DRoll`
+ * to false to skip animating the message rolls on this client.
+ */
+export type DiceSoNiceInterception = {
+    willTrigger3DRoll: boolean;
+};
+
 const D6_DIE_TYPE = 'd6';
 const SR5_DIE_TYPE = `d${SR5Die.DENOMINATION}` as const;
 
@@ -199,38 +208,45 @@ export type DiceSoNiceAudience = {
  * Decide which clients animate the dice of a chat message, matching who can read it.
  *
  * Other clients animate the roll when they receive the message: its whisper recipients,
- * otherwise `owners` when the content is restricted to them, otherwise everyone.
- * This client animates the roll when it can read the content, so the author of a
- * blind roll doesn't see the dice unless they are a GM.
+ * otherwise everyone. This client animates the roll when it can read the content, so the
+ * author of a blind roll doesn't see the dice unless they are a GM.
  *
  * @param message The chat message posted for the roll.
- * @param owners User ids allowed to read the content, or `null` when it isn't restricted.
  */
-export function diceSoNiceAudience(message: DiceSoNiceMessage, owners: string[] | null = null): DiceSoNiceAudience {
+export function diceSoNiceAudience(message: DiceSoNiceMessage): DiceSoNiceAudience {
     const whisper = message.whisper.filter((id): id is string => !!id);
     return {
-        users: whisper.length > 0 ? whisper : owners,
+        users: whisper.length > 0 ? whisper : null,
         blind: !message.isContentVisible,
     };
 }
 
 /**
- * Drop Foundry's dice sound from a success test or initiative message whose dice this client
- * animates, as Dice So Nice does for the roll messages it animates itself. A success test
- * message only carries the dice sound when dice were rolled.
+ * Drop Foundry's dice sound from an initiative message whose dice this client animates.
  *
- * Foundry plays the message sound after the `createChatMessage` hooks have run. The change is
- * made to this client's source so it survives the update a test makes right after posting.
+ * Initiative dice are shown through `dice3d.showForRoll` rather than the message rolls, so
+ * Dice So Nice doesn't remove the sound itself. Foundry plays the message sound after the
+ * `createChatMessage` hooks have run.
  */
-function muteAnimatedDiceSound(message: ChatMessage) {
-    if (message.sound !== CONFIG.sounds.dice || !message.isContentVisible || !game.dice3d?.isEnabled()) return;
+function muteAnimatedInitiativeSound(message: ChatMessage) {
+    if (!message.getFlag('core', 'initiativeRoll') || message.sound !== CONFIG.sounds.dice) return;
+    if (!message.isContentVisible || !game.dice3d?.isEnabled()) return;
+    // @ts-expect-error Accessing a setting from another module; no types available.
+    if (game.settings.get('dice-so-nice', 'disabledForInitiative') === true) return;
 
-    const animates = message.getFlag('core', 'initiativeRoll')
-        // @ts-expect-error Accessing a setting from another module; no types available.
-        ? game.settings.get('dice-so-nice', 'disabledForInitiative') !== true
-        : !!message.getFlag(SYSTEM_NAME, FLAGS.Test);
+    message.updateSource({ sound: null });
+}
 
-    if (animates) message.updateSource({ sound: null });
+/**
+ * Keep Dice So Nice from animating the dice of a test message on clients that can't see its
+ * gm only content. The card itself stays visible.
+ */
+function skipHiddenGmOnlyDice(messageId: string, interception: DiceSoNiceInterception) {
+    const message = game.messages.get(messageId);
+    if (!message?.getFlag(SYSTEM_NAME, FLAGS.Test)) return;
+
+    if (GmOnlyMessageContentFlow.hasGmOnlyContent(message) && !GmOnlyMessageContentFlow.canSeeGmOnlyContent(message))
+        interception.willTrigger3DRoll = false;
 }
 
 export function initDiceSoNice() {
@@ -242,5 +258,6 @@ export function initDiceSoNice() {
         }
     });
 
-    Hooks.on('createChatMessage', muteAnimatedDiceSound);
+    Hooks.on('diceSoNiceMessagePreProcess', skipHiddenGmOnlyDice);
+    Hooks.on('createChatMessage', muteAnimatedInitiativeSound);
 }

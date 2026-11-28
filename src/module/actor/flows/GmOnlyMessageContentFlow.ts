@@ -44,23 +44,42 @@ export const GmOnlyMessageContentFlow = {
      * @param html The DOM elements of the chat message contents
      * @param data The message data used to render the chat message
      */
-    async showGmOnlyContent(message: ChatMessage, html, data) {
+    async showGmOnlyContent(message: ChatMessage, html: JQuery, data: any) {
         // Directly access test data to avoid unnecessary test creation.
         const testData = TestCreator.getTestDataFromMessage(message.id as string);
         if (!testData?.data) return;
-        const actorUuid = testData.data.sourceActorUuid as string;
-        const actor = await fromUuid<Actor>(actorUuid);
 
-        // SuccessTest doesn't NEED an actor, if one is cast that way: show gm-only-content
-        if (!actor || !game.user) {
+        if (GmOnlyMessageContentFlow.canSeeGmOnlyContent(message)) {
             $(html).find('.gm-only-content').removeClass('gm-only-content');
             // @ts-expect-error TODO: foundry-vtt-types v10
             ui.chat.scrollBottom();
         }
-        else if (game.user.isGM || game.user.isTrusted || actor.isOwner) {
-            $(html).find('.gm-only-content').removeClass('gm-only-content');
-            // @ts-expect-error TODO: foundry-vtt-types v10
-            ui.chat.scrollBottom();
-        }
+    },
+
+    /**
+     * Was the message posted with gm only content applied?
+     *
+     * @param message A chat message posted by a SuccessTest
+     */
+    hasGmOnlyContent(message: ChatMessage): boolean {
+        return message.content.includes('gm-only-content');
+    },
+
+    /**
+     * Can the current user see the gm only content of a test message?
+     *
+     * GMs, trusted players and owners of the test actor can. A test without an actor shows it to everyone.
+     *
+     * @param message A chat message posted by a SuccessTest
+     */
+    canSeeGmOnlyContent(message: ChatMessage): boolean {
+        const user = game.user;
+        if (!user || user.isGM || user.isTrusted) return true;
+
+        const testData = message.getFlag(SYSTEM_NAME, FLAGS.Test) as { data?: { sourceActorUuid?: string } } | undefined;
+        const actorUuid = testData?.data?.sourceActorUuid;
+        const actor = actorUuid ? fromUuidSync(actorUuid) as Actor | null : null;
+
+        return !actor || actor.isOwner;
     }
 };

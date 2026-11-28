@@ -6,6 +6,7 @@ import {
     DiceSoNiceLoadedPreset,
     DiceSoNiceSystem,
 } from '@/module/rolls/DiceSoNice';
+import { GmOnlyMessageContentFlow } from '@/module/actor/flows/GmOnlyMessageContentFlow';
 
 /**
  * Stand-in for Dice So Nice's `DicePreset`: a class instance, so
@@ -118,18 +119,12 @@ export const shadowrunDiceSoNiceTesting = (context: QuenchBatchContext) => {
         });
 
         describe('roll audience', () => {
-            const owners = ['gm', 'player'];
-
             it('sends an unwhispered roll to everyone', () => {
                 assert.deepEqual(diceSoNiceAudience({ whisper: [], isContentVisible: true }), { users: null, blind: false });
             });
 
-            it('limits an unwhispered roll to owners when content is restricted', () => {
-                assert.deepEqual(diceSoNiceAudience({ whisper: [], isContentVisible: true }, owners), { users: owners, blind: false });
-            });
-
             it('sends a whispered roll to its recipients only', () => {
-                assert.deepEqual(diceSoNiceAudience({ whisper: ['gm', null], isContentVisible: true }, owners), { users: ['gm'], blind: false });
+                assert.deepEqual(diceSoNiceAudience({ whisper: ['gm', null], isContentVisible: true }), { users: ['gm'], blind: false });
             });
 
             it('hides the dice from an author who cannot read the content', () => {
@@ -144,6 +139,24 @@ export const shadowrunDiceSoNiceTesting = (context: QuenchBatchContext) => {
                     const message = { whisper: messageData.whisper as string[], isContentVisible: true };
                     assert.sameMembers(diceSoNiceAudience(message).users ?? [], gmIds, mode);
                 }
+            });
+        });
+
+        describe('gm only content', () => {
+            it('detects a message posted with gm only content', () => {
+                const message = { content: '<div class="card-rolls gm-only-content"></div>' } as ChatMessage;
+                assert.isTrue(GmOnlyMessageContentFlow.hasGmOnlyContent(message));
+            });
+
+            it('detects a message posted without gm only content', () => {
+                const message = { content: '<div class="card-rolls "></div>' } as ChatMessage;
+                assert.isFalse(GmOnlyMessageContentFlow.hasGmOnlyContent(message));
+            });
+
+            it('shows gm only content to a GM', () => {
+                assert.isTrue(game.user.isGM, 'Quench runs as a GM');
+                const message = { getFlag: () => undefined } as unknown as ChatMessage;
+                assert.isTrue(GmOnlyMessageContentFlow.canSeeGmOnlyContent(message));
             });
         });
     });

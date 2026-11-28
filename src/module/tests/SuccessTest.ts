@@ -4,7 +4,6 @@ import { Helpers } from "../helpers";
 import { SR5Die } from "../rolls/SR5Die";
 import { SR5Item } from "../item/SR5Item";
 import { SR5Roll } from "../rolls/SR5Roll";
-import { diceSoNiceAudience } from "../rolls/DiceSoNice";
 import { TestCreator } from "./TestCreator";
 import { SR5Actor } from "../actor/SR5Actor";
 import { TestRules } from "../rules/TestRules";
@@ -1740,32 +1739,6 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
-     * DiceSoNice must be implemented locally to avoid showing dice on gmOnlyContent throws while also using
-     * FoundryVTT ChatMessage of type roll for their content visibility behavior.
-     * 
-     * https://gitlab.com/riccisi/foundryvtt-dice-so-nice/-/wikis/Integration
-     */
-    rollDiceSoNice(message: ChatMessage) {
-        if (!game.dice3d) return;
-
-        // Only roll the last dice rolled.
-        // This necessary when a test has been recast with second chance,
-        // and should only the re-rolled dice instead of all.
-        const roll = this.rolls[this.rolls.length - 1];
-
-        // Bought hits and empty pools roll no dice.
-        const hasRolledDice = !!roll?.dice.some(die => die.results.length > 0);
-        if (!hasRolledDice) return;
-
-        const owners = GmOnlyMessageContentFlow.applyGmOnlyContent(this.actor)
-            ? game.users.filter(user => this.actor?.testUserPermission(user, 'OWNER') === true).map(user => user.id)
-            : null;
-        const { users, blind } = diceSoNiceAudience(message, owners);
-
-        void game.dice3d.showForRoll(roll, game.user, true, users, blind, message.id, message.speaker);
-    }
-
-    /**
      * Post this success test as a message to the chat log.
      */
     async toMessage(): Promise<ChatMessage | undefined> {
@@ -1786,8 +1759,6 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         // Store message id for future use.
         this.data.messageUuid = message.uuid;
         await this.saveToMessage();
-
-        this.rollDiceSoNice(message);
 
         return message;
     }
@@ -1951,16 +1922,12 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         const linkedTokens = this.actor?.getActiveTokens(true) || [];
 
         // Only the latest roll is shown and animated; bought hits and empty pools roll no dice.
-        const hasRolledDice = !!this.rolls.at(-1)?.dice.some(die => die.results.length > 0);
+        const latestRoll = this.rolls.at(-1);
+        const hasRolledDice = !!latestRoll?.dice.some(die => die.results.length > 0);
         const token = linkedTokens.length === 1 ? linkedTokens[0].id : undefined;
 
         const actor = this.actor?.id;
         const alias = game.user?.name;
-
-        const formula = `0ds`;
-        const roll = new SR5Roll(formula);
-        // evaluation is necessary for Roll DataModel validation.
-        await roll.evaluate();
 
         const messageData = {
             user: game.user?.id,
@@ -1970,7 +1937,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
                 alias,
                 token
             },
-            roll,
+            // Dice So Nice animates the message rolls. Any roll with a dice term counts, even an empty pool.
+            rolls: hasRolledDice ? [latestRoll] : [],
             content,
             // Manually build flag data to give renderChatMessage hook flag access.
             // This test data is needed for all subsequent testing based on this chat messages.

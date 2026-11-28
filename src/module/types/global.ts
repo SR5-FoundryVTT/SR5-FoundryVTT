@@ -253,6 +253,7 @@ declare module "fvtt-types/configuration" {
             quenchReady: (args0: Quench) => void;
             renderChatMessage: (args0: SR5ChatMessage, args1: any, arg2: any) => void;
             diceSoNiceReady: (dice3d: DiceSoNice) => void;
+            diceSoNiceMessagePreProcess: (messageId: string, interception: { willTrigger3DRoll: boolean }) => void;
             moveToken: (...args: Parameters<typeof SR5TokenDocument.moveToken>) => void;
             dropItemSheetData: any;
             // Hooks for Autocomplete Inline Properties integration
