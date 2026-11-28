@@ -2029,7 +2029,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         DamageApplicationFlow.handleRenderChatMessage(message, html);
 
-        await GmOnlyMessageContentFlow.chatMessageListeners(message, html);
+        GmOnlyMessageContentFlow.chatMessageListeners(message, html);
     }
 
     static async _hydrateValueModifierTooltips(message: ChatMessage, html: HTMLElement | JQuery) {

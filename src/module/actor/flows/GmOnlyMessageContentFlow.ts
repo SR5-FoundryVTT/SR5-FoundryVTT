@@ -17,10 +17,22 @@ export const GM_ONLY_MESSAGE_MODE = 'gmOnly';
  */
 export const GmOnlyMessageContentFlow = {
     /**
-     * Add chat listener for GM only content.
+     * Callback handler for the Foundry 'renderChatMessageHTML' hook.
+     *
+     * Shows the gm only content of a success test message to users that can see it; it stays hidden for anyone else.
+     *
+     * @param message The rendered chat message
+     * @param html The DOM elements of the chat message
      */
-    async chatMessageListeners(message: ChatMessage, html: JQuery) {
-        await GmOnlyMessageContentFlow.showGmOnlyContent(message, html);
+    chatMessageListeners(message: ChatMessage, html: HTMLElement) {
+        // Directly access test data to avoid unnecessary test creation.
+        const testData = TestCreator.getTestDataFromMessage(message.id as string);
+        if (!testData?.data) return;
+
+        if (GmOnlyMessageContentFlow.canSeeGmOnlyContent(message)) {
+            html.querySelectorAll('.gm-only-content').forEach(element => element.classList.remove('gm-only-content'));
+            void ui.chat.scrollBottom();
+        }
     },
 
     /**
@@ -49,26 +61,6 @@ export const GmOnlyMessageContentFlow = {
      */
     applyGmOnlyContent(rollMode: string, actor?: SR5Actor | null): boolean {
         return rollMode === GM_ONLY_MESSAGE_MODE && !!actor;
-    },
-
-    /**
-     * Callback handler for the Foundry 'renderChatMessage' hook.
-     * 
-     * Looks for chat messages containing success test data and show or hide 
-     * any GM only content within their html depending on the user.
-     * 
-     * @param message The message to show gm-only-content for
-     * @param html The DOM elements of the chat message contents
-     */
-    async showGmOnlyContent(message: ChatMessage, html: JQuery) {
-        // Directly access test data to avoid unnecessary test creation.
-        const testData = TestCreator.getTestDataFromMessage(message.id as string);
-        if (!testData?.data) return;
-
-        if (GmOnlyMessageContentFlow.canSeeGmOnlyContent(message)) {
-            $(html).find('.gm-only-content').removeClass('gm-only-content');
-            void ui.chat.scrollBottom();
-        }
     },
 
     /**
