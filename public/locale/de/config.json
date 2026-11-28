@@ -34,8 +34,6 @@
         "FreshColor": "Hervorheben nur mit farbigem Text",
         "FreshColorAndIcon": "Hervorheben mit farbigem Text und Icon",
         "FreshIcon": "Hervorheben nur mit Icon",
-        "HideGMOnlyChatContent": "Verstecke kritische Informationen bei SL-Proben",
-        "HideGMOnlyChatContentDescription": "Nachrichten durch SL-Proben zeigen kritische Informationen nur Spielern mit Besitzer-Rechten für den genutzten Akteur.",
         "InitiativeModeUpdateStrategyName": "Initiativemodus-Aktualisierung",
         "InitiativeModeUpdateStrategyDescription": "Wie Initiative bei einem Moduswechsel im Kampf aktualisiert wird",
         "InitiativeModeUpdateStrategyDeltaDice": "Würfeldifferenz",
@@ -802,6 +800,9 @@
                 "Ork": "Ork",
                 "Troll": "Troll"
             }
+        },
+        "ChatMessageModes": {
+            "GmOnly": "Kritische Infos verbergen"
         },
         "ClearMarks": "Entferne alle Marken",
         "Close": "Schließen",

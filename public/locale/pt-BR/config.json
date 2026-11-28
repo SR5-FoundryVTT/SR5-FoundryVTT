@@ -28,8 +28,6 @@
         "FreshColor": "Destacar Apenas com Cor do Texto",
         "FreshColorAndIcon": "Destacar com Cor do Texto e Ícone",
         "FreshIcon": "Destacar Apenas com Ícone",
-        "HideGMOnlyChatContent": "Ocultar informações críticas no teste para o GM",
-        "HideGMOnlyChatContentDescription": "As mensagens de teste para o GM só mostrarão todas as informações para os jogadores que possuem o ator usado",
         "InitiativeModeUpdateStrategyName": "Estrategia de atualizacao do modo de iniciativa",
         "InitiativeModeUpdateStrategyDescription": "Como a iniciativa e atualizada ao trocar o modo de iniciativa em combate",
         "InitiativeModeUpdateStrategyDeltaDice": "Diferenca de dados",
@@ -414,6 +412,9 @@
                 "Ork": "Ork",
                 "Troll": "Troll"
             }
+        },
+        "ChatMessageModes": {
+            "GmOnly": "Ocultar Informações Críticas"
         },
         "ClearMarks": "Limpar Todas as Marcas",
         "Close": "Fechar",

@@ -1,7 +1,6 @@
 import { SR5Combat } from "./SR5Combat";
 import { SR5Die } from "../rolls/SR5Die";
 import { SR5Roll } from "../rolls/SR5Roll";
-import { diceSoNiceAudience } from "../rolls/DiceSoNice";
 import { Migrator } from "../migrator/Migrator";
 import { CombatRules } from "../rules/CombatRules";
 import { FLAGS, SR, SYSTEM_NAME } from "../constants";
@@ -292,7 +291,8 @@ export class SR5Combatant extends Combatant<"base"> {
         // @ts-expect-error Accessing a setting from another module; no types available.
         if (game.settings.get('dice-so-nice', 'disabledForInitiative') === true) return false;
 
-        const { users, blind } = diceSoNiceAudience(message);
+        // Whisper recipients animate the roll, otherwise everyone; this client only when it can read the content.
+        const whisper = message.whisper.filter((id): id is string => !!id);
         const activePlayers = this.players.find((user) => user.active);
         const rollUser = activePlayers ?? this.players[0] ?? game.user;
 
@@ -300,8 +300,8 @@ export class SR5Combatant extends Combatant<"base"> {
             roll,
             rollUser,
             true,
-            users,
-            blind,
+            whisper.length > 0 ? whisper : null,
+            !message.isContentVisible,
             message.id,
             message.speaker,
         );

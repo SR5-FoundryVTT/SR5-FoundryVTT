@@ -34,8 +34,6 @@
         "FreshColor": "Highlight with Text Color Only",
         "FreshColorAndIcon": "Highlight with Text Color and Icon",
         "FreshIcon": "Highlight with Icon Only",
-        "HideGMOnlyChatContent": "Hide critical information on GM test",
-        "HideGMOnlyChatContentDescription": "GM test messages will only show all information to players that own the used actor",
         "InitiativeModeUpdateStrategyName": "Initiative Mode Update Strategy",
         "InitiativeModeUpdateStrategyDescription": "How initiative is updated when switching initiative mode in combat",
         "InitiativeModeUpdateStrategyDeltaDice": "Delta Dice (roll difference)",
@@ -803,6 +801,9 @@
                 "Ork": "Ork",
                 "Troll": "Troll"
             }
+        },
+        "ChatMessageModes": {
+            "GmOnly": "Hide Critical Info"
         },
         "ClearMarks": "Clear All Marks",
         "Close": "Close",

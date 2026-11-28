@@ -34,8 +34,6 @@
         "FreshColor": "텍스트 색상으로만 강조 표시",
         "FreshColorAndIcon": "텍스트 색상과 아이콘으로 강조 표시",
         "FreshIcon": "아이콘으로만 강조 표시",
-        "HideGMOnlyChatContent": "GM 판정에서 중요한 정보 숨기기",
-        "HideGMOnlyChatContentDescription": "사용된 액터를 소유한 플레이어어만 GM 판정 메시지에서 모든 정보를 볼 수 있음",
         "InitiativeModeUpdateStrategyName": "우선권 모드 갱신 방식",
         "InitiativeModeUpdateStrategyDescription": "전투 중 우선권 모드를 전환할 때 우선권을 갱신하는 방법",
         "InitiativeModeUpdateStrategyDeltaDice": "주사위 차이 굴림",
@@ -801,6 +799,9 @@
                 "Ork": "오크",
                 "Troll": "트롤"
             }
+        },
+        "ChatMessageModes": {
+            "GmOnly": "중요 정보 숨기기"
         },
         "ClearMarks": "모든 마커 제거",
         "Close": "닫기",

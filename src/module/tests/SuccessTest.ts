@@ -1796,7 +1796,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             description: await this.item?.getChatData() || '',
             // Some message segments are only meant for the gm, when the gm is the one creating the message.
             // When this test doesn't use an actor, don't worry about hiding anything.
-            applyGmOnlyContent: GmOnlyMessageContentFlow.applyGmOnlyContent(this.actor),
+            applyGmOnlyContent: GmOnlyMessageContentFlow.applyGmOnlyContent(this._rollMode, this.actor),
             
             // Effects that should be shown in this tests message for manual drag & drop application.
             effects: [] as SR5ActiveEffect[]

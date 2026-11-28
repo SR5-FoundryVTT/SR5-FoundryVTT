@@ -319,6 +319,9 @@
                 "Troll": "Troll"
             }
         },
+        "ChatMessageModes": {
+            "GmOnly": "Masquer les infos critiques"
+        },
         "Close": "Fermé",
         "Collapse": "Réduire",
         "CollapseAll": "Réduire Tout",

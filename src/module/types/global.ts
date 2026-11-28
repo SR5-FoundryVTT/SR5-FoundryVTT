@@ -123,6 +123,12 @@ declare module "fvtt-types/configuration" {
         }
     }
 
+    namespace CONFIG.ChatMessage {
+        interface Modes {
+            gmOnly: ModeConfig;
+        }
+    }
+
     interface ReadyGame {
         shadowrun5e: {
             inputDelay: number;
@@ -273,7 +279,6 @@ declare module "fvtt-types/configuration" {
         "shadowrun5e.onlyAutoRollNPCInCombat": boolean;
         "shadowrun5e.InitiativeModeUpdateStrategy": 'delta_dice' | 'reroll';
         "shadowrun5e.tokenHealthBars": boolean;
-        "shadowrun5e.HideGMOnlyChatContent": boolean;
         "shadowrun5e.MustConsumeRessourcesOnTest": boolean;
         "shadowrun5e.UseDamageCondition": boolean;
         "shadowrun5e.AutomateMultiDefenseModifier": boolean;

@@ -1,12 +1,12 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import {
-    diceSoNiceAudience,
     mirrorD6Preset,
     mirrorD6Presets,
     DiceSoNiceLoadedPreset,
     DiceSoNiceSystem,
 } from '@/module/rolls/DiceSoNice';
-import { GmOnlyMessageContentFlow } from '@/module/actor/flows/GmOnlyMessageContentFlow';
+import { GM_ONLY_MESSAGE_MODE, GmOnlyMessageContentFlow } from '@/module/actor/flows/GmOnlyMessageContentFlow';
+import { SR5Actor } from '@/module/actor/SR5Actor';
 
 /**
  * Stand-in for Dice So Nice's `DicePreset`: a class instance, so
@@ -118,30 +118,6 @@ export const shadowrunDiceSoNiceTesting = (context: QuenchBatchContext) => {
             }
         });
 
-        describe('roll audience', () => {
-            it('sends an unwhispered roll to everyone', () => {
-                assert.deepEqual(diceSoNiceAudience({ whisper: [], isContentVisible: true }), { users: null, blind: false });
-            });
-
-            it('sends a whispered roll to its recipients only', () => {
-                assert.deepEqual(diceSoNiceAudience({ whisper: ['gm', null], isContentVisible: true }), { users: ['gm'], blind: false });
-            });
-
-            it('hides the dice from an author who cannot read the content', () => {
-                assert.deepEqual(diceSoNiceAudience({ whisper: ['gm'], isContentVisible: false }), { users: ['gm'], blind: true });
-            });
-
-            it('sends gm and blind rolls to every GM', () => {
-                const gmIds = game.users.filter(user => user.isGM).map(user => user.id);
-                for (const mode of ['gm', 'blind'] as const) {
-                    const messageData: ChatMessage.CreateData = {};
-                    ChatMessage.applyMode(messageData, mode);
-                    const message = { whisper: messageData.whisper as string[], isContentVisible: true };
-                    assert.sameMembers(diceSoNiceAudience(message).users ?? [], gmIds, mode);
-                }
-            });
-        });
-
         describe('gm only content', () => {
             it('detects a message posted with gm only content', () => {
                 const message = { content: '<div class="card-rolls gm-only-content"></div>' } as ChatMessage;
@@ -157,6 +133,21 @@ export const shadowrunDiceSoNiceTesting = (context: QuenchBatchContext) => {
                 assert.isTrue(game.user.isGM, 'Quench runs as a GM');
                 const message = { getFlag: () => undefined } as unknown as ChatMessage;
                 assert.isTrue(GmOnlyMessageContentFlow.canSeeGmOnlyContent(message));
+            });
+
+            it('registers a message mode that posts publicly', () => {
+                assert.property(CONFIG.ChatMessage.modes, GM_ONLY_MESSAGE_MODE);
+                const messageData: ChatMessage.CreateData = { whisper: ['gm'], blind: true };
+                ChatMessage.applyMode(messageData, GM_ONLY_MESSAGE_MODE);
+                assert.deepEqual(messageData.whisper, []);
+                assert.isFalse(messageData.blind);
+            });
+
+            it('applies gm only content for a test with an actor in the gm only mode', () => {
+                const actor = {} as SR5Actor;
+                assert.isTrue(GmOnlyMessageContentFlow.applyGmOnlyContent(GM_ONLY_MESSAGE_MODE, actor));
+                assert.isFalse(GmOnlyMessageContentFlow.applyGmOnlyContent('public', actor));
+                assert.isFalse(GmOnlyMessageContentFlow.applyGmOnlyContent(GM_ONLY_MESSAGE_MODE));
             });
         });
     });
