@@ -38,6 +38,8 @@ export const SheetFlow = {
                 return formatStrict('SR5.Create', { type: 'SR5.ItemTypes.Spell' });
             case 'ritual':
                 return formatStrict('SR5.Create', { type: 'SR5.ItemTypes.Ritual' });
+            case 'preparation':
+                return formatStrict('SR5.Create', { type: 'SR5.ItemTypes.Preparation' });
             case 'gear':
                 return formatStrict('SR5.Create', { type: 'SR5.ItemTypes.Gear' });
             case 'complex_form':
@@ -128,7 +130,7 @@ export const SheetFlow = {
      */
     _getSourceContextOption() {
         return {
-            name: "SR5.ContextOptions.Source",
+            label: "SR5.ContextOptions.Source",
             icon: "<i class='fas fa-page'></i>",
             condition: (target: HTMLElement) => {
                 const source = this.closestSource(target);

@@ -62,11 +62,12 @@
         "TokenRulerColorRunningDescription": "Die Farbe für Distanzen innerhalb der Laufrate.",
         "TokenRulerColorSprinting": "Token-Bewegung: Farbe für Sprinten",
         "TokenRulerColorSprintingDescription": "Die Farbe für Distanzen außer der Laufrate, wo Sprinten notwendig ist.",
+        "TokenRulerColorPhaseMarker": "Token-Bewegung: Farbe für Phasenmarker",
+        "TokenRulerColorPhaseMarkerDescription": "Die Farbe des Wegpunkts, der das Ende einer Handlungsphase markiert.",
         "TokenRulerColorWalking": "Token-Bewegung: Farbe für Gehrate",
         "TokenRulerColorWalkingDescription": "Die Farbe für Distanzen innerhalb der Gehrate.",
         "TokenRulerOpacity": "Token-Bewegung: Deckkraft",
         "TokenRulerOpacityDescription": "Wie transparent die Token-Messungen angezeigt werden. (0 = vollständig transparent, 1 = vollständig undurchsichtig)",
-        "TokenUseRoutingLib": "Verwende RoutingLib Modul",
         "UseDamageConditionDescription": "Das System markiert die Token entsprechend ihrem Zustandsmonitor",
         "UseDamageConditionName": "Systembehandlung für Token-Statuseffekte verwenden",
         "UseImportIconOverridesDescription": "Beim Importieren von Items die gleichen Symbole für verschiedene Itemtypen verwenden, wenn dies sinnvoll ist. Deaktivieren wenn benutzerdefinierte Symbole verwendet werden.",
@@ -80,6 +81,15 @@
     },
     "SR5": {
         "AP": "DK",
+        "Scatter": {
+            "Title": "Streuung",
+            "Grenade": "Granatenstreuung",
+            "Spell": "Streuung indirekter Kampfzauber",
+            "Rolls": "Streuungswürfe",
+            "Direction": "Richtung",
+            "Distance": "Entfernung",
+            "RolledDistance": "Gewürfelte Entfernung"
+        },
         "Accessory": "Zubehör",
         "Accuracy": "Präz.",
         "Action": "Handlung",
@@ -668,6 +678,9 @@
         "BuyHits": "Erfolge kaufen",
         "COMBAT": {
             "CannotSeizeAgain": "Du kannst die Initiative erst zu Beginn deines naechsten Zuges erneut ergreifen.",
+            "InitiativeChangedLabel": "Initiative aktualisiert",
+            "InitiativeDecreased": "Initiative verringert",
+            "InitiativeIncreased": "Initiative erhoeht",
             "ModeAstral": "Astral",
             "ModeChangedLabel": "Initiativemodus geaendert",
             "ModeChangeNewInitiative": "Neue Initiative",
@@ -1154,6 +1167,9 @@
         "DmgTypeMatrix": "Matrix",
         "DmgTypePhysical": "Körperlich",
         "DmgTypeStun": "Geistig",
+        "DmgCodeMatrix": "M",
+        "DmgCodePhysical": "K",
+        "DmgCodeStun": "G",
         "Dodge": "Ausweichen",
         "DontApplyWounds": "Wunden nicht anwenden",
         "Drain": "Entzug",
@@ -2693,6 +2709,10 @@
             "DetectionDirectional": "Gerichtet",
             "DetectionPsychic": "Übersinnlich",
             "FIELDS": {
+                "alchemical": {
+                    "hint": "This spell was learned as an alchemical formula and can be made into a preparation.",
+                    "label": "Alchemical"
+                },
                 "category": {
                     "hint": "Zauberkategorie",
                     "label": "Kategorie"
@@ -2966,6 +2986,22 @@
             "SpiritType": "Geistart"
         },
         "Suppressing": "Sperrfeuer",
+        "SuppressiveFire": {
+            "Label": "Sperrfeuer",
+            "Mode": "Sperrfeuer-Modus",
+            "Modes": {
+                "Enhanced": "Verstärkt (5 m)",
+                "Normal": "Normal (10 m)"
+            }
+        },
+        "Shotgun": {
+            "Label": "Schrotflinten-Choke",
+            "Choke": {
+                "Narrow": "Eng",
+                "Medium": "Mittel",
+                "Wide": "Weit"
+            }
+        },
         "Tabs": {
             "Actor": {
                 "Actions": "Aktionen",
@@ -3248,7 +3284,10 @@
                 "RecoilAfterAttack": "Kumulativer Rückstoß nach diesem Angriff",
                 "RecoilBeforeAttack": "Kumulativer Rückstoß jetzt, vor dem Angriff",
                 "RecoilCompensation": "Gesamte RK, inklusive RK der Waffe",
-                "ResetRecoil": "Setze kumulativen Rückstoß zurück"
+                "ResetRecoil": "Setze kumulativen Rückstoß zurück",
+                "ShowSuppressiveFireTemplate": "Unterdrückungsfeuerkegel platzieren",
+                "ShowShotgunTemplate": "Schrotkegel platzieren",
+                "ShowWeaponRanges": "Waffenreichweiten anzeigen"
             },
             "Ritual": {
                 "Force": "Kraftstufe des Rituals",
@@ -3384,6 +3423,7 @@
         "WalkingSpeed": "Gehen",
         "Warnings": {
             "ActorMissingRequirements": "Der Akteur muss die Voraussetzung der Fertigkeit erfüllen: erwacht oder emergiert",
+            "InvalidWeaponRanges": "Waffenreichweiten müssen aufsteigend sein und über null enden.",
             "AlreadyExistingInventory": "Ein Inventar mit diesem Namen existiert bereits",
             "AlreadyJoinedNetwork": "bereits mit dem Netzwerk {name} verbunden",
             "BulkImportPerformanceWarning": "Wenn du eine große Anzahl von Items importiert hast, kann Foundry langsam laufen, bis du deinen Browser aktualisierst. Es wird empfohlen, jetzt zu aktualisieren.",
@@ -3499,6 +3539,10 @@
                     }
                 },
                 "thrown": {
+                    "thrown_type": {
+                        "hint": "Typ der Wurfwaffe für die Streuweite. Für Wurfwaffen ohne Explosionswirkung leer lassen.",
+                        "label": "Wurfwaffentyp"
+                    },
                     "blast": {
                         "dropoff": {
                             "hint": "Schadensreduktion pro Meter Distanz zur Explosion",

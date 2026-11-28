@@ -19,8 +19,8 @@ export const GmOnlyMessageContentFlow = {
     /**
      * Add chat listener for GM only content.
      */
-    async chatMessageListeners(message: ChatMessage, html: JQuery, data: any) {
-        await GmOnlyMessageContentFlow.showGmOnlyContent(message, html, data);
+    async chatMessageListeners(message: ChatMessage, html: JQuery) {
+        await GmOnlyMessageContentFlow.showGmOnlyContent(message, html);
     },
 
     /**
@@ -59,17 +59,15 @@ export const GmOnlyMessageContentFlow = {
      * 
      * @param message The message to show gm-only-content for
      * @param html The DOM elements of the chat message contents
-     * @param data The message data used to render the chat message
      */
-    async showGmOnlyContent(message: ChatMessage, html: JQuery, data: any) {
+    async showGmOnlyContent(message: ChatMessage, html: JQuery) {
         // Directly access test data to avoid unnecessary test creation.
         const testData = TestCreator.getTestDataFromMessage(message.id as string);
         if (!testData?.data) return;
 
         if (GmOnlyMessageContentFlow.canSeeGmOnlyContent(message)) {
             $(html).find('.gm-only-content').removeClass('gm-only-content');
-            // @ts-expect-error TODO: foundry-vtt-types v10
-            ui.chat.scrollBottom();
+            void ui.chat.scrollBottom();
         }
     },
 

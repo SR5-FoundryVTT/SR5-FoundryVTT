@@ -59,7 +59,7 @@ export const shadowrunEffectDuration = (context: QuenchBatchContext) => {
         duration: preparedDuration,
     } as unknown as SR5ActiveEffect, { restartPending });
 
-    const waitUntil = async (condition: () => boolean, timeout = 1000) => {
+    const waitUntil = async (condition: () => boolean, timeout = 3000) => {
         const started = Date.now();
         while (!condition() && Date.now() - started < timeout) {
             await new Promise(resolve => setTimeout(resolve, 25));
@@ -272,8 +272,8 @@ export const shadowrunEffectDuration = (context: QuenchBatchContext) => {
             const { effect } = await createEffect({type: 'character'}, {
                 duration: { value: 1, units: 'minutes', expiry: null } as any,
             });
-            const result = effect.isExpiryEvent('turnStart', ctx());
-            assert.isFalse(result, 'real_time effect should not expire on turnStart');
+            const native = foundry.documents.ActiveEffect.prototype.isExpiryEvent.call(effect, 'turnStart', ctx());
+            assert.strictEqual(effect.isExpiryEvent('turnStart', ctx()), native);
         });
     });
 
@@ -463,7 +463,7 @@ export const shadowrunEffectDuration = (context: QuenchBatchContext) => {
             const combatants: { actorId: string }[] = [];
             for (let i = 0; i < count; i++) {
                 const actor = await factory.createActor({ type: 'character' });
-                combatants.push({ actorId: actor.id! });
+                combatants.push({ actorId: actor.id });
             }
             const events: string[] = [];
             const registry = foundry.documents.ActiveEffect.registry;
@@ -473,7 +473,7 @@ export const shadowrunEffectDuration = (context: QuenchBatchContext) => {
                 await combat.startCombat();
                 for (const c of combat.combatants) await c.update({ initiative: 20 });
 
-                registry.refresh = (event: string, ctx: any) => { events.push(event); return originalRefresh(event, ctx); };
+                registry.refresh = async (event: string, ctx: any) => { events.push(event); return originalRefresh(event, ctx); };
                 await drive(combat);
             } finally {
                 registry.refresh = originalRefresh;

@@ -43,10 +43,21 @@
         "TokenMovementHistoryReset": "Moment de réinitialisation de l'historique de déplacement",
         "TokenMovementHistoryResetDescription": "Choisit quand l'historique de déplacement est effacé pour les combattants pendant le combat",
         "TokenMovementHistoryResetFirstActionPhase": "À ma première phase d'action",
-        "TokenMovementHistoryResetTurnStart": "Réinitialiser au début du tour"
+        "TokenMovementHistoryResetTurnStart": "Réinitialiser au début du tour",
+        "TokenRulerColorPhaseMarker": "Couleur du marqueur de phase de déplacement",
+        "TokenRulerColorPhaseMarkerDescription": "La couleur du point de passage qui marque la fin d'une phase d'action."
     },
     "SR5": {
         "AP": "PA",
+        "Scatter": {
+            "Title": "Dispersion",
+            "Grenade": "Dispersion de grenade",
+            "Spell": "Dispersion de sort de combat indirect",
+            "Rolls": "Jets de dispersion",
+            "Direction": "Direction",
+            "Distance": "Distance",
+            "RolledDistance": "Distance obtenue"
+        },
         "Accessory": "Accessoire",
         "Accuracy": "Précision",
         "Action": "Action",
@@ -271,6 +282,9 @@
         "BuyHits": "Acheter des succès",
         "COMBAT": {
             "CannotSeizeAgain": "Vous ne pouvez pas reprendre l'initiative avant le debut de votre prochain tour.",
+            "InitiativeChangedLabel": "Initiative mise a jour",
+            "InitiativeDecreased": "Initiative diminuee",
+            "InitiativeIncreased": "Initiative augmentee",
             "ModeAstral": "Astral",
             "ModeChangedLabel": "Mode d'initiative modifie",
             "ModeChangeNewInitiative": "Nouvelle initiative",
@@ -439,6 +453,9 @@
         "DmgTypeMatrix": "Matrice",
         "DmgTypePhysical": "Physique",
         "DmgTypeStun": "Etourdi.",
+        "DmgCodeMatrix": "M",
+        "DmgCodePhysical": "P",
+        "DmgCodeStun": "E",
         "Dodge": "Esquiver",
         "DontApplyWounds": "Ne pas appliquer les blessures",
         "Drain": "Drain",
@@ -1370,6 +1387,22 @@
         "StunTrack": "Suivi Etourdi",
         "Successes": "Succès",
         "Suppressing": "Suppression",
+        "SuppressiveFire": {
+            "Label": "Tir de suppression",
+            "Mode": "Mode de suppression",
+            "Modes": {
+                "Enhanced": "Renforcé (5 m)",
+                "Normal": "Normal (10 m)"
+            }
+        },
+        "Shotgun": {
+            "Label": "Choke du fusil à pompe",
+            "Choke": {
+                "Narrow": "Étroit",
+                "Medium": "Moyen",
+                "Wide": "Large"
+            }
+        },
         "Target": "Cible",
         "TargetDevice": "Appareil",
         "TargetFile": "Fichier",
@@ -1481,6 +1514,7 @@
         },
         "Walk": "Marcher",
         "Warnings": {
+            "InvalidWeaponRanges": "Les portées d'arme doivent être croissantes et se terminer au-dessus de zéro.",
             "CantCombineBuyHitsWithEdge": "Acheter des succès ne peut pas être combiné avec Seconde chance.",
             "MissingSkillOnActor": "Le personnage selectionné ne connait pas cette compétence",
             "NegativeLimitValue": "Les valeurs des limites doivent être supérieures à 0",
@@ -1492,6 +1526,11 @@
             "NoActorCreatePermission": "Vous n'avez pas la permission de créer des acteurs."
         },
         "Tooltips": {
+            "RangedAttack": {
+                "ShowSuppressiveFireTemplate": "Placer le cône de tir de suppression",
+                "ShowShotgunTemplate": "Placer le cône de chevrotine",
+                "ShowWeaponRanges": "Aperçu des portées d'arme"
+            },
             "Actor": {
                 "RemoveAllNetworks": "Supprimer tous les réseaux",
                 "RemoveNetwork": "Supprimer le réseau"
@@ -1518,6 +1557,14 @@
                 "Melee": "Melée",
                 "Range": "Portée",
                 "Thrown": "Lancé"
+            },
+            "FIELDS": {
+                "thrown": {
+                    "thrown_type": {
+                        "hint": "Type d'arme lancée utilisé pour la distance de dispersion. Laissez vide pour les armes lancées sans explosion.",
+                        "label": "Type d'arme lancée"
+                    }
+                }
             },
             "Mod": "Mod",
             "Mode": {

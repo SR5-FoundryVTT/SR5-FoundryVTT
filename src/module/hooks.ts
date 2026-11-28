@@ -2,6 +2,9 @@ import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
 import { OpposedRitualTest } from './tests/OpposedRitualTest';
 import { RitualSpellcastingTest } from './tests/RitualSpellcastingTest';
+import { PreparationCreationTest } from './tests/PreparationCreationTest';
+import { OpposedPreparationForceTest } from './tests/OpposedPreparationForceTest';
+import { PreparationTriggerTest } from './tests/PreparationTriggerTest';
 import { SR5 } from './config';
 import { Migrator } from './migrator/Migrator';
 import { registerSystemSettings } from './settings';
@@ -23,6 +26,7 @@ import { WorldTimeFlow } from './flows/WorldTimeFlow';
 import { ExtendedTestManager } from './apps/ExtendedTestManager';
 import { ExtendedTestFlow } from './flows/ExtendedTestFlow';
 import { ExtendedTestDueFlow } from './flows/ExtendedTestDueFlow';
+import { PreparationDecayFlow } from './flows/PreparationDecayFlow';
 import { ActorImporter } from './apps/itemImport/apps/ActorImporter';
 import { BulkImporter } from './apps/itemImport/apps/BulkImporter';
 import { CharacterImporter } from './apps/actorImport/characterImporter/CharacterImporter';
@@ -38,6 +42,9 @@ import { SR5SpriteActorSheet } from "./actor/sheets/SR5SpriteActorSheet";
 import { SR5Die } from './rolls/SR5Die';
 import { SR5Roll } from "./rolls/SR5Roll";
 import { SuccessTest } from "./tests/SuccessTest";
+import { BlastTemplateFlow } from './tests/flows/BlastTemplateFlow';
+import { SuppressiveFireTemplateFlow } from './tests/flows/SuppressiveFireTemplateFlow';
+import { ShotgunTemplateFlow } from './tests/flows/ShotgunTemplateFlow';
 import { TeamworkTest } from "./actor/flows/TeamworkFlow";
 import { OpposedTest } from "./tests/OpposedTest";
 import { PhysicalDefenseTest } from "./tests/PhysicalDefenseTest";
@@ -71,7 +78,7 @@ import { BiofeedbackResistTest } from './tests/BiofeedbackResistTest';
 import { CheckOverwatchScoreTest } from '@/module/tests/CheckOverwatchScoreTest';
 import { OpposedCheckOverwatchScoreTest } from '@/module/tests/OpposedCheckOverwatchScoreTest';
 
-import { createItemMacro, createSkillMacro, rollItemMacro, rollSkillMacro } from './macros';
+import { createItemMacro, rollItemMacro, rollSkillMacro } from './macros';
 
 import { registerSystemKeybindings } from './keybindings';
 import { SkillTest } from './tests/SkillTest';
@@ -90,7 +97,6 @@ import { SuccessTestEffectsFlow } from './effect/flows/SuccessTestEffectsFlow';
 import { JournalEnrichers } from './journal/enricher';
 import { DataStorage } from './data/DataStorage';
 import { IconAssign } from './apps/iconAssigner/IconAssign';
-import { RoutingLibIntegration } from './integrations/routingLibIntegration';
 import { initDiceSoNice } from './rolls/DiceSoNice';
 import { SR5TokenDocument } from './token/SR5TokenDocument';
 import { SR5TokenRuler } from './token/SR5TokenRuler';
@@ -125,6 +131,7 @@ import { Metamagic } from './types/item/Metamagic';
 import { Modification } from './types/item/Modification';
 import { Program } from './types/item/Program';
 import { Quality } from './types/item/Quality';
+import { Preparation } from './types/item/Preparation';
 import { Ritual } from './types/item/Ritual';
 import { Sin } from './types/item/Sin';
 import { Spell } from './types/item/Spell';
@@ -144,6 +151,7 @@ import { SR5SkillSheet } from './item/sheets/SR5SkillSheet';
 import { SkillGroupFlow } from './actor/flows/SkillGroupFlow';
 import { GmOnlyMessageContentFlow } from './actor/flows/GmOnlyMessageContentFlow';
 import { OpposedMatrixTest } from './tests/OpposedMatrixTest';
+import { BlastScatterFlow } from './tests/flows/BlastScatterFlow';
 
 // Redeclare SR5config as a global as foundry-vtt-types CONFIG with SR5 property causes issues.
 export const SR5CONFIG = SR5;
@@ -157,11 +165,7 @@ export class HooksManager {
             HooksManager.init();
 
             // Custom Module Integrations
-            // See src/module/integartions for more information.
-            if (game.modules.get('routinglib')?.active) {
-                RoutingLibIntegration.init();
-            }
-
+            // See src/module/integrations for more information.
             if (game.modules.get('dice-so-nice')?.active) {
                 initDiceSoNice();
             }
@@ -175,21 +179,19 @@ export class HooksManager {
         Hooks.on('renderActorDirectory', HooksManager.renderActorDirectory.bind(HooksManager));
         Hooks.on('renderTokenHUD', SituationModifiersApplication.onRenderTokenHUD.bind(SituationModifiersApplication));
         Hooks.on('moveToken', SR5TokenDocument.moveToken.bind(SR5Token));
-        Hooks.on('renderTokenConfig', SR5Token.tokenConfig.bind(HooksManager));
-        Hooks.on('renderPrototypeTokenConfig', SR5Token.tokenConfig.bind(HooksManager));
         Hooks.on('createItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('updateItem', (item, data, options, userId) => { void HooksManager.updateIcConnectedToHostItem(item, data, options, userId); });
         Hooks.on('updateItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('deleteItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('getChatMessageContextOptions', SuccessTest.chatMessageContextOptions.bind(SuccessTest));
+        Hooks.on('sr5_afterTestComplete', (test: SuccessTest) => { void BlastScatterFlow.handle(test); });
         Hooks.on('renderChatMessageHTML', HooksManager.chatMessageListeners.bind(HooksManager));
         // Register and update managed extended tests from finished test rolls.
         Hooks.on('sr5_afterTestComplete', (test: SuccessTest) => { void ExtendedTestFlow.handleTestComplete(test); });
         // Announce extended tests game time has made rollable again. Debounced, as holding a
         // time preset would otherwise scan every record per tick.
         Hooks.on('updateWorldTime', foundry.utils.debounce(() => { void ExtendedTestDueFlow.announceDue(); }, 250));
-
-        Hooks.on('renderChatLog', HooksManager.chatLogListeners.bind(HooksManager));
+        Hooks.on('updateWorldTime', foundry.utils.debounce(() => { void PreparationDecayFlow.onWorldTimeChange(); }, 250));
 
         MatrixHooks.registerHooks();
         RiggingHooks.registerHooks();
@@ -272,6 +274,9 @@ ___________________
                 SpellCastingTest,
                 RitualSpellcastingTest,
                 OpposedRitualTest,
+                PreparationCreationTest,
+                OpposedPreparationForceTest,
+                PreparationTriggerTest,
                 CombatSpellDefenseTest,
                 DrainTest,
                 FadeTest,
@@ -324,6 +329,8 @@ ___________________
                 SummonSpiritTest,
                 CompileSpriteTest,
                 RitualSpellcastingTest,
+                PreparationCreationTest,
+                PreparationTriggerTest,
                 BruteForceTest,
                 HackOnTheFlyTest,
                 MatrixResistTest,
@@ -344,6 +351,7 @@ ___________________
                 OpposedSummonSpiritTest,
                 OpposedCompileSpriteTest,
                 OpposedRitualTest,
+                OpposedPreparationForceTest,
                 OpposedBruteForceTest,
                 OpposedHackOnTheFlyTest,
                 OpposedCheckOverwatchScoreTest,
@@ -389,6 +397,7 @@ ___________________
         // Register document classes
         CONFIG.Actor.documentClass = SR5Actor;
         CONFIG.Item.documentClass = SR5Item;
+        // @ts-expect-error fvtt-types doesn't allow custom combatTracker yet
         CONFIG.ui.combat = SR5CombatTracker;
         CONFIG.Combat.documentClass = SR5Combat;
         CONFIG.Combatant.documentClass = SR5Combatant;
@@ -417,6 +426,7 @@ ___________________
 
         // Register general SR5Roll for JSON serialization support.
         CONFIG.Dice.terms[SR5Die.DENOMINATION] = SR5Die;
+        // @ts-expect-error // fvtt-types doesn't allow custom rolls yet
         CONFIG.Dice.rolls.push(SR5Roll);
         // @ts-expect-error // Register the SR5Roll dnd5e style.
         CONFIG.Roll = SR5Roll;
@@ -459,6 +469,7 @@ ___________________
         CONFIG.Item.dataModels["modification"] = Modification;
         CONFIG.Item.dataModels["program"] = Program;
         CONFIG.Item.dataModels["quality"] = Quality;
+        CONFIG.Item.dataModels["preparation"] = Preparation;
         CONFIG.Item.dataModels["ritual"] = Ritual;
         CONFIG.Item.dataModels["sin"] = Sin;
         CONFIG.Item.dataModels["skill"] = Skill;
@@ -490,7 +501,6 @@ ___________________
 
         // Register sheets for collection documents.
         // NOTE: See dnd5e for a multi class approach for all actor types using the types array in Actors.registerSheet
-        foundry.documents.collections.Actors.unregisterSheet('core', foundry.appv1.sheets.ActorSheet);
         foundry.documents.collections.Actors.registerSheet(SYSTEM_NAME, SR5CharacterSheet, {
             label: "SR5.SheetActor",
             makeDefault: true,
@@ -518,7 +528,6 @@ ___________________
         });
 
 
-        foundry.documents.collections.Items.unregisterSheet('core', foundry.appv1.sheets.ItemSheet);
         foundry.documents.collections.Items.registerSheet(SYSTEM_NAME, SR5ItemSheet, {
             label: "SR5.SheetItem",
             makeDefault: true
@@ -545,12 +554,12 @@ ___________________
         HooksManager.configureTextEnrichers();
 
         // Preload might reduce loading time during play.
-        HandlebarManager.loadTemplates();
+        void HandlebarManager.loadTemplates();
 
         // Register Tours
-        registerSR5Tours();
+        void registerSR5Tours();
 
-        DataStorage.validate();
+        void DataStorage.validate();
     }
 
     static async ready() {
@@ -560,9 +569,12 @@ ___________________
             Migrator.BeginMigration();
 
             await WorldTimeFlow.initialize();
+            // Record the starting world time, so the first advance can see
+            // which preparation triggers and expirations it crosses.
+            await PreparationDecayFlow.onWorldTimeChange();
 
             if (ChangelogApplication.showApplication)
-                new ChangelogApplication().render(true);
+                await new ChangelogApplication().render({ force: true });
         }
 
         Hooks.on('renderJournalPageSheet', JournalEnrichers.setEnricherHooks.bind(JournalEnrichers));
@@ -583,7 +595,7 @@ ___________________
     static hotbarDrop(bar, dropData, slot): boolean {
         switch (dropData.type) {
             case 'Item':
-                createItemMacro(dropData, slot);
+                void createItemMacro(dropData, slot);
                 return false;
         }
         return true;
@@ -645,17 +657,6 @@ ___________________
     }
 
     /**
-     * Register renderChatMessage Hooks using FoundryVTT Hooks.on for each registered test type.
-     *
-     * This will avoid calling the same method on different types twice.
-     *
-     * Must be called on 'ready' or after game.shadowrun is registered.
-     */
-    static renderChatMessage() {
-        console.debug('Shadowrun5e | Registering new chat messages related hooks');
-    }
-
-    /**
      * Extend rendering of Sidebar tab 'CompendiumDirectory' by
      * - the Chummer Compendium Import button
      * 
@@ -693,7 +694,7 @@ ___________________
      * @param data The update data given.
      * @param id The items id.
      */
-    static async updateIcConnectedToHostItem(item: SR5Item, data: Item.UpdateData, options: Item.Database.UpdateOptions, userId: string) {
+    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, _userId: string) {
         // Trigger type specific behaviour.
         if (item.isType('host'))
             await MatrixICFlow.handleUpdateItemHost(item);
@@ -746,22 +747,18 @@ ___________________
         });
     }
 
-    static async chatMessageListeners(message: ChatMessage, html, data) {
-        await SuccessTest.chatMessageListeners(message, html, data);
-        await OpposedTest.chatMessageListeners(message, html, data);
-        await ActionFollowupFlow.chatMessageListeners(message, html, data);
-        await TeamworkTest.chatMessageListeners(message, html);
-        await JournalEnrichers.messageRequestHooks(html);
-        await MatrixNetworkFlow.chatMessageListeners(message, html, data);
-        await ExtendedTestDueFlow.chatMessageListeners(message, html);
-    }
-
-    static async chatLogListeners(chatLog: ChatLog, html, data) {
-        await SuccessTest.chatLogListeners(chatLog, html, data);
-        await OpposedTest.chatLogListeners(chatLog, html, data);
-        await ActionFollowupFlow.chatLogListeners(chatLog, html, data);
-        await TeamworkTest.chatLogListeners(chatLog, html);
-        await JournalEnrichers.chatlogRequestHooks(html);
+    static async chatMessageListeners(message: ChatMessage, html) {
+        await SuccessTest.chatMessageListeners(message, html);
+        BlastTemplateFlow.chatMessageListeners(html, async test => BlastScatterFlow.handle(test));
+        SuppressiveFireTemplateFlow.chatMessageListeners(html);
+        ShotgunTemplateFlow.chatMessageListeners(html);
+        await OpposedTest.chatMessageListeners(message, html);
+        ActionFollowupFlow.chatMessageListeners(message, html);
+        TeamworkTest.chatMessageListeners(message, html);
+        JournalEnrichers.messageRequestHooks(html);
+        MatrixNetworkFlow.chatMessageListeners(message, html);
+        ExtendedTestDueFlow.chatMessageListeners(message, html);
+        PreparationDecayFlow.chatMessageListeners(message, html);
     }
 
     static configureVision() {

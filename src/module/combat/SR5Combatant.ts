@@ -284,7 +284,7 @@ export class SR5Combatant extends Combatant<"base"> {
     }
 
     async playDSNInitiativeAnimation(
-        roll: Roll,
+        roll: Roll.Implementation,
         message: Pick<ChatMessage, 'id' | 'speaker' | 'whisper' | 'isContentVisible'>,
     ): Promise<boolean> {
         if (!game.dice3d) return false;
