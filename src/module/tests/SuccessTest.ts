@@ -1964,9 +1964,9 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         // Unlinked collection actors will return multiple tokens and can't be resolved to a token.
         const linkedTokens = this.actor?.getActiveTokens(true) || [];
 
-        // Only the latest roll is shown and animated; bought hits and empty pools roll no dice.
+        // Only the latest roll is shown and animated.
         const latestRoll = this.rolls.at(-1);
-        const hasRolledDice = !!latestRoll?.dice.some(die => die.results.length > 0);
+        const hasRolledDice = !!latestRoll?.throwsDice;
         const token = linkedTokens.length === 1 ? linkedTokens[0].id : undefined;
 
         const actor = this.actor?.id;
@@ -1980,7 +1980,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
                 alias,
                 token
             },
-            // Dice So Nice animates the message rolls. Any roll with a dice term counts, even an empty pool.
+            // Dice So Nice animates any message roll with a dice term, even one that threw no dice.
             rolls: hasRolledDice ? [latestRoll] : [],
             content,
             // Manually build flag data to give renderChatMessage hook flag access.
