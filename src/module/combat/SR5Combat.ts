@@ -24,7 +24,7 @@ type InitiativeSummaryRow = {
     document: TokenDocument | SR5Actor | null;
 
     // Dice So Nice animation support
-    roll: Roll;
+    roll: Roll.Implementation;
     combatant: SR5Combatant;
 };
 
@@ -91,7 +91,7 @@ export class SR5Combat extends Combat<"base"> {
         const method = combat?.[fnName] as unknown;
         if (typeof method !== 'function') return;
 
-        return await method.call(combat);
+        return await (method.call(combat) as Promise<unknown>);
     }
 
     // =========================================================
@@ -115,8 +115,7 @@ export class SR5Combat extends Combat<"base"> {
 
     // Foundry's Combat interface defines nextCombatant as a getter, but SR5's initiative flow
     // doesn't have a single "next" combatant due to initiative passes.
-    // @ts-expect-error it will be correctly typed later
-    override get nextCombatant(): undefined { return undefined; }
+    override get nextCombatant(): null { return null; }
 
 
     // =========================================================
@@ -206,6 +205,8 @@ export class SR5Combat extends Combat<"base"> {
             return this;
         }
 
+        await this._recordCurrentMovementPhase();
+
         // Foundry nextRound mainly advances round/turn; SR5 also persists state, clears pass padding, and resets initiative pass.
         await this.createHistorySnapshot();
 
@@ -229,7 +230,7 @@ export class SR5Combat extends Combat<"base"> {
         } as Combat.UpdateData;
         const updateOptions = {direction: 1, worldTime: { delta: advanceTime }} as Combat.Database.UpdateOperation;
 
-        // @ts-expect-error
+        // @ts-expect-error TODO: fvtt-types v14 - The combatRound hook typings do not match the data passed here.
         Hooks.callAll("combatRound", this, updateData, updateOptions);
         await this.update(updateData, updateOptions);
 
@@ -250,6 +251,8 @@ export class SR5Combat extends Combat<"base"> {
             SocketMessage.emitForGM(FLAGS.DoCombatFunction, { id: this.id, fnName: 'nextPass' });
             return this;
         }
+
+        await this._recordCurrentMovementPhase();
 
         // Foundry has no initiative pass concept; SR5 creates a pass transition and reduces initiatives for all combatants.
         // Determine if any combatant has enough initiative for another pass
@@ -292,6 +295,8 @@ export class SR5Combat extends Combat<"base"> {
             return this;
         }
 
+        if (!passedPass) await this._recordCurrentMovementPhase();
+
         if (!passedPass && this.combatant?.actor) {
             void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseEnd', { combat: this });
         }
@@ -315,10 +320,10 @@ export class SR5Combat extends Combat<"base"> {
             updateData.system = { history: this._nextHistory() };
 
             if (this.combatant)
-                updateData.combatants = [{ _id: this.combatant.id!, system: { acted: true } }];
+                updateData.combatants = [{ _id: this.combatant.id, system: { acted: true } }];
         }
 
-        // @ts-expect-error
+        // @ts-expect-error TODO: fvtt-types v14 - The combatTurn hook typings do not match the data passed here.
         Hooks.callAll("combatTurn", this, updateData, updateOptions);
         await this.update(updateData, updateOptions);
 
@@ -327,6 +332,12 @@ export class SR5Combat extends Combat<"base"> {
             await this.combatant.turnUpdate(this.pass);
 
         return this;
+    }
+
+    /** Record the active combatant's endpoint before advancing out of an action phase. */
+    private async _recordCurrentMovementPhase(): Promise<void> {
+        if (!this.combatant?.token || this.combatant.system.pad || !this.id) return;
+        await this.combatant.token.recordMovementPhaseMarker(this.id, this.round, this.pass);
     }
 
     override async previousRound(): Promise<this> {
@@ -408,7 +419,7 @@ export class SR5Combat extends Combat<"base"> {
         const messageGroups = {
             public: [] as InitiativeSummaryRow[],
             gm: [] as InitiativeSummaryRow[],
-        } satisfies Partial<Record<ChatMessage.MessageMode, InitiativeSummaryRow[]>>;
+        } satisfies Partial<Record<ChatMessage.Mode, InitiativeSummaryRow[]>>;
 
         for (const id of combatantIds) {
             const combatant = this.combatants.get(id) as SR5Combatant | undefined;
@@ -583,7 +594,7 @@ export class SR5Combat extends Combat<"base"> {
      * @param messageOptions - Base configuration options for the created ChatMessage documents.
      */
     private async _createInitiativeMessages(
-        messageGroups: Partial<Record<ChatMessage.MessageMode, InitiativeSummaryRow[]>>,
+        messageGroups: Partial<Record<ChatMessage.Mode, InitiativeSummaryRow[]>>,
         messageOptions: ChatMessage.CreateData,
     ) {
         let hasPlayedSound = false;
@@ -632,7 +643,7 @@ export class SR5Combat extends Combat<"base"> {
     private _buildInitiativeRow(
         combatant: SR5Combatant,
         initiative: number,
-        roll: Roll,
+        roll: Roll.Implementation,
     ): InitiativeSummaryRow {
         const { actor, token, name } = combatant;
         const initiativeData = actor?.system?.initiative;
@@ -673,7 +684,7 @@ export class SR5Combat extends Combat<"base"> {
         };
     }
 
-    private _extractRollResults(roll: Roll): number[] {
+    private _extractRollResults(roll: Roll.Implementation): number[] {
         return roll.dice.flatMap(d => d.results.filter(r => r.active).map(r => r.result));
     }
 
@@ -686,7 +697,7 @@ export class SR5Combat extends Combat<"base"> {
      * @param base - The combatant's base initiative score.
      * @returns A formatted HTML string representing the tooltip.
      */
-    private _buildInitiativeTooltipHtml(actor: SR5Actor | null, roll: Roll, base: number): string {
+    private _buildInitiativeTooltipHtml(actor: SR5Actor | null, roll: Roll.Implementation, base: number): string {
         const wounds = actor?.system.wounds?.value;
         const penalty = Math.abs((this.pass - SR.combat.FIRST_PASS) * SR.combat.PASS_PENALTY);
 

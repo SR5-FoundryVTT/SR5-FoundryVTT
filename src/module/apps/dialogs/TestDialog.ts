@@ -12,6 +12,7 @@ import HandlebarsApplicationMixin = foundry.applications.api.HandlebarsApplicati
 
 export interface TestDialogLike {
     render: (...args: any[]) => unknown
+    applyFormData?: () => void
 }
 
 /**
@@ -25,7 +26,7 @@ export interface TestDialogListener {
 
 interface TestDialogContext extends HandlebarsApplicationMixin.RenderContext {
     test: any;
-    rollMode: ChatMessage.MessageMode;
+    rollMode: ChatMessage.Mode;
     rollModes: typeof CONFIG.ChatMessage.modes;
     config: typeof SR5;
     expandedPaths: string[];
@@ -113,7 +114,6 @@ export class TestDialog extends HandlebarsApplicationMixin(ApplicationV2)<TestDi
     }
 
     async select(): Promise<SuccessTestData> {
-        // @ts-expect-error The window option is not typed in fvtt-types yet
         await this.render({ force: true, window: { windowId: TestDialog._focusedWindowId() } });
 
         if (this._selectionPromise === undefined || this.selection === undefined)
@@ -124,7 +124,6 @@ export class TestDialog extends HandlebarsApplicationMixin(ApplicationV2)<TestDi
 
     /** The detached window the user is interacting with, so the dialog opens next to the sheet that triggered it. */
     static _focusedWindowId(): string | undefined {
-        // @ts-expect-error detached is not typed in fvtt-types yet
         const { detached } = foundry.applications;
         const id = (detached.focused as { id?: string } | null)?.id;
         return id && detached.windows.has(id) ? id : undefined;
@@ -135,14 +134,14 @@ export class TestDialog extends HandlebarsApplicationMixin(ApplicationV2)<TestDi
     }
 
     override async close(options?: ApplicationV2.ClosingOptions): Promise<this> {
-        const closed = await super.close(options);
+        await super.close(options);
 
         if (this.canceled && !this._selectionSettled) {
             this._selectionSettled = true;
             this._selectionResolve(this.selection);
         }
 
-        return closed;
+        return this;
     }
 
     static async #roll(this: TestDialog, event: Event) {
@@ -265,16 +264,6 @@ export class TestDialog extends HandlebarsApplicationMixin(ApplicationV2)<TestDi
 
             const button = event.currentTarget as HTMLButtonElement;
             const source = button.dataset.source;
-            if (!source) return;
-
-            if (LinksHelpers.isUuid(source)) {
-                const effect = await fromUuid(source);
-                if (effect instanceof ActiveEffect) {
-                    await effect.sheet?.render(true);
-                    return;
-                }
-            }
-
             await LinksHelpers.openSource(source);
         });
 
@@ -355,7 +344,7 @@ export class TestDialog extends HandlebarsApplicationMixin(ApplicationV2)<TestDi
         ModifiableValue.add(valueField, name, safeValue, {
             type: 'add',
             enabled: true,
-            priority: ModifiableValue.MANUAL_PRIORITY,
+            priority: ModifiableValue.Priority.MANUAL,
         });
 
         this.test.prepareBaseValues();
@@ -408,7 +397,7 @@ export class TestDialog extends HandlebarsApplicationMixin(ApplicationV2)<TestDi
             } else if (valueField.value !== numericValue) {
                 ModifiableValue.addUnique(
                     valueField, 'SR5.ManualOverride', numericValue,
-                    { type: 'override', priority: ModifiableValue.TOP_PRIORITY }
+                    { type: 'override', priority: ModifiableValue.Priority.TOP }
                 );
             }
         }
