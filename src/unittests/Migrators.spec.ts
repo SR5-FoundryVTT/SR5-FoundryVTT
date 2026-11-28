@@ -6,6 +6,7 @@ import { VersionMigration } from '@/module/migrator/VersionMigration';
 import { Version0_33_1 } from '@/module/migrator/versions/Version0_33_1';
 import { Version0_36_0 } from 'src/module/migrator/versions/Version0_36_0';
 import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
+import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 
@@ -78,7 +79,9 @@ export const Migrators = (context: QuenchBatchContext) => {
                 createSkill('Archery', 'None'),
             ]);
 
-            assert.isTrue(Migrator.migrate('Actor', source));
+            const migrator = new Version0_37_9();
+            assert.isTrue(migrator.handlesActor(source));
+            migrator.migrateActor(source);
 
             const groupOf = (name: string) => foundry.utils.getProperty(source.items.find(item => item.name === name)!, 'system.skill.group');
             assert.strictEqual(groupOf('Pistols'), 'Firearms');
@@ -93,7 +96,7 @@ export const Migrators = (context: QuenchBatchContext) => {
                 createSkill('Blades', ''),
             ]);
 
-            assert.isFalse(Migrator.migrate('Actor', source));
+            assert.isFalse(new Version0_37_9().handlesActor(source));
         });
     });
 
