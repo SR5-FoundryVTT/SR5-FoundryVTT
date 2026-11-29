@@ -276,7 +276,7 @@
                 "type": "module",
                 "compatibility": {
                     "minimum": "14.1.0",
-                    "verified": "14.2.2"
+                    "verified": "14.3.0"
                 }
             }
         ]

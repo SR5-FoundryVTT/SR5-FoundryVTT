@@ -5,11 +5,11 @@ export class LinksHelpers {
     /**
      * Determine if the given string contains a PDF pattern.
      * 
-     * @param candidate The string that might contain a PDF pattern like SR5 123
+     * @param candidate The string that might contain a PDF pattern like SR5 123, or a PDF page label
      */
     static isPDF(candidate: string | undefined): boolean {
         if (!candidate) return false;
-        const pdfPattern = /^\S+ \d+$/i;
+        const pdfPattern = /^\S+ \S+$/;
         return pdfPattern.test(candidate);
     }
 
@@ -80,9 +80,10 @@ export class LinksHelpers {
             return;
         }
 
-        const [code, page] = source.split(' ');
+        const [code, page] = source.trim().split(/\s+/);
 
-        ui.pdfpager.openPDFByCode(code, { page: parseInt(page) });
+        // pdf-pager offsets numeric pages and resolves anything else as a PDF page label (e.g. "Copyright").
+        ui.pdfpager.openPDFByCode(code, page ? { page } : {});
     }
 
     /**
