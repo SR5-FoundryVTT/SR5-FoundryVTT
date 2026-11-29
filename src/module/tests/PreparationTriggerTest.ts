@@ -144,7 +144,6 @@ export class PreparationTriggerTest extends SpellCastingTest {
 
     override calcDrainDamage() {
         this.data.drainDamage = DataDefaults.createData('damage');
-        return this.data.drainDamage;
     }
 
     /**
