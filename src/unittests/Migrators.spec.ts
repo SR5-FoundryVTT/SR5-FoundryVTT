@@ -6,6 +6,7 @@ import { VersionMigration } from '@/module/migrator/VersionMigration';
 import { Version0_33_1 } from '@/module/migrator/versions/Version0_33_1';
 import { Version0_36_0 } from 'src/module/migrator/versions/Version0_36_0';
 import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
+import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 
@@ -47,6 +48,56 @@ export const Migrators = (context: QuenchBatchContext) => {
 
     after(async () => {
         await factory.destroy();
+    });
+
+    describe('Version0_37_9 skill group cleanup', () => {
+        const createSource = (items: Item.CreateData[]) => ({
+            _id: foundry.utils.randomID(16),
+            _stats: { systemVersion: '0.37.8' },
+            name: 'Imported Character',
+            type: 'character',
+            items,
+            effects: [],
+            system: DataDefaults.baseSystemData('character'),
+        });
+        const createSkill = (name: string, group: string): Item.CreateData => ({
+            name,
+            type: 'skill',
+            system: DataDefaults.baseSystemData('skill', { type: 'skill', skill: { category: 'active', group } }),
+        });
+        const createGroup = (name: string, skills: string[]): Item.CreateData => ({
+            name,
+            type: 'skill',
+            system: DataDefaults.baseSystemData('skill', { type: 'group', group: { skills, rating: 2 } }),
+        });
+
+        it('clears groups the actor does not own and keeps owned groups', () => {
+            const source = createSource([
+                createGroup('Firearms', ['Pistols']),
+                createSkill('Pistols', 'Firearms'),
+                createSkill('Blades', 'Close Combat'),
+                createSkill('Archery', 'None'),
+            ]);
+
+            const migrator = new Version0_37_9();
+            assert.isTrue(migrator.handlesActor(source));
+            migrator.migrateActor(source);
+
+            const groupOf = (name: string) => foundry.utils.getProperty(source.items.find(item => item.name === name)!, 'system.skill.group');
+            assert.strictEqual(groupOf('Pistols'), 'Firearms');
+            assert.strictEqual(groupOf('Blades'), '');
+            assert.strictEqual(groupOf('Archery'), '');
+        });
+
+        it('does not migrate actors without stale groups', () => {
+            const source = createSource([
+                createGroup('Firearms', ['Pistols']),
+                createSkill('Pistols', 'Firearms'),
+                createSkill('Blades', ''),
+            ]);
+
+            assert.isFalse(new Version0_37_9().handlesActor(source));
+        });
     });
 
     describe('Version0_32_0 legacy skill migration', () => {
