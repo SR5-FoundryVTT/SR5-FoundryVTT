@@ -44,5 +44,5 @@ jobs:
             - name: Validate compendium sources
               run: npm run validate:packs
 
-            - name: Validate locales (syntax errors fail, differences to en only warn)
+            - name: Validate locales against en
               run: npm run validate:locales
