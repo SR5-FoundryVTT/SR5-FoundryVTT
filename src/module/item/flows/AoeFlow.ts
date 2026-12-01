@@ -23,12 +23,16 @@ export const AoeFlow = {
     /**
      * SR5#190 Only actors directly targeted by an area of effect attack get the modifier. 
      * Actors caught in the blast don't defend against it.
+     * Only defense tests are affected, resistance tests (i.e. against direct combat spells) are not.
      * @param value The modifiable value array to apply the modifier to.
      * @param item The SR5Item that is causing the area of effect.
      * @param opposedTest The opposed test to check against for targeting.
      */
     applyModifier(value: ModifiableValue, item: SR5Item, opposedTest: OpposedTest) {
-        if (item.hasOpposedTest() && item.isAreaOfEffect() && AoeFlow.isActorTargetedByTest(opposedTest)) {
+        if (!item.hasOpposedTest() || !item.isAreaOfEffect()) return;
+        if (!opposedTest.hasTestCategory('defense')) return;
+
+        if (AoeFlow.isActorTargetedByTest(opposedTest)) {
             value.addUnique('SR5.Aoe', -2);
         }
     }
