@@ -3,6 +3,7 @@ import { getWeaponRangeCircleLayout, WEAPON_RANGE_COLORS } from '../../regions/W
 import { RangesTemplateType } from '../../types/template/Weapon';
 import { ShotgunChoke } from '../../rules/FireModeRules';
 import { TestCreator } from '../TestCreator';
+import { onEscapeKeyWhilePending } from '../../utils/dom';
 
 interface ShotgunTemplateFlowHost {
     actor: {
@@ -184,6 +185,7 @@ export class ShotgunTemplateFlow {
             console.error('Shotgun Region placement failed', error);
             return null;
         });
+        onEscapeKeyWhilePending(this.#placement, () => { void this.cancelPreview(); });
     }
 
     async cancelPreview() {

@@ -27,3 +27,27 @@ export function activateOnKey(element: HTMLElement) {
         element.click();
     });
 }
+
+/**
+ * Call back once when Escape is pressed. The key press is consumed before Foundry's configurable dismiss
+ * handling sees it, so it does not also close dialogs or open the main menu.
+ *
+ * @param callback Invoked on Escape.
+ * @returns A function removing the listener.
+ */
+export function onEscapeKey(callback: () => void): () => void {
+    const listener = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        callback();
+    };
+    window.addEventListener('keydown', listener, { capture: true });
+    return () => window.removeEventListener('keydown', listener, { capture: true });
+}
+
+/** Call back on Escape for as long as the given promise is pending. */
+export function onEscapeKeyWhilePending(pending: Promise<unknown>, callback: () => void) {
+    const stop = onEscapeKey(callback);
+    void pending.finally(stop);
+}
