@@ -8,6 +8,7 @@ import { regionsTesting } from './Regions.spec';
 import { shadowrunAttackTesting } from './sr5.AttackTests.spec';
 import { shadowrunRulesModifiers } from './sr5.Modifiers.spec';
 import { shadowrunSR5Item } from './sr5.SR5Item.spec';
+import { shadowrunAoeFlow } from './sr5.AoeFlow.spec';
 import { shadowrunMatrix } from './sr5.Matrix.spec';
 import { shadowrunMatrixOpposedDeviceDialog } from './sr5.MatrixOpposedDeviceDialog.spec';
 import { shadowrunSR5CharacterDataPrep } from './sr5.CharacterDataPrep.spec';
@@ -132,6 +133,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.data_prep.item', shadowrunSR5ItemDataPrep, {
         displayName: 'SHADOWRUN5e: SR5ItemDataPreparation Test',
+    });
+    registerBatch(quench, 'shadowrun5e.flow.aoe', shadowrunAoeFlow, {
+        displayName: 'SHADOWRUN5e: AoE Defense Modifier',
     });
     registerBatch(quench, 'shadowrun5e.flow.marks', shadowrunMarks, {
         displayName: 'SHADOWRUN5e: Matrix Marks Test',
