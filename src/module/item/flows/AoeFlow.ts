@@ -15,9 +15,9 @@ export const AoeFlow = {
         if (!actor) return false;
 
         const { targetUuids = [], targetActorsUuid = [] } = opposedTest.against.data;
-        const targeted = new Set([...targetUuids, ...targetActorsUuid]);
+        const targeted = [...targetUuids, ...targetActorsUuid];
 
-        return [actor.uuid, actor.token?.uuid].some(uuid => !!uuid && targeted.has(uuid));
+        return [actor.uuid, actor.token?.uuid].some(uuid => !!uuid && targeted.includes(uuid));
     },
 
     /**
