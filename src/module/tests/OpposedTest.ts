@@ -195,7 +195,7 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
         if (!this.item) return;
 
         // NOTE: This is a legacy method for applying item data based modifiers, but it will do.
-        const opposedMod = this.item.getOpposedTestMod(this.data.pool);
+        const opposedMod = this.item.getOpposedTestMod(this.data.pool, this);
 
         // Do not simply concat list to avoid double applying an otherwise unique test modifier.
         const pool = new ModifiableValue(this.data.pool);
