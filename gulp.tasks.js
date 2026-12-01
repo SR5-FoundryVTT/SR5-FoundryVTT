@@ -91,34 +91,6 @@ async function copyAssets() {
     ]);
 }
 
-const localeConfigPattern = 'public/locale/*/config.json';
-
-function sortKeysDeep(value) {
-    if (Array.isArray(value)) return value.map(sortKeysDeep);
-    if (value && typeof value === 'object')
-        return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeysDeep(value[key])]));
-    return value;
-}
-
-/**
- * Sort a locale file alphabetically in place. Only writes on change, so the watcher doesn't retrigger itself.
- * @param {string} filePath
- */
-async function sortLocaleFile(filePath) {
-    const content = await fs.readFile(filePath, 'utf8');
-    const sorted = JSON.stringify(sortKeysDeep(JSON.parse(content)), null, 4);
-    if (sorted !== content) await fs.writeFile(filePath, sorted, 'utf8');
-}
-
-async function sortLocaleFiles() {
-    const localeRoot = path.resolve('public/locale');
-    const languages = await fs.readdir(localeRoot, { withFileTypes: true });
-    for (const language of languages) {
-        const filePath = path.join(localeRoot, language.name, 'config.json');
-        if (language.isDirectory() && await fs.pathExists(filePath)) await sortLocaleFile(filePath);
-    }
-}
-
 /**
  * WATCH
  * @param {string} env - 'prod' or 'dev' to set the environment variable for the build
@@ -150,12 +122,6 @@ async function watch(env) {
 
     watchCopy('public/**/*', 'public', '');
 
-    // Sorting rewrites the source file, which triggers the copy watcher above again with the sorted content.
-    await sortLocaleFiles().catch((error) => console.error(error));
-    const localeWatcher = gulp.watch(localeConfigPattern);
-    const sortLocale = (filePath) => sortLocaleFile(filePath).catch((error) => console.error(`Failed to sort ${filePath}:`, error));
-    localeWatcher.on('add', sortLocale);
-    localeWatcher.on('change', sortLocale);
     watchCopy('src/templates/**/*', 'src/templates', 'templates');
     watchCopy('src/module/tours/jsons/**/*', 'src/module/tours/jsons', 'tours');
 

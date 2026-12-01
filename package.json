@@ -54,6 +54,7 @@
         "locale:code-keys": "node ./utils/check-code-locale-keys.mjs",
         "locale:base-usage": "node ./utils/check-base-locale-usage.mjs",
         "locale:base-inject-missing": "node ./utils/inject-missing-locale.mjs",
+        "locale:sort": "node ./utils/sort-locales.mjs",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit",
         "test": "npm run typecheck && npm run typecheck:tests",
