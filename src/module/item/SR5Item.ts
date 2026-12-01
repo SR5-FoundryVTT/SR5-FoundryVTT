@@ -6,6 +6,7 @@ import { DataDefaults } from '../data/DataDefaults';
 import { Helpers } from '../helpers';
 import { ModifiableValue } from '../mods/ModifiableValue';
 import { TestCreator } from '../tests/TestCreator';
+import type { OpposedTest } from '../tests/OpposedTest';
 import { HostPrep } from './prep/HostPrep';
 import { LinksHelpers } from '../utils/links';
 import { TechnologyPrep } from './prep/functions/TechnologyPrep';
@@ -39,6 +40,7 @@ import { IconAssign } from 'src/module/apps/iconAssigner/IconAssign';
 import { allApplicableDocumentEffects } from '../effects';
 import { SR5ActiveEffect } from '../effect/SR5ActiveEffect';
 import GetEmbeddedDocumentOptions = foundry.abstract.Document.GetEmbeddedDocumentOptions;
+import { AoeFlow } from './flows/AoeFlow';
 
 type OneOrMany<T> = T | T[];
 const { fromUuid, mergeObject, expandObject } = foundry.utils;
@@ -370,17 +372,16 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
      * Any item implementation can define a set of modifiers to be applied when used within an opposed test.
      *
      * NOTE: This is a legacy method of applied modifiers to opposed tests but works fine for now.
+     *
+     * @param mod The pool to modify.
+     * @param opposedTest The opposed test the modifiers are applied to.
      */
-    getOpposedTestMod(mod: ModifiableValueType): ModifiableValue {
-        const parts = new ModifiableValue(mod);
+    getOpposedTestMod(mod: ModifiableValueType, opposedTest: OpposedTest): ModifiableValue {
+        const value = new ModifiableValue(mod);
 
-        if (this.hasOpposedTest()) {
-            if (this.isAreaOfEffect()) {
-                parts.addUnique('SR5.Aoe', -2);
-            }
-        }
-
-        return parts;
+        AoeFlow.applyModifier(value, this, opposedTest);
+        
+        return value;
     }
 
     getBlastData(): { radius: number, dropoff: number } | undefined {

@@ -43,3 +43,6 @@ jobs:
 
             - name: Validate compendium sources
               run: npm run validate:packs
+
+            - name: Validate locales against en
+              run: npm run validate:locales

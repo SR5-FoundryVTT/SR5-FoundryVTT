@@ -121,6 +121,7 @@ async function watch(env) {
     }
 
     watchCopy('public/**/*', 'public', '');
+
     watchCopy('src/templates/**/*', 'src/templates', 'templates');
     watchCopy('src/module/tours/jsons/**/*', 'src/module/tours/jsons', 'tours');
 
