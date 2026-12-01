@@ -4,6 +4,7 @@ about: Chummer stuff
 title: "[FEATURE]"
 labels: chummer, enhancement
 assignees: ''
+type: Feature
 
 ---
 
