@@ -5,6 +5,7 @@ import { getBlastCircleLayout, getBlastDamageAtDistance, BlastTemplateData } fro
 import { getScatterDirectionAngle, getScatterLaunchAngle, SCATTER_DIRECTIONS } from '../../rules/ScatterRules';
 import { TestCreator } from '../TestCreator';
 import type { SuccessTest } from '../SuccessTest';
+import { onEscapeKeyWhilePending } from '../../utils/dom';
 
 const BLAST_FILL_COLORS = [0xcc3333, 0xd9b300, 0x33aa33] as const;
 const BLAST_FILL_ALPHA = 0.2;
@@ -294,6 +295,8 @@ export class BlastTemplateFlow {
             this.clearPreviewState();
             return null;
         });
+
+        onEscapeKeyWhilePending(this.#placement, () => { void this.cancelPreview(); });
 
         this.#overlay = canvas.regions.preview!.addChild(new PIXI.Container());
         this.#graphics = this.#overlay.addChild(new PIXI.Graphics());

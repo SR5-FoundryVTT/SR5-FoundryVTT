@@ -2,7 +2,7 @@
     "CONTROLS": {
         "SR5": {
             "EnvironmentalModifiers": "Modificadores Ambientais",
-            "ExtendedTestManager": "Testes Estendidos",
+            "ExtendedTestManager": "Testes Prolongados",
             "OverwatchScoreTracker": "Monitor de Valor de Vigilância",
             "SituationalModifiers": "Modificadores Situacionais",
             "TimeControl": "Controle de Tempo"
@@ -17,32 +17,39 @@
         "AutomateProgressiveRecoilDescription": "Personagens acumulam recuo progressivo até serem reiniciados",
         "CompendiumBrowserBlacklist": "Lista Negra do Navegador de Compêndio",
         "CompendiumBrowserBlacklistDescription": "Lista de compêndios a serem ocultados no navegador de compêndios",
-        "EnforceExtendedTestIntervalDescription": "Só permite a próxima rolagem de um teste estendido depois que seu intervalo tiver passado no tempo de jogo.",
-        "EnforceExtendedTestIntervalName": "Impor intervalos de testes estendidos",
-        "ExtendedTestDueMessageDescription": "Sussurra uma mensagem com o estado do teste e um botão de rolagem para todos que podem rolar, assim que passar tempo de jogo suficiente para a próxima rolagem.",
-        "ExtendedTestDueMessageName": "Mensagens de teste estendido pendente",
-        "ModifyRollExpanded": "Lembrar estado da seção Modificar Rolagem",
-        "ModifyRollExpandedDescription": "Salva se a seção Modificar Rolagem estava expandida na última vez e restaura esse estado na próxima janela de teste.",
         "DefaultOpposedTestActorSelection": "Sobrescrever seleções de token de testes de oposição",
         "DefaultOpposedTestActorSelectionDescription": "Sempre sobrescrever tokens selecionados com alvos usados para testes",
+        "DiagonalMovementDescription": "Como o movimento diagonal deve ser tratado ao usar uma grade",
+        "DiagonalMovementName": "Movimento Diagonal",
+        "DisplayDefaultRollCardDescription": "O cartão de rolagem padrão deve ser exibido junto com o cartão de rolagem do Shadowrun",
+        "DisplayDefaultRollCardName": "Exibir Cartão de Rolagem Padrão",
+        "EnforceExtendedTestIntervalDescription": "Só permite a próxima rolagem de um teste prolongado depois que seu intervalo tiver passado no tempo de jogo.",
+        "EnforceExtendedTestIntervalName": "Impor intervalos de testes prolongados",
+        "EstimateDiagonal": "Estimar Movimento Diagonal (1-2-1)",
+        "Euclidean": "Euclidiana",
+        "ExtendedTestDueMessageDescription": "Sussurra uma mensagem com o estado do teste e um botão de rolagem para todos que podem rolar, assim que passar tempo de jogo suficiente para a próxima rolagem.",
+        "ExtendedTestDueMessageName": "Mensagens de teste prolongado pendente",
         "FreshColor": "Destacar Apenas com Cor do Texto",
         "FreshColorAndIcon": "Destacar com Cor do Texto e Ícone",
         "FreshIcon": "Destacar Apenas com Ícone",
-        "InitiativeModeUpdateStrategyName": "Estrategia de atualizacao do modo de iniciativa",
-        "InitiativeModeUpdateStrategyDescription": "Como a iniciativa e atualizada ao trocar o modo de iniciativa em combate",
-        "InitiativeModeUpdateStrategyDeltaDice": "Diferenca de dados",
-        "InitiativeModeUpdateStrategyReroll": "Nova rolagem completa",
+        "IgnoreDiagonal": "Ignorar Movimento Diagonal (1-1-1)",
         "ImportIconFolderDescription": "A pasta onde o importador pode encontrar arquivos de ícone. Localização padrão: 'systems/shadowrun5e/dist/icons/importer/'",
         "ImportIconFolderName": "Pasta de Ícones do Importador",
+        "InitiativeModeUpdateStrategyDeltaDice": "Diferença de dados",
+        "InitiativeModeUpdateStrategyDescription": "Como a iniciativa é atualizada ao trocar o modo de iniciativa em combate",
+        "InitiativeModeUpdateStrategyName": "Estratégia de atualização do modo de iniciativa",
+        "InitiativeModeUpdateStrategyReroll": "Nova rolagem completa",
         "MarkImportsDescription": "Demarcar itens recém-importados nas fichas de ator para destacar que eles devem ser revisados",
         "MarkImportsName": "Marcar Importações Recentes",
+        "ModifyRollExpanded": "Lembrar estado da seção Modificar Rolagem",
+        "ModifyRollExpandedDescription": "Salva se a seção Modificar Rolagem estava expandida na última vez e restaura esse estado na próxima janela de teste.",
         "MustHaveRessourcesOnTest": "Parar Testes com recursos faltando",
         "MustHaveRessourcesOnTestDescription": "Permitir apenas atores com todos os recursos necessários para rolar um teste",
         "NoMarking": "Não Marcar Importações Recentes",
-        "OnlyAllowRollOnDefaultableSkills": "Permite rolar perícias desconhecidas, mesmo sem uso padrão",
-        "OnlyAllowRollOnDefaultableSkillsDescription": "Quando desmarcado, perícias desconhecidas podem ser roladas, mesmo que não pudessem normalmente.",
-        "OnlyAutoRollNPCInCombat": "Rolar apenas a iniciativa do NPC automaticamente",
-        "OnlyAutoRollNPCInCombatDescription": "Quando desmarcado, os jogadores devem rolar manualmente sua iniciativa em cada rodada",
+        "OnlyAllowRollOnDefaultableSkills": "Rolar apenas perícias desconhecidas que permitem Teste-Padrão",
+        "OnlyAllowRollOnDefaultableSkillsDescription": "Quando desmarcado, perícias desconhecidas podem ser roladas mesmo que não permitam Teste-Padrão.",
+        "OnlyAutoRollNPCInCombat": "Rolar automaticamente apenas a iniciativa de PdMs",
+        "OnlyAutoRollNPCInCombatDescription": "Quando desmarcado, os jogadores devem rolar manualmente sua iniciativa a cada novo passo / turno",
         "ShowGlitchAnimationDescription": "Deve exibir a animação como parte do texto de falha no cartão de rolagem",
         "ShowGlitchAnimationName": "Exibir Animação de Falha",
         "ShowSkillsWithDetails": "Mostrar listas de perícias mais detalhadas",
@@ -51,22 +58,22 @@
         "ShowTokenNameForChatOutputName": "Usar Nome do Token para Cartão de Rolagem",
         "TokenAutoRunning": "Detectar Corrida Automaticamente",
         "TokenAutoRunningDescription": "Alterna automaticamente o modo de movimento do token para corrida quando a distância medida excede a velocidade de caminhada.",
+        "TokenHealthBars": "Barras de saúde do token",
+        "TokenHealthBarsDescription": "Um monitor de dano cheio será exibido como uma barra de saúde vazia no Token, em vez de espelhado",
         "TokenMovementHistoryReset": "Momento de Reinício do Histórico de Movimento",
         "TokenMovementHistoryResetDescription": "Escolha quando o histórico de movimento é limpo para combatentes durante o combate",
         "TokenMovementHistoryResetFirstActionPhase": "Na Minha Primeira Fase de Ação",
         "TokenMovementHistoryResetTurnStart": "Reiniciar no Início do Turno",
-        "TokenHealthBars": "Barras de saúde do token",
-        "TokenHealthBarsDescription": "Um monitor de dano completa será mostrada como uma barra de saúde vazia em um Token em vez de espelhar",
+        "TokenRulerColorPhaseMarker": "Cor do marcador de fase de movimento do Token",
+        "TokenRulerColorPhaseMarkerDescription": "A cor do ponto de passagem que marca o fim de uma fase de ação.",
         "TokenRulerColorRunning": "Cor de Movimento de Corrida do Token",
         "TokenRulerColorRunningDescription": "A cor para a distância dentro da taxa de corrida.",
         "TokenRulerColorSprinting": "Cor de Movimento de Arrancada do Token",
-        "TokenRulerColorSprintingDescription": "A cor para a distância acima da taxa de corrida, onde o arrancada é necessário.",
-        "TokenRulerColorPhaseMarker": "Cor do marcador de fase de movimento do Token",
-        "TokenRulerColorPhaseMarkerDescription": "A cor do ponto de passagem que marca o fim de uma fase de ação.",
+        "TokenRulerColorSprintingDescription": "A cor para a distância acima da taxa de corrida, onde a arrancada é necessária.",
         "TokenRulerColorWalking": "Cor de Movimento de Caminhada do Token",
         "TokenRulerColorWalkingDescription": "A cor para a distância dentro da taxa de caminhada.",
         "TokenRulerOpacity": "Opacidade do Movimento do Token",
-        "TokenRulerOpacityDescription": "Quão opacas as medições do régua do token são exibidas. (0 = totalmente transparente, 1 = totalmente opaco)",
+        "TokenRulerOpacityDescription": "Quão opacas as medições da régua do token são exibidas. (0 = totalmente transparente, 1 = totalmente opaca)",
         "UseDamageConditionDescription": "O sistema marca tokens de acordo com o monitor de condição deles",
         "UseDamageConditionName": "Usar tratamento do sistema para efeitos de status do token",
         "UseImportIconOverridesDescription": "Ao importar itens, use os mesmos ícones para alguns tipos de itens diferentes quando fizer sentido. Desmarque se estiver usando ícones personalizados.",
@@ -74,15 +81,6 @@
     },
     "SR5": {
         "AP": "PA",
-        "Scatter": {
-            "Title": "Dispersão",
-            "Grenade": "Dispersão de granada",
-            "Spell": "Dispersão de feitiço de combate indireto",
-            "Rolls": "Rolagens de dispersão",
-            "Direction": "Direção",
-            "Distance": "Distância",
-            "RolledDistance": "Distância rolada"
-        },
         "Accessory": "Acessório",
         "Accuracy": "Precisão",
         "Action": "Ação",
@@ -92,6 +90,7 @@
             "AddictionPhysical": "Vício Físico",
             "Alchemy": "Ações de Alquimia",
             "Attack": "Ações de Ataque",
+            "AttackMatrix": "Ataque na Matriz",
             "AttackMelee": "Ataque Corpo a Corpo",
             "AttackRanged": "Ataque à Distância",
             "AttackThrown": "Ataque de Arremesso",
@@ -100,18 +99,21 @@
             "Compiling": "Ações de Compilação",
             "ComplexForm": "Ações de Forma Complexa",
             "Defense": "Ações de Defesa",
+            "DefenseMatrix": "Defesa da Matriz",
             "DefenseSuppression": "Supressão de Defesa",
             "Drain": "Ações de Dreno",
             "Fade": "Ações de Enfraquecimento",
-            "HackOnTheFly": "Hack em Tempo Real",
+            "HackOnTheFly": "Hackear de Improviso",
             "Magic": "Ações Mágicas",
             "Matrix": "Ações da Matriz",
             "Recovery": "Ações de Recuperação",
             "RecoveryPhysical": "Recuperação Física",
             "RecoveryStun": "Recuperação de Atordoamento",
             "Resist": "Ações de Resistência",
-            "ResistDisease": "Resistindo à Doença",
-            "ResistToxin": "Resistindo à Toxina",
+            "ResistBiofeedback": "Resistir a Biorretroalimentação",
+            "ResistDisease": "Resistir a Doenças",
+            "ResistMatrix": "Resistir na Matriz",
+            "ResistToxin": "Resistir a Toxinas",
             "Resonance": "Ações de Ressonância",
             "Rigging": "Ações de Fusor",
             "Social": "Ações Sociais",
@@ -124,77 +126,47 @@
             "Summoning": "Ações de Invocação"
         },
         "ActionType": {
-            "Label": "Tipo",
             "Complex": "Complexa",
             "Free": "Livre",
-            "Interrupt": "Interrupt",
+            "Interrupt": "Interrupção",
+            "Label": "Tipo",
             "None": "Nenhuma",
             "Simple": "Simples",
-            "Varies": "Variada"
+            "Varies": "Variável"
         },
         "Actions": "Ações",
         "Active": "Ativo",
         "ActiveDefense": "Defesa Ativa",
         "ActiveEffect": {
-            "ApplyTo": "Aplicar a",
-            "ApplyTos": {
-                "TestTargetingThisActor": "Teste que Tem Este Ator como Alvo",
-                "TargetedActor": "Ator Alvo",
-                "TestItem": "Testar via Item",
-                "ParentItem": "Item Pai"
-            },
-            "CannotAddTestViaItemToActor": "Não é possível adicionar um Efeito Ativo do tipo 'Testar via Item' a um Ator",
-            "ValueEditor": "Editar valor da mudança",
-            "FIELDS": {
-                "appliedByTest": {
-                    "label": "Aplicado por teste"
-                },
-                "conditionMode": {
-                    "hint": "Incluir: o teste deve corresponder a estes valores. Excluir: o teste não deve corresponder a estes valores."
-                },
-                "conditionType": {
-                    "hint": "A parte do teste que esta condição filtra."
-                },
-                "rating": {
-                    "hint": "O nível deste efeito. As mudanças podem se basear nele, então aumentá-lo atualiza todas de uma vez.",
-                    "label": "Nível"
-                },
-                "targetName": {
-                    "label": "Nome do Alvo"
-                }
-            },
             "AddCondition": "Adicionar Condição",
             "AddTarget": "Adicionar Alvo",
-            "AtLeastOneTarget": "Um efeito deve manter pelo menos um alvo.",
-            "ExpiryTriggers": {
-                "CombatStart": "Início do Combate",
-                "CombatEnd": "Fim do Combate",
-                "TurnStart": "Início do Turno",
-                "TurnEnd": "Fim do Turno",
-                "MyActionStart": "Início da Minha Fase de Ação",
-                "MyActionEnd": "Fim da Minha Fase de Ação"
+            "ApplyTo": "Aplicar a",
+            "ApplyTos": {
+                "ParentItem": "Item Pai",
+                "TargetedActor": "Ator Alvo",
+                "TestItem": "Testar via Item",
+                "TestTargetingThisActor": "Teste que Tem Este Ator como Alvo"
             },
+            "AtLeastOneTarget": "Um efeito deve manter pelo menos um alvo.",
+            "CannotAddTestViaItemToActor": "Não é possível adicionar um Efeito Ativo do tipo 'Testar via Item' a um Ator",
             "Duration": {
                 "Active": "Ativo",
                 "ActiveDetail": "A duração está ativa.",
-                "AwaitingCombatStart": "Até o início do combate",
-                "AwaitingCombatStartDetail": "Expira quando o próximo combate começar.",
                 "AwaitingCombatEnd": "Até o fim do combate",
                 "AwaitingCombatEndDetail": "Expira quando o combate atual terminar.",
-                "AwaitingTurnStart": "Até o início do turno de combate",
-                "AwaitingTurnStartDetail": "Expira no início do próximo turno de combate.",
-                "AwaitingTurnEnd": "Até o fim do turno de combate",
-                "AwaitingTurnEndDetail": "Expira no fim do turno de combate atual.",
-                "AwaitingMyActionStart": "Até o início da fase de ação do proprietário",
-                "AwaitingMyActionStartDetail": "Expira no início da próxima fase de ação do proprietário.",
+                "AwaitingCombatStart": "Até o início do combate",
+                "AwaitingCombatStartDetail": "Expira quando o próximo combate começar.",
                 "AwaitingMyActionEnd": "Até o fim da fase de ação do proprietário",
                 "AwaitingMyActionEndDetail": "Expira quando o proprietário termina a fase de ação atual.",
+                "AwaitingMyActionStart": "Até o início da fase de ação do proprietário",
+                "AwaitingMyActionStartDetail": "Expira no início da próxima fase de ação do proprietário.",
                 "AwaitingTrigger": "Aguardando gatilho de expiração",
                 "AwaitingTriggerDetail": "A duração terminou e expirará no gatilho configurado.",
+                "AwaitingTurnEnd": "Até o fim do turno de combate",
+                "AwaitingTurnEndDetail": "Expira no fim do turno de combate atual.",
+                "AwaitingTurnStart": "Até o início do turno de combate",
+                "AwaitingTurnStartDetail": "Expira no início do próximo turno de combate.",
                 "Combat": "Combate",
-                "GroupCombat": "Combate",
-                "GroupTime": "Tempo",
-                "UnitTurns": "Turnos de Combate",
                 "CombatStart": "Turno de Combate {turn}, Iniciativa {initiative}",
                 "CombatStartNoInitiative": "Turno de Combate {turn}",
                 "CombatTurn": "{turns} Turno de Combate",
@@ -203,19 +175,84 @@
                 "Expired": "Expirado",
                 "ExpiredDetail": "Reinicie este efeito para começar sua duração novamente.",
                 "ExpiredOpenEditor": "Expirado — abrir editor do efeito",
+                "ExpiryAction": "Ação ao Expirar",
+                "ExpiryActionDefault": "Padrão ({action})",
+                "ExpiryActionDelete": "Excluir",
+                "ExpiryActionUpdate": "Atualizar",
                 "ExpiryTrigger": "Gatilho de Expiração",
+                "GroupCombat": "Combate",
+                "GroupTime": "Tempo",
                 "Remaining": "Restante",
                 "RemainingDetail": "{remaining} restante",
                 "Restart": "Reiniciar Duração",
                 "RestartPending": "Reinício pronto",
                 "RestartPendingDetail": "A duração será reiniciada quando as alterações forem enviadas.",
-                "ExpiryAction": "Ação ao Expirar",
-                "ExpiryActionDefault": "Padrão ({action})",
-                "ExpiryActionDelete": "Excluir",
-                "ExpiryActionUpdate": "Atualizar",
                 "Status": "Status",
+                "UnitTurns": "Turnos de Combate",
                 "Units": "Unidades de duração",
                 "Value": "Duração"
+            },
+            "ExpiryTriggers": {
+                "CombatEnd": "Fim do Combate",
+                "CombatStart": "Início do Combate",
+                "MyActionEnd": "Fim da Minha Fase de Ação",
+                "MyActionStart": "Início da Minha Fase de Ação",
+                "TurnEnd": "Fim do Turno",
+                "TurnStart": "Início do Turno"
+            },
+            "FIELDS": {
+                "appliedByTest": {
+                    "label": "Aplicado por teste"
+                },
+                "applyTo": {
+                    "hint": "Aplicar a diferentes Alvos",
+                    "label": "Aplicar a"
+                },
+                "conditionMode": {
+                    "hint": "Incluir: o teste deve corresponder a estes valores. Excluir: o teste não deve corresponder a estes valores."
+                },
+                "conditionType": {
+                    "hint": "A parte do teste que esta condição filtra."
+                },
+                "onlyForEquipped": {
+                    "hint": "Aplicar somente para o item equipado",
+                    "label": "Apenas Equipado"
+                },
+                "onlyForItemTest": {
+                    "hint": "Aplicar somente para o teste do item pai",
+                    "label": "Apenas Teste do Item"
+                },
+                "onlyForWireless": {
+                    "hint": "Aplicar somente quando o modo sem fio estiver ativo",
+                    "label": "Apenas Sem Fio"
+                },
+                "rating": {
+                    "hint": "O nível deste efeito. As mudanças podem se basear nele, então aumentá-lo atualiza todas de uma vez.",
+                    "label": "Nível"
+                },
+                "selection_attributes": {
+                    "hint": "Filtra o teste com base nos Atributos usados",
+                    "label": "Filtro de Atributos"
+                },
+                "selection_categories": {
+                    "hint": "Filtra o teste com base na Categoria de Ação usada",
+                    "label": "Filtro de Categorias de Ação"
+                },
+                "selection_limits": {
+                    "hint": "Filtra o teste com base no Limite usado",
+                    "label": "Filtro de Limites"
+                },
+                "selection_skills": {
+                    "hint": "Filtra o teste com base nas Perícias usadas",
+                    "label": "Filtro de Perícias"
+                },
+                "selection_tests": {
+                    "hint": "Filtra o teste com base nos Testes usados",
+                    "label": "Filtro de Testes"
+                },
+                "targetName": {
+                    "label": "Nome do Alvo"
+                }
             },
             "FilterTypes": {
                 "Attributes": "Atributos",
@@ -228,16 +265,6 @@
                 "Modify": "Modificar"
             },
             "New": "Novo Efeito",
-            "OnlyForEquipped": "Aplicar apenas para item equipado",
-            "OnlyForItemTest": "Aplicar apenas para teste do item acoplador",
-            "OnlyForWireless": "Aplicar apenas para conexão sem fio ativo",
-            "Test": {
-                "ActionCategories": "Filtro de Categorias de Ação",
-                "Attributes": "Filtro de Atributos",
-                "Limits": "Filtro de Limites",
-                "Skills": "Filtro de Perícias",
-                "Tests": "Filtro de Testes"
-            },
             "RemoveCondition": "Remover Condição",
             "RemoveTarget": "Remover Alvo",
             "SelectionModes": {
@@ -245,9 +272,221 @@
                 "Include": "Incluir"
             },
             "Target": "Alvo",
-            "Targets": "Alvos"
+            "Targets": "Alvos",
+            "ValueEditor": "Editar valor da mudança"
         },
         "ActiveSkills": "Perícias Ativas",
+        "Actor": {
+            "FIELDS": {
+                "attributes": {
+                    "edge": {
+                        "base": {
+                            "hint": "Trunfo é a sorte de um personagem, o favor dos deuses, aquele fator inexplicável que permite vencer as probabilidades.",
+                            "label": "Trunfo"
+                        }
+                    }
+                },
+                "category_visibility": {
+                    "default": {
+                        "hint": "Se vazias, as Abas e Categorias de Inventário devem ficar visíveis",
+                        "label": "Mostrar Categorias Vazias"
+                    }
+                },
+                "full_defense_attribute": {
+                    "hint": "Atributo a usar ao realizar a ação de interrupção Defesa Completa",
+                    "label": "Atributo de Defesa Completa"
+                },
+                "magic": {
+                    "attribute": {
+                        "hint": "Atributo que o Mago/Adepto usa ao resistir ao Dreno",
+                        "label": "Atributo de Dreno"
+                    },
+                    "label": "Magia"
+                },
+                "modifiers": {
+                    "armor": {
+                        "hint": "Modifica o valor total da armadura",
+                        "label": "Armadura"
+                    },
+                    "astral_initiative": {
+                        "hint": "Modifica a iniciativa astral base",
+                        "label": "Iniciativa Astral"
+                    },
+                    "astral_initiative_dice": {
+                        "hint": "Modifica os dados de iniciativa astral",
+                        "label": "Dados de Iniciativa Astral"
+                    },
+                    "astral_limit": {
+                        "hint": "Modifica o limite astral",
+                        "label": "Limite Astral"
+                    },
+                    "composure": {
+                        "hint": "Modifica a pilha de dados de testes de compostura",
+                        "label": "Compostura"
+                    },
+                    "defense": {
+                        "hint": "Modifica a pilha de dados de testes de defesa",
+                        "label": "Defesa"
+                    },
+                    "defense_block": {
+                        "hint": "Adiciona ao modificador de defesa para bloqueio ativo",
+                        "label": "Defesa (Bloqueio)"
+                    },
+                    "defense_dodge": {
+                        "hint": "Adiciona ao modificador de defesa para esquiva ativa",
+                        "label": "Defesa (Esquiva)"
+                    },
+                    "defense_melee": {
+                        "hint": "Adiciona ao modificador de defesa para defesa corpo a corpo",
+                        "label": "Defesa (Corpo a Corpo)"
+                    },
+                    "defense_parry": {
+                        "hint": "Adiciona ao modificador de defesa para aparar ativamente",
+                        "label": "Defesa (Aparar)"
+                    },
+                    "defense_ranged": {
+                        "hint": "Adiciona ao modificador de defesa para ataque à distância",
+                        "label": "Defesa (À Distância)"
+                    },
+                    "drain": {
+                        "hint": "Modifica a pilha de dados de testes de Dreno",
+                        "label": "Dreno"
+                    },
+                    "essence": {
+                        "hint": "Modifica o atributo essência",
+                        "label": "Essência"
+                    },
+                    "fade": {
+                        "hint": "Modifica a pilha de dados de testes de Enfraquecimento",
+                        "label": "Enfraquecimento"
+                    },
+                    "global": {
+                        "hint": "Modifica a pilha de dados de todos os testes, exceto testes de redução de dano",
+                        "label": "Global"
+                    },
+                    "judge_intentions": {
+                        "hint": "Modifica a pilha de dados de testes de Julgar Intenções",
+                        "label": "Julgar Intenções"
+                    },
+                    "lift_carry": {
+                        "hint": "Modifica a pilha de dados de testes de Erguer/Carregar",
+                        "label": "Erguer/Carregar"
+                    },
+                    "mark_damage": {
+                        "hint": "Modifica a quantidade de dano sofrido por cada MARCA feita em você",
+                        "label": "Dano por Marca"
+                    },
+                    "matrix_initiative": {
+                        "hint": "Modifica a iniciativa base da Matriz",
+                        "label": "Iniciativa da Matriz"
+                    },
+                    "matrix_initiative_dice": {
+                        "hint": "Modifica os dados de iniciativa da matriz",
+                        "label": "Dados de Iniciativa da Matriz"
+                    },
+                    "matrix_track": {
+                        "hint": "Modifica o monitor de dano da Matriz",
+                        "label": "Monitor da Matriz"
+                    },
+                    "meat_initiative": {
+                        "hint": "Modifica a iniciativa física base",
+                        "label": "Iniciativa Física"
+                    },
+                    "meat_initiative_dice": {
+                        "hint": "Modifica os dados de iniciativa física",
+                        "label": "Dados de Iniciativa Física"
+                    },
+                    "memory": {
+                        "hint": "Modifica a pilha de dados de testes de memória",
+                        "label": "Memória"
+                    },
+                    "mental_limit": {
+                        "hint": "Modifica o limite mental",
+                        "label": "Limite Mental"
+                    },
+                    "multi_defense": {
+                        "hint": "Modifica a pilha de dados de testes de defesa para múltiplas defesas por turno de combate",
+                        "label": "Multidefesa"
+                    },
+                    "pain_tolerance_physical": {
+                        "hint": "Modifica o dano a ser ignorado antes do primeiro modificador de ferida",
+                        "label": "Tolerância à Dor (Física)"
+                    },
+                    "pain_tolerance_stun": {
+                        "hint": "Modifica o dano a ser ignorado antes do primeiro modificador de ferida",
+                        "label": "Tolerância à Dor (Atordoamento)"
+                    },
+                    "physical_limit": {
+                        "hint": "Modifica o limite físico",
+                        "label": "Limite Físico"
+                    },
+                    "physical_overflow_track": {
+                        "hint": "Modifica o monitor de excesso de dano físico",
+                        "label": "Monitor de Excesso Físico"
+                    },
+                    "physical_track": {
+                        "hint": "Modifica o monitor de dano físico",
+                        "label": "Monitor Físico"
+                    },
+                    "place_three_marks": {
+                        "hint": "Modifica o modificador para colocar três marcas ao mesmo tempo",
+                        "label": "Colocar Três Marcas"
+                    },
+                    "place_two_marks": {
+                        "hint": "Modifica o modificador para colocar duas marcas ao mesmo tempo",
+                        "label": "Colocar Duas Marcas"
+                    },
+                    "public_grid": {
+                        "hint": "Modifica o modificador da Grade Pública quando conectado a ela",
+                        "label": "Grade Pública"
+                    },
+                    "reach": {
+                        "hint": "Modifica o alcance dos ataques corpo a corpo",
+                        "label": "Alcance"
+                    },
+                    "recoil": {
+                        "hint": "Modifica a pilha de dados de testes de recuo",
+                        "label": "Recuo"
+                    },
+                    "run": {
+                        "hint": "Modifica a distância de corrida por múltiplos do atributo de agilidade",
+                        "label": "Corrida"
+                    },
+                    "soak": {
+                        "hint": "Modifica a pilha de dados de testes de resistência a dano físico",
+                        "label": "Resistência a Dano"
+                    },
+                    "social_limit": {
+                        "hint": "Modifica o limite social",
+                        "label": "Limite Social"
+                    },
+                    "stun_track": {
+                        "hint": "Modifica o monitor de dano de atordoamento",
+                        "label": "Monitor de Atordoamento"
+                    },
+                    "walk": {
+                        "hint": "Modifica a distância de caminhada por múltiplos do atributo de agilidade",
+                        "label": "Caminhada"
+                    },
+                    "wound_tolerance": {
+                        "hint": "Modifica o dano por modificador de ferida",
+                        "label": "Tolerância a Ferimentos"
+                    }
+                },
+                "special": {
+                    "hint": "Selecione se o personagem é Desperto (mago/adepto) ou Emergido (tecnomante)",
+                    "label": "Desperto/Emergido"
+                },
+                "technomancer": {
+                    "attribute": {
+                        "hint": "Atributo que o Tecnomante usa ao resistir ao Enfraquecimento",
+                        "label": "Atributo de Enfraquecimento"
+                    },
+                    "label": "Tecnomante"
+                }
+            },
+            "NoFavoritesSelected": "Nenhum favorito foi selecionado"
+        },
         "ActorTypes": {
             "Character": "Personagem",
             "IC": "GELO",
@@ -257,19 +496,79 @@
         },
         "Add": "Adic",
         "AddAmmo": "Adicionar Munição",
-        "AddFifteenMinutesToOverwatch": "Role 2d6 para 15 minutos na matrix",
+        "AddFifteenMinutesToOverwatch": "Rolar 2d6 para 15 minutos na Matriz",
         "AddFiveToOverwatch": "+5 para VV",
         "AddMod": "Adicionar Mod",
         "AddOneToOverwatch": "+1 para VV",
-        "AddSkill": "Adicionar Perícias Personalizada",
+        "AddSkill": "Adicionar Perícia Personalizada",
         "AdeptPower": {
+            "FIELDS": {
+                "drain": {
+                    "hint": "Se este Poder de Adepto gera Dreno após o uso",
+                    "label": "Dreno"
+                },
+                "level": {
+                    "hint": "Nível deste Poder de Adepto (se aplicável)",
+                    "label": "Nível"
+                },
+                "pp": {
+                    "hint": "Número de Pontos de Poder que este Poder custa",
+                    "label": "Pontos de Poder"
+                },
+                "type": {
+                    "hint": "Tipo de Poder de Adepto",
+                    "label": "Tipo de Poder"
+                }
+            },
             "Types": {
                 "Active": "Ativo",
                 "Passive": "Passivo"
             }
         },
         "Agent": "Agente",
-        "Ammo": "Munição",
+        "Ammo": {
+            "FIELDS": {
+                "accuracy": {
+                    "hint": "Modificador de precisão desta Munição",
+                    "label": "Precisão"
+                },
+                "ap": {
+                    "hint": "Penetração de Armadura desta Munição. Pode ser somada ao PA da Arma ou substituí-lo",
+                    "label": "PA"
+                },
+                "blast": {
+                    "dropoff": {
+                        "hint": "A Queda da Explosão modifica o Dano por Metro",
+                        "label": "Queda da Explosão"
+                    },
+                    "radius": {
+                        "hint": "Raio de Explosão desta Munição, em metros",
+                        "label": "Raio de Explosão"
+                    }
+                },
+                "damage": {
+                    "hint": "Dano causado por esta Munição. Pode ser somado ao Dano da Arma ou substituí-lo",
+                    "label": "Dano"
+                },
+                "damageType": {
+                    "hint": "Tipo de dano causado por esta Munição.",
+                    "label": "Tipo de dano"
+                },
+                "element": {
+                    "hint": "Elemento do dano causado por esta Munição.",
+                    "label": "Elemento"
+                },
+                "replaceAP": {
+                    "hint": "Se esta Munição deve substituir o PA da Arma",
+                    "label": "Substituir"
+                },
+                "replaceDamage": {
+                    "hint": "Se esta Munição deve substituir o Dano da Arma",
+                    "label": "Substituir"
+                }
+            },
+            "label": "Munição"
+        },
         "AmmoFull": "Munição Cheia",
         "AmmoGelRounds": "Munição de Gel",
         "Aoe": "AoE",
@@ -328,18 +627,18 @@
                 }
             },
             "Immunity": {
-                "NormalWeapons": "Normal Weapons"
+                "NormalWeapons": "Armas Normais"
             },
-            "Resistances": "Resistências"
+            "Resistances": "Resistências",
+            "label": "Armadura"
         },
-        "ArmorHardened": "Endurecido",
+        "ArmorHardened": "Endurecida",
         "ArmorHardenedFull": "Armadura Endurecida",
-        "HardenedArmor": "Armadura Endurecida",
         "ArmorValue": "Valor da Armadura",
         "Attack": "Ataque",
         "Attacker": "Atacante",
-        "AttackerHits": "Acertos do Atacante",
-        "AttackerNetHits": "Acertos Líquidos do Atacante",
+        "AttackerHits": "Sucessos do Atacante",
+        "AttackerNetHits": "Sucessos Restantes do Atacante",
         "AttrAgility": "Agilidade",
         "AttrBody": "Corpo",
         "AttrCharisma": "Carisma",
@@ -356,87 +655,168 @@
         "Attributes": "Atributos",
         "Availability": "Disponibilidade",
         "AvailabilityRestriction": "Restrição de disponibilidade",
-        "AvailabilityRestrictions": {
-            "Forbidden": "Proibido",
-            "None": "Nenhuma",
-            "Restricted": "Restrito"
-        },
         "AvailabilityRestrictionSuffixes": {
             "Forbidden": "F",
             "None": "",
             "Restricted": "R"
+        },
+        "AvailabilityRestrictions": {
+            "Forbidden": "Proibido",
+            "None": "Nenhuma",
+            "Restricted": "Restrito"
         },
         "Awakened": "Desperto",
         "AwakenedEmerged": "Desperto/Emergido",
         "Barrel": "Cano",
         "Base": "Base",
         "BaseValue": "Valor Base",
-        "Biography": "Bio",
+        "BiofeedbackDamage": "Dano de Biorretroalimentação",
+        "Biography": "Biografia",
         "BlastRadius": "Raio de Explosão",
+        "Blitz": "Ataque Relâmpago",
         "Block": "Bloquear",
         "Bonus": "Bônus",
         "Bonuses": "Bônus",
-        "Bullet": "Projétil",
-        "BulletCount": "Num. Disparos",
-        "Bullets": "Projéteis",
-        "BuyHits": "Comprar Acertos",
+        "Broken": "QUEBRADO",
+        "Bullet": "Cartucho",
+        "BulletCount": "Nº de Cartuchos",
+        "Bullets": "Cartuchos",
+        "BuyHits": "Comprar Sucessos",
         "COMBAT": {
-            "CannotSeizeAgain": "Voce nao pode tomar a iniciativa novamente ate o inicio do seu proximo turno.",
+            "CannotSeizeAgain": "Você não pode tomar a iniciativa novamente até o início do seu próximo turno.",
             "InitiativeChangedLabel": "Iniciativa Atualizada",
-            "InitiativeDecreased": "Iniciativa diminuida",
+            "InitiativeDecreased": "Iniciativa diminuída",
             "InitiativeIncreased": "Iniciativa aumentada",
             "ModeAstral": "Astral",
-            "ModeChangedLabel": "Modo de Iniciativa Alterado",
             "ModeChangeNewInitiative": "Nova iniciativa",
             "ModeChangePreviousInitiative": "Iniciativa anterior",
-            "ModeMatrix": "Matrix",
-            "ModeMeatspace": "Mundo fisico",
+            "ModeChangedLabel": "Modo de Iniciativa Alterado",
+            "ModeMatrix": "Matriz",
+            "ModeMeatspace": "Mundo físico",
             "ModeTitle": "Modo: {mode}",
             "ModeUnknown": "Desconhecido",
-            "NextPass": "Proxima Passagem",
-            "NextPhase": "Proxima Fase",
-            "NextTurn": "Proximo Turno",
-            "NoHistoryAvailable": "Nenhum snapshot de historico de combate esta disponivel.",
+            "NextPass": "Próximo Passo",
+            "NextPhase": "Próxima Fase",
+            "NextTurn": "Próximo Turno",
+            "NoHistoryAvailable": "Nenhum histórico de combate está disponível.",
             "PanToCombatant": "Mover para o Combatente",
             "PingCombatant": "Sinalizar Combatente",
-            "PreviousPass": "Passagem Anterior",
+            "PreviousPass": "Passo Anterior",
             "PreviousPhase": "Fase Anterior",
             "PreviousTurn": "Turno Anterior",
             "SeizeInitiative": "Tomar a Iniciativa",
             "SeizedInitiative": "Iniciativa Tomada",
-            "ToggleActedStatusGMOnly": "Alternar status de Ja Agiu (Somente GM)",
+            "ToggleActedStatusGMOnly": "Alternar status de Já Agiu (Somente Mestre)",
             "ToggleDead": "Alternar Combatente Derrotado",
             "ToggleVis": "Alternar Visibilidade do Combatente",
-            "TrackerTitle": "Turno {round} (Passagem {pass})",
+            "TrackerTitle": "Turno {round} (Passo {pass})",
             "TrackerTitleReview": "Turno {round} (Revisão)"
         },
         "CallInAction": {
             "ActorType": "Tipo de Ator",
             "Compilation": "Compilação",
+            "Compile": "Compilar",
             "CreateCompilation": "Criar ação de compilação",
             "CreateSummoning": "Criar ação de invocação",
+            "FIELDS": {
+                "actor_type": {
+                    "hint": "Tipo de Ator que esta ação invoca",
+                    "label": "Tipo"
+                },
+                "spirit": {
+                    "force": {
+                        "hint": "Força do Espírito a invocar. Desabilitado se um Ator Espírito estiver definido",
+                        "label": "Força"
+                    },
+                    "type": {
+                        "hint": "Tipo de Espírito a invocar. Desabilitado se um Ator Espírito estiver definido",
+                        "label": "Tipo de Espírito"
+                    }
+                },
+                "sprite": {
+                    "level": {
+                        "hint": "Nível do Sprite a invocar. Desabilitado se um Ator Sprite estiver definido",
+                        "label": "Nível"
+                    },
+                    "type": {
+                        "hint": "Tipo de Sprite a compilar. Desabilitado se um Ator Sprite estiver definido",
+                        "label": "Tipo de Sprite"
+                    }
+                }
+            },
+            "Summon": "Invocar",
             "Summoning": "Invocação"
         },
-        "CanDefault": "Pode Usar Sem Perícia",
+        "CanDefault": "Permite Teste-Padrão",
         "Capacity": "Capacidade",
         "CareerKarma": "Carma de Carreira",
         "ChangelogApplication": {
             "Changelog": "Confira nosso GitHub para novos recursos e correções",
             "IssuesOverview": "Visão Geral de Problemas",
-            "LatestChangelog": "Último Changelog",
+            "LatestChangelog": "Últimas Alterações",
             "Reason": "Você atualizou para a versão mais recente!",
             "ReportIssues": "Por favor, reporte bugs e solicitações de recursos",
             "Title": "Atualização Shadowrun5e"
         },
         "Character": {
+            "FIELDS": {
+                "is_critter": {
+                    "hint": "Permite o uso de poderes de criatura",
+                    "label": "É Criatura"
+                },
+                "is_npc": {
+                    "hint": "Marca o ator como PdM para obter recursos adicionais",
+                    "label": "É PdM"
+                },
+                "karma": {
+                    "max": {
+                        "hint": "Quantidade de Carma que este personagem acumulou",
+                        "label": "Carma de Carreira"
+                    },
+                    "value": {
+                        "hint": "Quantidade de Carma disponível para este personagem",
+                        "label": "Carma Atual"
+                    }
+                },
+                "matrix_full_defense_attribute": {
+                    "hint": "Atributo a somar ao realizar uma Ação de Defesa Total da Matriz",
+                    "label": "Atributo de Defesa Total da Matriz"
+                },
+                "metatype": {
+                    "hint": "Metatipo do personagem. Se for um PdM, isto ajustará os atributos",
+                    "label": "Metatipo"
+                },
+                "notoriety": {
+                    "hint": "O lado negativo da reputação do personagem",
+                    "label": "Notoriedade"
+                },
+                "npc": {
+                    "is_grunt": {
+                        "hint": "Aplicar regras de soldado a este ator",
+                        "label": "É Soldado"
+                    }
+                },
+                "nuyen": {
+                    "hint": "Quantidade de Nuyen que este personagem possui",
+                    "label": "Nuyen"
+                },
+                "public_awareness": {
+                    "hint": "O quanto o personagem é conhecido pela mídia, pelas autoridades e pelo público em geral",
+                    "label": "Consciência Pública"
+                },
+                "street_cred": {
+                    "hint": "As realizações de vida do personagem",
+                    "label": "Crédito de Rua"
+                }
+            },
             "Modifiers": {
-                "NPCMetatypeAttribute": "Atributo de Metatipo de NPC"
+                "NPCMetatypeAttribute": "Atributo de Metatipo de PdM"
             },
             "Types": {
                 "Dwarf": "Anão",
                 "Elf": "Elfo",
                 "Human": "Humano",
-                "Ork": "Ork",
+                "Ork": "Orc",
                 "Troll": "Troll"
             }
         },
@@ -448,6 +828,37 @@
         "Collapse": "Recolher",
         "CollapseAll": "Recolher Tudo",
         "CommonProgram": "Programa Comum",
+        "CompendiaSettings": {
+            "ActionsPacksSection": "Compêndios de Ações",
+            "Description": "Estes pacotes serão usados pelo sistema. Você pode substituí-los pelos seus próprios pacotes, mas não deve removê-los.",
+            "GeneralActionsPack": {
+                "hint": "Este compêndio será usado para todas as ações gerais, que dependem apenas de atributos.",
+                "label": "Ações Gerais"
+            },
+            "ICActionsPack": {
+                "hint": "Este compêndio será usado para ações de GELO, filtradas para cada tipo de GELO",
+                "label": "Ações de GELO"
+            },
+            "Label": "Pacotes de Compêndio",
+            "MatrixActionsPack": {
+                "hint": "Este compêndio será usado para todas as ações da Matriz.",
+                "label": "Ações da Matriz"
+            },
+            "SkillGroupsPack": {
+                "hint": "Este compêndio será usado para grupos de perícias.",
+                "label": "Grupos de Perícias"
+            },
+            "SkillSetsPack": {
+                "hint": "Este compêndio será usado para conjuntos de perícias.",
+                "label": "Conjuntos de Perícias"
+            },
+            "SkillsPack": {
+                "hint": "Este compêndio será usado para todas as perícias.",
+                "label": "Perícias"
+            },
+            "SkillsPacksSection": "Compêndios de Perícias",
+            "Title": "Compêndios do sistema"
+        },
         "CompendiumBrowser": {
             "Filters": {
                 "ClearSearch": "Limpar Pesquisa",
@@ -463,39 +874,162 @@
             "Title": "Navegador de Compêndio"
         },
         "Compendiums": {
+            "Folders": {
+                "Root": "Importações SR5e"
+            },
             "sr5critter": "Criaturas & Espíritos & Sprites",
             "sr5drone": "Drones & Veículos",
             "sr5gear": "Armaduras & Equipamentos",
-            "sr5trait": "Qualidades & Poderes",
-            "sr5magic": "Magia & Formas Complexas",
+            "sr5magic": "Feitiços & Formas Complexas",
+            "sr5misc": "Diversos",
             "sr5modification": "Modificações",
+            "sr5trait": "Qualidades & Poderes",
             "sr5ware": "Biônicos & Cibernéticos",
-            "sr5weapon": "Armas",
-            "Folders": {
-                "Root": "Importações SR5e"
-            }
+            "sr5weapon": "Armas"
         },
         "Compilation": {
             "DropSprite": "Soltar Sprite",
             "FixedSprite": "Prep. Sprite",
             "SpriteType": "Tipo de Sprite"
         },
-        "ComplexForm": "Forma Complexa",
+        "ComplexForm": {
+            "Durations": {
+                "Immediate": "Imediata",
+                "Permanent": "Permanente",
+                "Sustained": "Sustentada"
+            },
+            "FIELDS": {
+                "duration": {
+                    "hint": "Imediata (acontece instantaneamente, sem efeitos duradouros), Sustentada (você pode sustentá-la) ou Permanente (se você a sustentar por seu Nível em Turnos de Combate, seus efeitos permanecem após você parar de sustentá-la).",
+                    "label": "Duração"
+                },
+                "fade": {
+                    "hint": "O Valor de Enfraquecimento é somado ao Nível escolhido ao engendrar a forma complexa para determinar a quantidade de dano a resistir",
+                    "label": "Enfraquecimento"
+                },
+                "target": {
+                    "hint": "Tipos de alvo válidos para a Forma Complexa",
+                    "label": "Alvo"
+                }
+            }
+        },
         "ComplexForms": "Formas Complexas",
         "Conceal": "Ocultar",
         "ConditionMonitor": "Mon. de Con.",
+        "ConnectToNetwork": "Conectar à Rede",
+        "Connection": "Conexão",
         "Contact": {
             "Blackmail": "Chantagem",
             "Connection": "Conexão",
             "DropActor": "Arraste e solte um ator para vinculá-lo a este contato",
+            "FIELDS": {
+                "blackmail": {
+                    "hint": "Você tem algo que pode ser usado contra o contato para fazê-lo negociar.",
+                    "label": "Chantagem"
+                },
+                "connection": {
+                    "hint": "Mede a influência do contato em uma escala de 1 a 12. Quanto maior o Nível de Conexão, mais poder o contato tem.",
+                    "label": "Conexão"
+                },
+                "family": {
+                    "hint": "O sangue fala mais alto; isso vale para ter familiares como contatos.",
+                    "label": "Família"
+                },
+                "group": {
+                    "hint": "O contato é um Grupo; pode ser uma gangue, uma corporação ou alguns nerds",
+                    "label": "Grupo"
+                },
+                "linkedActor": {
+                    "hint": "Ator que este Contato representa",
+                    "label": "Ator"
+                },
+                "loyalty": {
+                    "hint": "Mostra o quanto você pode confiar no contato, medido em uma escala de 1 a 6. Quanto maior o Nível de Lealdade, mais o contato está disposto a fazer por você",
+                    "label": "Lealdade"
+                },
+                "type": {
+                    "hint": "O Tipo de Contato determina que tipo de acesso ele tem a equipamentos, trabalhos, informações etc.",
+                    "label": "Tipo"
+                }
+            },
             "Family": "Família",
             "Group": "Grupo",
             "LinkedActor": "Ator",
             "Loyalty": "Lealdade",
+            "LoyaltyConnectionHelp": "Lealdade / Conexão",
+            "LoyaltyConnectionLabel": "L / C",
             "Type": "Tipo"
         },
+        "ContactType": "Tipo",
         "Contacts": "Contatos",
+        "Content": {
+            "Actions": {
+                "Armor": "Armadura",
+                "BiofeedbackResist": "Resistir a Biorretroalimentação",
+                "BruteForce": "Força Bruta",
+                "ChangeConfiguration": "Alterar Configuração",
+                "ChangeIcon": "Trocar Ícone",
+                "CheckOverwatchScore": "Verificar Valor de Vigilância",
+                "Composure": "Compostura",
+                "ControlDevice": "Controlar Dispositivo",
+                "CrackFile": "Romper Arquivo",
+                "CrashProgram": "Travar Programa",
+                "DataSpike": "Ferrão de Dados",
+                "DisarmDataBomb": "Desarmar Bomba de Dados",
+                "Drain": "Dreno",
+                "DroneInfiltration": "Infiltração do Drone",
+                "DronePerception": "Percepção do Drone",
+                "DronePilotVehicle": "Pilotar Veículo (Drone)",
+                "EditFile": "Editar Arquivo",
+                "EnterexitHost": "Entrar/Sair da Central",
+                "EraseMark": "Apagar Marca",
+                "EraseMatrixSignature": "Apagar Assinatura da Matriz",
+                "Fade": "Enfraquecimento",
+                "FormatDevice": "Formatar Dispositivo",
+                "FullMatrixDefense": "Defesa Total da Matriz",
+                "GridHop": "Saltar na Grade",
+                "HackOnTheFly": "Hackear de Improviso",
+                "Hide": "Ocultar",
+                "InviteMark": "Convidar Marca",
+                "JackOut": "Desplugar",
+                "JamSignals": "Embaralhar Sinais",
+                "JudgeIntentions": "Julgar Intenções",
+                "JumpIntoRiggedDevice": "Saltar em Dispositivo Fuseado",
+                "LiftCarry": "Erguer/Carregar",
+                "MatrixDamageResist": "Resistir a Dano da Matriz",
+                "MatrixDefenseTest": "Teste de Defesa da Matriz",
+                "MatrixPerception": "Percepção da Matriz",
+                "MatrixSearch": "Busca na Matriz",
+                "Memory": "Memória",
+                "NaturalRecoveryPhysical": "Recuperação Natural Física",
+                "NaturalRecoveryStun": "Recuperação Natural de Atordoamento",
+                "PhysicalDamageResist": "Resistir a Dano Físico",
+                "PhysicalDefense": "Defesa Física",
+                "RebootDevice": "Reinicializar Dispositivo",
+                "SendMessage": "Enviar Mensagem",
+                "SetDataBomb": "Colocar Bomba de Dados",
+                "Snoop": "Bisbilhotar",
+                "SpoofCommand": "Comando Falso",
+                "SwitchInterfaceMode": "Mudar Modo de Interface",
+                "TraceIcon": "Rastrear Ícone"
+            }
+        },
+        "ContextOptions": {
+            "AddAttributeEffect": "Adicionar Efeito para Atributo",
+            "AddSkillEffect": "Adicionar Efeito para Perícia",
+            "DeleteEffect": "Excluir Efeito",
+            "DeleteItem": "Excluir Item",
+            "DeleteSkill": "Excluir Perícia",
+            "EditEffect": "Editar Efeito",
+            "EditItem": "Editar Item",
+            "EditSkill": "Editar Perícia",
+            "MoveItem": "Mover Item",
+            "Source": "Abrir Referência",
+            "View": "Visualizar",
+            "ViewItem": "Visualizar Item"
+        },
         "Continue": "Continuar",
+        "ControlRig": "Fuso de Controle",
         "Cost": "Custo",
         "Cover": "Cobertura",
         "Create": "Criar {type}",
@@ -520,6 +1054,28 @@
                 "Special": "Especial",
                 "Sustained": "Sustentado"
             },
+            "FIELDS": {
+                "duration": {
+                    "hint": "Duração do Poder de Criatura",
+                    "label": "Duração"
+                },
+                "karma": {
+                    "hint": "Custo em Carma do Poder de Criatura",
+                    "label": "Carma"
+                },
+                "optional": {
+                    "hint": "Se o Poder de Criatura é Opcional",
+                    "label": "Opcional"
+                },
+                "powerType": {
+                    "hint": "O Tipo do Poder de Criatura",
+                    "label": "Tipo de Poder"
+                },
+                "range": {
+                    "hint": "Alcance do Poder de Criatura",
+                    "label": "Alcance"
+                }
+            },
             "IsOptional": "Opcionalidade",
             "Karma": "Carma",
             "Optional": {
@@ -527,6 +1083,7 @@
                 "EnabledOption": "Opcional, habilitado",
                 "Standard": "Por padrão"
             },
+            "OptionalSelectionCount": "Poderes Opcionais",
             "Range": "Alcance",
             "Ranges": {
                 "LineOfSight": "Linha de Visão",
@@ -539,8 +1096,7 @@
             "Types": {
                 "Mana": "Mana",
                 "Physical": "Físico"
-            },
-            "OptionalSelectionCount": "Poderes Opcionais"
+            }
         },
         "Cyberware": "Cibernético",
         "CyberwareGrade": "Classe",
@@ -554,7 +1110,7 @@
         "DIALOG": {
             "MissingModuleContent": "Para que os PDFs de origem sejam mostrados, o módulo pdf-pager deve estar instalado e um PDF correspondente ao código criado."
         },
-        "DP": "DP",
+        "DP": "PD",
         "DV": "VD",
         "Damage": "Dano",
         "DamageApplication": {
@@ -566,13 +1122,13 @@
         "DamageType": "Tipo",
         "DamageValue": "Valor do Dano",
         "DefaultCategoryVisibility": "Mostrar categorias vazias",
-        "Defaulting": "Padrão",
-        "Delete": "Excluir",
+        "Defaulting": "Teste-Padrão",
         "Defender": "Defensor",
-        "DefenderNetHits": "Acertos Excedentes do Defensor",
+        "DefenderNetHits": "Sucessos Restantes do Defensor",
         "Defense": "Defesa",
         "DefenseTest": "Teste de Defesa",
-        "Del": "Del",
+        "Del": "Excl.",
+        "Delete": "Excluir",
         "DeleteAmmo": "Excluir Munição",
         "DeleteConfirmationApplication": {
             "Cancel": "Não",
@@ -589,10 +1145,18 @@
         "Descriptors": "Descritores",
         "Details": "Detalhes",
         "DetectionSpellExtended": "Estendido",
-        "Device": "Dispositivo",
+        "Device": {
+            "FIELDS": {
+                "category": {
+                    "hint": "O tipo de Dispositivo",
+                    "label": "Tipo de Dispositivo"
+                }
+            },
+            "label": "Dispositivo"
+        },
         "DeviceCatCommlink": "Com-link",
         "DeviceCatCyberdeck": "Cyberdeck",
-        "DeviceCatRCC": "Console de Comando de Fusor",
+        "DeviceCatRCC": "Console de Comando do Fusor",
         "DeviceType": "Tipo",
         "Dialogs": {
             "Common": {
@@ -603,20 +1167,21 @@
                 "EnvironmentalOverwriteSet": "Os modificadores ambientais foram definidos manualmente para um valor fixo!"
             }
         },
-        "DicePool": "Pilha De Dados",
-        "DicePoolModifier": "Mod Pilha De Dados",
-        "DmgTypeMatrix": "Matriz",
-        "DmgTypePhysical": "Físico",
-        "DmgTypeStun": "Atord.",
+        "DicePool": "Pilha de Dados",
+        "DicePoolModifier": "Mod. Pilha de Dados",
+        "DirectConnection": "Conexão Direta",
         "DmgCodeMatrix": "M",
         "DmgCodePhysical": "F",
         "DmgCodeStun": "A",
+        "DmgTypeMatrix": "Matriz",
+        "DmgTypePhysical": "Físico",
+        "DmgTypeStun": "Atord.",
         "Dodge": "Esquiva",
         "DontApplyWounds": "Não Aplicar Ferimentos",
         "Drain": "Dreno",
         "DrainAttribute": "Atributo de Dreno",
         "DrainValue": "Valor de Dreno",
-        "Dropoff": "Soltar",
+        "Dropoff": "Queda",
         "DuckOrCover": "Esquiva ou Cobertura",
         "Duration": "Duração",
         "DurationInstant": "Instantâneo",
@@ -634,12 +1199,12 @@
         "Element": {
             "Acid": "Ácido",
             "Cold": "Frio",
-            "Electricity": "Elétrico",
+            "Electricity": "Eletricidade",
             "Fire": "Fogo",
-            "Pollutant": "Pollutant",
+            "Label": "Elemento",
+            "Pollutant": "Poluente",
             "Radiation": "Radiação",
-            "Water": "Water",
-            "Label": "Elemento"
+            "Water": "Água"
         },
         "Emerged": "Emergido",
         "EnforcedMaximum": "Máximo imposto",
@@ -691,27 +1256,33 @@
         "Equipment": "Equipamento",
         "Equipped": "Equipado",
         "Errors": {
-            "CanOnlyAddTechnologyItemsToANetwork": "Apenas itens de tecnologia podem ser adicionados a uma rede.",
+            "CantConnectICToGrid": "Atores GELO não podem ser conectados a uma grade",
+            "CantConnectToPAN": "O documento informado não pode ser adicionado à RAP",
+            "CantConnectToWAN": "O documento informado não pode ser adicionado à RAA",
             "CantEditAppliedItemEffects": "Você não pode editar um efeito ativo que foi aplicado por um item.",
+            "CantExecuteTest": "Você não pode executar este teste. Isso pode estar relacionado ao fato de você ser jogador ou não ter permissões.",
             "DefaultInventoryCantBeRemoved": "O inventário padrão não pode ser removido",
-            "LinkLockedReboot": "Um ator com bloqueio de conexão não pode ser reiniciado",
             "InventoryAlreadyExists": "Um inventário com este nome já existe.",
             "KeyNotModifyableByActiveEffect": "O modo de efeito ativo 'modificar' só pode afetar propriedades de mod.",
+            "LinkLockedReboot": "Um ator com conexão travada não pode ser reinicializado",
             "MarkCouldNotBePlaced": "Erro Interno: Suas marcas não puderam ser colocadas.",
-            "MarksCantBePlacedBy": "O ator ativo não pode colocar marcas.",
+            "MarksCantBePlacedBy": "Apenas personas podem colocar marcas.",
             "MarksCantBePlacedOn": "O tipo de ator escolhido não pode receber marcas.",
-            "MissingSkill": "O ator não possui a pericia solicitada.",
+            "MarksCantBePlacedWithoutPersona": "O ator escolhido não possui uma persona ativa.",
+            "MasterDeviceIsMissing": "O dispositivo mestre está ausente. Usando os valores do dispositivo local.",
+            "MissingSkill": "O ator não possui a perícia solicitada.",
             "NoAvailableActorFound": "Nenhum ator disponível foi encontrado para esta ação",
-            "SkillWithoutAttribute": "A pericia não tem um atributo configurado.",
-            "TestExpectsVehicleOnly": "Este teste só pode ser feito com um ator do tipo veículo"
+            "SkillWithoutAttribute": "A perícia não tem um atributo configurado.",
+            "TestExpectsVehicleOnly": "Este teste só pode ser feito com um ator do tipo veículo",
+            "TooManyActionsWithCategory": "Você deve ter exatamente uma ação com a categoria {category} no seu ator"
         },
         "EssenceCost": "Custo de Essência",
         "Expand": "Expandir",
         "ExpandAll": "Expandir Tudo",
-        "Extend": "Estender",
-        "Extended": "Estendido",
-        "ExtendedHits": "Sucessos Estendidos",
-        "ExtendedTest": "Teste Estendido",
+        "Extend": "Prolongar",
+        "Extended": "Prolongado",
+        "ExtendedHits": "Sucessos Acumulados",
+        "ExtendedTest": "Teste Prolongado",
         "ExtendedTestManager": {
             "Actions": {
                 "Cancel": "Cancelar teste",
@@ -727,26 +1298,26 @@
             "Actor": "Ator",
             "AdvanceTime": "Avançar o tempo de jogo ao rolar",
             "AdvanceTimeTooltip": "Avança o tempo do mundo pelo intervalo do teste após cada rolagem.",
+            "BaseThreshold": "Limiar base",
             "CanEdit": "Editar",
             "CanRoll": "Rolar",
             "CanView": "Ver",
-            "BaseThreshold": "Limiar base",
-            "ConfirmCancel": "Cancelar o teste estendido \"{name}\"? Isso encerra o teste, mas um GM pode reativá-lo depois.",
-            "ConfirmDelete": "Excluir o teste estendido \"{name}\"?",
-            "CreateTest": "Novo Teste Estendido",
+            "ConfirmCancel": "Cancelar o teste prolongado \"{name}\"? Isso encerra o teste, mas um Mestre pode reativá-lo depois.",
+            "ConfirmDelete": "Excluir o teste prolongado \"{name}\"?",
+            "CreateTest": "Novo Teste Prolongado",
             "Creator": "Criado por",
             "CumulativeModifier": "Modificador cumulativo de −1 na pilha de dados",
             "CumulativeModifierTooltip": "Reduz a pilha de dados em 1 a cada rolagem realizada. SR5 p. 48.",
             "CumulativeRollCount": "Rolagens anteriores",
             "Due": "Vencimento",
-            "DueTooltip": "Intervalos de tempo de jogo decorridos desde a última rolagem",
             "DueMessage": {
-                "Header": "Teste estendido pronto para continuar",
+                "Header": "Teste prolongado pronto para continuar",
                 "OpenManager": "Abrir gerenciador",
                 "Overdue": "{count} intervalos decorridos",
                 "Rolls": "Rolagens"
             },
-            "EditTest": "Editar Teste Estendido",
+            "DueTooltip": "Intervalos de tempo de jogo decorridos desde a última rolagem",
+            "EditTest": "Editar Teste Prolongado",
             "Filters": {
                 "Actor": "Ator",
                 "Advanced": "Mais filtros",
@@ -775,19 +1346,19 @@
                 "update": "Atualizado"
             },
             "Name": "Nome",
-            "NewTest": "Teste Estendido",
+            "NewTest": "Teste Prolongado",
             "NoActor": "Nenhum",
-            "NoTests": "Nenhum teste estendido para exibir.",
+            "NoTests": "Nenhum teste prolongado para exibir.",
             "Notes": "Anotações",
             "NotesPlaceholder": "Texto livre sobre este teste. Pesquisável.",
             "Notifications": {
-                "Completed": "Teste estendido \"{name}\" concluído!",
-                "Failed": "Teste estendido \"{name}\" falhou: a pilha de dados se esgotou.",
-                "NoEditPermission": "Você não tem permissão para editar este teste estendido.",
-                "NoRollPermission": "Você não tem permissão para rolar este teste estendido.",
-                "NotActive": "Este teste estendido não está ativo. Retome ou reative-o primeiro.",
-                "NotDue": "Ainda não passou tempo de jogo suficiente para a próxima rolagem deste teste estendido.",
-                "Registered": "O teste estendido \"{name}\" agora é acompanhado no gerenciador de Testes Estendidos."
+                "Completed": "Teste prolongado \"{name}\" concluído!",
+                "Failed": "Teste prolongado \"{name}\" falhou: a pilha de dados se esgotou.",
+                "NoEditPermission": "Você não tem permissão para editar este teste prolongado.",
+                "NoRollPermission": "Você não tem permissão para rolar este teste prolongado.",
+                "NotActive": "Este teste prolongado não está ativo. Retome ou reative-o primeiro.",
+                "NotDue": "Ainda não passou tempo de jogo suficiente para a próxima rolagem deste teste prolongado.",
+                "Registered": "O teste prolongado \"{name}\" agora é acompanhado no gerenciador de Testes Prolongados."
             },
             "OpenMessage": "Abrir mensagem do chat",
             "Periods": {
@@ -804,7 +1375,7 @@
             "SectionDetails": "Detalhes",
             "SectionRules": "Regras",
             "Sort": {
-                "accumulatedHits": "Acertos acumulados",
+                "accumulatedHits": "Sucessos acumulados",
                 "createdAt": "Criado",
                 "createdWorldTime": "Início no tempo de jogo",
                 "interval": "Intervalo",
@@ -825,7 +1396,7 @@
                 "failed": "Falhou",
                 "paused": "Pausado"
             },
-            "Title": "Testes Estendidos",
+            "Title": "Testes Prolongados",
             "User": "Usuário",
             "UserPermissions": "Permissões de Usuário",
             "UserPermissionsHint": "Mestres, o criador e os proprietários do ator vinculado sempre têm acesso completo. As caixas de seleção de visualização só se aplicam com a visibilidade \"Usuários selecionados\".",
@@ -842,41 +1413,68 @@
             "Scene": "Cena",
             "Token": "Token"
         },
-        "Fade": "Enfraquecer",
-        "FadeAttribute": "Atributo de Enfraq",
-        "FadeValue": "Valor de Enfraq",
+        "Fade": "Enfraquecimento",
+        "FadeAttribute": "Atributo de Enfraq.",
+        "FadeValue": "Valor de Enfraq.",
         "Filter": "Filtrar",
-        "FireMode": "Modo de Tiro",
+        "FireMode": "Modo de Disparo",
         "Force": "Força",
-        "FullDefense": "Defesa Total",
-        "FullDefenseAttribute": "Atributo de Defesa Total",
+        "FullDefense": "Defesa Completa",
+        "FullDefenseAttribute": "Atributo de Defesa Completa",
+        "FullMatrixDefense": "Defesa Total da Matriz",
         "GMRequest": {
-            "General": "Seu/Sua GM quer que você faça um",
+            "General": "Seu Mestre quer que você faça um",
             "RollAttribute": "Teste de Atributo",
             "RollSkill": "Teste de Perícia",
-            "Teamwork": "Teste de Trabalho em Equipe",
-            "Threshold": " com um limite de "
+            "Teamwork": "Teste de Trabalho de Equipe",
+            "Threshold": " com um limiar de"
         },
         "Gear": "Equipamento",
+        "General": "Geral",
         "Glitch": "Falha!",
         "GlitchCritical": "Falha Crítica!",
         "Glitches": "Falhas:",
-        "GoodCover": "Bom Cobert",
-        "HackingProgram": "Programa Hacker",
+        "GoodCover": "Boa Cobertura",
+        "Grid": {
+            "FIELDS": {
+                "category": {
+                    "hint": "Grades Públicas aplicam um modificador negativo enquanto conectado; Grades Locais e Globais não têm modificadores",
+                    "label": "Tipo de Grade"
+                }
+            }
+        },
+        "Grids": "Grades",
+        "HackingProgram": "Programa de Hackear",
+        "HardenedArmor": "Armadura Endurecida",
         "Help": "Ajuda",
-        "Hits": "Acertos",
-        "HitsBought": "Acertos Comprados",
+        "Hits": "Sucessos",
+        "HitsBought": "Sucessos Comprados",
         "Host": {
-            "Attributes": "Atributos do Central",
+            "Attributes": "Atributos da Central",
             "CustomAttributes": "Atributos Personalizados",
             "DropICActor": "Arraste e solte um ator GELO na ordem de resposta de segurança",
             "ICOrder": "Ordem GELO",
-            "MissingIC": "GELO Faltando",
-            "Rating": "Nível do Central"
+            "MissingIC": "GELO Ausente",
+            "Rating": "Nível da Central"
         },
-        "HotSim": "Hot Sim",
+        "Hosts": "Centrais",
+        "HotSim": "Sim Aberto",
         "IC": {
-            "MissingHost": "Arraste e solte um item central",
+            "FIELDS": {
+                "host": {
+                    "hint": "Em qual Central este GELO está rodando",
+                    "label": "Central",
+                    "rating": {
+                        "hint": "Nível da Central em que estamos rodando",
+                        "label": "Nível"
+                    }
+                },
+                "icType": {
+                    "hint": "Tipo de GELO",
+                    "label": "Tipo de GELO"
+                }
+            },
+            "MissingHost": "Arraste e solte um item de central",
             "Type": "Tipo",
             "Types": {
                 "Acid": "Ácido",
@@ -908,15 +1506,18 @@
                 "Title": "Importador de Ator"
             },
             "BulkImporter": {
-                "Title": "Importador em Massa",
                 "Mode": "Modo de importação:",
-                "TranslationLanguage": "Idioma da tradução:",
                 "Modes": {
                     "Add": "Adicionar itens ausentes",
-                    "Update": "Atualizar itens (manter descrição)",
+                    "Clean": "Limpar e importar novamente",
                     "Replace": "Substituir itens",
-                    "Clean": "Limpar e importar novamente"
-                }
+                    "Update": "Atualizar itens (manter descrição)"
+                },
+                "Title": "Importador em Massa",
+                "TranslationLanguage": "Idioma da tradução:"
+            },
+            "ImporterSourcesConfig": {
+                "Title": "Configuração das Fontes do Importador"
             },
             "Spirit": {
                 "SpiritTypeNotFound": "O tipo de espírito não foi encontrado. Por favor, abra uma questão no github com seu json de exportação chummer."
@@ -932,22 +1533,29 @@
         "IncomingFade": "Enfraquecimento Recebido",
         "Information": "Info",
         "Infos": {
-            "CantModifyHostContent": "Não é possível alterar os dados do central a partir de um ator GELO.",
+            "CantModifyHostContent": "Não é possível alterar os dados da central a partir de um ator GELO.",
             "ConsumedEquippedAmmo": "Munição equipada consumida",
-            "ResetProgressiveRecoil": "Recuo progressivo reiniciado para zero balas disparadas"
+            "ResetProgressiveRecoil": "Recuo progressivo reiniciado para zero disparos"
         },
         "InitCatAstral": "Astral",
         "InitCatMatrix": "Matriz",
-        "InitCatMeatspace": "Espaço Real",
+        "InitCatMeatspace": "Mundo Físico",
         "Initiation": "Iniciação",
         "Initiative": "Iniciativa",
         "InitiativeMod": "Modificador de Iniciativa",
         "Internal": "Interno",
+        "Intervene": "Intervir",
+        "InventoryRename": {
+            "Cancel": "Cancelar",
+            "NewName": "Novo Nome",
+            "Submit": "Confirmar",
+            "Title": "Renomear Inventário"
+        },
         "IsCritter": "Criatura",
         "IsFreshImport": "Este item foi importado do Chummer e precisa de revisão manual.",
         "IsGrunt": "Soldado",
         "IsGruntHint": "Usa as regras de monitor de condição para soldados (SR5 p.378).",
-        "IsNPC": "NPC",
+        "IsNPC": "PdM",
         "Item": {
             "FIELDS": {
                 "action": {
@@ -995,8 +1603,8 @@
                             "label": "Operador"
                         },
                         "biofeedback": {
-                            "hint": "Se esta ação também causa dano de Biofeedback. Isso pode ser alvo de Efeitos Ativos",
-                            "label": "Biofeedback"
+                            "hint": "Se esta ação também causa dano de Biorretroalimentação. Isso pode ser alvo de Efeitos Ativos",
+                            "label": "Biorretroalimentação"
                         },
                         "element": {
                             "base": {
@@ -1016,14 +1624,14 @@
                         }
                     },
                     "extended": {
-                        "hint": "Tempo de jogo entre as rolagens desta ação estendida. Zero a rola como um teste normal.",
-                        "label": "Teste Estendido",
+                        "hint": "Tempo de jogo entre as rolagens desta ação prolongada. Zero a rola como um teste normal.",
+                        "label": "Teste Prolongado",
                         "unit": {
-                            "hint": "Unidade de tempo do intervalo do teste estendido.",
+                            "hint": "Unidade de tempo do intervalo do teste prolongado.",
                             "label": "Unidade do Intervalo"
                         },
                         "value": {
-                            "hint": "Tempo de jogo entre as rolagens. Zero rola como um teste normal, não estendido.",
+                            "hint": "Tempo de jogo entre as rolagens. Zero rola como um teste normal, não prolongado.",
                             "label": "Intervalo"
                         }
                     },
@@ -1120,6 +1728,44 @@
                         "label": "Tipo de Ação"
                     }
                 },
+                "ammo": {
+                    "clip_type": {
+                        "hint": "O tipo de mecanismo de recarga que a arma usa",
+                        "label": "Tipo de Recarga da Arma"
+                    },
+                    "spare_clips": {
+                        "max": {
+                            "hint": "O número máximo de pentes de reserva que o ator mantém para esta Arma",
+                            "label": "Máximo de Recargas de Reserva"
+                        },
+                        "value": {
+                            "hint": "O número de pentes de reserva que o ator ainda tem",
+                            "label": "Recargas de Reserva Atuais"
+                        }
+                    }
+                },
+                "capacity": {
+                    "hint": "Capacidade do Cibernético/Biônico",
+                    "label": "Capacidade"
+                },
+                "description": {
+                    "base": {
+                        "hint": "Descrição do Item",
+                        "label": "Descrição"
+                    },
+                    "source": {
+                        "hint": "Fonte do Item, pode ser uma página de PDF, URL ou Diário",
+                        "label": "Fonte"
+                    }
+                },
+                "essence": {
+                    "hint": "Custo de Essência do Cibernético/Biônico",
+                    "label": "Essência"
+                },
+                "grade": {
+                    "hint": "Classe do Cibernético/Biônico",
+                    "label": "Classe"
+                },
                 "technology": {
                     "availability": {
                         "hint": "O atributo de Disponibilidade do item, que determina o quão fácil é consegui-lo",
@@ -1158,7 +1804,7 @@
                         "label": "Quantidade"
                     },
                     "rating": {
-                        "hint": "O Nível de Dispositivo do item, que influencia as ações de matriz.",
+                        "hint": "O Nível de Dispositivo do item, que influencia as ações da Matriz.",
                         "label": "Nível"
                     },
                     "show_quantity": {
@@ -1187,11 +1833,14 @@
             "Device": "Dispositivo",
             "Echo": "Eco",
             "Equipment": "Equipamento",
+            "Gear": "Equipamento",
+            "Grid": "Grade",
             "Host": "Central",
+            "License": "Licença",
             "Lifestyle": "Estilo de Vida",
             "Metamagic": "Metamagia",
             "Modification": "Modificação",
-            "Preparation": "Preparado",
+            "Preparation": "Preparação",
             "Program": "Programa",
             "Quality": "Qualidade",
             "Ritual": "Ritual",
@@ -1201,7 +1850,26 @@
             "Weapon": "Arma"
         },
         "Karma": "Carma",
+        "KarmaManager": {
+            "Cancel": "Cancelar",
+            "CareerKarma": "Quantidade de Carma de Carreira que o Personagem acumulou",
+            "CurrentKarma": "Quantidade de Carma que o Personagem possui atualmente",
+            "FinalCareerKarma": "Carma de Carreira que o Personagem terá ao confirmar",
+            "FinalCurrentKarma": "Carma que este Personagem terá ao confirmar",
+            "FinalKarma": "Carma Final",
+            "StartingKarma": "Carma Inicial",
+            "Submit": "Confirmar",
+            "Title": "Gerenciador de Carma"
+        },
         "Keybinding": {
+            "AddRemoveManyQty": {
+                "Hint": "Adicionar/Remover 20 unidades por vez",
+                "Label": "Adicionar/Remover 20"
+            },
+            "AddRemoveSomeQty": {
+                "Hint": "Adicionar/Remover 5 unidades por vez",
+                "Label": "Adicionar/Remover 5"
+            },
             "HideTestDialog": {
                 "Hint": "Pular diálogo ao rolar testes de qualquer botão",
                 "Label": "Ocultar Diálogo de Teste"
@@ -1217,6 +1885,10 @@
             "ShowSituationModifiers": {
                 "Hint": "Abrir modificadores de situação para seleção",
                 "Label": "Modificadores de Situação"
+            },
+            "SuccessTestPrompt": {
+                "Hint": "Abrir o diálogo para fazer um teste de sucesso padrão",
+                "Label": "Abrir Teste de Sucesso"
             }
         },
         "KnockedDown": "Derrubado",
@@ -1229,35 +1901,68 @@
                 "ActiveTest": "Teste",
                 "Category": "Categoria",
                 "DamageResistanceTest": "Teste de Resistência a Dano",
+                "ForceReboot": "Reinicialização Forçada",
+                "MatrixAction": "Ação da Matriz",
                 "Modifier": "Modificador",
                 "Modifiers": "Modificadores",
                 "OpposedTest": "Teste de Oposição",
                 "SpiritType": "Tipo de Espírito",
                 "SpriteType": "Tipo de Sprite"
             },
+            "Actions": {
+                "BruteForce": "Força Bruta",
+                "HackontheFly": "Hackear de Improviso"
+            },
             "ActorSheet": {
+                "AddNetwork": "Rede de Conexão Direta",
+                "AddOneMark": "Adicionar Uma Marca",
+                "ColdSim": "Sim Fechado",
+                "Compilations": "Compilações",
                 "ConnectToDriver": "Conectar ao piloto",
+                "ConnectedTo": "Conectado a",
                 "CreateInventory": "Criar local de inventário",
                 "CritterPowers": "Poderes de Criatura",
                 "DeviceRating": "Nível do Dispositivo",
+                "DeviceSetup": "Configuração do Dispositivo",
                 "DisabledOptionCritterPowers": "Poderes de Criatura Opcionais - Desativado",
                 "DisabledOptionSpritePowers": "Poderes de Sprite Opcionais - Desativado",
+                "DisplayingPersona": "Exibindo Persona",
                 "EnabledOptionCritterPowers": "Poderes de Criatura Opcionais - Ativado",
                 "EnabledOptionSpritePowers": "Poderes de Sprite Opcionais - Ativado",
+                "Hacking": "Hackear",
                 "ICConfiguration": "Configuração de GELO",
+                "Icons": "Ícones",
+                "ManageNetwork": "Gerenciar Rede",
+                "MarkNetwork": "Marcar Rede",
+                "MarkedIcons": "Ícones Marcados",
                 "Matrix": "Matriz",
+                "MatrixActions": "Ações da Matriz",
+                "Network": "Rede",
+                "Networks": "Redes",
+                "NoNetwork": "Sem Rede",
+                "NotorietyShort": "N",
+                "Offline": "Offline",
+                "OpenSourceDocument": "Abrir Fonte",
+                "OwnedIcons": "Ícones Próprios",
+                "Persona": "Persona",
                 "PersonalInventory": "Pessoal",
-                "Preparations": "Preparados",
-                "ResetActorForNewRun": "Resetar Ator para Nova Corrida",
+                "PhysicalTrack": "Monitor Físico",
+                "Preparations": "Preparações",
+                "PublicAwarenessShort": "CP",
+                "RemoveOneMark": "Remover Uma Marca",
+                "ResetActorForNewRun": "Reiniciar Ator para Nova Corrida",
                 "Rituals": "Rituais",
-                "RollDroneInfiltration": "Infiltração de Drone",
-                "RollDronePerception": "Percepção de Drone",
+                "RollDroneInfiltration": "Infiltração do Drone",
+                "RollDronePerception": "Percepção do Drone",
                 "RollPilotVehicleTest": "Pilotar Veículo",
                 "SetMonitor": "Monitor deve ser configurado manualmente.",
+                "SetupPAN": "Adicionar Dispositivos à RAP",
                 "Spells": "Feitiços",
                 "SpiritConfiguration": "Configuração de Espírito",
                 "SpriteConfiguration": "Configuração de Sprite",
                 "SpritePowers": "Poderes de Sprite",
+                "StreetCredShort": "CR",
+                "StunTrack": "Monitor de Atordoamento",
                 "TestKBoardModifiers": "{skip}: pular diálogo. {descr}: mostrar apenas descrição.",
                 "VehicleConfiguration": "Configuração de Veículo"
             },
@@ -1267,11 +1972,32 @@
                 "OpenInventory": "Inventário"
             },
             "Item": {
+                "AvailabilityAdjustment": "Escalar Disponibilidade com Nível",
+                "CostAdjustment": "Escalar Custo com Nível",
+                "EssenceAdjustment": "Escalar Essência com Nível",
                 "Network": "Rede",
                 "Properties": "Propriedades do item"
             },
+            "MarkPlacement": {
+                "PlaceOnDevice": "Colocar no dispositivo",
+                "PlaceOnMainIcon": "Colocar na persona/central"
+            },
+            "Matrix": {
+                "AttackShort": "A",
+                "DataProcessingShort": "D",
+                "FirewallShort": "F",
+                "Global": "Global",
+                "Local": "Local",
+                "Public": "Pública",
+                "SleazeShort": "S",
+                "TargetDevice": "Dispositivo Alvo",
+                "TargetMainIcon": "Ícone Principal Alvo"
+            },
             "Message": {
                 "ClickToSelect": "Clique para selecionar na cena",
+                "FailedAttackAction": "Falhou em uma Ação de Ataque na Matriz",
+                "OverwatchConvergence": "Convergência de Vigilância",
+                "TargetedIcon": "Ícone Alvo",
                 "TestEffects": "Efeitos aplicados"
             },
             "Sheet": {
@@ -1279,10 +2005,14 @@
                 "ClearNetwork": "Limpar rede de todos os dispositivos",
                 "ItemEffects": "Efeitos do Item",
                 "MissingNetworkDevices": "Arraste e solte um dispositivo para adicioná-lo",
-                "RemoveImprovisedDevices": "Remover dispositivos improvisados",
                 "NetworkDevices": "Dispositivos em Rede",
+                "NotVisible": "Não Visível",
                 "PAN": "RAP",
+                "RebootDevice": "Reinicializar",
+                "RemoveImprovisedDevices": "Remover dispositivos improvisados",
                 "SubtractOne": "Subtrair Um",
+                "Type": "Tipo",
+                "Visible": "Visível",
                 "WAN": "RAA"
             },
             "Sidebar": {
@@ -1292,12 +2022,43 @@
             }
         },
         "Languages": "Idiomas",
-        "Intervene": "Intervir",
         "LastRoll": "Última Rolagem Solicitada",
         "Level": "Nível",
         "License": "Licença",
         "Licenses": "Licenças",
-        "Lifestyle": "Estilo de Vida",
+        "Lifestyle": {
+            "FIELDS": {
+                "comforts": {
+                    "hint": "Nível de conforto do Estilo de Vida",
+                    "label": "Conforto"
+                },
+                "cost": {
+                    "hint": "Custo do Estilo de Vida por mês",
+                    "label": "Custo do Estilo de Vida"
+                },
+                "guests": {
+                    "hint": "Convidados que ficam no mesmo Estilo de Vida",
+                    "label": "Convidados"
+                },
+                "neighborhood": {
+                    "hint": "Nível de vizinhança do Estilo de Vida",
+                    "label": "Vizinhança"
+                },
+                "permanent": {
+                    "hint": "Se este Estilo de Vida é Permanente",
+                    "label": "Permanente"
+                },
+                "security": {
+                    "hint": "Nível de segurança do Estilo de Vida",
+                    "label": "Segurança"
+                },
+                "type": {
+                    "hint": "Tipo de Estilo de Vida",
+                    "label": "Tipo de Estilo de Vida"
+                }
+            },
+            "label": "Estilo de Vida"
+        },
         "LifestyleComforts": "Confortos",
         "LifestyleGuests": "Convidados",
         "LifestyleHigh": "Alto",
@@ -1319,18 +2080,19 @@
         "LivingPersona": "Persona Viva",
         "Load": "Carregar",
         "Loaded": "Carregado",
+        "Loyalty": "Lealdade",
         "MIGRATION": {
             "BeginMigration": "Iniciar Migração",
             "BeginNotification": "Iniciando migração do sistema Shadowrun da versão",
             "DoNotCloseNotification": "Por favor, não feche seu jogo ou desligue o FoundryVTT.",
             "SuccessConfirm": "Fechar",
-            "SuccessDescription": "Compendios existentes deste mundo foram atualizados no processo de migracao.",
+            "SuccessDescription": "Os compêndios existentes deste mundo foram atualizados no processo de migração.",
             "SuccessHeader": "Migração Completa",
             "SuccessNotification": "Sistema Shadowrun migrado com sucesso para a versão",
             "SuccessPacksInfo": "Devido às limitações técnicas atuais dentro do FoundryVTT, os pacotes de atores devem ser atualizados manualmente.",
             "SuccessTitle": "Sucesso",
             "WarningBackup": "Se você não fez backup do seu mundo, faça isso antes de pressionar o botão 'Iniciar Migração' abaixo.",
-            "WarningDescription": "Apenas o GM pode realizar a atualização e desligar o servidor ou fechar o navegador enquanto a atualização estiver em andamento pode causar danos irreparáveis ao seu mundo.",
+            "WarningDescription": "Apenas o Mestre pode realizar a atualização, e desligar o servidor ou fechar o navegador enquanto a atualização estiver em andamento pode causar danos irreparáveis ao seu mundo.",
             "WarningHeader": "Aviso de Migração",
             "WarningRequired": "O sistema Shadowrun 5E deve iniciar uma atualização obrigatória.",
             "WarningTitle": "Alerta"
@@ -1349,12 +2111,26 @@
         "MatrixAttrDataProc": "Datagrama",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Subversão",
+        "MatrixDefense": "Defesa da Matriz",
+        "MatrixFullDefenseAttribute": "Atributo de Defesa Total da Matriz",
+        "MatrixNetworkHackingApplication": {
+            "Icons": "Ícones",
+            "Invite": "Pedir convite",
+            "Title": "Conectar à Rede"
+        },
         "MatrixOpposedDeviceDialog": {
             "Title": "Criar Dispositivo de Matriz"
         },
         "MatrixTarget": "Alvo da Matriz",
-        "MeleeWeaponAttack": "Ataque com Arma Corpo-a-corpo",
+        "MeleeWeaponAttack": "Ataque com Arma Corpo a Corpo",
         "MentalLimit": "Limite Mental",
+        "Messages": {
+            "MarkInvitation": {
+                "AcceptInvite": "Aceitar",
+                "AskForInvite": "Pede um convite de marca para:",
+                "InviteAccepted": "Sinta-se à vontade para entrar em {networkName}, {userName}!"
+            }
+        },
         "Metamagic": "Metamagia",
         "Metamagics": "Metamagias",
         "Metatype": "Metatipo",
@@ -1372,18 +2148,52 @@
                 "Warning": "ATENÇÃO!"
             }
         },
-        "Miscellaneous": "Misc",
-        "MissingItemForOpposedTest": "O teste de oposição não pode ser rolado devido ao item de atuação agora estar ausente",
+        "Miscellaneous": "Diversos",
+        "MissingItemForOpposedTest": "O teste de oposição não pode ser rolado porque o item que realizou a ação não existe mais",
         "MissingRessource": {
             "Ammo": "Munição insuficiente para atirar",
             "Edge": "Sem Trunfo restante para consumir",
-            "Initiative": "Pontuação de iniciativa insuficiente",
+            "Initiative": "Valor de Iniciativa insuficiente",
             "SomeAmmo": "Munição insuficiente para disparar no modo selecionado, os modificadores de modo serão reduzidos.",
             "SomeAmmoMelee": "Não há munição suficiente para fazer um ataque corpo a corpo"
         },
-        "ModifyRoll": "Modificar Rolagem",
         "ModPoints": "Pontos de Mod",
-        "Modification": "Modificação",
+        "Modification": {
+            "FIELDS": {
+                "accuracy": {
+                    "hint": "Modificador de Precisão/Limite a aplicar",
+                    "label": "Precisão"
+                },
+                "conceal": {
+                    "hint": "Modificador de Ocultação a aplicar",
+                    "label": "Ocultação"
+                },
+                "dice_pool": {
+                    "hint": "Modificador de Pilha de Dados a aplicar",
+                    "label": "Pilha de Dados"
+                },
+                "modification_category": {
+                    "hint": "Categoria à qual esta Modificação pertence",
+                    "label": "Categoria de Modificação"
+                },
+                "mount_point": {
+                    "hint": "Ponto de Montagem na arma onde isto é acoplado",
+                    "label": "Ponto de Montagem"
+                },
+                "rc": {
+                    "hint": "Modificador de Compensação de Recuo a aplicar",
+                    "label": "Compensação de Recuo"
+                },
+                "slots": {
+                    "hint": "Número de Espaços (Veículos) ou Pontos (Drones) que isto ocupa",
+                    "label": "Espaços"
+                },
+                "type": {
+                    "hint": "Tipo de Modificação",
+                    "label": "Tipo de Modificação"
+                }
+            }
+        },
         "ModificationCategories": "Categorias de Modificação",
         "ModificationCategory": "Categoria de Modificação",
         "ModificationSlots": "Espaços de Modificação",
@@ -1394,22 +2204,24 @@
         "ModifiedArmor": "Armadura Mod.",
         "ModifiedDamage": "Dano Mod.",
         "ModifiedDrain": "Dreno Mod.",
-        "ModifiedFade": "Enfraq Mod.",
+        "ModifiedFade": "Enfraq. Mod.",
         "Modifier": "Modificador",
         "ModifierTypes": {
             "Armor": "Armadura",
-            "AstralDice": "Dados Astrais de Inic.",
+            "AstralDice": "Dados de Inic. Astral",
             "AstralInit": "Inic. Astral",
             "AstralLimit": "Limite Astral",
-            "BackgroundCount": "Contagem de Antecedentes",
+            "BackgroundCount": "Contagem de Fundo",
             "Composure": "Compostura",
+            "ControlRigRating": "Nível do Fuso de Controle",
             "Defense": "Defesa",
             "DefenseBlock": "Defesa (Bloqueio)",
             "DefenseDodge": "Defesa (Esquiva)",
-            "DefenseMelee": "Defesa (Corpo-a-Corpo)",
+            "DefenseMelee": "Defesa (Corpo a Corpo)",
             "DefenseMulti": "Defesa (Multi)",
             "DefenseParry": "Defesa (Aparar)",
             "DefenseRanged": "Defesa (Distância)",
+            "DifferentGrid": "Grade Diferente",
             "Drain": "Dreno",
             "Environmental": "Ambiental",
             "EnvironmentalLight": "Ambiental (Luz)",
@@ -1421,6 +2233,8 @@
             "Global": "Global",
             "JudgeIntentions": "J. Intenções",
             "LiftCarry": "Erg/Carreg",
+            "MarkDamage": "Dano por Marca",
+            "Marks": "Marcas",
             "MatrixDice": "Dados de Inic. da Matriz",
             "MatrixInit": "Inic. da Matriz",
             "MatrixTrack": "Monitor da Matriz",
@@ -1429,21 +2243,25 @@
             "Memory": "Memória",
             "MentalLimit": "Limite Mental",
             "Noise": "Ruído",
-            "PainTolerancePhysical": "Tolerância à Dor Física",
-            "PainToleranceStun": "Tolerância à Dor Atordoante",
+            "PainTolerancePhysical": "Tolerância à Dor (Física)",
+            "PainToleranceStun": "Tolerância à Dor (Atordoamento)",
             "PhysicalLimit": "Limite Físico",
             "PhysicalOverflowTrack": "Monitor de Excesso de Dano",
             "PhysicalTrack": "Monitor Físico",
+            "PublicGrid": "Grade Pública",
             "Reach": "Alcance",
             "Recoil": "Recuo",
             "Run": "Correr",
-            "Soak": "Absorver Dano",
+            "Soak": "Resistência a Dano",
             "SocialLimit": "Limite Social",
             "StunTrack": "Monitor de Atordoamento",
+            "ThreeMarks": "Três Marcas",
+            "TwoMarks": "Duas Marcas",
             "Walk": "Caminhar",
-            "WoundTolerance": "Tolerância à Ferida",
-            "Wounds": "Feridas"
+            "WoundTolerance": "Tolerância a Ferimentos",
+            "Wounds": "Ferimentos"
         },
+        "ModifyRoll": "Modificar Rolagem",
         "MountPoint": "Ponto de Montagem",
         "MoveInventoryDialog": {
             "Cancel": "Cancelar",
@@ -1458,24 +2276,58 @@
         },
         "Mundane": "Mundano",
         "Name": "Nome",
-        "NetHits": "Acertos Excedentes",
+        "NetHits": "Sucessos Restantes",
+        "Network": "Rede",
+        "NetworkManager": {
+            "AvailableNetworks": "Redes Disponíveis",
+            "BruteForce": "Força Bruta",
+            "ConnectedTo": "Conectado a",
+            "HackOnTheFly": "Hackear de Improviso",
+            "InviteMark": "Pedir para Convidar uma Marca",
+            "NetworkType": "Tipo",
+            "NoNetwork": "Não Conectado",
+            "Title": "Gerenciador de Rede"
+        },
+        "Networks": "Redes",
         "New": "Novo",
+        "NewSpecialization": "Nova Especialização",
         "NoCover": "Sem Cobertura",
         "NoSelectableToken": "O ator não tem token selecionável na cena",
         "None": "Nenhum",
         "Normal": "Normal",
         "NormalSkillButton": "Normal",
         "NormalSpellButton": "Normal",
-        "NotExtended": "Não estendido",
+        "NotExtended": "Não prolongado",
+        "Notifications": {
+            "AddDevicesToPAN": {
+                "Adding": "Adicionando",
+                "FinishedAddingItems": "Adição de dispositivos à RAP concluída. Feche e reabra as fichas de itens cujas conexões mudaram.",
+                "Starting": "Iniciando a adição de dispositivos equipados à RAP"
+            },
+            "DeletingStorageReferences": {
+                "Finished": "Referências removidas",
+                "Item": "Removendo referências ao item",
+                "Start": "Excluindo referências de Rede e Marca"
+            },
+            "VehicleCannotBeOwnDriver": "Um veículo não pode ser o Condutor de si mesmo (para isso existe o Piloto)"
+        },
         "Notoriety": "Notoriedade",
         "Nuyen": "Nuyen",
+        "NuyenManager": {
+            "Cancel": "Cancelar",
+            "CurrentNuyen": "Quantidade de Nuyen que o personagem possui atualmente",
+            "FinalNuyen": "Quantidade final de Nuyen ao confirmar",
+            "Submit": "Confirmar",
+            "Title": "Gerenciador de Nuyen"
+        },
+        "OpenNetworkManager": "Abrir Gerenciador de Rede",
         "OpenOrigin": "Abrir item",
-        "OpenSource": "Abrir fonte do item como pdfpager pdf ou site",
+        "OpenSource": "Abrir a fonte do item como PDF (pdf-pager) ou site",
         "OpposedType": "Tipo",
-        "OpposingHits": "Acertos de Oposição",
-        "OpposingNetHits": "Acertos Excedentes de Oposição",
+        "OpposingHits": "Sucessos de Oposição",
+        "OpposingNetHits": "Sucessos Restantes de Oposição",
         "Options": "Opções",
-        "OriginalDicePool": "Grupo Original de Dados",
+        "OriginalDicePool": "Pilha de Dados Original",
         "OutOfRange": "Fora de Alcance",
         "Overflow": "Excesso de Dano",
         "Override": "Substituir",
@@ -1489,15 +2341,16 @@
             "OnlyLinkedActorsSupported": "Apenas atores vinculados são suportados. Tokens selecionados com atores não vinculados serão ignorados.",
             "ResetScore": "Redefinir Valor de Vigilância"
         },
-        "OverwatchScoreTrackerTitle": "Monitor de Bebê do Sr. Johnson",
+        "OverwatchScoreTrackerTitle": "Babá Eletrônica do Sr. Johnson",
+        "Owner": "Proprietário",
         "PP": "PP",
         "Parry": "Aparar",
-        "PartialCover": "Cobert Parcial",
+        "PartialCover": "Cobertura Parcial",
         "Passive": "Passivo",
+        "Personas": "Personas",
         "PhysicalLimit": "Limite Físico",
         "PhysicalOverflowTrack": "Monitor de Excesso de Dano",
         "PhysicalTrack": "Monitor Físico",
-        "PlaceMarks": "Colocar Marcas",
         "PlaceTemplate": "Colocar Modelo",
         "PlusFifteenMinutes": "+15min",
         "PowerLevel": "Nível",
@@ -1508,34 +2361,34 @@
             "Alchemical": "Alquímico",
             "CraftingTime": "Tempo de Preparo",
             "CraftingTimeMinutes": "{minutes} minutos",
-            "Create": "Criar Preparado",
+            "Create": "Criar Preparação",
             "CreationTimeDialog": {
                 "Edit": "Editar momento da criação",
                 "Invalid": "Informe uma data e hora de criação válidas.",
-                "Title": "Momento da Criação do Preparado",
+                "Title": "Momento da Criação da Preparação",
                 "UseCurrent": "Usar Horário Atual"
             },
-            "Expired": "Expirado",
+            "Expired": "Expirada",
             "ExpiredAt": "Expirou em {time}",
             "ExpiredMessage": "{name} perdeu sua potência. O feitiço armazenado se perdeu.",
             "Expires": "Expira",
             "ExpiresIn": "Expira daqui a {duration}",
             "FIELDS": {
                 "created": {
-                    "hint": "Quando o preparado foi criado.",
-                    "label": "Criado",
+                    "hint": "Quando a preparação foi criada.",
+                    "label": "Criada",
                     "worldTime": {
-                        "hint": "Tempo do mundo em que o preparado foi criado.",
+                        "hint": "Tempo do mundo em que a preparação foi criada.",
                         "label": "Momento da Criação"
                     }
                 },
                 "force": {
-                    "hint": "A Força com que o preparado foi criado.",
+                    "hint": "A Força com que a preparação foi criada.",
                     "label": "Força"
                 },
                 "potency": {
                     "base": {
-                        "hint": "Sucessos líquidos obtidos ao criar o preparado.",
+                        "hint": "Sucessos restantes obtidos ao criar a preparação.",
                         "label": "Potência Criada"
                     },
                     "hint": "Intensidade do feitiço armazenado.",
@@ -1546,7 +2399,7 @@
                     }
                 },
                 "spellUuid": {
-                    "hint": "O feitiço a partir do qual este preparado foi criado.",
+                    "hint": "O feitiço a partir do qual esta preparação foi criada.",
                     "label": "Feitiço de Origem"
                 },
                 "trigger": {
@@ -1560,9 +2413,9 @@
             },
             "Formulae": "Fórmulas Alquímicas",
             "FullPotencyUntil": "Potência total até",
-            "Lynchpin": "Âncora",
+            "Lynchpin": "Peça Essencial",
             "Potency": "Potência",
-            "Spent": "Gasto",
+            "Spent": "Gasta",
             "Trigger": {
                 "Command": "Comando",
                 "Contact": "Contato",
@@ -1570,44 +2423,91 @@
             },
             "TriggerDueMessage": {
                 "Header": "Gatilho de tempo alcançado",
-                "Roll": "Rolar Preparado"
+                "Roll": "Rolar Preparação"
             }
         },
-        "Program": "Programa",
+        "Program": {
+            "FIELDS": {
+                "type": {
+                    "hint": "Tipo de Programa, apenas para organização visual",
+                    "label": "Tipo de Programa"
+                }
+            },
+            "label": "Programa"
+        },
         "ProgramType": "Tipo",
         "Programs": "Programas",
         "PublicAwareness": "Consciência Pública",
+        "PublicGrid": "Grade Pública",
         "PushTheLimit": "Forçar o Limite",
         "Qty": "Qtd",
-        "Quality": "Qualidade",
+        "Quality": {
+            "FIELDS": {
+                "karma": {
+                    "hint": "Quantidade de Carma que esta Qualidade vale",
+                    "label": "Carma"
+                },
+                "rating": {
+                    "hint": "Nível desta Qualidade",
+                    "label": "Nível"
+                },
+                "type": {
+                    "hint": "O Tipo de Qualidade que isto representa (Positiva/Negativa/Módulo de Vida)",
+                    "label": "Tipo de Qualidade"
+                }
+            },
+            "label": "Qualidade"
+        },
         "QualityType": "Tipo",
         "QualityTypeLifeModule": "Módulo de Vida",
         "QualityTypeNegative": "Negativa",
         "QualityTypePositive": "Positiva",
         "Quantity": "Quantidade",
         "QuickInfo": {
-            "DrainForce": "Drenar F{sign}{drain}"
+            "DrainForce": "Dreno F{sign}{drain}"
         },
         "Radius": "Raio",
-        "Range": "Arma de Fogo",
+        "Range": "Alcance",
         "RangeWeaponAttack": "Ataque à Distância",
         "Rating": "Nível",
         "Reach": "Alcance",
         "Reagent": "Reagentes",
+        "RebootConfirmationDialog": {
+            "Cancel": "Cancelar",
+            "Confirm": "Reinicializar",
+            "Description": "Tem certeza de que deseja reinicializar este dispositivo?",
+            "Title": "Confirmar Reinicialização"
+        },
         "RecklessSpellButton": "Imprudente",
         "Recoil": "Recuo",
         "RecoilCompensation": "CR",
+        "Refresh": "Atualizar",
         "RemoveBonus": "Remover Bônus",
         "RemoveSpecialization": "Remover Especialização",
+        "ReputationManager": {
+            "Cancel": "Cancelar",
+            "Submit": "Confirmar",
+            "Title": "Gerenciador de Reputação"
+        },
         "Resist": "Resistir",
         "RestoreDefaultSkills": "Restaurar Perícias Padrão",
-        "ResultOverrideGlitches": "Falhas",
-        "ResultOverrideHits": "Acertos",
         "ResultOverride": "Substituição de Resultado",
+        "ResultOverrideGlitches": "Falhas",
+        "ResultOverrideHits": "Sucessos",
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {
             "Anchored": "Ancorado",
-            "MaterialLink": "Vínculo material",
+            "FIELDS": {
+                "descriptors": {
+                    "hint": "Descritores do Ritual",
+                    "label": "Descritores"
+                },
+                "type": {
+                    "hint": "Tipo de Ritual a ser executado",
+                    "label": "Tipo de Ritual"
+                }
+            },
+            "MaterialLink": "Elo Material",
             "Minion": "Servo",
             "Spell": "Feitiço",
             "Spotter": "Observador"
@@ -1617,27 +2517,51 @@
         "RollComposure": "Compostura",
         "RollCustom": "Personalizado",
         "RollDefense": "Defesa",
-        "RollDrain": "Drenar",
-        "RollFade": "Enfraq",
-        "RollJudgeIntentions": "J.Intenção",
+        "RollDrain": "Dreno",
+        "RollFade": "Enfraq.",
+        "RollJudgeIntentions": "J. Intenções",
         "RollLiftCarry": "Erg/Carreg",
         "RollMemory": "Memória",
         "RollMode": "Modo de Rolagem",
         "RollOneDie": "Você não pode rolar menos de 1 dado, chapa",
-        "RollSoak": "Resistir Dano",
-        "RoundsRemaining": "Disparos Restantes",
+        "RollSoak": "Resistir a Dano",
+        "RoundsRemaining": "Cartuchos Restantes",
         "Rtg": "Nvl",
         "RtgAboveZero": "Nvl > 0",
         "Run": "Correr",
-        "RunningSilent": "Silenciosamente",
+        "RunningSilent": "Agindo em Silêncio",
+        "RunningSilentControlledByDevice": "Agir em Silêncio é controlado pelo seu Dispositivo da Matriz ativo:",
         "RunningSpeed": "Correndo",
         "SIN": "SIN",
+        "SameGrid": "Mesma Grade",
+        "Scatter": {
+            "Direction": "Direção",
+            "Distance": "Distância",
+            "Grenade": "Dispersão de granada",
+            "RolledDistance": "Distância rolada",
+            "Rolls": "Rolagens de dispersão",
+            "Spell": "Dispersão de feitiço de combate indireto",
+            "Title": "Dispersão"
+        },
         "SecondAttribute": "Segundo Atributo",
         "SecondChance": "Segunda Chance",
+        "SelectMatrixNetworkDialog": {
+            "Cancel": "Cancelar",
+            "Connect": "Conectar",
+            "Title": "Selecione uma Rede"
+        },
         "SelectTokenMessage": "Você deve selecionar um token primeiro",
         "SelectedTargets": "Alvos Selecionados",
         "SheetActor": "Ficha de ator",
         "SheetItem": "Ficha de item",
+        "Shotgun": {
+            "Choke": {
+                "Medium": "Média",
+                "Narrow": "Estreita",
+                "Wide": "Ampla"
+            },
+            "Label": "Ajuste da Boca da Escopeta"
+        },
         "Side": "Lado",
         "SituationalModifier": "Modificador Situacional",
         "SituationalModifiersApplication": {
@@ -1664,16 +2588,21 @@
             "Arcana": "Arcana",
             "Archery": "Arquearia",
             "Armorer": "Armeiro",
-            "Artificing": "Artifice",
+            "Artificing": "Artificiaria",
             "Artisan": "Artesão",
             "Assensing": "Sentido Astral",
             "AstralCombat": "Combate Astral",
             "Automatics": "Automáticas",
-            "AutomotiveMechanic": "Mecânica Automobilistica",
+            "AutomotiveMechanic": "Mecânica Automotiva",
             "Banishing": "Banimento",
             "Binding": "Vinculação",
             "Biotechnology": "Bioengenharia",
             "Blades": "Lâminas",
+            "Category": {
+                "Active": "Ativa",
+                "Knowledge": "Conhecimento",
+                "Language": "Idioma"
+            },
             "Chemistry": "Química",
             "Clubs": "Bastões",
             "Compiling": "Compilar",
@@ -1692,6 +2621,102 @@
             "Etiquette": "Etiqueta",
             "ExoticMeleeWeapon": "Arma Corpo a Corpo Exótica",
             "ExoticRangedWeapon": "Arma a Distância Exótica",
+            "FIELDS": {
+                "group": {
+                    "hint": "Configuração para um grupo de perícias",
+                    "label": "Grupo de Perícias",
+                    "rating": {
+                        "hint": "Nível deste grupo de perícias",
+                        "label": "Nível"
+                    },
+                    "skills": {
+                        "hint": "Perícias que fazem parte deste grupo",
+                        "label": "Perícias"
+                    }
+                },
+                "set": {
+                    "default": {
+                        "hint": "Adicionar este conjunto de perícias a atores recém-criados",
+                        "label": "Usar em Novos Atores"
+                    },
+                    "groups": {
+                        "hint": "Grupos de perícias que fazem parte deste conjunto",
+                        "label": "Grupos de Perícias",
+                        "name": {
+                            "hint": "Nome do grupo de perícias",
+                            "label": "Nome"
+                        },
+                        "rating": {
+                            "hint": "Nível deste grupo de perícias",
+                            "label": "Nível"
+                        }
+                    },
+                    "hint": "Configuração para um conjunto de perícias",
+                    "label": "Conjunto de Perícias",
+                    "skills": {
+                        "hint": "Perícias que fazem parte deste conjunto",
+                        "label": "Perícias",
+                        "name": {
+                            "hint": "Nome da perícia",
+                            "label": "Nome"
+                        },
+                        "rating": {
+                            "hint": "Nível desta perícia",
+                            "label": "Nível"
+                        },
+                        "specializations": {
+                            "hint": "Especializações concedidas a esta perícia quando o conjunto é aplicado",
+                            "label": "Especialização"
+                        }
+                    }
+                },
+                "skill": {
+                    "attribute": {
+                        "hint": "Atributo usado por esta perícia",
+                        "label": "Atributo"
+                    },
+                    "category": {
+                        "hint": "Categoria desta perícia",
+                        "label": "Categoria"
+                    },
+                    "defaulting": {
+                        "hint": "Se esta perícia permite Teste-Padrão",
+                        "label": "Teste-Padrão"
+                    },
+                    "knowledgeType": {
+                        "hint": "Tipo de perícia de conhecimento",
+                        "label": "Tipo de Conhecimento"
+                    },
+                    "language": {
+                        "isNative": {
+                            "hint": "Marca este idioma como nativo",
+                            "label": "Nativo"
+                        }
+                    },
+                    "limit": {
+                        "attribute": {
+                            "hint": "Limite a usar nesta ação de perícia. Deixe vazio para usar o limite padrão do atributo.",
+                            "label": "Limite"
+                        }
+                    },
+                    "rating": {
+                        "hint": "Nível desta entrada",
+                        "label": "Nível"
+                    },
+                    "requirement": {
+                        "hint": "O que o ator precisa ser para que esta perícia esteja disponível",
+                        "label": "Requisito"
+                    },
+                    "specializations": {
+                        "hint": "Especialização desta perícia, se houver",
+                        "label": "Especialização"
+                    }
+                },
+                "type": {
+                    "hint": "Define quais configurações de perícia estão disponíveis",
+                    "label": "Tipo"
+                }
+            },
             "FirstAid": "Primeiros Socorros",
             "Flight": "Voo",
             "Forgery": "Falsificação",
@@ -1705,16 +2730,23 @@
             "IndustrialMechanic": "Mecânica Industrial",
             "Instruction": "Instrução",
             "Intimidation": "Intimidação",
+            "KnowledgeType": {
+                "Academic": "Acadêmico",
+                "Interests": "Interesses",
+                "Professional": "Profissional",
+                "Street": "Rua"
+            },
             "Leadership": "Liderança",
             "Locksmith": "Chaveiro",
             "Longarms": "Armas de Cano Longo",
             "Medicine": "Medicina",
+            "Native": "Nativo",
             "NauticalMechanic": "Mecânica Náutica",
             "Navigation": "Navegação",
             "Negotiation": "Negociação",
             "Palming": "Empalmar",
             "Perception": "Percepção",
-            "Performance": "Performance",
+            "Performance": "Atuação",
             "PilotAerospace": "Pilotar Espaçonaves",
             "PilotAircraft": "Pilotar Aeronaves",
             "PilotExoticVehicle": "Pilotar Veículos Exóticos",
@@ -1725,7 +2757,12 @@
             "Registering": "Registrar",
             "RitualSpellcasting": "Conjuração Ritual",
             "Running": "Corrida",
+            "Set": {
+                "DifferencesLoggedInConsole": "Abra o console do navegador para ver as diferenças",
+                "LogActorDifferences": "Registrar Diferenças do Ator"
+            },
             "Skill": "Perícia",
+            "SkillGroup": "Grupo de Perícias",
             "Skills": "Perícias",
             "Sneaking": "Esgueirar",
             "Software": "Software",
@@ -1736,44 +2773,133 @@
             "Teamwork": {
                 "Glitched": "Falha",
                 "ParticipantActor": "Escolha o ator",
-                "RollIt": "Role",
-                "TakePart": "Participe"
+                "RollIt": "Rolar",
+                "TakePart": "Participar"
             },
             "ThrowingWeapons": "Armas de Arremesso",
             "Tracking": "Rastreamento",
-            "UnarmedCombat": "Combate Desarmado"
+            "Types": {
+                "Group": "Grupo de Perícias",
+                "Set": "Conjunto de Perícias",
+                "Skill": "Perícia"
+            },
+            "UnarmedCombat": "Combate Desarmado",
+            "abbr": {
+                "Native": "N"
+            }
         },
-        "Soak": "Resistir Dano",
-        "SoakTest": "Teste de Resistência a Danos",
+        "Soak": "Resistir a Dano",
+        "SoakTest": "Teste de Resistência a Dano",
         "Social": "Social",
         "SocialLimit": "Limite Social",
         "Source": "Fonte",
         "SourceFieldEmptyError": "O campo Fonte está vazio, por favor insira um texto válido para a fonte",
-        "SpareClips": "Pentes Extras",
+        "SpareClips": "Pentes de Reserva",
         "SpecialAttributes": "Atributos Especiais",
         "Specialization": "Especialização",
         "Specializations": "Especializações",
         "Spell": {
             "AlchemicalFormula": "Fórmula Alquímica",
             "Attack": "Ataque Mágico",
-            "Cast": "Lançar Magia",
+            "Cast": "Conjurar Feitiço",
             "CatCombat": "Combate",
             "CatDetection": "Detecção",
             "CatHealth": "Saúde",
             "CatIllusion": "Ilusão",
             "CatManipulation": "Manipulação",
+            "CatRitual": "Ritual",
             "Category": "Categoria",
             "CombatDirect": "Direto",
             "CombatIndirect": "Indireto",
-            "Defense": "Defesa de Magia",
-            "DefenseDirectMana": "Defesa de Magia (direta, mana)",
-            "DefenseDirectPhysical": "Defesa de Magia (direta, física)",
+            "Defense": "Defesa contra Feitiço",
+            "DefenseDirectMana": "Defesa contra Feitiço (direto, mana)",
+            "DefenseDirectPhysical": "Defesa contra Feitiço (direto, físico)",
             "DetectionArea": "Área",
             "DetectionDirectional": "Direcional",
             "DetectionPsychic": "Psíquico",
             "Elemental": "Elemental",
+            "FIELDS": {
+                "alchemical": {
+                    "hint": "Este feitiço foi aprendido como fórmula alquímica e pode ser transformado em preparação.",
+                    "label": "Alquímico"
+                },
+                "category": {
+                    "hint": "Categoria à qual o feitiço pertence",
+                    "label": "Categoria"
+                },
+                "combat": {
+                    "type": {
+                        "hint": "Se o feitiço é Direto ou Indireto",
+                        "label": "Tipo de Feitiço de Combate"
+                    }
+                },
+                "detection": {
+                    "extended": {
+                        "hint": "Se o feitiço é Estendido",
+                        "label": "Estendido"
+                    },
+                    "passive": {
+                        "hint": "Se o feitiço é Passivo",
+                        "label": "Passivo"
+                    },
+                    "type": {
+                        "hint": "Como o feitiço afeta os alvos",
+                        "label": "Tipo de Feitiço de Detecção"
+                    }
+                },
+                "drain": {
+                    "hint": "Valor de Dreno do feitiço; ele é somado à Força do feitiço para resistir ao Dreno",
+                    "label": "Valor de Dreno"
+                },
+                "duration": {
+                    "hint": "Duração do feitiço",
+                    "label": "Duração"
+                },
+                "illusion": {
+                    "sense": {
+                        "hint": "O sentido que o feitiço afeta",
+                        "label": "Sentido"
+                    },
+                    "type": {
+                        "hint": "Tipo de feitiço de Ilusão",
+                        "label": "Tipo de Feitiço de Ilusão"
+                    }
+                },
+                "manipulation": {
+                    "damaging": {
+                        "hint": "Se o feitiço causa Dano",
+                        "label": "Danoso"
+                    },
+                    "environmental": {
+                        "hint": "Estes feitiços não têm um alvo específico nem afetam alvos diretamente. Eles apenas afetam uma área.",
+                        "label": "Ambiental"
+                    },
+                    "mental": {
+                        "hint": "Se o feitiço afeta os alvos mentalmente",
+                        "label": "Mental"
+                    },
+                    "physical": {
+                        "hint": "Estes feitiços afetam formas físicas e normalmente são resistidos por Defesa",
+                        "label": "Físico"
+                    }
+                },
+                "range": {
+                    "hint": "Alcance do feitiço",
+                    "label": "Alcance"
+                },
+                "ritual": {
+                    "type": {
+                        "hint": "Tipo de Ritual a ser executado",
+                        "label": "Tipo de Ritual"
+                    }
+                },
+                "type": {
+                    "hint": "Se o feitiço é Físico ou de Mana",
+                    "label": "Tipo de Feitiço"
+                }
+            },
             "HealthEssence": "Essência",
-            "IllusionMultiSense": "Multi-Sentido",
+            "IllusionMultiSense": "Multissensorial",
             "IllusionObvious": "Óbvio",
             "IllusionRealistic": "Realista",
             "IllusionSingleSense": "Sentido Único",
@@ -1794,12 +2920,14 @@
         "Spirit": {
             "Bound": "Vinculado",
             "Force": "Força",
+            "ForceAppliesSetting": "Força se Aplica a",
+            "ForceAppliesSettingHint": "Controla quais atributos do espírito recebem o bônus de Força.",
             "HalfValueSkill": "Perícia em Meio Valor",
             "HalfValueSkillHint": "Perícias ativas ligadas usam ⌈Força/2⌉.",
             "InitiativeFormulaAstral": "Fórmula de Iniciativa Astral",
             "InitiativeFormulaAstralHint": "Escolha os termos da iniciativa astral.",
-            "InitiativeFormulaMeatspace": "Fórmula de Iniciativa no Espaço Real",
-            "InitiativeFormulaMeatspaceHint": "Escolha os termos da iniciativa no espaço real.",
+            "InitiativeFormulaMeatspace": "Fórmula de Iniciativa no Mundo Físico",
+            "InitiativeFormulaMeatspaceHint": "Escolha os termos da iniciativa no mundo físico.",
             "MissingSummoner": "Sem invocador ativo",
             "Services": "Serviços",
             "Summoner": "Invocador",
@@ -1827,8 +2955,8 @@
                 "Caretaker": "Cuidador de Insetos",
                 "Ceramic": "Cerâmica",
                 "Chindi": "Chindi",
-                "Corpse": "Cadáver",
                 "CorpsCadavre": "Corps Cadavre",
+                "Corpse": "Cadáver",
                 "Crawler": "Rastejador (Demônio)",
                 "Croki": "Croki",
                 "Detritus": "Detritos",
@@ -1837,7 +2965,7 @@
                 "Ejerian": "Ejerian",
                 "Elvar": "Elvar",
                 "Energy": "Energia",
-                "Erinyes": "Eríneas",
+                "Erinyes": "Erínias",
                 "Fire": "Fogo",
                 "Ghasts": "Ghasts (Demônio)",
                 "GreenMan": "Homem Verde",
@@ -1853,7 +2981,7 @@
                 "Kappa": "Kappa",
                 "Kokopelli": "Kokopelli",
                 "Man": "Homem",
-                "MasterShedim": "MestreShedim",
+                "MasterShedim": "Mestre Shedim",
                 "Metal": "Metal",
                 "Morbi": "Morbi",
                 "Muse": "Musa",
@@ -1864,8 +2992,8 @@
                 "Nymph": "Ninfa de Inseto",
                 "Palefire": "Fogo Pálido",
                 "Phantom": "Fantasma",
-                "Plant": "Planta",
                 "Plague": "Praga",
+                "Plant": "Planta",
                 "Preta": "Preta",
                 "Queen": "Rainha de Inseto",
                 "Rot": "Podridão",
@@ -1876,7 +3004,7 @@
                 "Sludge": "Lodo",
                 "Soldier": "Soldado de Inseto",
                 "Stabber": "Estocador",
-                "Succubus": "Sucubo",
+                "Succubus": "Súcubo",
                 "Task": "Tarefa",
                 "Train": "Trem",
                 "TsuchigumoWarrior": "Guerreiro Tsuchigumo",
@@ -1884,21 +3012,41 @@
                 "Unbreakable": "Inquebrável",
                 "Vrygoths": "Vrygoths",
                 "VucubCaquix": "Vucub Caquix",
-                "Water": "Água",
                 "Watcher": "Observador",
+                "Water": "Água",
                 "Worker": "Inseto Trabalhador",
                 "Wraith": "Espectro"
-            },
-            "ForceAppliesSetting": "Força se Aplica a",
-            "ForceAppliesSettingHint": "Controla quais atributos do espírito recebem o bônus de Força."
+            }
         },
         "SpiritType": "Tipo de Espírito",
-        "SprintingBonus": "Bônus de corrida",
+        "SprintingBonus": "Bônus de Arrancada",
         "Sprite": {
+            "FIELDS": {
+                "level": {
+                    "hint": "Nível do Sprite",
+                    "label": "Nível"
+                },
+                "registered": {
+                    "hint": "Se o Sprite está Registrado",
+                    "label": "Registrado"
+                },
+                "services": {
+                    "hint": "Número de Serviços que o Sprite possui",
+                    "label": "Serviços"
+                },
+                "spriteType": {
+                    "hint": "Tipo do Sprite",
+                    "label": "Tipo de Sprite"
+                },
+                "technomancerUuid": {
+                    "hint": "Tecnomante que compilou este Sprite",
+                    "label": "Tecnomante"
+                }
+            },
             "Level": "Nível",
             "LevelAppliesSettingHint": "Controla quais atributos de sprite recebem o bônus de Nível.",
             "MissingTechnomancer": "Sem tecnomante ativo",
-            "Registered": "Registrada",
+            "Registered": "Registrado",
             "Services": "Serviços",
             "Technomancer": "Tecnomante",
             "Type": "Tipo",
@@ -1913,6 +3061,23 @@
             }
         },
         "SpritePower": {
+            "Durations": {
+                "Always": "Sempre",
+                "Instant": "Instantânea",
+                "Permanent": "Permanente",
+                "Special": "Especial",
+                "Sustained": "Sustentada"
+            },
+            "FIELDS": {
+                "duration": {
+                    "hint": "Duração do Poder de Sprite",
+                    "label": "Duração"
+                },
+                "optional": {
+                    "hint": "Se o Poder de Sprite é Opcional",
+                    "label": "Opcional"
+                }
+            },
             "IsOptional": "Opcionalidade",
             "Optional": {
                 "DisabledOption": "Opcional, desativado",
@@ -1921,31 +3086,67 @@
             },
             "Type": "Tipo"
         },
+        "StatusEffects": {
+            "Running": "Correndo",
+            "Sprinting": "Em Arrancada"
+        },
         "Stock": "Estoque",
         "StreetCred": "Crédito de Rua",
         "StunTrack": "Monitor de Atordoamento",
         "Submersion": "Submersão",
         "Successes": "Sucessos",
         "Summoning": {
-            "DropSpirit": "Largar Espírito",
+            "DropSpirit": "Soltar Espírito",
             "FixedSpirit": "Prep. Espírito",
             "SpiritType": "Tipo de Espírito"
         },
         "Suppressing": "Suprimindo",
         "SuppressiveFire": {
-            "Label": "Fogo de Supressão",
+            "Label": "Tiros de Supressão",
             "Mode": "Modo de Supressão",
             "Modes": {
                 "Enhanced": "Aprimorado (5 m)",
                 "Normal": "Normal (10 m)"
             }
         },
-        "Shotgun": {
-            "Label": "Choke da espingarda",
-            "Choke": {
-                "Narrow": "Estreito",
-                "Medium": "Médio",
-                "Wide": "Amplo"
+        "Tabs": {
+            "Actor": {
+                "Actions": "Ações",
+                "Ammo": "Munição",
+                "Bio": "Bio",
+                "Character": "Personagem",
+                "Compilations": "Compilações",
+                "ComplexForms": "Formas Complexas",
+                "CritterPowers": "Poderes",
+                "Details": "Detalhes",
+                "Effects": "Efeitos",
+                "IC": "GELO",
+                "Inventory": "Inventário",
+                "Licenses": "Licenças",
+                "Magic": "Magia",
+                "MarkedIcons": "Marcados",
+                "Matrix": "Matriz",
+                "MatrixActions": "Ações",
+                "Mods": "Mods",
+                "Network": "Rede",
+                "NetworkIcons": "Ícones",
+                "Networks": "Redes",
+                "OwnedIcons": "Próprios",
+                "Social": "Social",
+                "Spirit": "Espírito",
+                "Sprite": "Sprite",
+                "SpritePowers": "Poderes",
+                "Vehicle": "Veículo"
+            },
+            "Item": {
+                "Description": "Descrição",
+                "Details": "Detalhes",
+                "Effects": "Efeitos",
+                "Mods": "Mods",
+                "Network": "Rede",
+                "SinLicenses": "Licenças",
+                "SinNetworks": "Redes",
+                "WeaponAmmo": "Munição"
             }
         },
         "Target": "Alvo",
@@ -1953,7 +3154,7 @@
         "TargetFile": "Arquivo",
         "TargetOther": "Outro",
         "TargetPersona": "Persona",
-        "TargetSelf": "Auto",
+        "TargetSelf": "Próprio",
         "TargetSprite": "Sprite",
         "TargetingNeedsActorWithToken": "O ator atual precisa de um token vinculado para o direcionamento funcionar",
         "Temporary": "Temporário",
@@ -1965,15 +3166,23 @@
             "AttackDodged": "Ataque Esquivado",
             "AttackDoesNoPhysicalDamageToVehicle": "Ataque Acerta Mas Não Causa Dano Físico Ao Veículo",
             "AttackHits": "Ataque Acerta",
+            "AttackResisted": "Ataque Resistido",
+            "BruteForceFailure": "Força Bruta falhou!",
+            "BruteForceSuccess": "Força Bruta bem-sucedida!",
+            "CheckOverwatchScoreFailure": "Verificação de Valor de Vigilância falhou!",
+            "CheckOverwatchScoreSuccess": "Verificação de Valor de Vigilância bem-sucedida!",
             "Failure": "Falha!",
-            "PreparationFailure": "O feitiço escapa da âncora",
-            "PreparationSuccess": "O preparado retém o feitiço",
+            "HackOnTheFlyFailure": "Hackear de Improviso falhou!",
+            "HackOnTheFlySuccess": "Hackear de Improviso bem-sucedido!",
+            "PreparationFailure": "O feitiço escapa da peça essencial",
+            "PreparationSuccess": "A preparação retém o feitiço",
             "ResistedAllDamage": "Nenhum Dano Sofrido!",
             "ResistedSomeDamage": "Dano Sofrido!",
             "Results": "Resultados",
             "RitualFailure": "O ritual foi forte demais para você",
             "RitualSuccess": "O ritual está selado",
             "SoakBlockedByHardenedArmor": "Bloqueado Por Armadura Endurecida",
+            "SpellResisted": "Feitiço Resistido",
             "SpiritSummonFailure": "Espírito fugiu!",
             "SpiritSummonSuccess": "Espírito invocado!",
             "SpriteCompilationFailure": "Sprite fugiu!",
@@ -1982,36 +3191,46 @@
         },
         "Tests": {
             "AttributeOnlyTest": "Teste Apenas de Atributo",
+            "BiofeedbackResistTest": "Resistir a Biorretroalimentação",
+            "BruteForceTest": "Força Bruta",
+            "CheckOverwatchScoreTest": "Verificar Valor de Vigilância",
             "CombatSpellDefenseTest": "Defesa de Feitiço de Combate",
             "CompileSpriteTest": "Compilar Sprite",
-            "ComplexFormTest": "Forma Complexa de Fiação",
+            "ComplexFormTest": "Engendrar Forma Complexa",
             "DrainTest": "Teste de Dreno",
-            "DroneInfiltrationTest": "Teste de Infiltração de Drone",
-            "DronePerceptionTest": "Teste de Percepção de Drone",
-            "ExtendedTest": "Teste Estendido",
+            "DroneInfiltrationTest": "Teste de Infiltração do Drone",
+            "DronePerceptionTest": "Teste de Percepção do Drone",
+            "ExtendedTest": "Teste Prolongado",
             "FadeTest": "Teste de Enfraquecimento",
+            "HackOnTheFlyTest": "Hackear de Improviso",
+            "MatrixDefenseTest": "Defesa da Matriz",
+            "MatrixResistTest": "Resistência a Dano da Matriz",
+            "MatrixTest": "Teste da Matriz",
             "MeleeAttackTest": "Ataque de Arma Corpo a Corpo",
             "NaturalRecoveryPhysicalTest": "Recuperação Natural Física",
             "NaturalRecoveryStunTest": "Recuperação Natural de Atordoamento",
-            "OpposedCompileSpriteTest": "Opor à Compilação",
-            "OpposedMatrixTest": "Teste Oposto de Matriz",
+            "OpposedBruteForceTest": "Opor-se à Força Bruta",
+            "OpposedCheckOverwatchScoreTest": "Opor-se à Verificação de Valor de Vigilância",
+            "OpposedCompileSpriteTest": "Opor-se à Compilação",
+            "OpposedHackOnTheFlyTest": "Opor-se a Hackear de Improviso",
+            "OpposedMatrixTest": "Teste de Oposição da Matriz",
             "OpposedPreparationForceTest": "Resistir com Força",
             "OpposedRitualTest": "Selar o Ritual",
-            "OpposedSummonSpiritTest": "Opor à Invocação",
-            "OpposedTest": "Teste Oposto",
+            "OpposedSummonSpiritTest": "Opor-se à Invocação",
+            "OpposedTest": "Teste de Oposição",
             "PhysicalDefenseTest": "Defesa Física",
             "PhysicalResistTest": "Resistência a Dano Físico",
             "PilotVehicleTest": "Teste de Pilotagem de Veículo",
-            "PreparationCreationTest": "Criar Preparado",
-            "PreparationTriggerTest": "Ativar Preparado",
+            "PreparationCreationTest": "Criar Preparação",
+            "PreparationTriggerTest": "Ativar Preparação",
             "RangedAttackTest": "Ataque de Arma à Distância",
-            "RitualSpellcastingTest": "Rolagem de Feitiço Ritual",
-            "SkillTest": "Teste de Pericia",
-            "SpellCastingTest": "Rolagem de Feitiço",
+            "RitualSpellcastingTest": "Conjuração Ritual",
+            "SkillTest": "Teste de Perícia",
+            "SpellCastingTest": "Conjuração de Feitiço",
             "SuccessTest": "Teste de Sucesso",
             "SummonSpiritTest": "Invocar Espírito",
             "SuppressionDefenseTest": "Defesa de Supressão",
-            "ThrownAttackTest": "Ataque de Arma Lançada"
+            "ThrownAttackTest": "Ataque com Arma de Arremesso"
         },
         "Threshold": "Limiar",
         "TimeControl": {
@@ -2043,25 +3262,47 @@
             "Unit": "Unidade",
             "Year": "Ano"
         },
-        "ToggleBreakdown": "Alternar detalhamento",
         "ToggleActive": "Alternar Ativo",
-        "ToggleEquip": "Alternar Equipamento",
+        "ToggleBreakdown": "Alternar detalhamento",
+        "ToggleEquip": "Alternar Equipado",
         "ToggleSection": "Alternar seção",
+        "ToggleWireless": "Alternar Sem Fio",
         "Tooltips": {
             "Actor": {
+                "AddOneService": "Adicionar Um Serviço",
+                "Blitz": "Use um ponto de Trunfo para rolar o número máximo (5) de dados na iniciativa",
+                "ConnectNetwork": "Entrar nesta central/grade",
                 "Critter": "Permitir o uso de poderes de criatura",
-                "Grunt": "Aplicar regras de soldado a este ator",
-                "Metatype": "Como NPC, o metatipo também aplicará modificadores rápidos de atributo",
+                "DefaultCategoryVisibility": "Mostrar categorias de itens mesmo que nenhum item tenha sido adicionado a eles",
+                "Description": "Descrição deste Ator",
+                "DisconnectNetwork": "Sair desta central/grade",
+                "MarkTarget": "Colocar marcas adicionais neste alvo",
+                "MatrixConnectionToggle": "Alterar o status de conexão com a Matriz: Realidade Aumentada, Sim Fechado ou Sim Aberto",
+                "MatrixRunningSilentToggle": "Alternar seu dispositivo da Matriz entre Agindo em Silêncio e Exibindo sua Persona",
+                "Metatype": "Como PdM, o metatipo também aplicará modificadores rápidos de atributo",
+                "MiscConfig": "Configurações e Modificadores Diversos",
                 "MissingSummoner": "Arraste e solte o personagem ou use a ação de invocação",
                 "MissingTechnomancer": "Arraste e solte o personagem ou use a ação de compilação",
-                "NPC": "Marque o ator como NPC para obter recursos adicionais",
+                "NPC": "Marque o ator como PdM para obter recursos adicionais",
+                "NetworksTab": "Grades e Centrais",
+                "NoCombatant": "Rolagem de Iniciativa (Deve estar em um Encontro)",
+                "PickControlledTokenAsDriver": "Escolher o ator do token controlado atual como Condutor",
+                "PickControlledTokenAsSummoner": "Escolher o ator do token controlado atual como Invocador",
+                "PickControlledTokenAsTechnomancer": "Escolher o ator do token controlado atual como Compilador (Tecnomante)",
+                "PlaceMark": "Ação usada para colocar marcas em alvos já marcados",
+                "RebootPersonaAndClearAllMarks": "Reinicializar sua Persona e remover todas as Marcas que você colocou",
                 "RemoveAllNetworks": "Remover todas as redes",
+                "RemoveFavorite": "Remover isto da sua barra de favoritos",
                 "RemoveNetwork": "Remover rede",
-                "ResetActorForNewRun": "Redefinir dano, vantagem, etc. para uma nova corrida",
-                "DefaultCategoryVisibility": "Mostrar categorias de itens mesmo que nenhum item tenha sido adicionado a eles"
+                "RemoveOneService": "Remover Um Serviço",
+                "RemoveSkillSet": "Remover o conjunto de perícias atual, bem como todas as perícias e grupos de perícias originados dele",
+                "ResetActorForNewRun": "Redefinir dano, trunfo, etc. para uma nova corrida",
+                "RollInitiative": "Rolar Iniciativa",
+                "SetupPAN": "Adicionar todos os Dispositivos Sem Fio equipados à Persona deste personagem"
             },
             "CallInAction": {
-                "ActorType": "Tipo de ator para chamar"
+                "ActorType": "Tipo de ator para chamar",
+                "LinkActor": "Arraste e solte um ator para chamar"
             },
             "CompilationTest": {
                 "Level": "Nível do sprite compilado",
@@ -2074,67 +3315,40 @@
             "Effect": {
                 "AlterApplyToWithChanges": "Remova as alterações antes de alterar para o que o efeito se aplica.",
                 "ApplyTo": "As alterações deste efeito se aplicarão apenas a este alvo",
-                "DocumentEffects": "Efeitos diretamente neste documento",
-                "ItemEffects": "Efeitos coletados de itens neste documento",
-                "HelpLinkEnglishOnly": "Help (External link, English only)",
-                "OpenValueEditor": "Abrir editor de valor",
                 "ApplyValueEditor": "Aplicar edição do valor",
                 "CancelValueEditor": "Cancelar edição do valor",
+                "CreateEffect": "Criar Efeito",
+                "DeleteEffect": "Excluir Efeito",
+                "DocumentEffects": "Efeitos diretamente neste documento",
+                "EditEffect": "Editar Efeito",
+                "HelpLinkEnglishOnly": "Ajuda (link externo, apenas em inglês)",
+                "ItemEffects": "Efeitos coletados de itens neste documento",
                 "OnlyAllFilteredUsed": "Este efeito só se aplicará para testes que correspondam a todas as seleções",
                 "OnlyFilteredUsed": "Este efeito só se aplicará para testes que correspondam a pelo menos uma seleção",
                 "OnlyForItemTest": "Apenas afeta o teste do item pai",
-                "OnlyForWireless": "Este efeito se aplicará apenas para itens que tenham conexão sem fio habilitado"
+                "OnlyForWireless": "Este efeito se aplicará apenas a itens com conexão sem fio habilitada",
+                "OpenValueEditor": "Abrir editor de valor",
+                "PriorityFieldDisabled": "Prioridade personalizada não é suportada no momento"
             },
             "Item": {
                 "ActionCategories": "Selecione categorias de ação para usar em vez das categorias padrão do teste. Usando Efeitos Ativos, você pode usar categorias para modificar valores de teste",
-                "ActionModifier": "Selecione modificadores de reserva de dados para usar em vez dos modificadores padrão do teste",
+                "ActionModifier": "Selecione modificadores da pilha de dados para usar em vez dos modificadores padrão do teste",
                 "ActionRollMode": "Modo de rolagem padrão ao lançar esta ação. Substituirá a configuração global do chat",
+                "AddQuantity": "Adicionar 1 Qtd. {qtySome}: Adicionar 5 Qtd. {qtyMany}: Adicionar 20 Qtd.",
                 "AmmoReplaceDamage": "Defina para substituir o dano da arma em vez de modificá-lo",
-                "DisabledForPreparedActor": "Desativado devido ao uso de ator preparado"
+                "DisabledForPreparedActor": "Desativado porque o ator preparado não pode ser editado pelo seu usuário atual",
+                "EssenceAdjustment": "Ajustar o custo real de essência com base no nível do item",
+                "RemoveQuantity": "Remover 1 Qtd. {qtySome}: Remover 5 Qtd. {qtyMany}: Remover 20 Qtd.",
+                "ToggleFavorite": "Marcar como favorito e exibir na Barra de Favoritos",
+                "ToggleVisibility": "Alternar a visibilidade deste item durante o Modo de Jogo"
             },
-            "Modifiers": {
-                "armor": "Modifica o valor total da armadura",
-                "astral_initiative": "Modifica a iniciativa astral base",
-                "astral_initiative_dice": "Modifica os dados de iniciativa astral",
-                "astral_limit": "Modifica o limite astral",
-                "composure": "Modifica o pool de testes de compostura",
-                "defense": "Modifica o pool de testes de defesa",
-                "defense_block": "Adiciona ao modificador de defesa para bloqueio ativo",
-                "defense_dodge": "Adiciona ao modificador de defesa para esquiva ativa",
-                "defense_melee": "Adiciona ao modificador de defesa para defesa corpo a corpo",
-                "defense_parry": "Adiciona ao modificador de defesa para aparar ativamente",
-                "defense_ranged": "Adiciona ao modificador de defesa para ataque à distância",
-                "drain": "Modifica a reserva de dados de testes de drenagem",
-                "essence": "Modifica o atributo essência",
-                "fade": "Modifica a reserva de dados de testes de enfraquecimento",
-                "global": "Modifica todos os pools de teste, excluindo testes de redução de dano",
-                "judge_intentions": "Modifica a reserva de dados de testes de julgar intenções",
-                "lift_carry": "Modifica a reserva de dados de testes de levantar e carregar",
-                "matrix_initiative": "Modifica a iniciativa da matriz base",
-                "matrix_initiative_dice": "Modifica os dados de iniciativa da matriz",
-                "matrix_track": "Modifica a monitor de dano da matriz",
-                "meat_initiative": "Modifica a iniciativa física base",
-                "meat_initiative_dice": "Modifica os dados de iniciativa física",
-                "memory": "Modifica a reserva de dados de testes de memória",
-                "mental_limit": "Modifica o limite mental",
-                "multi_defense": "Modifica a reserva de dados de testes de defesa para múltiplas defesas por turno de combate",
-                "pain_tolerance_physical": "Modifica o dano a ser ignorado antes do primeiro modificador de ferida",
-                "pain_tolerance_stun": "Modifica o dano a ser ignorado antes do primeiro modificador de ferida",
-                "physical_limit": "Modifica o limite físico",
-                "physical_overflow_track": "Modifica o monitor de dano de excesso de dano",
-                "physical_track": "Modifica o monitor de dano físico",
-                "reach": "Modifica o alcance dos ataques corpo a corpo",
-                "run": "Modifica a distância de corrida por múltiplos do atributo de agilidade",
-                "soak": "Modifica a reserva de dados de testes de resistência a danos físicos",
-                "social_limit": "Modifica o limite social",
-                "stun_track": "Modifica a monitor de dano atordoante",
-                "walk": "Modifica a distância de caminhada por múltiplos do atributo de agilidade",
-                "wound_tolerance": "Modifica o dano por modificador de ferida"
+            "MatrixTest": {
+                "SameGridDisabled": "Como os ícones ativo e alvo usam grades, isto é determinado automaticamente"
             },
             "Preparation": {
                 "Craft": "Tempo de preparo ininterrupto necessário antes de rolar o teste",
-                "Force": "Força do preparado, até o dobro do seu atributo Magia",
-                "Potency": "Sucessos líquidos do teste de criação. Diminui com o tempo e substitui Conjuração ao ser ativado",
+                "Force": "Força da preparação, até o dobro do seu atributo Magia",
+                "Potency": "Sucessos restantes do teste de criação. Diminui com o tempo e substitui Conjuração ao ser ativada",
                 "ReagentDrams": "Dracmas de reagentes usados, que substituem a Força como limite",
                 "Trigger": "A condição que libera o feitiço armazenado",
                 "TriggerTime": "Contagem regressiva até o feitiço ser liberado, limitada pela potência resultante em horas"
@@ -2145,44 +3359,46 @@
                 "RecoilBeforeAttack": "Recuo Progressivo agora, antes de atacar",
                 "RecoilCompensation": "CR total, incluindo CR do ator e do item",
                 "ResetRecoil": "Redefinir recuo progressivo para nenhum",
-                "ShowSuppressiveFireTemplate": "Colocar cone de fogo supressivo",
-                "ShowShotgunTemplate": "Colocar cone de disparo de espingarda",
+                "ShowShotgunTemplate": "Colocar cone de disparo da escopeta",
+                "ShowSuppressiveFireTemplate": "Colocar cone de tiros de supressão",
                 "ShowWeaponRanges": "Visualizar alcances da arma"
             },
             "Ritual": {
                 "Force": "Força do ritual",
-                "ReagentDrams": "Dracmas de reagentes usados para alterar a drenagem"
+                "ReagentDrams": "Dracmas de reagentes usados para alterar o Dreno"
             },
             "SituationalModifier": {
-                "Recoil": "Quantidade de munição disparadas"
+                "Recoil": "Quantidade de cartuchos disparados"
             },
             "SummoningTest": {
-                "DragOnCanvas": "Arraste o espírito no canvas",
+                "DragOnCanvas": "Arraste o espírito para a cena",
                 "Force": "Força do espírito invocado",
+                "OptionalPowerCount": "Contagem informativa de poderes opcionais do espírito (piso(Força / 3)).",
                 "PreparedSpirit": "Use um ator espírito preparado em vez de criar um genérico",
                 "ReagentDrams": "Dracmas de reagentes usados para alterar o limite de invocação",
-                "SpiritType": "Tipo do espírito invocado",
-                "OptionalPowerCount": "Contagem informativa de poderes opcionais do espírito (piso(força / 3))."
+                "SpiritType": "Tipo do espírito invocado"
             },
             "Test": {
-                "BuyHits": "Não rola dados. Compra acertos usando ⌊reserva de dados / 4⌋.",
-                "Extended": "O teste será rolado como um teste estendido até que o limiar seja alcançado. Defina o intervalo como zero para rolá-lo como um teste normal.",
-                "ExtendedInterval": "Tempo de jogo entre as rolagens. Zero rola como um teste normal, não estendido.",
+                "BuyHits": "Não rola dados. Compra sucessos usando ⌊pilha de dados / 4⌋.",
+                "Extended": "O teste será rolado como um teste prolongado até que o limiar seja alcançado. Defina o intervalo como zero para rolá-lo como um teste normal.",
+                "ExtendedInterval": "Tempo de jogo entre as rolagens. Zero rola como um teste normal, não prolongado.",
                 "Limit": "Valor do limite calculado",
-                "Modifier": "Soma de todos os modificadores aplicados à reserva de dados",
+                "LimitIgnored": "O limite está sendo ignorado neste teste",
+                "Modifier": "Soma de todos os modificadores aplicados à pilha de dados",
                 "Pool": "Quantidade de dados para rolar",
-                "PushTheLimit": "Aplicar regras de vantagem ao limite",
+                "PushTheLimit": "Aplicar regras de trunfo ao Forçar o Limite",
                 "ResultOverrideGlitches": "Substitui as falhas para este resultado de teste.",
-                "ResultOverrideHits": "Substitui os acertos para este resultado de teste.",
+                "ResultOverrideHits": "Substitui os sucessos deste resultado de teste.",
                 "RollMode": "Visibilidade da mensagem de rolagem do chat FoundryVTT",
-                "Threshold": "Valor do limite calculado"
-            }
+                "Threshold": "Valor do limiar calculado"
+            },
+            "ToggleEditMode": "Alternar Modo de Edição"
         },
         "Top": "Topo",
         "Total": "Total",
         "Tours": {
             "CharacterImport": {
-                "Description": "Este Excursão lhe dará uma visão geral de como importar um personagem chummer. Para detalhes, consulte https://github.com/SR5-FoundryVTT/SR5-FoundryVTT/wiki/Chummer-Character-Import",
+                "Description": "Este tour dará uma visão geral de como importar um personagem do Chummer. Para detalhes, consulte https://github.com/SR5-FoundryVTT/SR5-FoundryVTT/wiki/Chummer-Character-Import",
                 "GeneralContent": "Para importar um personagem, você precisa do json de exportação do chummer 5e.",
                 "GeneralTitle": "Importando um personagem",
                 "Title": "Importação de Personagem"
@@ -2190,32 +3406,31 @@
             "ConditionMonitor": {
                 "ApplyDamageContent": "Para aplicar dano, clique com o botão esquerdo em uma célula. Todas as células até esta célula, inclusive, serão preenchidas. Se mais células estavam preenchidas, todas as células à direita não serão mais preenchidas. Clicar com o botão direito em qualquer célula removerá todo o dano do monitor.",
                 "ApplyDamageTitle": "Aplicando e removendo Dano",
-                "Description": "Este excursão lhe dará uma visão geral de como funciona o monitor de condição.",
-                "GeneralContent": "Estes são seus monitores de condição. Eles consistem em várias células. Em certas células, você pode ver um número escrito. Se essas células estiverem preenchidas, seu modificador de ferida aumentará para este número. Os modificadores de ferida de todos os monitores são adicionados",
+                "Description": "Este tour dará uma visão geral de como funciona o monitor de condição.",
+                "GeneralContent": "Estes são seus monitores de condição. Eles consistem em várias células. Em certas células, você pode ver um número escrito. Se essas células estiverem preenchidas, seu modificador de ferimento aumentará para este número. Os modificadores de ferimento de todos os monitores são somados",
                 "GeneralTitle": "Monitor de Condição",
-                "RecoveryContent": "Clicar no rótulo de um monitor de condição solicitará um teste de recuperação estendido. O resultado do teste de recuperação será aplicado automaticamente ao monitor.",
+                "RecoveryContent": "Clicar no rótulo de um monitor de condição solicitará um teste de recuperação prolongado. O resultado do teste de recuperação será aplicado automaticamente ao monitor.",
                 "RecoveryTitle": "Testes de Recuperação",
-                "Title": "Excursão do Monitor de Condição",
+                "Title": "Tour do Monitor de Condição",
                 "WoundModifierContent": "Esta célula indica que preenchê-la aumenta o seu modificador de ferimento pelo número escrito na célula",
                 "WoundModifierTitle": "Modificador de Ferimento"
             }
         },
         "UnderBarrel": "Sob o Cano",
-        "UseEdgeForInitiativeRoll": "Use a regra de vantagem blitz para iniciativa",
+        "UseEdgeForInitiativeRoll": "Usar a regra de Trunfo Ataque Relâmpago na iniciativa",
         "Value": "Valor",
-        "VehicleStunImmunity": "Imunidade de veículos a dano de atordoamento",
         "Vehicle": {
-            "Category": "Categoria",
             "Categories": {
+                "Anthro": "Antropomórfico",
+                "Huge": "Enorme",
+                "Large": "Grande",
+                "Medium": "Médio",
                 "Micro": "Micro",
                 "Mini": "Mini",
-                "Small": "Pequeno",
-                "Medium": "Médio",
-                "Large": "Grande",
-                "Huge": "Enorme",
-                "Anthro": "Anthromórfico",
-                "Missile": "Míssil"
+                "Missile": "Míssil",
+                "Small": "Pequeno"
             },
+            "Category": "Categoria",
             "ChaseEnvironment": "Ambiente de Perseguição",
             "Clearsight": "Visão Clara",
             "ControlMode": "Modo de Controle",
@@ -2223,19 +3438,19 @@
                 "Autopilot": "Piloto Automático",
                 "Manual": "Manual",
                 "Remote": "Remoto",
-                "Rigger": "Rigger"
+                "Rigger": "Fusor"
             },
-            "Driver": "Motorista",
             "DamagedVehicle": "Veículo Danificado",
+            "Driver": "Condutor",
             "Drone": "Drone",
             "Environments": {
                 "Handling": "Manuseio",
                 "Speed": "Velocidade"
             },
             "IsDrone": "É Drone",
-            "IsOffRoad": "Está Fora da Estrada",
+            "IsOffRoad": "Está Fora de Estrada",
             "Maneuvering": "Manobrando",
-            "MissingDriver": "Arraste e solte um ator como motorista",
+            "MissingDriver": "Arraste e solte um ator como condutor",
             "ModificationCategoryTypes": {
                 "body": "Corpo",
                 "cosmetic": "Cosmético",
@@ -2244,7 +3459,7 @@
                 "protection": "Proteção",
                 "weapons": "Armas"
             },
-            "OffRoad": "Fora da Estrada",
+            "OffRoad": "Fora de Estrada",
             "OnRoad": "Na Estrada",
             "Stats": {
                 "Acceleration": "Aceleração",
@@ -2260,11 +3475,11 @@
             "Stealth": "Furtividade",
             "Type": "Tipo",
             "Types": {
-                "Aerospace": "Nave Espacial",
+                "Aerospace": "Espaçonave",
                 "Air": "Aeronave",
                 "Exotic": "Veículo Exótico",
                 "Ground": "Veículo Terrestre",
-                "Walker": "Andador",
+                "Walker": "Andarilho",
                 "Water": "Embarcação"
             },
             "Vehicle": "Veículo"
@@ -2272,6 +3487,7 @@
         "VehicleImport": {
             "MissingPermission": "Você não tem permissão para criar atores"
         },
+        "VehicleStunImmunity": "Imunidade de veículos a dano de atordoamento",
         "Vision": {
             "AstralPerception": "Percepção Astral",
             "AugmentedReality": "Realidade Aumentada",
@@ -2281,61 +3497,163 @@
         "Walk": "Caminhar",
         "WalkingSpeed": "Caminhando",
         "Warnings": {
-            "InvalidWeaponRanges": "Os alcances da arma devem estar em ordem crescente e terminar acima de zero.",
+            "ActorMissingRequirements": "O ator deve atender ao requisito de Desperto ou Emergido da perícia",
             "AlreadyExistingInventory": "Um inventário com este nome já existe",
+            "AlreadyJoinedNetwork": "{name} já entrou nesta rede",
             "BulkImportPerformanceWarning": "Se você importou um grande número de itens, o Foundry pode funcionar lentamente até que você atualize seu navegador. É recomendado atualizar agora.",
+            "CantCombineBuyHitsWithEdge": "Comprar Sucessos não pode ser combinado com Segunda Chance.",
             "CantEditDefaultInventory": "O inventário padrão não pode ser renomeado",
-            "CantExtendTest": "O tipo de teste não pode ser estendido.",
-            "CantExtendTestFurther": "O teste não pode ser estendido por falta de dados ou limite alcançado",
-            "CantRecoverPhysicalWithStunDamage": "Não pode se recuperar de dano físico com dano atordoante ainda presente",
+            "CantExtendTest": "O tipo de teste não pode ser prolongado.",
+            "CantExtendTestFurther": "O teste não pode ser prolongado: não restam dados ou o limiar foi alcançado",
+            "CantRecoverPhysicalWithStunDamage": "Não é possível se recuperar de dano físico enquanto houver dano de atordoamento",
             "CantReloadAtAllDueToAmmo": "Você não tem mais munição!",
             "CantReloadFullyDueToAmmo": "Você não tinha munição suficiente para recarregar completamente!",
             "CantReloadPartialDueToAmmo": "Você não tinha munição suficiente para uma ação de recarga complexa!",
-            "CantReloadWithoutSpareClip": "Você está sem carregadores extras!",
-            "CantSecondChanceAGlitch": "Não pode ter uma segunda chance neste teste. O resultado do teste é falho.",
-            "CantSecondChanceWithoutNoneHits": "Não pode ter uma segunda chance neste teste. Só restam dados de acerto.",
-            "CantSpendMulitplePointsOfEdge": "Não pode gastar vários pontos de trunfo em um teste ou ação",
-            "CantCombineBuyHitsWithEdge": "Comprar Acertos não pode ser combinado com Segunda Chance.",
+            "CantReloadWithoutSpareClip": "Você está sem pentes de reserva!",
+            "CantSecondChanceAGlitch": "Não é possível usar Segunda Chance neste teste: o resultado teve uma falha.",
+            "CantSecondChanceWithoutNoneHits": "Não é possível usar Segunda Chance neste teste: só restam dados com sucesso.",
+            "CantSpendMulitplePointsOfEdge": "Não é possível gastar vários pontos de Trunfo em um teste ou ação",
             "CompilationNotConcluded": "Compilação incompleta. Aguarde o sprite se opor à compilação para determinar o enfraquecimento.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Pontos de trunfo não podem ser gastos em testes sem atores",
-            "HostItemOnlyAcceptIC": "Apenas atores GELOs podem ser adicionados aos hosts",
+            "HostItemOnlyAcceptIC": "Apenas atores GELO podem ser adicionados às centrais",
             "InvalidCompilationLevel": "Atributo de ressonância muito baixo para este nível de sprite",
             "InvalidMarksCount": "Você está tentando colocar um número estranho de marcas",
-            "InvalidSummoningForce": "O valor da força escolhido não adere às regras",
+            "InvalidSummoningForce": "O valor de Força escolhido não respeita as regras",
+            "InvalidWeaponRanges": "Os alcances da arma devem estar em ordem crescente e terminar acima de zero.",
             "NegativeLimitValue": "Os valores do limite devem ser números positivos",
-            "NoFireModeConfigured": "A arma de fogo não tem modo de fogo configurado. Usará tiro único.",
-            "PreparationDepleted": "Este preparado não tem mais potência. Seu feitiço foi perdido.",
-            "PreparationForceTooHigh": "A Força do preparado é inválida ou maior que o dobro do seu atributo Magia.",
-            "PreparationNotConcluded": "O preparado ainda não está pronto. Deixe a Força dele resistir primeiro.",
-            "PreparationTriggerTimeTooLong": "O gatilho de tempo está além da potência do preparado em horas. Ele será ativado antes do previsto.",
-            "RitualInvalidForce": "A força do ritual é inválida ou maior do que a nível do seu alojamento.",
+            "NoActorCreatePermission": "Você não tem permissão para criar atores.",
+            "NoFireModeConfigured": "A arma à distância não tem modo de disparo configurado. Usará Tiro Simples.",
+            "OnlyGMCanDoThis": "Somente um Mestre pode fazer isso",
+            "PreparationDepleted": "Esta preparação não tem mais potência. Seu feitiço foi perdido.",
+            "PreparationForceTooHigh": "A Força da preparação é inválida ou maior que o dobro do seu atributo Magia.",
+            "PreparationNotConcluded": "A preparação ainda não está pronta. Deixe a Força dela resistir primeiro.",
+            "PreparationTriggerTimeTooLong": "O gatilho de tempo está além da potência da preparação em horas. Ela será ativada antes do previsto.",
+            "RitualInvalidForce": "A Força do ritual é inválida ou maior do que o Nível da sua Loja.",
             "RitualNotConcluded": "Ritual incompleto. Aguarde o ritual se opor à conjuração para determinar o dreno.",
             "RitualNotEnoughReagents": "Não foram oferecidos reagentes suficientes.",
             "SkillAlreadyExists": "A perícia {name} já existe no ator {actorName} ({actorUuid}). Use cada nome de perícia apenas uma vez por categoria.",
-            "SkillCantBeDefault": "Esta pericia não pode ser lançada, pois não pode ser feita sem perícia",
+            "SkillCantBeDefault": "Esta perícia não pode ser lançada, pois não pode ser feita sem treinamento",
+            "SkillSetDefaultTypeOutsideCompendium": "Somente conjuntos de perícias no compêndio de conjuntos de perícias configurado afetarão a criação de atores",
             "SummoningNotConcluded": "Invocação incompleta. Aguarde o espírito se opor à invocação para determinar o dreno.",
-            "TokenSelectionNeeded": "Um ou mais tokens precisam ser selecionados",
-            "NoActorCreatePermission": "Você não tem permissão para criar atores."
+            "TokenSelectionNeeded": "Um ou mais tokens precisam ser selecionados"
         },
         "Weapon": {
             "AmmoCount": "Qtd Munição",
             "Category": {
                 "Melee": "Corpo a Corpo",
-                "Range": "Arma de Fogo",
+                "Range": "À Distância",
                 "Thrown": "Arremesso"
             },
             "Cliptype": {
                 "BeltFed": "Alimentado por Correia",
                 "Bow": "Arco",
-                "BreakAction": "Ação de Quebra",
+                "BreakAction": "Basculante",
                 "Cylinder": "Cilindro",
                 "Drum": "Tambor",
-                "InternalMagazin": "Pente Interna",
-                "MuzzleLoader": "Carregador de Boca",
+                "InternalMagazin": "Armazenamento Interno",
+                "MuzzleLoader": "Carregamento Frontal",
                 "RemovableClip": "Pente Removível"
             },
             "FIELDS": {
+                "category": {
+                    "hint": "O tipo de arma que este item representa. Tipos diferentes exigem configurações diferentes",
+                    "label": "Tipo de Arma"
+                },
+                "melee": {
+                    "reach": {
+                        "hint": "Alcance da arma, usado como modificador em combate",
+                        "label": "Alcance"
+                    }
+                },
+                "range": {
+                    "modes": {
+                        "burst_fire": {
+                            "hint": "Se a arma suporta Rajada (RJ)",
+                            "label": "Rajada"
+                        },
+                        "full_auto": {
+                            "hint": "Se a arma suporta Rajada Completa (RC)",
+                            "label": "Rajada Completa"
+                        },
+                        "semi_auto": {
+                            "hint": "Se a arma suporta Semiautomática (SA)",
+                            "label": "Semiautomática"
+                        },
+                        "single_shot": {
+                            "hint": "Se a arma suporta Tiro Simples (TS)",
+                            "label": "Tiro Simples"
+                        }
+                    },
+                    "ranges": {
+                        "attribute": {
+                            "hint": "Atributo do ator pelo qual multiplicar os alcances acima",
+                            "label": "Atributo de Alcance"
+                        },
+                        "category": {
+                            "hint": "Determina os alcances da arma com base na sua categoria. Selecione 'Manual' se a arma usar valores personalizados",
+                            "label": "Categoria de Alcance"
+                        },
+                        "extreme": {
+                            "hint": "Distância do alcance extremo da arma, em metros",
+                            "label": "Alcance Extremo"
+                        },
+                        "long": {
+                            "hint": "Distância do alcance longo da arma, em metros",
+                            "label": "Alcance Longo"
+                        },
+                        "medium": {
+                            "hint": "Distância do alcance médio da arma, em metros",
+                            "label": "Alcance Médio"
+                        },
+                        "short": {
+                            "hint": "Distância do alcance curto da arma, em metros",
+                            "label": "Alcance Curto"
+                        }
+                    },
+                    "rc": {
+                        "base": {
+                            "hint": "Compensação de recuo da arma",
+                            "label": "Compensação de Recuo"
+                        }
+                    }
+                },
                 "thrown": {
+                    "blast": {
+                        "dropoff": {
+                            "hint": "A redução de dano por metro a partir da explosão",
+                            "label": "Redução da Explosão (por m)"
+                        },
+                        "radius": {
+                            "hint": "Raio do ataque da arma, em metros",
+                            "label": "Raio da Explosão (m)"
+                        }
+                    },
+                    "ranges": {
+                        "attribute": {
+                            "hint": "Atributo do ator pelo qual multiplicar os alcances acima",
+                            "label": "Atributo de Alcance"
+                        },
+                        "category": {
+                            "hint": "Determina os alcances da arma com base na sua categoria. Selecione 'Manual' se a arma usar valores personalizados",
+                            "label": "Categoria de Alcance"
+                        },
+                        "extreme": {
+                            "hint": "Distância do alcance extremo da arma, em metros",
+                            "label": "Alcance Extremo"
+                        },
+                        "long": {
+                            "hint": "Distância do alcance longo da arma, em metros",
+                            "label": "Alcance Longo"
+                        },
+                        "medium": {
+                            "hint": "Distância do alcance médio da arma, em metros",
+                            "label": "Alcance Médio"
+                        },
+                        "short": {
+                            "hint": "Distância do alcance curto da arma, em metros",
+                            "label": "Alcance Curto"
+                        }
+                    },
                     "thrown_type": {
                         "hint": "Tipo de arma arremessada usado para a distância de dispersão. Deixe vazio para armas arremessadas sem explosão.",
                         "label": "Tipo de Arma Arremessada"
@@ -2345,31 +3663,31 @@
             "FullReload": "Carregado",
             "Mod": "Mod",
             "Mode": {
+                "Full": {
+                    "BurstFire": "Rajada",
+                    "BurstFireLong": "Rajada Longa",
+                    "FullAuto": "Rajada Completa",
+                    "FullAutoLong": "Rajada Completa (Complexa)",
+                    "FullAutoShort": "Rajada Completa (Simples)",
+                    "SemiAuto": "Semiautomática",
+                    "SemiAutoBurst": "Rajada Semiautomática",
+                    "SemiAutoShort": "Semiautomática",
+                    "SingleShot": "Tiro Simples",
+                    "Suppressing": "Tiros de Supressão"
+                },
                 "Mode": "Modos",
                 "Short": {
                     "BurstFire": "RJ",
                     "BurstFireLong": "RL",
                     "BurstFireShort": "RJ",
                     "FullAuto": "RC",
-                    "FullAutoLong": "EC",
-                    "FullAutoShort": "Auto Completo",
+                    "FullAutoLong": "RC-L",
+                    "FullAutoShort": "RC",
                     "SemiAuto": "SA",
                     "SemiAutoBurst": "RS",
                     "SemiAutoShort": "SA",
                     "SingleShot": "TS",
                     "SingleShotShort": "TS"
-                },
-                "Full": {
-                    "BurstFire": "Rajada",
-                    "BurstFireLong": "Rajada Longa",
-                    "FullAuto": "Automático",
-                    "FullAutoLong": "Automático (Complexa)",
-                    "FullAutoShort": "Automático (Simples)",
-                    "SemiAuto": "Semiautomático",
-                    "SemiAutoBurst": "Rajada Semiautomática",
-                    "SemiAutoShort": "Semiautomático",
-                    "SingleShot": "Tiro Único",
-                    "Suppressing": "Fogo de Supressão"
                 }
             },
             "Mods": "Mods",
@@ -2387,21 +3705,21 @@
                     "HarpoonGunUnderwater": "Arpão (Subaquático)",
                     "HeavyCrossbow": "Besta Pesada",
                     "HeavyPistol": "Pistola Pesada",
-                    "HoldOutPistol": "Pistola de Ocultação",
+                    "HoldOutPistol": "Pistola Escamotável",
                     "LightCrossbow": "Besta Leve",
                     "LightMachinegun": "Metralhadora Leve",
                     "LightPistol": "Pistola Leve",
-                    "MachinePistol": "Pistola-Metralhadora",
+                    "MachinePistol": "Pistola Automática",
                     "Manual": "Manual",
                     "MediumCrossbow": "Besta Média",
                     "MediumHeavyMachinegun": "Metralhadora Média/Pesada",
                     "MissileLauncher": "Lançador de Mísseis",
                     "Net": "Rede",
-                    "SMG": "SMG",
-                    "ShotgunFlechette": "Escopeta (flechette)",
-                    "ShotgunSlug": "Escopeta (slug)",
+                    "SMG": "Submetralhadora",
+                    "ShotgunFlechette": "Escopeta (flechete)",
+                    "ShotgunSlug": "Escopeta (cartucho)",
                     "Shuriken": "Shuriken",
-                    "SniperRifle": "Fuzil de Precisão",
+                    "SniperRifle": "Rifle de Precisão",
                     "SportingRifle": "Fuzil Esportivo",
                     "SprayPen": "Caneta Spray",
                     "StandardThrownGrenade": "Granada Padrão",
@@ -2411,29 +3729,25 @@
                 "Extreme": "Extremo",
                 "Long": "Longo",
                 "Medium": "Médio",
+                "Modes": "Modos",
+                "Range": "Alcance",
                 "Ranges": "Distâncias",
                 "Short": "Curto"
             },
             "Reach": "Alcance",
             "Reload": "Recarregar",
-            "ResetSpareReloads": "Redefinir recargas sobressalentes",
-            "SpareReloads": "Recargas sobressalentes",
+            "ResetSpareReloads": "Redefinir recargas de reserva",
+            "SpareReloads": "Recargas de reserva",
             "Thrown": {
                 "Range": "Alcance da arma de arremesso"
             },
             "Type": "Tipo",
             "Weapon": "Arma"
         },
-        "Tabs": {
-            "Item": {
-                "Mods": "Mods"
-            }
-        },
         "Wireless": "Conexão Sem Fio",
-        "StatusEffects": {
-            "Running": "Correndo",
-            "Sprinting": "Corrida Veloz"
-        }
+        "WirelessOffline": "Offline",
+        "WirelessOnline": "Online",
+        "WirelessUnavailable": "Indisponível"
     },
     "TYPES": {
         "Actor": {
@@ -2457,15 +3771,17 @@
             "device": "Dispositivo",
             "echo": "Eco",
             "equipment": "Equipamento",
+            "grid": "Grade",
             "host": "Central",
             "lifestyle": "Estilo de Vida",
             "metamagic": "Metamagia",
             "modification": "Modificação de Equipamento",
-            "preparation": "Preparado",
+            "preparation": "Preparação",
             "program": "Programa",
             "quality": "Qualidade",
             "ritual": "Ritual",
             "sin": "SIN",
+            "skill": "Perícia",
             "spell": "Feitiço",
             "sprite_power": "Poder de Sprite",
             "vehicle": "Veículo",

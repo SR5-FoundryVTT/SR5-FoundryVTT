@@ -1,4 +1,5 @@
 import { RangesTemplateType } from '../types/template/Weapon';
+import { onEscapeKey } from '../utils/dom';
 
 const RANGE_KEYS = ['short', 'medium', 'long', 'extreme'] as const;
 const CARDINAL_DIRECTIONS = [
@@ -66,6 +67,7 @@ export class WeaponRangeOverlay extends PIXI.Container {
     readonly #borderLabels: foundry.canvas.containers.PreciseText[][] = [];
     readonly #modifierLabels: foundry.canvas.containers.PreciseText[][] = [];
     #removeOnRightClick?: (event: PIXI.FederatedPointerEvent) => void;
+    #stopEscapeListener?: () => void;
 
     constructor(ranges: RangesTemplateType) {
         super();
@@ -133,9 +135,12 @@ export class WeaponRangeOverlay extends PIXI.Container {
             this.remove();
         };
         canvas.stage?.on('pointerdown', this.#removeOnRightClick);
+        this.#stopEscapeListener = onEscapeKey(() => this.remove());
     }
 
     #removeManualRemovalListener() {
+        this.#stopEscapeListener?.();
+        this.#stopEscapeListener = undefined;
         if (!this.#removeOnRightClick) return;
         canvas.stage?.off('pointerdown', this.#removeOnRightClick);
         this.#removeOnRightClick = undefined;

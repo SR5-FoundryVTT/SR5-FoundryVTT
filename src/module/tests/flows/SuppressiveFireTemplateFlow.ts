@@ -1,6 +1,7 @@
 import { TestDialogListener } from '../../apps/dialogs/TestDialog';
 import { FireModeType } from '../../types/flags/ItemFlags';
 import { TestCreator } from '../TestCreator';
+import { onEscapeKeyWhilePending } from '../../utils/dom';
 
 interface SuppressiveFireTemplateFlowHost {
     actor: {
@@ -147,6 +148,7 @@ export class SuppressiveFireTemplateFlow {
             console.error('Suppressive fire Region placement failed', error);
             return null;
         });
+        onEscapeKeyWhilePending(this.#placement, () => { void this.cancelPreview(); });
     }
 
     async cancelPreview() {
