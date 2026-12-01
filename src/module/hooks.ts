@@ -149,6 +149,7 @@ import { CompendiumBrowser } from './apps/compendiumBrowser/CompendiumBrowser';
 import { Skill } from './types/item/Skill';
 import { SR5SkillSheet } from './item/sheets/SR5SkillSheet';
 import { SkillGroupFlow } from './actor/flows/SkillGroupFlow';
+import { GmOnlyMessageContentFlow } from './actor/flows/GmOnlyMessageContentFlow';
 import { OpposedMatrixTest } from './tests/OpposedMatrixTest';
 import { BlastScatterFlow } from './tests/flows/BlastScatterFlow';
 
@@ -401,6 +402,7 @@ ___________________
         CONFIG.Combat.documentClass = SR5Combat;
         CONFIG.Combatant.documentClass = SR5Combatant;
         CONFIG.ChatMessage.documentClass = SR5ChatMessage;
+        GmOnlyMessageContentFlow.registerMessageMode();
         CONFIG.ActiveEffect.documentClass = SR5ActiveEffect;
 
         CONFIG.Token.objectClass = SR5Token;

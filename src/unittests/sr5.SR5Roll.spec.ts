@@ -30,5 +30,17 @@ export const shadowrunRolling = (context: QuenchBatchContext) => {
             // More often than not, this should result in at least one dice explosion... :-)
             expect(roll.poolThrown).to.be.greaterThan(100);
         });
+
+        it('throws dice for a pool with dice', async () => {
+            const roll = await new SR5Roll('2ds').evaluate();
+
+            assert.isTrue(roll.throwsDice);
+        });
+
+        it('throws no dice for an empty pool', async () => {
+            const roll = await new SR5Roll('0ds').evaluate();
+
+            assert.isFalse(roll.throwsDice);
+        });
     });
 };

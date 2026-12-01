@@ -135,6 +135,12 @@ declare module "fvtt-types/configuration" {
         }
     }
 
+    namespace CONFIG.ChatMessage {
+        interface Modes {
+            gmOnly: ModeConfig;
+        }
+    }
+
     interface ReadyGame {
         shadowrun5e: {
             inputDelay: number;
@@ -265,6 +271,7 @@ declare module "fvtt-types/configuration" {
             quenchReady: (args0: Quench) => void;
             renderChatMessage: (args0: SR5ChatMessage, args1: any, arg2: any) => void;
             diceSoNiceReady: (dice3d: DiceSoNice) => void;
+            diceSoNiceMessagePreProcess: (messageId: string, interception: { willTrigger3DRoll: boolean }) => void;
             moveToken: (...args: Parameters<typeof SR5TokenDocument.moveToken>) => void;
             dropItemSheetData: any;
             // Hooks for Autocomplete Inline Properties integration
@@ -284,7 +291,6 @@ declare module "fvtt-types/configuration" {
         "shadowrun5e.onlyAutoRollNPCInCombat": boolean;
         "shadowrun5e.InitiativeModeUpdateStrategy": 'delta_dice' | 'reroll';
         "shadowrun5e.tokenHealthBars": boolean;
-        "shadowrun5e.HideGMOnlyChatContent": boolean;
         "shadowrun5e.MustConsumeRessourcesOnTest": boolean;
         "shadowrun5e.UseDamageCondition": boolean;
         "shadowrun5e.AutomateMultiDefenseModifier": boolean;

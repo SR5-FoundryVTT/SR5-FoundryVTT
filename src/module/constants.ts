@@ -43,7 +43,6 @@ export const FLAGS = {
     UnsetDataStorage: 'unsetDataStorage',
     TokenHealthBars: 'tokenHealthBars',
     Test: 'TestData',
-    HideGMOnlyChatContent: 'HideGMOnlyChatContent',
     MustHaveRessourcesOnTest: 'MustConsumeRessourcesOnTest',
     AutomateMultiDefenseModifier: 'AutomateMultiDefenseModifier',
     AutomateProgressiveRecoil: 'AutomateProgressiveRecoil',

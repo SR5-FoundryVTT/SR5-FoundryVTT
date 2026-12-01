@@ -32,8 +32,6 @@
         "FreshColor": "Destacar Apenas com Cor do Texto",
         "FreshColorAndIcon": "Destacar com Cor do Texto e Ícone",
         "FreshIcon": "Destacar Apenas com Ícone",
-        "HideGMOnlyChatContent": "Ocultar informações críticas em testes do Mestre",
-        "HideGMOnlyChatContentDescription": "As mensagens de teste do Mestre só mostrarão todas as informações aos jogadores que possuem o ator usado",
         "IgnoreDiagonal": "Ignorar Movimento Diagonal (1-1-1)",
         "ImportIconFolderDescription": "A pasta onde o importador pode encontrar arquivos de ícone. Localização padrão: 'systems/shadowrun5e/dist/icons/importer/'",
         "ImportIconFolderName": "Pasta de Ícones do Importador",
@@ -821,6 +819,9 @@
                 "Ork": "Orc",
                 "Troll": "Troll"
             }
+        },
+        "ChatMessageModes": {
+            "GmOnly": "Ocultar Informações Críticas"
         },
         "ClearMarks": "Limpar Todas as Marcas",
         "Close": "Fechar",

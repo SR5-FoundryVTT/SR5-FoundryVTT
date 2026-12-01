@@ -1780,43 +1780,6 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
-     * DiceSoNice must be implemented locally to avoid showing dice on gmOnlyContent throws while also using
-     * FoundryVTT ChatMessage of type roll for their content visibility behavior.
-     * 
-     * https://gitlab.com/riccisi/foundryvtt-dice-so-nice/-/wikis/Integration
-     */
-    rollDiceSoNice() {
-        const dice3d = game.dice3d;
-        if (!dice3d) return;
-
-        // Only roll the last dice rolled.
-        // This necessary when a test has been recast with second chance,
-        // and should only the re-rolled dice instead of all.
-        const roll = this.rolls[this.rolls.length - 1];
-
-        // Limit users to show dice to...
-        let whisper: User[] | null = null;
-
-        // ...for gmOnlyContent check permissions
-        if (this.actor && GmOnlyMessageContentFlow.applyGmOnlyContent(this.actor)) {
-            whisper = game.users.filter(user => this.actor?.testUserPermission(user, 'OWNER') === true);
-        }
-
-        const rollMode = this.data.options?.rollMode;
-
-        // ...for rollMode include GM when GM roll
-        if (rollMode === 'gm' || rollMode === "blind") {
-            whisper = [...game.users.filter(user => user.isGM), ...(whisper || [])];
-        }
-
-        // Don't show dice to a user casting blind.
-        const blind = rollMode === 'blind';
-        const synchronize = rollMode === 'public' || rollMode === 'ic';
-
-        void dice3d.showForRoll(roll, game.user, synchronize, whisper, blind, this.data.messageUuid);
-    }
-
-    /**
      * Post this success test as a message to the chat log.
      */
     async toMessage(): Promise<ChatMessage | undefined> {
@@ -1836,8 +1799,6 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         // Store message id for future use.
         this.data.messageUuid = message.uuid;
         await this.saveToMessage();
-
-        this.rollDiceSoNice();
 
         return message;
     }
@@ -1877,7 +1838,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             description,
             // Some message segments are only meant for the gm, when the gm is the one creating the message.
             // When this test doesn't use an actor, don't worry about hiding anything.
-            applyGmOnlyContent: GmOnlyMessageContentFlow.applyGmOnlyContent(this.actor),
+            applyGmOnlyContent: GmOnlyMessageContentFlow.applyGmOnlyContent(this._rollMode, this.actor),
             
             // Effects that should be shown in this tests message for manual drag & drop application.
             effects: [] as SR5ActiveEffect[]
@@ -2002,15 +1963,14 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         // Either get the linked token by collection or synthetic actor.
         // Unlinked collection actors will return multiple tokens and can't be resolved to a token.
         const linkedTokens = this.actor?.getActiveTokens(true) || [];
+
+        // Only the latest roll is shown and animated.
+        const latestRoll = this.rolls.at(-1);
+        const hasRolledDice = !!latestRoll?.throwsDice;
         const token = linkedTokens.length === 1 ? linkedTokens[0].id : undefined;
 
         const actor = this.actor?.id;
         const alias = game.user?.name;
-
-        const formula = `0ds`;
-        const roll = new SR5Roll(formula);
-        // evaluation is necessary for Roll DataModel validation.
-        await roll.evaluate();
 
         const messageData = {
             user: game.user?.id,
@@ -2020,7 +1980,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
                 alias,
                 token
             },
-            roll,
+            // Dice So Nice animates any message roll with a dice term, even one that threw no dice.
+            rolls: hasRolledDice ? [latestRoll] : [],
             content,
             // Manually build flag data to give renderChatMessage hook flag access.
             // This test data is needed for all subsequent testing based on this chat messages.
@@ -2029,7 +1990,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
                 [SYSTEM_NAME]: {[FLAGS.Test]: this.toJSON()},
                 'core.canPopout': true
             },
-            sound: CONFIG.sounds.dice,
+            sound: hasRolledDice ? CONFIG.sounds.dice : CONFIG.sounds.notification,
         }
 
         return messageData;
@@ -2068,7 +2029,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         DamageApplicationFlow.handleRenderChatMessage(message, html);
 
-        await GmOnlyMessageContentFlow.chatMessageListeners(message, html);
+        GmOnlyMessageContentFlow.chatMessageListeners(message, html);
     }
 
     static async _hydrateValueModifierTooltips(message: ChatMessage, html: HTMLElement | JQuery) {

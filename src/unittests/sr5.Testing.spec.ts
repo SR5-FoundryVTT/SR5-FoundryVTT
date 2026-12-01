@@ -6,6 +6,7 @@ import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { FLAGS, SYSTEM_NAME } from "../module/constants";
 import { SpellCastingTest } from "@/module/tests/SpellCastingTest";
 import { SuccessTest } from "@/module/tests/SuccessTest";
+import { SR5Roll } from "@/module/rolls/SR5Roll";
 import { NaturalRecoveryStunTest } from "@/module/tests/NaturalRecoveryStunTest";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestDialog } from "../module/apps/dialogs/TestDialog";
@@ -464,6 +465,39 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(test.hits.value, 2);
             assert.strictEqual(test.glitches.value, 0);
             assert.strictEqual(test.netHits.value, 1);
+        });
+
+        describe('chat message rolls', () => {
+            it('carries only the latest roll', async () => {
+                const test = TestCreator.fromPool({ pool: 4 }, { showMessage: false, showDialog: false });
+                await test.evaluate();
+                const reroll = await new SR5Roll('2ds').evaluate();
+                test.rolls.push(reroll);
+
+                const messageData = await test._prepareMessageData('');
+
+                assert.deepEqual(messageData.rolls, [reroll]);
+            });
+
+            it('carries no roll for an empty pool', async () => {
+                const test = TestCreator.fromPool({ pool: 0 }, { showMessage: false, showDialog: false });
+                await test.evaluate();
+
+                const messageData = await test._prepareMessageData('');
+
+                assert.deepEqual(messageData.rolls, []);
+                assert.strictEqual(messageData.sound, CONFIG.sounds.notification);
+            });
+
+            it('carries no roll for bought hits', async () => {
+                const test = TestCreator.fromPool({ pool: 8 }, { showMessage: false, showDialog: false });
+                test.data.buyHits = true;
+                await test.evaluate();
+
+                const messageData = await test._prepareMessageData('');
+
+                assert.deepEqual(messageData.rolls, []);
+            });
         });
 
         it('buy hits allows push the limit but blocks second chance', () => {

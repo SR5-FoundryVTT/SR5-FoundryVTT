@@ -229,6 +229,14 @@
     width: auto;
   }
 
+  // Roll mode labels are long, so the select spans the extended interval controls above it:
+  // their number field, gap and unit select.
+  .dialog-content-common .form-group.roll-mode-row:not(.modifiable-value):not(.toggle-checkbox-row) > select {
+    flex: 0 1 155px;
+    max-width: 60%;
+    width: 155px;
+  }
+
   .modifiable-value {
     border-radius: 0;
 
