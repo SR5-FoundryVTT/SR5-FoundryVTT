@@ -7,7 +7,7 @@ import { getAstralTier } from '@/module/vision/astralPerception/astralSignature'
 import { HeatSignatureFilter } from '@/module/vision/thermographicVision/heatSignatureFilter';
 import UltrasoundDetectionMode, { ULTRASOUND_VISION_MODE } from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
 import AugmentedRealityFilter, { noiseBucket } from '@/module/vision/augmentedReality/arFilter';
-import { getMatrixIconState } from '@/module/vision/augmentedReality/matrixIcon';
+import { getMatrixIconState, isMatrixOnlyIcon } from '@/module/vision/augmentedReality/matrixIcon';
 import { MatrixTraceFlow } from '@/module/vision/augmentedReality/MatrixTraceFlow';
 import { EnvironmentalRegionFlow } from '@/module/vision/environmentalRegions/EnvironmentalRegionFlow';
 import {
@@ -37,6 +37,10 @@ export class SenseFilterResolver {
             if (detected instanceof AstralAuraFilter) return AstralAuraFilter.forTarget(token) ?? detected;
             if (detected instanceof HeatSignatureFilter) return HeatSignatureFilter.forTarget(token) ?? detected;
             if (detected instanceof AugmentedRealityFilter && detected.locatesOnly) {
+                // A persona without a body has no device elsewhere to locate; its icon is the token itself.
+                if (isMatrixOnlyIcon(token)) {
+                    return this.augmentedRealityOverlay(token) ?? AugmentedRealityFilter.forDistance(1);
+                }
                 return AugmentedRealityFilter.located(this.tracingNoise(token));
             }
             return detected;
@@ -51,7 +55,7 @@ export class SenseFilterResolver {
      */
     static collectOverlays(token: Token, primary: SenseFilter, overlays: PIXI.Filter[]) {
         overlays.length = 0;
-        if (primary instanceof AugmentedRealityFilter && primary.locatesOnly) return overlays;
+        if (primary instanceof AugmentedRealityFilter && (primary.locatesOnly || isMatrixOnlyIcon(token))) return overlays;
         if (!(primary instanceof AstralAuraFilter)) {
             const aura = this.perceivedAura(token);
             if (aura) overlays.push(aura);
@@ -112,7 +116,7 @@ export class SenseFilterResolver {
      * within range, or one the viewer traced.
      */
     private static augmentedRealityOverlay(token: Token): SenseFilter {
-        if (!hasPhysicalPresence(token)) return null;
+        if (!hasPhysicalPresence(token) && !isMatrixOnlyIcon(token)) return null;
         const actor = getPhysicalTargetActor(token);
         if (!actor) return null;
         const iconVisible = getMatrixIconState(actor) === 'visible';

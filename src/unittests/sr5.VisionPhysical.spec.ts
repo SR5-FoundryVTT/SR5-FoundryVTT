@@ -126,6 +126,33 @@ const deviceTarget = (options: { invisible?: boolean; hasBody?: boolean } = {}) 
     },
 }) as any;
 
+/** A sprite, or IC without persona: a persona without a body, nothing but its icon. */
+const spriteTarget = (options: { silent?: boolean; persona?: boolean } = {}) => {
+    const persona = options.persona ?? true;
+    return {
+        document: {
+            actor: {
+                uuid: 'Actor.sprite',
+                type: persona ? 'sprite' : 'spirit',
+                hasActorPersona: () => persona,
+                getMatrixDevice: () => undefined,
+                items: [],
+                system: {
+                    special: persona ? 'resonance' : 'mundane',
+                    matrix: { running_silent: !!options.silent },
+                    visibilityChecks: {
+                        targets: {
+                            physical: { hasBody: false, heatSignature: 'none' },
+                            matrix: { hasIcon: true, runningSilent: false },
+                        },
+                    },
+                },
+                statuses: new Set(),
+            },
+        },
+    } as any;
+};
+
 const visionSource = (darkness = false) =>
     ({
         blinded: { darkness },
@@ -629,9 +656,65 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             assert.isFalse((ar as any)._canDetect(viewer(tracer([])), deviceTarget()), 'spotting reveals no location');
             assert.isTrue((ar as any)._canDetect(viewer(tracer([device])), deviceTarget({ invisible: true })));
             assert.isFalse((ar as any)._canDetect(viewer(tracer([device], [])), deviceTarget()), 'without a mark');
-            assert.isTrue((ar as any)._testRange(), 'a trace has no range');
+            assert.isTrue(
+                (ar as any)._testRange(
+                    viewer(tracer([device])),
+                    { enabled: true, range: 1 },
+                    deviceTarget(),
+                    { point: { x: 1000, y: 0, elevation: 0 } },
+                ),
+                'a trace has no range',
+            );
             assert.strictEqual(AugmentedRealityVisionDetectionMode.getDetectionFilter(), AugmentedRealityFilter.located());
             assert.isTrue(AugmentedRealityFilter.located().locatesOnly, 'a located token shows as its marker');
+        });
+
+        it('shows a persona without a body as its icon, in range and while it does not run silent', () => {
+            const ar = new AugmentedRealityVisionDetectionMode({ id: 'augmentedReality', label: 'AR', type: SIGHT });
+            const viewer = (traced: string[] = []) => ({
+                ...visionSource(),
+                object: { ...visionSource().object, actor: tracer(traced) },
+            });
+            const sprite = 'Actor.sprite';
+            const config = { enabled: true, range: 100 };
+            const at = (x: number) => ({ point: { x, y: 0, elevation: 0 } });
+
+            assert.isTrue((ar as any)._canDetect(viewer(), spriteTarget()), 'spotted without a trace');
+            assert.isFalse((ar as any)._canDetect(viewer(), spriteTarget({ silent: true })), 'not while silent');
+            assert.isTrue((ar as any)._canDetect(viewer([sprite]), spriteTarget({ silent: true })), 'unless traced');
+            assert.isFalse((ar as any)._canDetect(viewer(), spriteTarget({ persona: false })), 'a body-less non-persona');
+            assert.isFalse(
+                (ar as any)._canDetect({ ...viewer(), visionMode: { id: 'astralProjection' } }, spriteTarget()),
+                'not to a projected viewer',
+            );
+
+            assert.isTrue((ar as any)._testRange(viewer(), config, spriteTarget(), at(100)), 'in range');
+            assert.isFalse((ar as any)._testRange(viewer(), config, spriteTarget(), at(101)), 'out of range');
+            assert.isTrue((ar as any)._testRange(viewer([sprite]), config, spriteTarget(), at(1000)), 'a trace has none');
+        });
+
+        it('draws a persona without a body as its icon, not as a trace marker', function () {
+            if (!canvas.ready) this.skip();
+
+            const effects = canvas.effects as any;
+            const originalSources = effects.visionSources;
+            const sprite = { ...spriteTarget(), center: { x: 0, y: 0 } };
+            const viewer = {
+                actor: tracer([]),
+                document: {
+                    detectionModes: { augmentedReality: { enabled: true, range: null } },
+                    getFlag: () => undefined,
+                },
+            };
+            effects.visionSources = [{ active: true, visionMode: { id: 'basic' }, object: viewer, x: 0, y: 0 }];
+
+            try {
+                const icon = AugmentedRealityFilter.forDistance(0);
+                assert.strictEqual(SenseFilterResolver.resolve(sprite, AugmentedRealityFilter.located()), icon);
+                assert.isEmpty(SenseFilterResolver.collectOverlays(sprite, icon, []), 'its icon is drawn once');
+            } finally {
+                effects.visionSources = originalSources;
+            }
         });
 
         it('stores traces on the icon marks land on and ends them with the last mark', async () => {

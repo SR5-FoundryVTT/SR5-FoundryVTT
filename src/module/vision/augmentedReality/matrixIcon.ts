@@ -1,3 +1,6 @@
+import { isAstralForm } from '@/module/vision/astralProjection/AstralProjectionState';
+import { getPhysicalPresence, getPhysicalTargetActor } from '@/module/vision/physicalVision/physicalDetectionMode';
+
 /**
  * How an actor shows up in the Matrix around it.
  *
@@ -37,6 +40,18 @@ const activeWirelessMode = (item: IconItem) => {
 /** Whether the actor is its own persona: a vehicle, IC, sprite or technomancer's living persona. */
 export const hasActorPersona = (actor: IconActor) =>
     PERSONA_ACTOR_TYPES.has(actor.type) || actor.system.special === 'resonance';
+
+/**
+ * Whether a target is only an icon: a persona without a body, like a sprite or IC, that no physical sense can pick
+ * up but augmented reality can. A projecting astral form shares its body's icon, so it is no icon of its own.
+ */
+export const isMatrixOnlyIcon = (target: Parameters<typeof getPhysicalPresence>[0]) => {
+    const token = (target as { document?: TokenDocument } | null)?.document;
+    const actor = getPhysicalTargetActor(target);
+    if (!actor || !hasActorPersona(actor)) return false;
+    if (token instanceof TokenDocument && isAstralForm(token)) return false;
+    return getPhysicalPresence(target) === 'none';
+};
 
 /**
  * The actor's icon, worked out from what it carries.
