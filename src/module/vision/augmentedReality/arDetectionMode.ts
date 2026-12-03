@@ -9,7 +9,11 @@ import {
 
 type DetectionArgs = Parameters<foundry.canvas.perception.DetectionMode['_canDetect']>;
 
-/** SR5#235 icons within 100 m of a user are spotted automatically. */
+/**
+ * SR5#235: non-silent icons are automatically spotted within 100 m of the user's physical location.
+ * #TODO: Silent icons require Matrix Perception (see the Matrix spotting table on SR5#241); Matrix Perception spotting is not implemented.
+ * #TODO: Preserve an icon as spotted after it starts running silent (SR5#235).
+ */
 export const AUGMENTED_REALITY_RANGE_METERS = 100;
 
 const isTracedBy = (
@@ -26,6 +30,7 @@ const isTracedBy = (
  *
  * Spotting an icon doesn't tell where its device is; only a successful Trace Icon does (SR5#243). So for anything
  * with a body this mode only detects traced icons, wherever they are and whatever hides their owner from sight.
+ * SR5#243: Trace Icon reveals the physical location of a device or persona while at least one mark remains.
  * Icons of tokens the viewer already sees get their brackets from the SenseFilterResolver, within this mode's range.
  *
  * A persona without a body, like a sprite or IC, is nothing but its icon, so no other sense ever shows it. Spotted

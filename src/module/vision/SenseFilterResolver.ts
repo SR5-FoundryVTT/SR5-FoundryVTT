@@ -114,6 +114,8 @@ export class SenseFilterResolver {
     /**
      * The icon of a token for the nearest viewer whose augmented reality spots it: an icon not running silent
      * within range, or one the viewer traced.
+     * SR5#235: antenna range is measured from the viewer's physical location.
+     * SR5#243: a successful trace reveals the target location while at least one mark remains.
      */
     private static augmentedRealityOverlay(token: Token): SenseFilter {
         if (!hasPhysicalPresence(token) && !isMatrixOnlyIcon(token)) return null;

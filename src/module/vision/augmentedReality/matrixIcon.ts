@@ -5,7 +5,7 @@ import { getPhysicalPresence, getPhysicalTargetActor } from '@/module/vision/phy
  * How an actor shows up in the Matrix around it.
  *
  * - visible: other users spot its icon automatically within 100 m (SR5#235).
- * - silent: its icon runs silent and must be found with Matrix Perception first.
+ * #TODO: - silent: Matrix Perception is not implemented for finding icons that run silent (SR5#235, SR5#241).
  * - none: it has no wireless device, so nothing of it is in the Matrix.
  */
 export type MatrixIconState = 'visible' | 'silent' | 'none';
@@ -24,7 +24,10 @@ export type IconActor = {
     items?: Iterable<IconItem>;
 };
 
-/** Actors that are their own Matrix persona instead of carrying a device that is. */
+/**
+ * Actors that are their own Matrix persona instead of carrying a device that is.
+ * SR5#235: sprites and ICs have their own personas; technomancers have living personas.
+ */
 const PERSONA_ACTOR_TYPES = new Set(['vehicle', 'ic', 'sprite']);
 
 /** Devices that can run a persona and feed it into the user's senses as augmented reality. */
@@ -37,13 +40,17 @@ const activeWirelessMode = (item: IconItem) => {
     return technology.wireless === 'online' || technology.wireless === 'silent' ? technology.wireless : null;
 };
 
-/** Whether the actor is its own persona: a vehicle, IC, sprite or technomancer's living persona. */
+/**
+ * Whether the actor is its own persona: a vehicle, IC, sprite or technomancer's living persona.
+ * SR5#235: these personas exist separately from carrying-device personas.
+ */
 export const hasActorPersona = (actor: IconActor) =>
     PERSONA_ACTOR_TYPES.has(actor.type) || actor.system.special === 'resonance';
 
 /**
  * Whether a target is only an icon: a persona without a body, like a sprite or IC, that no physical sense can pick
  * up but augmented reality can. A projecting astral form shares its body's icon, so it is no icon of its own.
+ * SR5#235: a compiled sprite has its own persona, while a Matrix icon can be spotted within 100 m.
  */
 export const isMatrixOnlyIcon = (target: Parameters<typeof getPhysicalPresence>[0]) => {
     const token = (target as { document?: TokenDocument } | null)?.document;

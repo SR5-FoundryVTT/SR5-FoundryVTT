@@ -59,6 +59,7 @@ export class SR5Token extends foundry.canvas.placeables.Token {
     /**
      * A token only found through a trace shows as its icon's marker, not as whatever carries it. A persona without a
      * body, like a sprite, shows as its icon alone, since it has no physical form to see.
+     * SR5#235: the sprite icon belongs to the sprite persona and is spotted through the viewer's Matrix antenna.
      */
     override _refreshVisibility() {
         super._refreshVisibility();
