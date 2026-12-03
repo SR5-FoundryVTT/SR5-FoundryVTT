@@ -5,8 +5,10 @@ import { getPhysicalPresence, getPhysicalTargetActor } from '@/module/vision/phy
  * How an actor shows up in the Matrix around it.
  *
  * - visible: other users spot its icon automatically within 100 m (SR5#235).
- * #TODO: - silent: Matrix Perception is not implemented for finding icons that run silent (SR5#235, SR5#241).
+ * - silent: its icon runs silent and must be found with Matrix Perception first.
  * - none: it has no wireless device, so nothing of it is in the Matrix.
+ *
+ * #TODO: Finding a silent icon with Matrix Perception is not implemented (SR5#235, SR5#241).
  */
 export type MatrixIconState = 'visible' | 'silent' | 'none';
 

@@ -11,18 +11,16 @@ type DetectionArgs = Parameters<foundry.canvas.perception.DetectionMode['_canDet
 
 /**
  * SR5#235: non-silent icons are automatically spotted within 100 m of the user's physical location.
- * #TODO: Silent icons require Matrix Perception (see the Matrix spotting table on SR5#241); Matrix Perception spotting is not implemented.
- * #TODO: Preserve an icon as spotted after it starts running silent (SR5#235).
+ * #TODO: Silent icons need a Matrix Perception test to be spotted (SR5#241); that spotting is not implemented.
+ * #TODO: An icon stays spotted after it starts running silent (SR5#235).
  */
 export const AUGMENTED_REALITY_RANGE_METERS = 100;
 
-const isTracedBy = (
-    visionSource: DetectionArgs[0],
-    target: DetectionArgs[1],
-) => {
+/** The actors of a viewer and the target it looks at, unless it is looking at itself. */
+const getViewerAndTarget = (visionSource: DetectionArgs[0], target: DetectionArgs[1]) => {
     const viewer = (visionSource?.object as foundry.canvas.placeables.Token | null | undefined)?.actor;
     const actor = getPhysicalTargetActor(target);
-    return !!viewer && !!actor && viewer !== actor && MatrixTraceFlow.isTraced(viewer, actor);
+    return viewer && actor && viewer !== actor ? { viewer, actor } : null;
 };
 
 /**
@@ -50,16 +48,16 @@ export default class AugmentedRealityVisionDetectionMode extends foundry.canvas.
         if (isAstralProjectionSource(visionSource)) return false;
         const iconOnly = isMatrixOnlyIcon(target);
         if (!iconOnly && !hasPhysicalPresence(target)) return false;
-        const viewer = (visionSource?.object as foundry.canvas.placeables.Token | null | undefined)?.actor;
-        const actor = getPhysicalTargetActor(target);
-        if (!viewer || !actor || viewer === actor) return false;
-        if (MatrixTraceFlow.isTraced(viewer, actor)) return true;
-        return iconOnly && getMatrixIconState(actor) === 'visible';
+        const pair = getViewerAndTarget(visionSource, target);
+        if (!pair) return false;
+        if (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) return true;
+        return iconOnly && getMatrixIconState(pair.actor) === 'visible';
     }
 
     /** A trace lasts as long as a mark does, at any distance; an icon merely spotted needs to be in range. */
     override _testRange(...args: Parameters<foundry.canvas.perception.DetectionMode['_testRange']>) {
         const [visionSource, , target] = args;
-        return isTracedBy(visionSource, target) || super._testRange(...args);
+        const pair = getViewerAndTarget(visionSource, target);
+        return (!!pair && MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) || super._testRange(...args);
     }
 }

@@ -55,7 +55,9 @@ export class SenseFilterResolver {
      */
     static collectOverlays(token: Token, primary: SenseFilter, overlays: PIXI.Filter[]) {
         overlays.length = 0;
-        if (primary instanceof AugmentedRealityFilter && (primary.locatesOnly || isMatrixOnlyIcon(token))) return overlays;
+        if (primary instanceof AugmentedRealityFilter && (primary.locatesOnly || isMatrixOnlyIcon(token))) {
+            return overlays;
+        }
         if (!(primary instanceof AstralAuraFilter)) {
             const aura = this.perceivedAura(token);
             if (aura) overlays.push(aura);

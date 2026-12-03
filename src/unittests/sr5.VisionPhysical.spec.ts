@@ -126,7 +126,7 @@ const deviceTarget = (options: { invisible?: boolean; hasBody?: boolean } = {}) 
     },
 }) as any;
 
-/** A sprite, or IC without persona: a persona without a body, nothing but its icon. */
+/** A target without a body that is nothing but its icon: a sprite, or a spirit when it has no persona. */
 const spriteTarget = (options: { silent?: boolean; persona?: boolean } = {}) => {
     const persona = options.persona ?? true;
     return {
