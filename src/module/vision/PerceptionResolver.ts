@@ -13,6 +13,7 @@ type PerceptionItem = {
 };
 
 type PerceptionActor = {
+    type?: string;
     system: Record<string, any>;
     items?: Iterable<PerceptionItem>;
 };

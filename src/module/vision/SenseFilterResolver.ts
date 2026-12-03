@@ -9,6 +9,7 @@ import UltrasoundDetectionMode, { ULTRASOUND_VISION_MODE } from '@/module/vision
 import AugmentedRealityFilter, { noiseBucket } from '@/module/vision/augmentedReality/arFilter';
 import { getMatrixIconState, isMatrixOnlyIcon } from '@/module/vision/augmentedReality/matrixIcon';
 import { MatrixTraceFlow } from '@/module/vision/augmentedReality/MatrixTraceFlow';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { EnvironmentalRegionFlow } from '@/module/vision/environmentalRegions/EnvironmentalRegionFlow';
 import {
     getPhysicalTargetActor,
@@ -115,7 +116,7 @@ export class SenseFilterResolver {
 
     /**
      * The icon of a token for the nearest viewer whose augmented reality spots it: an icon not running silent
-     * within range, or one the viewer traced.
+     * within range or in the same host, that the viewer's network lets it see, or one the viewer traced.
      * SR5#235: antenna range is measured from the viewer's physical location.
      * SR5#243: a successful trace reveals the target location while at least one mark remains.
      */
@@ -133,10 +134,13 @@ export class SenseFilterResolver {
                 return AugmentedRealityFilter.forDistance(0, this.noiseAt(viewer));
             }
             if (!iconVisible) continue;
+            // A body stays visible to the viewer's other senses, so a hidden icon only loses its augmented reality.
+            if (viewer.actor && !MatrixTargetingFlow.canSeeIcon(viewer.actor, actor)) continue;
+            const sameHost = !!viewer.actor && MatrixTargetingFlow.sharesHost(viewer.actor, actor);
             const distance = Math.hypot(token.center.x - source.x, token.center.y - source.y) / distancePixels;
             const range = mode.range ?? Infinity;
-            if (distance > range) continue;
-            const fraction = range === Infinity ? 0 : distance / range;
+            if (!sameHost && distance > range) continue;
+            const fraction = sameHost || range === Infinity ? 0 : distance / range;
             if (fraction < nearest) {
                 nearest = fraction;
                 nearestViewer = viewer;

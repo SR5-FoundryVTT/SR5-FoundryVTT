@@ -8,6 +8,7 @@ import UltrasoundDetectionMode, {
 } from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
 import { PhysicalSightDetectionMode } from '@/module/vision/physicalVision/physicalDetectionMode';
 import { SR5TestFactory } from './utils';
+import type { SR5Actor } from '@/module/actor/SR5Actor';
 import { BonusHelper } from '@/module/apps/itemImport/helper/BonusHelper';
 import { SR5VisionSource } from '@/module/vision/SR5VisionSource';
 import { ULTRASOUND_COLOR } from '@/module/vision/ultrasoundVision/ultrasoundShaders';
@@ -26,6 +27,7 @@ import AugmentedRealityVisionDetectionMode, {
 import AugmentedRealityFilter, { noiseBucket } from '@/module/vision/augmentedReality/arFilter';
 import { getMatrixIconState } from '@/module/vision/augmentedReality/matrixIcon';
 import { MatrixTraceFlow } from '@/module/vision/augmentedReality/MatrixTraceFlow';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import {
     PhysicalAllDetectionMode,
     PhysicalInvisibilityDetectionMode,
@@ -126,17 +128,24 @@ const deviceTarget = (options: { invisible?: boolean; hasBody?: boolean } = {}) 
     },
 }) as any;
 
-/** A target without a body that is nothing but its icon: a sprite, or a spirit when it has no persona. */
-const spriteTarget = (options: { silent?: boolean; persona?: boolean } = {}) => {
+/** A network master the way the network of an actor resolves. */
+const networkMaster = (kind: 'host' | 'grid', uuid: string) => ({ uuid, isType: (type: string) => type === kind });
+
+/** What an actor has to tell about its network: a host, or nothing, as a grid doesn't matter to icon visibility. */
+const hostOf = (host?: string) => ({ isMatrixActor: true, network: host ? networkMaster('host', host) : null });
+
+/** A target without a body that is nothing but its icon: a sprite, IC, or a spirit when it has no persona. */
+const spriteTarget = (options: { silent?: boolean; persona?: boolean; type?: string; host?: string } = {}) => {
     const persona = options.persona ?? true;
     return {
         document: {
             actor: {
                 uuid: 'Actor.sprite',
-                type: persona ? 'sprite' : 'spirit',
+                type: options.type ?? (persona ? 'sprite' : 'spirit'),
                 hasActorPersona: () => persona,
                 getMatrixDevice: () => undefined,
                 items: [],
+                ...hostOf(options.host),
                 system: {
                     special: persona ? 'resonance' : 'mundane',
                     matrix: { running_silent: !!options.silent },
@@ -626,7 +635,10 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             assert.isFalse(resolve([wirelessItem('online', 'device', 'commlink', false)]), 'not equipped');
             assert.isFalse(resolve([wirelessItem('online', 'weapon', '')]), 'a smartgun is no display');
             assert.isTrue(resolve([], 'resonance'));
-
+            assert.isTrue(
+                PerceptionResolver.resolve({ ...actorData('human'), type: 'ic', items: [] }).matrix.augmentedReality,
+                'IC lives in the Matrix without a device',
+            );
             const granted = actorData('human');
             granted.system.visibilityChecks.capabilities.matrix = { augmentedReality: true };
             assert.isTrue(PerceptionResolver.resolve(granted).matrix.augmentedReality, 'an effect can grant it');
@@ -715,6 +727,111 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             } finally {
                 effects.visionSources = originalSources;
             }
+        });
+
+        it('shows a persona without a body only to icons of its host, at any distance', () => {
+            const ar = new AugmentedRealityVisionDetectionMode({ id: 'augmentedReality', label: 'AR', type: SIGHT });
+            const viewerIn = (host?: string, traced: string[] = []) => ({
+                ...visionSource(),
+                object: { ...visionSource().object, actor: { ...tracer(traced), ...hostOf(host) } },
+            });
+            const detects = (viewer: unknown, icon: unknown) => (ar as any)._canDetect(viewer, icon);
+            const config = { enabled: true, range: 100 };
+            const at = (x: number) => ({ point: { x, y: 0, elevation: 0 } });
+            const inHost = spriteTarget({ host: 'Item.host' });
+
+            assert.isTrue(detects(viewerIn('Item.host'), inHost), 'inside the same host');
+            assert.isFalse(detects(viewerIn('Item.other'), inHost), 'inside another host');
+            assert.isFalse(detects(viewerIn(), inHost), 'on a grid or without a network');
+            assert.isFalse(detects(viewerIn('Item.host'), spriteTarget()), 'from inside a host to outside of it');
+            assert.isFalse(detects(viewerIn('Item.host'), spriteTarget({ host: 'Item.host', silent: true })), 'silent');
+            assert.isTrue(
+                detects(viewerIn(undefined, ['Actor.sprite']), inHost),
+                'a trace shows it whatever the networks',
+            );
+            assert.isTrue(detects(viewerIn(), spriteTarget()), 'icons outside any host see each other');
+
+            assert.isTrue(
+                (ar as any)._testRange(viewerIn('Item.host'), config, inHost, at(5000)),
+                'no distance in a host',
+            );
+            assert.isFalse(
+                (ar as any)._testRange(viewerIn(), config, spriteTarget(), at(101)),
+                'distance outside a host',
+            );
+        });
+
+        it('shows IC only to icons inside its own host', () => {
+            const ar = new AugmentedRealityVisionDetectionMode({ id: 'augmentedReality', label: 'AR', type: SIGHT });
+            const viewerIn = (host?: string) => ({
+                ...visionSource(),
+                object: { ...visionSource().object, actor: { ...tracer([]), ...hostOf(host) } },
+            });
+            const ic = (host?: string) => spriteTarget({ type: 'ic', host });
+
+            assert.isTrue((ar as any)._canDetect(viewerIn('Item.host'), ic('Item.host')), 'inside its host');
+            assert.isFalse((ar as any)._canDetect(viewerIn(), ic('Item.host')), 'from a grid');
+            assert.isFalse((ar as any)._canDetect(viewerIn(), ic()), 'IC outside any host');
+        });
+
+        it('withholds the icon brackets of a body whose icon the viewer can not see, but not its token', function () {
+            if (!canvas.ready) this.skip();
+
+            const effects = canvas.effects as any;
+            const originalSources = effects.visionSources;
+            const body = { ...deviceTarget(), center: { x: 0, y: 0 } };
+            Object.assign(body.document.actor, {
+                type: 'character',
+                items: [wirelessItem('online')],
+                ...hostOf('Item.host'),
+            });
+            const viewerIn = (host?: string) => ({
+                actor: { ...tracer([]), ...hostOf(host) },
+                document: {
+                    detectionModes: { augmentedReality: { enabled: true, range: null } },
+                    getFlag: () => undefined,
+                },
+            });
+            const overlaysFor = (viewer: ReturnType<typeof viewerIn>) => {
+                effects.visionSources = [{ active: true, visionMode: { id: 'basic' }, object: viewer, x: 0, y: 0 }];
+                return SenseFilterResolver.collectOverlays(body, HeatSignatureFilter.forSignature('warm'), []);
+            };
+
+            try {
+                assert.deepEqual(
+                    overlaysFor(viewerIn('Item.host')),
+                    [AugmentedRealityFilter.forDistance(0)],
+                    'same host',
+                );
+                assert.isEmpty(overlaysFor(viewerIn()), 'from a grid');
+                assert.isEmpty(overlaysFor(viewerIn('Item.other')), 'from another host');
+            } finally {
+                effects.visionSources = originalSources;
+            }
+        });
+
+        it('works out which connected icons see each other from the networks they are in', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+            const grid = await factory.createItem({ type: 'grid' });
+            const ic = await factory.createActor({ type: 'ic' });
+            const hostSprite = await factory.createActor({ type: 'sprite' });
+            const gridSprite = await factory.createActor({ type: 'sprite' });
+            const looseSprite = await factory.createActor({ type: 'sprite' });
+            await ic.connectNetwork(host);
+            await hostSprite.connectNetwork(host);
+            await gridSprite.connectNetwork(grid);
+
+            const sees = (viewer: SR5Actor, icon: SR5Actor) => MatrixTargetingFlow.canSeeIcon(viewer, icon);
+            assert.isTrue(sees(ic, hostSprite) && sees(hostSprite, ic), 'inside the host');
+            assert.isFalse(sees(gridSprite, hostSprite), 'a host icon from a grid');
+            assert.isFalse(sees(looseSprite, hostSprite), 'a host icon without a network');
+            assert.isFalse(sees(hostSprite, gridSprite), 'a grid icon from inside a host');
+            assert.isFalse(sees(hostSprite, looseSprite), 'an icon without a network from inside a host');
+            assert.isTrue(sees(gridSprite, looseSprite) && sees(looseSprite, gridSprite), 'a grid and no network');
+            assert.isFalse(sees(looseSprite, ic), 'IC from outside its host');
+
+            assert.isTrue(MatrixTargetingFlow.sharesHost(ic, hostSprite));
+            assert.isFalse(MatrixTargetingFlow.sharesHost(gridSprite, looseSprite), 'a grid is no host');
         });
 
         it('stores traces on the icon marks land on and ends them with the last mark', async () => {

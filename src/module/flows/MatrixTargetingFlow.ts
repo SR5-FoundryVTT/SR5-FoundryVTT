@@ -4,11 +4,53 @@ import { MatrixNetworkFlow } from "../item/flows/MatrixNetworkFlow";
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import { SR5Item } from '@/module/item/SR5Item';
 import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
+import { MatrixRules } from '@/module/rules/MatrixRules';
 
 /**
  * Handles targeting in the matrix.
  */
 export const MatrixTargetingFlow = {
+    /**
+     * The host an actor's icon is connected to.
+     *
+     * Grids and no network both count as outside any host, as such icons share the open Matrix.
+     *
+     * @param actor Any actor, also one without a Matrix icon.
+     * @returns The uuid of the host, or null when not connected to one.
+     */
+    getHostUuid(actor: SR5Actor): string | null {
+        // Looking up the network of a non-matrix actor logs an error.
+        if (!actor.isMatrixActor) return null;
+        const network = actor.network;
+        return network?.isType('host') ? network.uuid : null;
+    },
+
+    /**
+     * Whether the icon of a viewing actor can see the icon of a target actor, based on their networks.
+     *
+     * This is the rule used for the icon lists of actor sheets and for augmented reality on the canvas.
+     *
+     * @param viewer The actor looking at the Matrix.
+     * @param target The actor whose icon is looked at.
+     */
+    canSeeIcon(viewer: SR5Actor, target: SR5Actor): boolean {
+        return MatrixRules.iconIsVisibleOnNetwork(
+            this.getHostUuid(viewer),
+            this.getHostUuid(target),
+            target.type === 'ic',
+        );
+    },
+
+    /**
+     * Whether two actors' icons are connected to the same host.
+     *
+     * There is no physical distance between icons inside a host (SR5#235 'Matrix Perception').
+     */
+    sharesHost(viewer: SR5Actor, target: SR5Actor): boolean {
+        const host = this.getHostUuid(viewer);
+        return host !== null && host === this.getHostUuid(target);
+    },
+
     /**
      * Return a list of matrix targets, of all types, for the given actor.
      * 

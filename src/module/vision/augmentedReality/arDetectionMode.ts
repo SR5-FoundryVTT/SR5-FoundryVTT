@@ -1,6 +1,7 @@
 import AugmentedRealityFilter from './arFilter';
 import { MatrixTraceFlow } from './MatrixTraceFlow';
 import { getMatrixIconState, isMatrixOnlyIcon } from './matrixIcon';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import {
     getPhysicalTargetActor,
     hasPhysicalPresence,
@@ -32,7 +33,8 @@ const getViewerAndTarget = (visionSource: DetectionArgs[0], target: DetectionArg
  * Icons of tokens the viewer already sees get their brackets from the SenseFilterResolver, within this mode's range.
  *
  * A persona without a body, like a sprite or IC, is nothing but its icon, so no other sense ever shows it. Spotted
- * automatically within range while not running silent (SR5#235), it is detected here as well.
+ * automatically within range while not running silent (SR5#235), it is detected here as well, as long as the networks
+ * of viewer and icon allow it (see MatrixRules.iconIsVisibleOnNetwork). A trace shows it regardless.
  *
  * Astral forms share their body's icon and a manifesting being can't be recorded by technology (SR5#314), so
  * neither shows up.
@@ -51,13 +53,20 @@ export default class AugmentedRealityVisionDetectionMode extends foundry.canvas.
         const pair = getViewerAndTarget(visionSource, target);
         if (!pair) return false;
         if (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) return true;
-        return iconOnly && getMatrixIconState(pair.actor) === 'visible';
+        return iconOnly
+            && getMatrixIconState(pair.actor) === 'visible'
+            && MatrixTargetingFlow.canSeeIcon(pair.viewer, pair.actor);
     }
 
-    /** A trace lasts as long as a mark does, at any distance; an icon merely spotted needs to be in range. */
+    /**
+     * A trace lasts as long as a mark does, at any distance, and there is no distance between icons in the same host
+     * (SR5#235). Any other icon merely spotted needs to be in range.
+     */
     override _testRange(...args: Parameters<foundry.canvas.perception.DetectionMode['_testRange']>) {
         const [visionSource, , target] = args;
         const pair = getViewerAndTarget(visionSource, target);
-        return (!!pair && MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) || super._testRange(...args);
+        if (pair && (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)
+            || MatrixTargetingFlow.sharesHost(pair.viewer, pair.actor))) return true;
+        return super._testRange(...args);
     }
 }
