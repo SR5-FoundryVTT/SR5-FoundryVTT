@@ -18,37 +18,45 @@ export const MatrixTargetingFlow = {
      * @param actor Any actor, also one without a Matrix icon.
      * @returns The uuid of the host, or null when not connected to one.
      */
-    getHostUuid(actor: SR5Actor): string | null {
+    getHostUuid(actor: SR5Actor | null | undefined): string | null {
         // Looking up the network of a non-matrix actor logs an error.
-        if (!actor.isMatrixActor) return null;
+        if (!actor?.isMatrixActor) return null;
         const network = actor.network;
         return network?.isType('host') ? network.uuid : null;
     },
 
     /**
-     * Whether the icon of a viewing actor can see the icon of a target actor, based on their networks.
+     * How the networks of a viewing actor's icon and a target actor's icon relate.
      *
      * This is the rule used for the icon lists of actor sheets and for augmented reality on the canvas.
      *
-     * @param viewer The actor looking at the Matrix.
+     * @param viewer The actor looking at the Matrix. Without one, the viewer is outside any host.
      * @param target The actor whose icon is looked at.
+     * @returns visible: the viewer can see the target's icon.
+     *          sameHost: both are in the same host, where there is no physical distance between icons
+     *                    (SR5#235 'Matrix Perception').
+     */
+    getIconNetworkRelation(viewer: SR5Actor | null | undefined, target: SR5Actor) {
+        const viewerHost = this.getHostUuid(viewer);
+        const targetHost = this.getHostUuid(target);
+        return {
+            visible: MatrixRules.iconIsVisibleOnNetwork(viewerHost, targetHost, target.type === 'ic'),
+            sameHost: viewerHost !== null && viewerHost === targetHost,
+        };
+    },
+
+    /**
+     * Whether the icon of a viewing actor can see the icon of a target actor, based on their networks.
      */
     canSeeIcon(viewer: SR5Actor, target: SR5Actor): boolean {
-        return MatrixRules.iconIsVisibleOnNetwork(
-            this.getHostUuid(viewer),
-            this.getHostUuid(target),
-            target.type === 'ic',
-        );
+        return this.getIconNetworkRelation(viewer, target).visible;
     },
 
     /**
      * Whether two actors' icons are connected to the same host.
-     *
-     * There is no physical distance between icons inside a host (SR5#235 'Matrix Perception').
      */
     sharesHost(viewer: SR5Actor, target: SR5Actor): boolean {
-        const host = this.getHostUuid(viewer);
-        return host !== null && host === this.getHostUuid(target);
+        return this.getIconNetworkRelation(viewer, target).sameHost;
     },
 
     /**

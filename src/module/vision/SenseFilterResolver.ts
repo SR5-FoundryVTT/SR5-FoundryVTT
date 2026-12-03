@@ -135,8 +135,8 @@ export class SenseFilterResolver {
             }
             if (!iconVisible) continue;
             // A body stays visible to the viewer's other senses, so a hidden icon only loses its augmented reality.
-            if (viewer.actor && !MatrixTargetingFlow.canSeeIcon(viewer.actor, actor)) continue;
-            const sameHost = !!viewer.actor && MatrixTargetingFlow.sharesHost(viewer.actor, actor);
+            const { visible, sameHost } = MatrixTargetingFlow.getIconNetworkRelation(viewer.actor, actor);
+            if (!visible) continue;
             const distance = Math.hypot(token.center.x - source.x, token.center.y - source.y) / distancePixels;
             const range = mode.range ?? Infinity;
             if (!sameHost && distance > range) continue;

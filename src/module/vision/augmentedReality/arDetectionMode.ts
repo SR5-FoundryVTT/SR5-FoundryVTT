@@ -65,8 +65,9 @@ export default class AugmentedRealityVisionDetectionMode extends foundry.canvas.
     override _testRange(...args: Parameters<foundry.canvas.perception.DetectionMode['_testRange']>) {
         const [visionSource, , target] = args;
         const pair = getViewerAndTarget(visionSource, target);
-        if (pair && (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)
-            || MatrixTargetingFlow.sharesHost(pair.viewer, pair.actor))) return true;
-        return super._testRange(...args);
+        const unlimited = !!pair
+            && (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)
+                || MatrixTargetingFlow.sharesHost(pair.viewer, pair.actor));
+        return unlimited || super._testRange(...args);
     }
 }
