@@ -7,8 +7,9 @@ import { getAstralTier } from '@/module/vision/astralPerception/astralSignature'
 import { HeatSignatureFilter } from '@/module/vision/thermographicVision/heatSignatureFilter';
 import UltrasoundDetectionMode, { ULTRASOUND_VISION_MODE } from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
 import AugmentedRealityFilter, { noiseBucket } from '@/module/vision/augmentedReality/arFilter';
-import { getMatrixIconState } from '@/module/vision/augmentedReality/matrixIcon';
+import { getMatrixIconState, isMatrixOnlyIcon } from '@/module/vision/augmentedReality/matrixIcon';
 import { MatrixTraceFlow } from '@/module/vision/augmentedReality/MatrixTraceFlow';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { EnvironmentalRegionFlow } from '@/module/vision/environmentalRegions/EnvironmentalRegionFlow';
 import {
     getPhysicalTargetActor,
@@ -37,6 +38,10 @@ export class SenseFilterResolver {
             if (detected instanceof AstralAuraFilter) return AstralAuraFilter.forTarget(token) ?? detected;
             if (detected instanceof HeatSignatureFilter) return HeatSignatureFilter.forTarget(token) ?? detected;
             if (detected instanceof AugmentedRealityFilter && detected.locatesOnly) {
+                // A persona without a body has no device elsewhere to locate; its icon is the token itself.
+                if (isMatrixOnlyIcon(token)) {
+                    return this.augmentedRealityOverlay(token) ?? AugmentedRealityFilter.forDistance(1);
+                }
                 return AugmentedRealityFilter.located(this.tracingNoise(token));
             }
             return detected;
@@ -51,7 +56,9 @@ export class SenseFilterResolver {
      */
     static collectOverlays(token: Token, primary: SenseFilter, overlays: PIXI.Filter[]) {
         overlays.length = 0;
-        if (primary instanceof AugmentedRealityFilter && primary.locatesOnly) return overlays;
+        if (primary instanceof AugmentedRealityFilter && (primary.locatesOnly || isMatrixOnlyIcon(token))) {
+            return overlays;
+        }
         if (!(primary instanceof AstralAuraFilter)) {
             const aura = this.perceivedAura(token);
             if (aura) overlays.push(aura);
@@ -109,10 +116,12 @@ export class SenseFilterResolver {
 
     /**
      * The icon of a token for the nearest viewer whose augmented reality spots it: an icon not running silent
-     * within range, or one the viewer traced.
+     * within range or in the same host, that the viewer's network lets it see, or one the viewer traced.
+     * SR5#235: antenna range is measured from the viewer's physical location.
+     * SR5#243: a successful trace reveals the target location while at least one mark remains.
      */
     private static augmentedRealityOverlay(token: Token): SenseFilter {
-        if (!hasPhysicalPresence(token)) return null;
+        if (!hasPhysicalPresence(token) && !isMatrixOnlyIcon(token)) return null;
         const actor = getPhysicalTargetActor(token);
         if (!actor) return null;
         const iconVisible = getMatrixIconState(actor) === 'visible';
@@ -125,10 +134,13 @@ export class SenseFilterResolver {
                 return AugmentedRealityFilter.forDistance(0, this.noiseAt(viewer));
             }
             if (!iconVisible) continue;
+            // A body stays visible to the viewer's other senses, so a hidden icon only loses its augmented reality.
+            const { visible, sameHost } = MatrixTargetingFlow.getIconNetworkRelation(viewer.actor, actor);
+            if (!visible) continue;
             const distance = Math.hypot(token.center.x - source.x, token.center.y - source.y) / distancePixels;
             const range = mode.range ?? Infinity;
-            if (distance > range) continue;
-            const fraction = range === Infinity ? 0 : distance / range;
+            if (!sameHost && distance > range) continue;
+            const fraction = sameHost || range === Infinity ? 0 : distance / range;
             if (fraction < nearest) {
                 nearest = fraction;
                 nearestViewer = viewer;

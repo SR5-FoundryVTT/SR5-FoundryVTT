@@ -23,6 +23,8 @@ const FLAG_PATH = `flags.${SYSTEM_NAME}.${FLAGS.TracedIcons}`;
  * tracer keeps at least one mark on it.
  *
  * Traces are stored on the tracing persona as the uuids its marks are placed on.
+ * #TODO: Trace Icon does not work on IC, which is confined to its host (SR5#243); IC targets are not rejected yet.
+ * #TODO: A marked icon is spotted without a test at any distance (SR5#235); only traced icons are shown for now.
  */
 export class MatrixTraceFlow {
     /** The uuid marks on the actor land on: the actor itself when it is its own persona, else its persona device. */
