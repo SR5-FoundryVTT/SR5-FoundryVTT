@@ -8,6 +8,7 @@ import { MatrixTestDataFlow } from './flows/MatrixTestDataFlow';
 import ModifierTypes = Shadowrun.ModifierTypes;
 import { DamageTypeType, MinimalActionType } from '../types/item/Action';
 import { MatrixDamageFlow } from '../flows/MatrixDamageFlow';
+import { MatrixRules } from '../rules/MatrixRules';
 
 // biofeedback is often caused by the results of another ResistTest
 export type BiofeedbackResistTestData = ResistTestData<ResistTestData> & {
@@ -18,7 +19,7 @@ export type BiofeedbackResistTestData = ResistTestData<ResistTestData> & {
 }
 
 /**
- * Handle Biofeedback Resist as defined on SR5 pg245
+ * Handle Biofeedback Resist as defined on SR5#229
  *
  * Biofeedback is often used after a matrix damage resist or when a rigger is jumped in and the vehicle takes damage
  * - When feeding damage to this test, set the damage to be Matrix if it should be decided by the state of the actor
@@ -75,12 +76,8 @@ export class BiofeedbackResistTest extends SuccessTest<BiofeedbackResistTestData
         return 'SR5.TestResults.ResistedSomeDamage';
     }
 
-    // SR5 pg 229, resisted with willpower + firewall
     static override _getDefaultTestAction(): Partial<MinimalActionType> {
-        return {
-            'attribute': 'willpower',
-            'attribute2': 'firewall'
-        }
+        return MatrixRules.biofeedbackResistAction();
     }
 
     // don't add 'matrix' category because we don't want things like noise

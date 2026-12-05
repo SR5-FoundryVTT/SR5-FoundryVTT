@@ -1,7 +1,6 @@
 import { SR5Actor } from "../actor/SR5Actor";
 import { DataDefaults } from "../data/DataDefaults";
 import { MatrixRules } from "../rules/MatrixRules";
-import { BiofeedbackResistTest } from "../tests/BiofeedbackResistTest";
 import { ResistTestData } from "../tests/flows/ResistTestDataFlow";
 import { TestCreator } from "../tests/TestCreator";
 import { DamageType } from "../types/item/Action";
@@ -21,7 +20,7 @@ export const MatrixDamageFlow = {
             if (driver) {
                 const biofeedbackDamage = this.getBiofeedbackResistDamage(driver, damage);
                 const action = DataDefaults.createData('action_roll', {
-                    ...BiofeedbackResistTest._getDefaultTestAction(),
+                    ...MatrixRules.biofeedbackResistAction(),
                     test: 'BiofeedbackResistTest',
                 });
                 const data = TestCreator._prepareTestDataWithAction(action, driver, {
@@ -41,7 +40,7 @@ export const MatrixDamageFlow = {
         if (actor.takesBiofeedbackDamageFrom(damage)) {
             const biofeedbackDamage = this.getBiofeedbackResistDamage(actor, damage);
             const action = DataDefaults.createData('action_roll', {
-                    ...BiofeedbackResistTest._getDefaultTestAction(),
+                    ...MatrixRules.biofeedbackResistAction(),
                     test: 'BiofeedbackResistTest',
                 });
             const data = TestCreator._prepareTestDataWithAction(action, actor, {

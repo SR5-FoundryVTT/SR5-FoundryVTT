@@ -7,7 +7,6 @@ import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { MatrixRules } from '@/module/rules/MatrixRules';
-import { BiofeedbackResistTest } from '@/module/tests/BiofeedbackResistTest';
 import { ResistTestData } from '@/module/tests/flows/ResistTestDataFlow';
 import { TestCreator } from '@/module/tests/TestCreator';
 
@@ -183,8 +182,7 @@ export const RiggerFlow = {
 
         const dumpshockDamage = MatrixRules.dumpshockDamage(isHotSim);
         const action = DataDefaults.createData('action_roll', {
-            ...BiofeedbackResistTest._getDefaultTestAction(),
-            attribute2: isDeviceDestroyed ? '' : 'firewall',
+            ...MatrixRules.biofeedbackResistAction(isDeviceDestroyed),
             test: 'BiofeedbackResistTest',
         });
         const data = TestCreator._prepareTestDataWithAction(action, driver, {
