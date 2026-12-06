@@ -86,8 +86,16 @@ export class SR5ActiveEffectConfig extends foundry.applications.sheets.ActiveEff
     private _restartDurationPending = false;
     private _valueEditor: SR5ActiveEffectValueEditor | null = null;
 
+    /**
+     * Effects created as part of their parent's data skip _preCreate and can be stored without targets.
+     * The working copy gets the targets they resolve to, so the sheet shows them and a submit saves them.
+     */
     get clone(): SR5ActiveEffect {
-        return (this._clone ??= this.document.clone({}, { keepId: true }) as unknown as SR5ActiveEffect);
+        if (!this._clone) {
+            this._clone = this.document.clone({}, { keepId: true });
+            this._clone.seedTargets();
+        }
+        return this._clone;
     }
 
     static override DEFAULT_OPTIONS = {
