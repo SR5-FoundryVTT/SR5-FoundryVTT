@@ -7,6 +7,7 @@ import { OpposedTest } from '../module/tests/OpposedTest';
 import { ActionRollType } from 'src/module/types/item/Action';
 import { DataDefaults } from '../module/data/DataDefaults';
 import { SR5ActiveEffect } from 'src/module/effect/SR5ActiveEffect';
+import type { SR5ActiveEffectConfig } from '@/module/effect/SR5ActiveEffectConfig';
 import { ModifiableValueType } from '@/module/types/template/Base';
 import { ExtendedTestFlow } from '@/module/flows/ExtendedTestFlow';
 import { ExtendedTestStorage } from '@/module/storage/ExtendedTestStorage';
@@ -527,6 +528,34 @@ export const shadowrunSR5ActiveEffect = (context: QuenchBatchContext) => {
 
             assert.lengthOf(effects[0].system.targets, 0, 'effect has no target');
             assert.strictEqual(actor.system.attributes.body.value, 2, 'change applied to actor data');
+        });
+
+        it('the config sheet shows and saves the actor target of an effect without targets', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const effects = (await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Target-less Sheet Test',
+                system: { changes: [{ key: 'system.attributes.body', value: '2', type: 'add' }] },
+            }])) as SR5ActiveEffect[];
+            const effect = effects[0];
+
+            // Effects created with their parent skip _preCreate and are stored like this.
+            await effect.update({ system: { targets: [], changes: [{ key: 'system.attributes.body', value: '2', type: 'add', target: '' }] } });
+            assert.lengthOf(effect.system.targets, 0, 'effect has no target');
+
+            const sheet = effect.sheet as SR5ActiveEffectConfig;
+            try {
+                await sheet.render({ force: true });
+                assert.deepEqual(sheet.clone.system.targets.map(target => target.applyTo), ['actor'], 'sheet shows the actor target');
+                assert.strictEqual(sheet.clone.system.changes[0].target, sheet.clone.system.targets[0].id, 'change shows the actor target');
+                assert.lengthOf(effect.system.targets, 0, 'rendering leaves the effect unchanged');
+
+                await sheet.submit();
+                assert.deepEqual(effect.system.targets.map(target => target.applyTo), ['actor'], 'submit saved the actor target');
+                assert.strictEqual(effect.system.changes[0].target, effect.system.targets[0].id, 'submit saved the change target');
+                assert.strictEqual(actor.system.attributes.body.value, 2, 'change still applies to actor data');
+            } finally {
+                await sheet.close();
+            }
         });
 
         it('Create an item effect and assert its not created on actor as until FoundryVTT v10', async () => {

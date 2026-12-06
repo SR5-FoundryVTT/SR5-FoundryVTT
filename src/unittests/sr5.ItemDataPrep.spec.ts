@@ -280,6 +280,16 @@ export const shadowrunSR5ItemDataPrep = (context: QuenchBatchContext) => {
             assert.deepEqual(effect.system.targets[0].conditions.map(condition => condition.type), ['limits', 'skills']);
         });
 
+        it('imports bonuses without a test filter with an actor target', () => {
+            const power = { name: 'Pain Resistance', system: { level: 1 }, effects: [] } as unknown as DocCreateData;
+            BonusHelper.addBonus(power, {
+                conditionmonitor: { thresholdoffset: { _TEXT: 'Rating' } },
+            } as BonusSchema);
+            const [effect] = power.effects!;
+            assert.deepEqual(effect.system.targets.map(target => [target.id, target.applyTo]), [['actor', 'actor']]);
+            assert.strictEqual(effect.system.changes[0].target, 'actor');
+        });
+
         it('imports essence, movement, spellcasting, unarmed and judge intentions bonuses', () => {
             const changesOf = (bonus: object) => {
                 const sheet = { name: 'Bonus', system: { technology: { rating: 2 } }, effects: [] } as unknown as DocCreateData;
