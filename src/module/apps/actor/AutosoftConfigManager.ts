@@ -4,14 +4,12 @@ import { SR5Item } from '@/module/item/SR5Item';
 import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { SR5_APPV2_CSS_CLASS } from '@/module/constants';
+import { SR5ApplicationMixin, SR5ApplicationMixinTypes } from '@/module/handlebars/SR5ApplicationMixin';
 import { SR5 } from '@/module/config';
 import { AutosoftType, ProgramSkill } from '@/module/types/item/Program';
 import ApplicationV2 = foundry.applications.api.ApplicationV2;
-import HandlebarsApplicationMixin = foundry.applications.api.HandlebarsApplicationMixin;
 
-const { fromUuidSync } = foundry.utils;
-
-export interface AutosoftConfigManagerContext extends HandlebarsApplicationMixin.RenderContext {
+export interface AutosoftConfigManagerContext extends SR5ApplicationMixinTypes.RenderContext {
     autosoftType: AutosoftType;
     autosoftTypes: Record<string, string>;
     activeSkills: Record<string, string>;
@@ -25,7 +23,9 @@ export interface AutosoftConfigManagerContext extends HandlebarsApplicationMixin
     isModelRequired: boolean;
 }
 
-export class AutosoftConfigManager extends HandlebarsApplicationMixin(ApplicationV2)<AutosoftConfigManagerContext> {
+export class AutosoftConfigManager extends SR5ApplicationMixin(ApplicationV2)<AutosoftConfigManagerContext> {
+    declare document: SR5Item<'program'>;
+
     selectedTargetActorUuid = '';
     selectedTargetWeaponUuid = '';
     selectedAutosoftType: AutosoftType = '';
@@ -38,22 +38,21 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
         options = {}
     ) {
         super(options);
+        this.document = autosoftItem;
+
         const sys = autosoftItem.system;
         this.selectedAutosoftType = (sys.autosoftType as AutosoftType) || 'clearsight';
         this.selectedSkill = (sys.skill as ProgramSkill) || '';
         this.targetModel = sys.targetModel || '';
         this.selectedTargetWeaponUuid = sys.targetWeapon || '';
 
-        // Default initial target actor or RCC device if available
         const masterUuid = sys.technology?.master || '';
         const rccDevices = this._getEligibleRccDevices();
-        const targets = this._getEligibleTargetActors();
+        const targets = this._getTargetVehicles();
         if (masterUuid && (rccDevices.some(r => r.uuid === masterUuid) || targets.some(t => t.uuid === masterUuid))) {
             this.selectedTargetActorUuid = masterUuid;
-        } else if (rccDevices.length > 0) {
-            this.selectedTargetActorUuid = rccDevices[0].uuid ?? '';
-        } else if (targets.length > 0) {
-            this.selectedTargetActorUuid = targets[0].uuid ?? '';
+        } else {
+            this.selectedTargetActorUuid = '';
         }
     }
 
@@ -68,21 +67,14 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
         );
     }
 
-    private _getEligibleTargetActors(): SR5Actor<'vehicle'>[] {
-        if (this.sourceActor.isType('vehicle')) {
-            return [this.sourceActor];
-        }
-
-        return (game.actors as unknown as SR5Actor[]).filter((actor): actor is SR5Actor<'vehicle'> => {
-            if (!actor.isType('vehicle') || actor.compendium) return false;
-            return ActorOwnershipFlow._isOwnerOfActor(this.sourceActor, actor)
-                || actor.getVehicleDriver()?.uuid === this.sourceActor.uuid
-                || actor.master?.actorOwner?.uuid === this.sourceActor.uuid;
-        });
+    private _getTargetVehicles(): SR5Actor<'vehicle'>[] {
+        return this.sourceActor.isType('vehicle')
+            ? [this.sourceActor]
+            : ActorOwnershipFlow.getOwnedVehicles(this.sourceActor);
     }
 
-    override async _prepareContext(options: Parameters<ApplicationV2['_prepareContext']>[0]) {
-        const context = await super._prepareContext(options);
+    override async _prepareContext(options: DeepPartial<SR5ApplicationMixinTypes.RenderOptions> & { isFirstRender: boolean }) {
+        const context = await super._prepareContext(options) as AutosoftConfigManagerContext;
         context.autosoftType = this.selectedAutosoftType;
         context.autosoftTypes = SR5.autosoftTypes;
         context.activeSkills = SR5.activeSkills;
@@ -90,22 +82,25 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
         context.targetModel = this.targetModel;
 
         const rccDevices = this._getEligibleRccDevices();
-        const eligibleActors = this._getEligibleTargetActors();
-        context.targetActors = [
-            ...rccDevices.map(rcc => ({
-                uuid: rcc.uuid ?? '',
-                name: rcc.name || '',
-                img: rcc.img || ''
-            })),
-            ...eligibleActors.map(a => ({
-                uuid: a.uuid ?? '',
-                name: a.name || '',
-                img: a.img || ''
-            }))
-        ];
+        const eligibleActors = this._getTargetVehicles();
+        context.targetActors = (rccDevices.length > 0 || eligibleActors.length > 0)
+            ? [
+                { uuid: '', name: `-- ${game.i18n.localize('SR5.None')} --`, img: '' },
+                ...rccDevices.map(rcc => ({
+                    uuid: rcc.uuid ?? '',
+                    name: rcc.name || '',
+                    img: rcc.img || ''
+                })),
+                ...eligibleActors.map(a => ({
+                    uuid: a.uuid ?? '',
+                    name: a.name || '',
+                    img: a.img || ''
+                }))
+            ]
+            : [];
         context.selectedTargetActorUuid = this.selectedTargetActorUuid;
 
-        // Populate weapons from selected target actor (or all eligible drones if an RCC is selected)
+        // Populate weapons from selected target actor (or all eligible drones if an RCC or None is selected)
         const targetActorDoc = eligibleActors.find(a => a.uuid === this.selectedTargetActorUuid);
         if (targetActorDoc) {
             const weapons = targetActorDoc.itemsForType.get('weapon') ?? [];
@@ -139,13 +134,13 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
     static async #saveConfig(this: AutosoftConfigManager, event: Event) {
         event.preventDefault();
         event.stopPropagation();
+        if (!this.autosoftItem.isOwner) return;
 
-        const targetDoc = this.selectedTargetActorUuid ? fromUuidSync(this.selectedTargetActorUuid) : null;
-        const isRccTarget = targetDoc instanceof SR5Item && targetDoc.isType('device') && targetDoc.system.category === 'rcc';
-        const masterVehicleDoc = targetDoc instanceof SR5Actor && targetDoc.isType('vehicle') ? targetDoc : null;
-        const resolvedMasterUuid = isRccTarget
-            ? this.selectedTargetActorUuid
-            : (masterVehicleDoc?.system.master || this.autosoftItem.system.technology?.master || '');
+        const rccMatch = this._getEligibleRccDevices().find(r => r.uuid === this.selectedTargetActorUuid);
+        const vehicleMatch = this._getTargetVehicles().find(a => a.uuid === this.selectedTargetActorUuid);
+        const resolvedMasterUuid = rccMatch
+            ? (rccMatch.uuid ?? '')
+            : (vehicleMatch?.master?.uuid ?? '');
 
         await this.autosoftItem.update({
             system: {
@@ -153,7 +148,7 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
                 skill: this.selectedSkill,
                 targetModel: this.targetModel,
                 targetWeapon: this.selectedTargetWeaponUuid,
-                ...(resolvedMasterUuid ? { technology: { master: resolvedMasterUuid } } : {}),
+                technology: { master: resolvedMasterUuid },
             }
         });
 
@@ -171,8 +166,9 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
 
     override async _onRender(
         context: DeepPartial<AutosoftConfigManagerContext>,
-        options: DeepPartial<ApplicationV2.RenderOptions>
+        options: DeepPartial<SR5ApplicationMixinTypes.RenderOptions>
     ) {
+        await super._onRender(context, options);
         const root = this.element;
 
         root.querySelector<HTMLSelectElement>('[name="autosoftType"]')?.addEventListener('change', (e: Event) => {
@@ -206,8 +202,6 @@ export class AutosoftConfigManager extends HandlebarsApplicationMixin(Applicatio
                 this.targetModel = e.target.value;
             }
         });
-
-        return super._onRender(context, options);
     }
 
     static override PARTS = {

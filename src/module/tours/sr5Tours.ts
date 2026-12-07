@@ -13,12 +13,12 @@ export default class Sr5Tour extends foundry.nue.Tour {
         if (!game.user.isGM) return;
         try {
             for (const actor of (game.actors as unknown as SR5Actor[])) {
-                if (actor.getFlag('shadowrun5e', 'isTourDocument') || actor.name === 'Tour Drone') {
+                if (actor.getFlag('shadowrun5e', 'isTourDocument') === true) {
                     await actor.delete();
                 }
             }
             for (const item of (game.items as unknown as SR5Item[])) {
-                if (item.getFlag('shadowrun5e', 'isTourDocument')) {
+                if (item.getFlag('shadowrun5e', 'isTourDocument') === true) {
                     await item.delete();
                 }
             }
@@ -27,179 +27,265 @@ export default class Sr5Tour extends foundry.nue.Tour {
         }
     }
 
-    override async _preStep() {
-        await super._preStep();
+    private async _ensureTourActor() {
+        if (this.actor) return;
 
-        const currentStep = this.currentStep as any;
-        const stepId = currentStep?.id;
-
-        // 1. Create actor if needed with minimum ratings >= 1
-        if (!this.actor) {
-            const actorType = (this.config as any)?.actorType || 'character';
-            const droneImg = "systems/shadowrun5e/dist/icons/importer/drone/medium.svg";
-            this.actor = (await SR5Actor.create({
-                name: "Tour Drone",
+        const actorType = ((this.config as any)?.actorType || 'character') as Actor.ConfiguredSubType;
+        if (actorType !== 'vehicle') {
+            this.actor = new SR5Actor({
+                name: `Tour ${this.id}`,
                 type: actorType,
-                img: droneImg,
-                flags: {
-                    shadowrun5e: {
-                        isTourDocument: true
-                    }
-                },
-                prototypeToken: {
-                    texture: {
-                        src: droneImg
-                    }
-                },
-                system: {
-                    isDrone: true,
-                    attributes: {
-                        body: { base: 4 }
-                    },
-                    vehicle_stats: {
-                        pilot: { base: 3 },
-                        handling: { base: 4 },
-                        speed: { base: 4 },
-                        acceleration: { base: 2 },
-                        sensor: { base: 3 }
-                    }
-                },
-                items: [
-                    {
-                        name: "Clearsight (Rating 3)",
-                        type: "program",
-                        img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                        system: { type: "autosoft", autosoftType: "clearsight", technology: { rating: 3, equipped: true } },
-                        effects: [
-                            {
-                                name: "Clearsight Autosoft (Rating 3)",
-                                img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                                system: {
-                                    targets: [{ id: "t1", applyTo: "actor" }],
-                                    changes: []
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        name: "Evasion (Rating 3)",
-                        type: "program",
-                        img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                        system: { type: "autosoft", autosoftType: "evasion", technology: { rating: 3, equipped: true } }
-                    },
-                    {
-                        name: "Targeting (Rating 3)",
-                        type: "program",
-                        img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                        system: { type: "autosoft", autosoftType: "targeting", technology: { rating: 3, equipped: true } }
-                    },
-                    {
-                        name: "Command Master RCC (Rating 5)",
-                        type: "device",
-                        img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                        system: {
-                            category: "rcc",
-                            sharing: 3,
-                            noise_reduction: 2,
-                            technology: { rating: 5, equipped: true }
-                        }
-                    },
-                    {
-                        name: "Maneuvering (Rating 4)",
-                        type: "program",
-                        img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                        system: { type: "autosoft", autosoftType: "maneuvering", technology: { rating: 4, equipped: true } }
-                    }
-                ],
                 ownership: {
                     default: DOCUMENT_OWNERSHIP_LEVELS.OWNER
                 }
-            })) as SR5Actor;
+            });
+            return;
         }
 
-        // 2. Step-by-step modifications for Autosofts tours
-        if (this.id === "Autosofts") {
-            if (stepId === "AutosoftItemCreation" || stepId === "AutosoftTypes" || stepId === "AutosoftPlayMode") {
-                if (this.actor?.sheet) {
-                    await this.actor.sheet.close();
+        const droneImg = "systems/shadowrun5e/dist/icons/importer/drone/medium.svg";
+        this.actor = (await SR5Actor.create({
+            name: "Tour Drone",
+            type: "vehicle",
+            img: droneImg,
+            flags: {
+                shadowrun5e: {
+                    isTourDocument: true
                 }
-                if (!this.tourItem) {
-                    this.tourItem = (await SR5Item.create({
-                        name: "Clearsight (Rating 3)",
-                        type: "program",
-                        img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                        system: {
-                            type: "autosoft",
-                            autosoftType: "clearsight",
-                            technology: {
-                                rating: 3
-                            }
-                        },
-                        ownership: {
-                            default: DOCUMENT_OWNERSHIP_LEVELS.OWNER
-                        }
-                    })) as SR5Item;
+            },
+            prototypeToken: {
+                texture: {
+                    src: droneImg
                 }
-
-                if (this.tourItem?.sheet) {
-                    if (stepId === "AutosoftItemCreation" || stepId === "AutosoftTypes") {
-                        (this.tourItem.sheet as any)._mode = 'edit';
-                    } else if (stepId === "AutosoftPlayMode") {
-                        (this.tourItem.sheet as any)._mode = 'play';
-                    }
-                    if (!(this.tourItem.sheet as any).rendered) {
-                        await (this.tourItem.sheet as any).render(true);
-                    }
+            },
+            system: {
+                isDrone: true,
+                attributes: {
+                    body: { base: 4 }
+                },
+                vehicle_stats: {
+                    pilot: { base: 3 },
+                    handling: { base: 4 },
+                    speed: { base: 4 },
+                    acceleration: { base: 2 },
+                    sensor: { base: 3 }
                 }
-            } else if (stepId === "EquipAutosoftOnDrone" || stepId === "DroneSlotLimits" || stepId === "RCCOverrideHierarchy" || stepId === "AutosoftEffects") {
-                if (this.tourItem?.sheet) {
-                    await this.tourItem.sheet.close();
-                }
-
-                if (stepId === "EquipAutosoftOnDrone") {
-                    // Equip only 1 autosoft so warning banner is OFF in step 4
-                    let count = 0;
-                    for (const item of this.actor.items) {
-                        if (item.isType('program') && item.system.type === "autosoft") {
-                            count++;
-                            const shouldEquip = count === 1;
-                            if (item.isEquipped() !== shouldEquip) {
-                                await item.update({ system: { technology: { equipped: shouldEquip } } }, { render: false });
+            },
+            items: [
+                {
+                    name: "Clearsight (Rating 3)",
+                    type: "program",
+                    img: droneImg,
+                    system: { type: "autosoft", autosoftType: "clearsight", technology: { rating: 3, equipped: true } },
+                    effects: [
+                        {
+                            name: "Clearsight Autosoft (Rating 3)",
+                            img: droneImg,
+                            system: {
+                                targets: [{ id: "t1", applyTo: "actor" }],
+                                changes: []
                             }
                         }
+                    ]
+                },
+                {
+                    name: "Evasion (Rating 3)",
+                    type: "program",
+                    img: droneImg,
+                    system: { type: "autosoft", autosoftType: "evasion", technology: { rating: 3, equipped: true } }
+                },
+                {
+                    name: "Targeting (Rating 3)",
+                    type: "program",
+                    img: droneImg,
+                    system: { type: "autosoft", autosoftType: "targeting", technology: { rating: 3, equipped: true } }
+                },
+                {
+                    name: "Command Master RCC (Rating 5)",
+                    type: "device",
+                    img: droneImg,
+                    system: {
+                        category: "rcc",
+                        sharing: 3,
+                        noise_reduction: 2,
+                        technology: { rating: 5, equipped: true }
                     }
-                } else if (stepId === "DroneSlotLimits") {
-                    // Equip 3 autosofts so runningCount = 3 > maxSlots (2), triggering the warning banner in step 5!
-                    for (const item of this.actor.items) {
-                        if (item.isType('program') && item.system.type === "autosoft") {
-                            if (!item.isEquipped()) {
-                                await item.update({ system: { technology: { equipped: true } } }, { render: false });
-                            }
+                },
+                {
+                    name: "Maneuvering (Rating 4)",
+                    type: "program",
+                    img: droneImg,
+                    system: { type: "autosoft", autosoftType: "maneuvering", technology: { rating: 4, equipped: true } }
+                }
+            ],
+            ownership: {
+                default: DOCUMENT_OWNERSHIP_LEVELS.OWNER
+            }
+        })) as SR5Actor;
+    }
+
+    private async _linkAutosoftsToRcc(rccItem: SR5Item, maxCount?: number) {
+        if (!this.actor || !rccItem.uuid) return;
+        let linked = 0;
+        for (const item of this.actor.items) {
+            if (!item.isType('program') || item.system.type !== 'autosoft') continue;
+            if (maxCount !== undefined && linked >= maxCount) break;
+            linked++;
+            if (item.system.technology?.master !== rccItem.uuid || !item.isEquipped()) {
+                await item.update({
+                    system: {
+                        technology: {
+                            master: rccItem.uuid,
+                            equipped: true
                         }
                     }
-                } else if (stepId === "RCCOverrideHierarchy") {
-                    const rccItem = this.actor.items.find(i => i.isType('device') && i.system.category === "rcc");
-                    if (rccItem && (!this.actor.master || this.actor.master.id !== rccItem.id)) {
-                        await MatrixNetworkFlow.addSlave(rccItem, this.actor, { triggerUpdate: false });
-                    }
-                }
+                }, { render: false });
+            }
+        }
+    }
 
-                if (this.actor?.sheet) {
-                    (this.actor.sheet as any)._mode = 'play';
-                    if ((this.actor.sheet as any).tabGroups) {
-                        (this.actor.sheet as any).tabGroups['primary'] = 'matrix';
+    private async _prepareAutosoftStep(stepId: string) {
+        if (!this.actor) return;
+
+        if (stepId === "AutosoftItemCreation" || stepId === "AutosoftTypes" || stepId === "AutosoftPlayMode") {
+            if (this.actor.sheet) {
+                await this.actor.sheet.close();
+            }
+            if (!this.tourItem) {
+                this.tourItem = (await SR5Item.create({
+                    name: "Clearsight (Rating 3)",
+                    type: "program",
+                    img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
+                    flags: {
+                        shadowrun5e: {
+                            isTourDocument: true
+                        }
+                    },
+                    system: {
+                        type: "autosoft",
+                        autosoftType: "clearsight",
+                        technology: {
+                            rating: 3
+                        }
+                    },
+                    ownership: {
+                        default: DOCUMENT_OWNERSHIP_LEVELS.OWNER
                     }
-                    await (this.actor.sheet as any).render(true);
-                    await new Promise(resolve => setTimeout(resolve, 350));
+                })) as SR5Item;
+            }
+
+            if (this.tourItem?.sheet) {
+                if (stepId === "AutosoftItemCreation" || stepId === "AutosoftTypes") {
+                    (this.tourItem.sheet as any)._mode = 'edit';
+                } else if (stepId === "AutosoftPlayMode") {
+                    (this.tourItem.sheet as any)._mode = 'play';
+                }
+                if (!(this.tourItem.sheet as any).rendered) {
+                    await (this.tourItem.sheet as any).render(true);
                 }
             }
-        } else if (this.id === "MatrixNoise") {
-            if (stepId === "MatrixNoiseOverview" || stepId === "RCCNoiseVsSharing") {
-                if (this.actor?.sheet?.rendered) {
-                    await this.actor.sheet.close();
+            return;
+        }
+
+        if (stepId === "EquipAutosoftOnDrone" || stepId === "DroneSlotLimits" || stepId === "RCCOverrideHierarchy" || stepId === "AutosoftEffects") {
+            if (this.tourItem?.sheet) {
+                await this.tourItem.sheet.close();
+            }
+
+            if (stepId === "EquipAutosoftOnDrone") {
+                // Equip only 1 autosoft so warning banner is OFF in step 4
+                let count = 0;
+                for (const item of this.actor.items) {
+                    if (item.isType('program') && item.system.type === "autosoft") {
+                        count++;
+                        const shouldEquip = count === 1;
+                        if (item.isEquipped() !== shouldEquip) {
+                            await item.update({ system: { technology: { equipped: shouldEquip } } }, { render: false });
+                        }
+                    }
                 }
-                if (!this.tourItem) {
-                    this.tourItem = (await SR5Item.create({
+            } else if (stepId === "DroneSlotLimits") {
+                // Equip 3+ autosofts so runningCount > maxSlots (2), triggering the warning banner in step 5
+                for (const item of this.actor.items) {
+                    if (item.isType('program') && item.system.type === "autosoft") {
+                        if (!item.isEquipped()) {
+                            await item.update({ system: { technology: { equipped: true } } }, { render: false });
+                        }
+                    }
+                }
+            } else if (stepId === "RCCOverrideHierarchy") {
+                const rccItem = this.actor.items.find(i => i.isType('device') && i.system.category === "rcc");
+                if (rccItem) {
+                    if (!this.actor.master || this.actor.master.id !== rccItem.id) {
+                        await MatrixNetworkFlow.addSlave(rccItem, this.actor, { triggerUpdate: false });
+                    }
+                    await this._linkAutosoftsToRcc(rccItem);
+                }
+            }
+
+            if (this.actor.sheet) {
+                (this.actor.sheet as any)._mode = 'play';
+                if ((this.actor.sheet as any).tabGroups) {
+                    (this.actor.sheet as any).tabGroups['primary'] = 'matrix';
+                }
+                await (this.actor.sheet as any).render(true);
+                await new Promise(resolve => setTimeout(resolve, 350));
+            }
+        }
+    }
+
+    private async _prepareMatrixNoiseStep(stepId: string) {
+        if (!this.actor) return;
+
+        if (stepId === "MatrixNoiseOverview" || stepId === "RCCNoiseVsSharing") {
+            if (this.actor.sheet?.rendered) {
+                await this.actor.sheet.close();
+            }
+            if (!this.tourItem) {
+                this.tourItem = (await SR5Item.create({
+                    name: "Triangulator RCC (Rating 5)",
+                    type: "device",
+                    img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
+                    flags: {
+                        shadowrun5e: {
+                            isTourDocument: true
+                        }
+                    },
+                    system: {
+                        category: "rcc",
+                        sharing: 3,
+                        noise_reduction: 2,
+                        technology: {
+                            rating: 5,
+                            equipped: true
+                        }
+                    },
+                    ownership: {
+                        default: DOCUMENT_OWNERSHIP_LEVELS.OWNER
+                    }
+                })) as SR5Item;
+            }
+
+            if (this.tourItem?.sheet) {
+                (this.tourItem.sheet as any)._mode = 'edit';
+                if (!(this.tourItem.sheet as any).rendered) {
+                    await (this.tourItem.sheet as any).render(true);
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                }
+            }
+            return;
+        }
+
+        if (stepId === "NoiseReductionCalculation" || stepId === "SoftWarningBadges") {
+            if (this.tourItem?.sheet?.rendered) {
+                await this.tourItem.sheet.close();
+            }
+
+            let existingRcc = this.actor.items.find(
+                i => i.isType('device') && i.system.category === "rcc"
+            ) as SR5Item<'device'> | undefined;
+            if (!existingRcc) {
+                const [createdRcc] = await this.actor.createEmbeddedDocuments("Item", [
+                    {
                         name: "Triangulator RCC (Rating 5)",
                         type: "device",
                         img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
@@ -211,87 +297,63 @@ export default class Sr5Tour extends foundry.nue.Tour {
                                 rating: 5,
                                 equipped: true
                             }
-                        },
-                        ownership: {
-                            default: DOCUMENT_OWNERSHIP_LEVELS.OWNER
                         }
-                    })) as SR5Item;
-                }
-
-                if (this.tourItem?.sheet) {
-                    (this.tourItem.sheet as any)._mode = 'edit';
-                    if (!(this.tourItem.sheet as any).rendered) {
-                        await (this.tourItem.sheet as any).render(true);
-                        await new Promise(resolve => setTimeout(resolve, 150));
                     }
-                }
-            } else if (stepId === "NoiseReductionCalculation" || stepId === "SoftWarningBadges") {
-                if (this.tourItem?.sheet?.rendered) {
-                    await this.tourItem.sheet.close();
-                }
-
-                let existingRcc: SR5Item<'device'> | undefined;
-                for (const i of this.actor.items) {
-                    if (i.isType('device') && i.system.category === "rcc") {
-                        existingRcc = i;
-                        break;
-                    }
-                }
-                if (!existingRcc) {
-                    const [createdRcc] = await this.actor.createEmbeddedDocuments("Item", [
-                        {
-                            name: "Triangulator RCC (Rating 5)",
-                            type: "device",
-                            img: "systems/shadowrun5e/dist/icons/importer/drone/medium.svg",
-                            system: {
-                                category: "rcc",
-                                sharing: 3,
-                                noise_reduction: 2,
-                                technology: {
-                                    rating: 5,
-                                    equipped: true
-                                }
-                            }
-                        }
-                    ], { render: false });
-                    existingRcc = createdRcc && createdRcc.isType('device') ? createdRcc : undefined;
-                }
-
-                if (existingRcc && (!this.actor.master || this.actor.master.id !== existingRcc.id)) {
-                    try {
-                        await MatrixNetworkFlow.addSlave(existingRcc, this.actor, { triggerUpdate: false });
-                    } catch (e) {}
-                }
-
-                const targetSharing = stepId === "SoftWarningBadges" ? 4 : 3;
-                const targetNoiseRed = stepId === "SoftWarningBadges" ? 3 : 2;
-
-                if (existingRcc && (existingRcc.system.sharing !== targetSharing || existingRcc.system.noise_reduction !== targetNoiseRed)) {
-                    await existingRcc.update({
-                        system: {
-                            sharing: targetSharing,
-                            noise_reduction: targetNoiseRed
-                        }
-                    }, { render: false });
-                }
-
-                if (this.actor?.sheet) {
-                    (this.actor.sheet as any)._mode = 'play';
-                    if ((this.actor.sheet as any).tabGroups) {
-                        (this.actor.sheet as any).tabGroups['primary'] = 'matrix';
-                    }
-                    await (this.actor.sheet as any).render(true);
-                    await new Promise(resolve => setTimeout(resolve, 150));
-                }
+                ], { render: false });
+                existingRcc = createdRcc && createdRcc.isType('device') ? createdRcc : undefined;
             }
-        } else {
-            if (this.actor?.sheet && !(this.actor.sheet as any).rendered) {
+
+            if (existingRcc && (!this.actor.master || this.actor.master.id !== existingRcc.id)) {
+                try {
+                    await MatrixNetworkFlow.addSlave(existingRcc, this.actor, { triggerUpdate: false });
+                } catch {}
+            }
+
+            const targetSharing = stepId === "SoftWarningBadges" ? 2 : 3;
+            const targetNoiseRed = stepId === "SoftWarningBadges" ? 3 : 2;
+
+            if (existingRcc && (existingRcc.system.sharing !== targetSharing || existingRcc.system.noise_reduction !== targetNoiseRed)) {
+                await existingRcc.update({
+                    system: {
+                        sharing: targetSharing,
+                        noise_reduction: targetNoiseRed
+                    }
+                }, { render: false });
+            }
+
+            if (stepId === "SoftWarningBadges" && existingRcc) {
+                await this._linkAutosoftsToRcc(existingRcc, 3);
+            }
+
+            if (this.actor.sheet) {
+                (this.actor.sheet as any)._mode = 'play';
+                if ((this.actor.sheet as any).tabGroups) {
+                    (this.actor.sheet as any).tabGroups['primary'] = 'matrix';
+                }
                 await (this.actor.sheet as any).render(true);
                 await new Promise(resolve => setTimeout(resolve, 150));
             }
         }
+    }
 
-        // 3. Tab switching
+    override async _preStep() {
+        await super._preStep();
+
+        const currentStep = this.currentStep as any;
+        const stepId = currentStep?.id as string;
+
+        await this._ensureTourActor();
+
+        if (this.id === "Autosofts") {
+            await this._prepareAutosoftStep(stepId);
+        } else if (this.id === "MatrixNoise") {
+            await this._prepareMatrixNoiseStep(stepId);
+        } else if (this.actor?.sheet && !(this.actor.sheet as any).rendered) {
+            await (this.actor.sheet as any).render(true);
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+
+        // Tab switching
         const targetTab = currentStep?.tab || (this.config as any)?.tab;
         const activeSheet = ((this.id === "Autosofts" && (stepId === "AutosoftItemCreation" || stepId === "AutosoftTypes" || stepId === "AutosoftPlayMode")) ||
                              (this.id === "MatrixNoise" && (stepId === "MatrixNoiseOverview" || stepId === "RCCNoiseVsSharing")))

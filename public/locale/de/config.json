@@ -664,6 +664,7 @@
             "Submit": "Konfiguration speichern",
             "TargetActor": "Ziel-Drohne / Fahrzeug",
             "TargetModel": "Ziel-Modell",
+            "TargetModelPlaceholder": "z. B. Ares Roadmaster",
             "TargetWeapon": "Ziel-Waffe (Geschütze)",
             "Title": "Autosoft konfigurieren"
         },
@@ -1141,6 +1142,7 @@
         "DamageReplace": "Ersetze Waffenschaden",
         "DamageType": "Art",
         "DamageValue": "Schaden",
+        "Default": "Standard",
         "DefaultCategoryVisibility": "Zeige leere Item Sektionen",
         "Defaulting": "Improvisieren",
         "Defender": "Verteidiger",
@@ -1170,6 +1172,14 @@
                 "category": {
                     "hint": "Kategorie des Geräts",
                     "label": "Kategorie"
+                },
+                "noise_reduction": {
+                    "hint": "Rauschunterdrückung durch diese Rigger-Konsole",
+                    "label": "Rauschunterdrückung"
+                },
+                "sharing": {
+                    "hint": "Anzahl der Autosofts, die mit verbundenen Drohnen geteilt werden können",
+                    "label": "Zugriff"
                 }
             },
             "label": "Gerät"
@@ -2448,6 +2458,22 @@
         },
         "Program": {
             "FIELDS": {
+                "autosoftType": {
+                    "hint": "Art des Autosoft-Programms",
+                    "label": "Autosoft-Typ"
+                },
+                "skill": {
+                    "hint": "Aktionsfertigkeit, die dieser Autosoft zugeordnet ist",
+                    "label": "Fertigkeit"
+                },
+                "targetModel": {
+                    "hint": "Drohnen- oder Fahrzeugmodell, auf das diese Autosoft abgestimmt ist",
+                    "label": "Ziel-Modell"
+                },
+                "targetWeapon": {
+                    "hint": "Bestimmte montierte Waffe, auf die diese Zielerfassungs-Autosoft abzielt",
+                    "label": "Ziel-Waffe"
+                },
                 "type": {
                     "hint": "Art des Programms",
                     "label": "Art"
@@ -2487,6 +2513,7 @@
             "DrainForce": "Entzug K{sign}{drain}"
         },
         "RCC": {
+            "LoadedOnRCC": "Geladen auf RCC",
             "NoiseReduction": "Rauschunterdrückung",
             "ReconfigureTitle": "Rigger-Konsole neukonfiguriert",
             "ReconfiguredMessage": "hat die Rigger-Konsole neukonfiguriert",
@@ -3431,6 +3458,24 @@
         "Top": "Aufmontiert",
         "Total": "Gesamt",
         "Tours": {
+            "Autosofts": {
+                "AutosoftEffectsContent": "Aktive Effekte auf einer Autosoft oder einem Fahrzeug können Würfelpools und Attribute im Effekte-Tab weiter modifizieren.",
+                "AutosoftEffectsTitle": "Autosoft-Effekte",
+                "AutosoftItemCreationContent": "Um eine Autosoft zu erstellen, erstelle ein Programm-Item und setze dessen Programmtyp im Tab Details auf Autosoft.",
+                "AutosoftItemCreationTitle": "Autosoft erstellen",
+                "AutosoftPlayModeContent": "Im Spielmodus kannst du Stufe und Konfiguration der Autosoft einsehen, ohne die Einstellungen versehentlich zu ändern.",
+                "AutosoftPlayModeTitle": "Spielmodus-Übersicht",
+                "AutosoftTypesContent": "Wähle den Autosoft-Typ (Clearsight, Ausweichen, Manövrieren, Schleichen, Zielerfassung oder Elektronische Kriegsführung) und konfiguriere Fertigkeit, Ziel-Modell oder Ziel-Waffe.",
+                "AutosoftTypesTitle": "Autosoft-Typen",
+                "Description": "Erfahre, wie du Autosoft-Items konfigurierst, auf Drohnen ausrüstest, Slot-Limits verwaltest und Autosofts über eine RCC teilst.",
+                "DroneSlotLimitsContent": "Eine Drohne kann bis zu aufgerundet(Pilot / 2) lokale Autosofts ausführen. Wird dieses Limit überschritten, erscheint ein Warnhinweis.",
+                "DroneSlotLimitsTitle": "Drohnen-Autosoft-Slot-Limits",
+                "EquipAutosoftOnDroneContent": "Rüste im Matrix-Tab eines Fahrzeug- oder Drohnenbogens unter Programme eine Autosoft aus, um sie lokal auf der Drohne auszuführen.",
+                "EquipAutosoftOnDroneTitle": "Autosoft auf einer Drohne ausrüsten",
+                "RCCOverrideHierarchyContent": "Wenn eine Drohne an eine Rigger-Konsole (RCC) gekoppelt ist, erscheinen verknüpfte und geteilte Autosofts unter Geteilte RCC-Autosofts und überschreiben lokale Drohnen-Autosofts.",
+                "RCCOverrideHierarchyTitle": "Autosofts über eine RCC teilen",
+                "Title": "Autosofts & Drohnenprogramme"
+            },
             "CharacterImport": {
                 "Description": "Diese Tour gibt dir einen Überblick darüber, wie du einen Chummer-Charakter importieren kannst. Für Details schau unter https://github.com/SR5-FoundryVTT/SR5-FoundryVTT/wiki/Chummer-Character-Import",
                 "GeneralContent": "Um einen Charakter zu importieren, benötigst du das Export-json von Chummer 5e.",
@@ -3448,6 +3493,18 @@
                 "Title": "Zustandsmonitor-Tour",
                 "WoundModifierContent": "Dieses Kästchen zeigt an, dass das Ausfüllen den Wundmodifikator um die im Kästchen angegebene Zahl erhöht.",
                 "WoundModifierTitle": "Wundmodifikator"
+            },
+            "MatrixNoise": {
+                "CalculationContent": "Nutze im Spielmodus im Matrix-Tab den RCC-Zuweisungsregler, um Zugriff und Rauschunterdrückung dynamisch neu zu verteilen.",
+                "CalculationTitle": "Dynamischer RCC-Zuweisungsregler",
+                "Description": "Erfahre, wie Rauschunterdrückung und Zugriff einer Rigger-Konsole (RCC) funktionieren und wie Warnbanner auf eine Überlastung hinweisen.",
+                "OverviewContent": "Setze die Kategorie eines Geräts auf Rigger-Konsole (RCC), um die Steuerung für Zugriff und Rauschunterdrückung freizuschalten.",
+                "OverviewTitle": "RCC-Gerätekategorie",
+                "RCCNoiseVsSharingContent": "Eine RCC teilt ihre Gerätestufe auf Zugriff (für Autosofts) und Rauschunterdrückung auf. Die Summe darf die Gerätestufe der RCC nicht überschreiten.",
+                "RCCNoiseVsSharingTitle": "Zugriff vs. Rauschunterdrückung",
+                "SoftWarningBadgesContent": "Wenn mehr Autosofts mit einer RCC verknüpft sind, als die Zugriffskapazität erlaubt, erscheint direkt über dem Matrix-Tab ein Warnbanner.",
+                "SoftWarningBadgesTitle": "Warnbanner",
+                "Title": "RCC Rauschunterdrückung & Zugriff"
             }
         },
         "UnderBarrel": "Unterlaufmontiert",
@@ -3480,6 +3537,12 @@
             "Environments": {
                 "Handling": "Handling",
                 "Speed": "Geschwindigkeit"
+            },
+            "FIELDS": {
+                "model": {
+                    "hint": "Spezifischer Hersteller- oder Modellname für den Autosoft-Abgleich",
+                    "label": "Modell"
+                }
             },
             "IsDrone": "Ist Drohne",
             "IsOffRoad": "Ist im Gelände",

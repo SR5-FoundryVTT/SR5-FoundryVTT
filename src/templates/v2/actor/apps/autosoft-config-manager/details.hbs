@@ -38,7 +38,7 @@
                     {{/each}}
                 </select>
             {{else}}
-                <span class="warning-text" style="color: #ff6464;">{{localize "SR5.AutosoftConfigManager.NoDrones"}}</span>
+                <span class="warning-text">{{localize "SR5.AutosoftConfigManager.NoDrones"}}</span>
             {{/if}}
         </div>
     </div>
@@ -56,7 +56,7 @@
                         {{/each}}
                     </select>
                 {{else}}
-                    <span class="warning-text" style="color: #ff6464;">{{localize "SR5.AutosoftConfigManager.NoWeapons"}}</span>
+                    <span class="warning-text">{{localize "SR5.AutosoftConfigManager.NoWeapons"}}</span>
                 {{/if}}
             </div>
         </div>
@@ -68,7 +68,7 @@
                 <label>{{localize "SR5.AutosoftConfigManager.TargetModel"}}</label>
             </div>
             <div class="list-item-col">
-                <input type="text" name="targetModel" value="{{targetModel}}" placeholder="e.g. Ares Roadmaster" />
+                <input type="text" name="targetModel" value="{{targetModel}}" placeholder="{{localize 'SR5.AutosoftConfigManager.TargetModelPlaceholder'}}" />
             </div>
         </div>
     {{/if}}

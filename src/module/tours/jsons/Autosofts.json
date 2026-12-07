@@ -7,9 +7,9 @@
   "steps": [
     {
       "id": "AutosoftItemCreation",
-      "selector": ".autosoft-config-row",
+      "selector": "[name='system.type']",
       "tooltipDirection": "RIGHT",
-      "tab": "description",
+      "tab": "details",
       "title": "SR5.Tours.Autosofts.AutosoftItemCreationTitle",
       "content": "SR5.Tours.Autosofts.AutosoftItemCreationContent"
     },
@@ -17,7 +17,7 @@
       "id": "AutosoftTypes",
       "selector": "[name='system.autosoftType']",
       "tooltipDirection": "RIGHT",
-      "tab": "description",
+      "tab": "details",
       "title": "SR5.Tours.Autosofts.AutosoftTypesTitle",
       "content": "SR5.Tours.Autosofts.AutosoftTypesContent"
     },

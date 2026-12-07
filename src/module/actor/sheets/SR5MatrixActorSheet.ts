@@ -18,7 +18,6 @@ import { SR5Tab } from '@/module/handlebars/Appv2Helpers';
 import { isElementInstance } from '@/module/utils/dom';
 
 const { fromUuid, fromUuidSync } = foundry.utils;
-const { TextEditor } = foundry.applications.ux;
 
 // Meant for sheet display only. Doesn't use the SR5Item.getChatData approach to avoid changing system data.
 type sheetAction = {
@@ -87,7 +86,6 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             setupPAN: SR5MatrixActorSheet.#addAllEquippedWirelessDevicesToPAN,
             removeMarks: SR5MatrixActorSheet.#deleteMarks,
             clearAllMarks: SR5MatrixActorSheet.#clearAllMarks,
-            updateRccAllocation: SR5MatrixActorSheet.#updateRccAllocation,
         },
     };
 
@@ -310,14 +308,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     _prepareSelectedMatrixTargets(targets: MatrixTargetDocument[]) {
         for (const target of targets) {
             const targetUuid = target.document.uuid;
-            // Collect connected wireless icons, if user wants to see them.
+            // Collect connected icons, if user wants to see them.
             if (targetUuid && this._connectedIconsOpenClose[targetUuid]) {
-                const wirelessIcons = MatrixTargetingFlow.getWirelessMatrixIconTargets(target.document as SR5Actor);
-                target.icons = [...(target.icons || []), ...wirelessIcons];
-            }
+                target.icons = MatrixTargetingFlow.getWirelessMatrixIconTargets(target.document as SR5Actor);
 
-            for (const icon of (target.icons || [])) {
-                icon.selected = this.selectedMatrixTarget === icon.document.uuid;
+                for (const icon of target.icons) {
+                    // Mark icon as selected.
+                    icon.selected = this.selectedMatrixTarget === icon.document.uuid;
+                }
             }
 
             // Mark target as selected.
@@ -447,21 +445,18 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         ];
 
         actions = actions.filter(action => {
-            const actionData = action.system.action;
-            if (!actionData) return true;
-
             if (MatrixRules.isSleazeAction(
-                    actionData.attribute as ActorAttribute,
-                    actionData.attribute2 as ActorAttribute,
-                    actionData.limit?.attribute as ActorAttribute)
+                    action.system.action.attribute as ActorAttribute,
+                    action.system.action.attribute2 as ActorAttribute,
+                    action.system.action.limit.attribute as ActorAttribute)
                 && (this.actor.findAttribute('sleaze')?.value ?? 0) <= 0
             ) {
                 return false;
             }
             if (MatrixRules.isAttackAction(
-                    actionData.attribute as ActorAttribute,
-                    actionData.attribute2 as ActorAttribute,
-                    actionData.limit?.attribute as ActorAttribute)
+                    action.system.action.attribute as ActorAttribute,
+                    action.system.action.attribute2 as ActorAttribute,
+                    action.system.action.limit.attribute as ActorAttribute)
                 && (this.actor.findAttribute('attack')?.value ?? 0) <= 0
             ) {
                 return false;
@@ -474,10 +469,9 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         // Prepare sorting and display of a possibly translated document name.
         const sheetActions: sheetAction[] = [];
         for (const action of actions) {
-            const descValue = action.system.description?.value ?? '';
             sheetActions.push({
                 name: PackItemFlow.localizePackAction(action.name),
-                description: await TextEditor.enrichHTML(descValue),
+                description: await foundry.applications.ux.TextEditor.implementation.enrichHTML(action.system.description.value),
                 action,
             });
         }
@@ -504,9 +498,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         const marksPlaced = this.actor.getMarksPlaced(target.uuid!);
 
         return actions.filter(action => {
-            const matrixCat = action.system.action?.category?.matrix;
-            if (!matrixCat) return true;
-            const { marks, owner } = matrixCat;
+            const { marks, owner } = action.system.action.category.matrix;
             if (owner) return ownedItem;
             // you can do actions that require marks on your own devices
             return ownedItem || marks <= marksPlaced;
@@ -790,6 +782,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
                 ?? (this.actor.master?.id === rccItemId || this.actor.master?.uuid === rccItemId ? this.actor.master : null))
             : this.actor.getMatrixDevice();
         if (!rccItem || !rccItem.isType('device') || rccItem.system.category !== 'rcc') return;
+        if (!rccItem.isOwner && !game.user?.isGM) return;
 
         const deviceRating = rccItem.system.technology?.rating || 0;
         const boundedSharing = Math.min(Math.max(newSharing, 0), deviceRating);
@@ -801,6 +794,10 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
                 noise_reduction: newNoiseReduction
             }
         });
+
+        if (this.actor.isType('vehicle')) {
+            void this.render();
+        }
 
         if (this.isPlayMode) {
             if (this._rccAllocationDebounceTimer) {
@@ -820,22 +817,15 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             ? game.i18n.localize('SR5.RCC.SimpleActionInCombat')
             : game.i18n.localize('SR5.RCC.SimpleAction');
 
-        const actorName = foundry.utils.escapeHTML(this.actor.name || '');
-        const content = `
-            <div class="shadowrun5e chat-card matrix-card">
-                <header class="card-header flexrow" style="align-items: center; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px;">
-                    <i class="fas fa-sliders" style="font-size: 1.2em; color: #ff9800;"></i>
-                    <h3 class="item-name" style="margin: 0; font-size: 1.1em;">${game.i18n.localize('SR5.RCC.ReconfigureTitle')}</h3>
-                </header>
-                <div class="card-content" style="padding: 6px 0;">
-                    <p style="margin: 4px 0;"><strong>${actorName}</strong> ${game.i18n.localize('SR5.RCC.ReconfiguredMessage')} (<em>${actionLabel}</em>):</p>
-                    <div style="display: flex; justify-content: space-around; margin-top: 6px; padding: 6px; background: rgba(0,0,0,0.25); border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">
-                        <span><i class="fas fa-wifi" style="color: #4caf50;"></i> ${game.i18n.localize('SR5.RCC.NoiseReduction')}: <strong>${noiseReduction}</strong></span>
-                        <span><i class="fas fa-share-nodes" style="color: #2196f3;"></i> ${game.i18n.localize('SR5.RCC.Sharing')}: <strong>${sharing}</strong></span>
-                    </div>
-                </div>
-            </div>
-        `;
+        const content = await foundry.applications.handlebars.renderTemplate(
+            'systems/shadowrun5e/dist/templates/chat/rcc-reconfigure-card.hbs',
+            {
+                actorName: this.actor.name || '',
+                actionLabel,
+                noiseReduction,
+                sharing,
+            }
+        );
 
         await ChatMessage.create({
             speaker,
@@ -851,7 +841,23 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
         const rccSliders = this.element.querySelectorAll<HTMLInputElement>('input.rcc-allocation-input');
         for (const slider of rccSliders) {
-            slider.addEventListener('input', (event) => void SR5MatrixActorSheet.#updateRccAllocation.call(this, event));
+            slider.addEventListener('input', (event) => {
+                if (!(event.target instanceof HTMLInputElement)) return;
+                const container = event.target.closest('.rcc-allocation-slider');
+                if (!container) return;
+
+                const max = Number(event.target.max) || 0;
+                const parsedSharing = parseInt(event.target.value, 10);
+                if (isNaN(parsedSharing)) return;
+
+                const sharing = Math.min(Math.max(parsedSharing, 0), max);
+                const noiseReduction = Math.max(0, max - sharing);
+
+                const noiseEl = container.querySelector<HTMLElement>('.rcc-noise-reduction-value');
+                const sharingEl = container.querySelector<HTMLElement>('.rcc-sharing-value');
+                if (noiseEl) noiseEl.textContent = String(noiseReduction);
+                if (sharingEl) sharingEl.textContent = String(sharing);
+            });
             slider.addEventListener('change', (event) => void SR5MatrixActorSheet.#updateRccAllocation.call(this, event));
         }
     }

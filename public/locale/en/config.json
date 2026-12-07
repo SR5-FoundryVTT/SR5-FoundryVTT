@@ -664,6 +664,7 @@
             "Submit": "Save Configuration",
             "TargetActor": "Target Drone / Vehicle",
             "TargetModel": "Target Model",
+            "TargetModelPlaceholder": "e.g. Ares Roadmaster",
             "TargetWeapon": "Target Weapon (Gunnery)",
             "Title": "Configure Autosoft"
         },
@@ -1141,6 +1142,7 @@
         "DamageReplace": "Replace Damage",
         "DamageType": "Type",
         "DamageValue": "Damage Value",
+        "Default": "Default",
         "DefaultCategoryVisibility": "Show empty categories",
         "Defaulting": "Defaulting",
         "Defender": "Defender",
@@ -1170,6 +1172,14 @@
                 "category": {
                     "hint": "The type of Device",
                     "label": "Device Type"
+                },
+                "noise_reduction": {
+                    "hint": "Noise Reduction provided by this RCC",
+                    "label": "Noise Reduction"
+                },
+                "sharing": {
+                    "hint": "Number of autosofts that can be shared with slaved drones",
+                    "label": "Sharing"
                 }
             },
             "label": "Device"
@@ -2448,6 +2458,22 @@
         },
         "Program": {
             "FIELDS": {
+                "autosoftType": {
+                    "hint": "The type of Autosoft program",
+                    "label": "Autosoft Type"
+                },
+                "skill": {
+                    "hint": "The active skill associated with this Autosoft",
+                    "label": "Skill"
+                },
+                "targetModel": {
+                    "hint": "Drone or vehicle model this Autosoft is tailored for",
+                    "label": "Target Model"
+                },
+                "targetWeapon": {
+                    "hint": "Specific mounted weapon targeted by this Targeting Autosoft",
+                    "label": "Target Weapon"
+                },
                 "type": {
                     "hint": "Type of Program, for visual organization only",
                     "label": "Program Type"
@@ -2487,6 +2513,7 @@
             "DrainForce": "Drain F{sign}{drain}"
         },
         "RCC": {
+            "LoadedOnRCC": "Loaded on RCC",
             "NoiseReduction": "Noise Reduction",
             "ReconfigureTitle": "RCC Reconfigured",
             "ReconfiguredMessage": "reconfigured RCC attribute array",
@@ -3431,6 +3458,24 @@
         "Top": "Top",
         "Total": "Total",
         "Tours": {
+            "Autosofts": {
+                "AutosoftEffectsContent": "Active Effects on an Autosoft or vehicle can further modify dice pools and attributes on the Effects tab.",
+                "AutosoftEffectsTitle": "Autosoft Effects",
+                "AutosoftItemCreationContent": "To create an Autosoft, create a Program item and set its Program Type to Autosoft on the Details tab.",
+                "AutosoftItemCreationTitle": "Creating an Autosoft",
+                "AutosoftPlayModeContent": "In Play Mode, you can quickly review the Autosoft's rating and configuration without accidentally changing its setup.",
+                "AutosoftPlayModeTitle": "Play Mode Overview",
+                "AutosoftTypesContent": "Choose the Autosoft Type (Clearsight, Evasion, Maneuvering, Stealth, Targeting, or Electronic Warfare) and configure any required skill, target model, or target weapon.",
+                "AutosoftTypesTitle": "Autosoft Types",
+                "Description": "Learn how to configure Autosoft items, equip them on drones, manage slot limits, and share Autosofts via an RCC.",
+                "DroneSlotLimitsContent": "A drone can run up to ceil(Pilot / 2) local Autosofts. Exceeding this limit displays a warning banner.",
+                "DroneSlotLimitsTitle": "Drone Autosoft Slot Limits",
+                "EquipAutosoftOnDroneContent": "On a vehicle or drone sheet's Matrix tab under Programs, equip an Autosoft to run it locally on the drone.",
+                "EquipAutosoftOnDroneTitle": "Equipping Autosofts on a Drone",
+                "RCCOverrideHierarchyContent": "When a drone is slaved to a Rigger Command Console (RCC), Autosofts linked to and shared by the RCC appear under Shared RCC Autosofts and override local drone Autosofts.",
+                "RCCOverrideHierarchyTitle": "Sharing Autosofts from an RCC",
+                "Title": "Autosofts & Drone Programs"
+            },
             "CharacterImport": {
                 "Description": "This Tour will give you an overview how to import a chummer character. For details look into https://github.com/SR5-FoundryVTT/SR5-FoundryVTT/wiki/Chummer-Character-Import",
                 "GeneralContent": "To import a character you need the export json from chummer 5e.",
@@ -3448,6 +3493,18 @@
                 "Title": "Condition Monitor Tour",
                 "WoundModifierContent": "This cell denotes that filling it increases your wound modifier by the number written in the cell",
                 "WoundModifierTitle": "Wound Modifier"
+            },
+            "MatrixNoise": {
+                "CalculationContent": "In Play Mode on the Matrix tab, use the RCC allocation slider to dynamically rebalance Sharing and Noise Reduction.",
+                "CalculationTitle": "Live RCC Allocation Slider",
+                "Description": "Learn how Rigger Command Console (RCC) Noise Reduction and Sharing work and how warning badges alert you to over-allocation.",
+                "OverviewContent": "Set a Device's category to Rigger Command Console (RCC) to unlock Sharing and Noise Reduction controls.",
+                "OverviewTitle": "RCC Device Category",
+                "RCCNoiseVsSharingContent": "An RCC splits its Device Rating between Sharing (for Autosofts) and Noise Reduction. Their sum cannot exceed the RCC's Device Rating.",
+                "RCCNoiseVsSharingTitle": "Sharing vs. Noise Reduction",
+                "SoftWarningBadgesContent": "When more Autosofts are linked to an RCC than its Sharing capacity allows, a warning banner alerts you right above the Matrix tab.",
+                "SoftWarningBadgesTitle": "Warning Banners",
+                "Title": "RCC Noise Reduction & Sharing"
             }
         },
         "UnderBarrel": "Under Barrel",
@@ -3480,6 +3537,12 @@
             "Environments": {
                 "Handling": "Handling",
                 "Speed": "Speed"
+            },
+            "FIELDS": {
+                "model": {
+                    "hint": "Specific make or model name used for Autosoft matching",
+                    "label": "Model"
+                }
             },
             "IsDrone": "Is Drone",
             "IsOffRoad": "Is Off Road",

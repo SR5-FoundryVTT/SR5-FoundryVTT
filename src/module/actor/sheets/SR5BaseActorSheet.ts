@@ -1,6 +1,5 @@
 import { DeepPartial } from 'fvtt-types/utils';
 
-import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { SR5 } from '../../config';
 import { Helpers } from '../../helpers';
 import { SR5Actor } from '../SR5Actor';
@@ -701,7 +700,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await Promise.all([
             this._applyModifierTooltip("[data-attribute-modifier-tooltip]", (id) => this.actor.getAttribute(id)),
             this._applyModifierTooltip("[data-limit-modifier-tooltip]", (id) => this.actor.getLimit(id)),
-            this._applyModifierTooltip("[data-skill-modifier-tooltip]", (id) => this.actor.getSkillById(id) ?? this.actor.getSkill(id, { byId: true })),
+            this._applyModifierTooltip("[data-skill-modifier-tooltip]", (id) => this.actor.getSkillById(id)),
             this._applyModifierTooltip("[data-modifier-tooltip-path]", (path) =>
                 foundry.utils.getProperty(this.actor.system, path) as ModifiableValueType | undefined
             ),
@@ -813,10 +812,6 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         // Show all item types but remove empty unexpected item types.
         const inventoryTypes = this.getInventoryItemTypes();
         for (const type of Object.keys(inventory.types)) {
-            if (!Object.hasOwn(SR5.itemTypes, type)) {
-                delete inventory.types[type];
-                continue;
-            }
             if (inventoryTypes.includes(type as Item.ConfiguredSubType)) continue;
             if (inventory.types[type].items.length === 0) delete inventory.types[type];
         }
@@ -861,13 +856,6 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         if (targetElement?.dataset && 'link' in targetElement.dataset) return;
 
         let dragData;
-
-        if (target?.dataset.actorUuid) {
-            const actor = fromUuidSync(target.dataset.actorUuid);
-            if (actor instanceof SR5Actor) {
-                dragData = actor.toDragData();
-            }
-        }
 
         if (target?.dataset.itemId) {
             const item = this.actor.items.get(target.dataset.itemId);
@@ -1396,9 +1384,6 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             // Handled types are on the sheet outside the inventory.
             if (handledTypes.includes(item.type)) continue;
 
-            // Skip items with invalid types that have no template definition
-            if (!Object.hasOwn(SR5.itemTypes, item.type)) continue;
-
             // Determine what inventory the item sits in.
             const inventory = itemIdInventory[item.id] || this.actor.defaultInventory;
             // Build inventory list this item should be shown an.
@@ -1628,7 +1613,10 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      * @param sheetData What is to be displayed on sheet.
      */
     _prepareSkills(sheetData: SR5ActorSheetData) {
-        sheetData.system.skills = this._sortSkills(sheetData, this.document.system.skills);
+        const skills = this.actor.isType('vehicle') && !this.isEditMode
+            ? this.actor.getRollData({ copySystem: true }).skills
+            : this.document.system.skills;
+        sheetData.system.skills = this._sortSkills(sheetData, skills);
     }
 
     _sortSkills(sheetData: SR5ActorSheetData, skills: SR5Actor['system']['skills']) {
@@ -1698,7 +1686,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             const skillId = listItemElem.dataset.skillId;
             if (!skillId) return null;
 
-            const skill = this.actor.getSkillById(skillId) ?? this.actor.getSkill(skillId, { byId: true });
+            const skill = this.actor.getSkillById(skillId);
             if (!skill) return null;
 
             return { container, skillId, skill };
@@ -1955,8 +1943,27 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             // Handle the equipped state.
             if (item.isType('device')) {
                 await this.document.equipOnlyOneItemOfType(item);
+            } else if (
+                item.isType('program')
+                && item.system.type === 'autosoft'
+                && !item.isEquipped()
+                && !this.actor.isType('vehicle')
+                && !item.system.technology?.master
+            ) {
+                const activeDevice = this.actor.getMatrixDevice();
+                const masterUuid = activeDevice?.isType('device') && activeDevice.system.category === 'rcc'
+                    ? activeDevice.uuid
+                    : undefined;
+                await item.update({
+                    system: {
+                        technology: {
+                            equipped: true,
+                            ...(masterUuid ? { master: masterUuid } : {})
+                        }
+                    }
+                });
             } else {
-                await item.update({ system: { technology: { equipped: !item.isEquipped() } } })
+                await item.update({ system: { technology: { equipped: !item.isEquipped() } } });
             }
             this.actor.render(false);
         }

@@ -22,15 +22,6 @@ interface VehicleSheetDataFields extends MatrixActorSheetData {
         isOverSlots: boolean;
         runningAutosofts: SR5Item[];
     };
-    rccInfo?: {
-        deviceRating: number;
-        sharing: number;
-        noiseReduction: number;
-        isOverAllocated: boolean;
-        loadedAutosoftsCount: number;
-        isOverSharingLimit: boolean;
-        loadedAutosofts: SR5Item[];
-    };
 }
 
 export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFields> {
@@ -103,14 +94,6 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
             isOverSlots: runningCount > maxSlots,
             runningAutosofts
         };
-
-        if (data.vehicle.master && data.vehicle.master.isType('device') && data.vehicle.master.system.category === 'rcc') {
-            const info = RiggingRules.getRCCSharingInfo(data.vehicle.master);
-            data.rccInfo = {
-                ...info,
-                loadedAutosofts: RiggingRules.getLoadedRCCAutosofts(data.vehicle.master)
-            };
-        }
 
         return data;
     }

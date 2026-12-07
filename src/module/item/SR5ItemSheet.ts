@@ -470,6 +470,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             const owner = this.item.actorOwner;
             const models: Array<{ value: string; label: string }> = [{ value: '', label: `-- ${game.i18n.localize('SR5.Default')} --` }];
             const weapons: Array<{ value: string; label: string }> = [{ value: '', label: `-- ${game.i18n.localize('SR5.Default')} --` }];
+            let actorRccs: Array<{ value: string; label: string }> | undefined;
 
             if (owner) {
                 if (owner.isType('vehicle')) {
@@ -486,14 +487,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
                         }
                     }
                 } else {
-                    const vehicles = (game.actors as unknown as SR5Actor[]).filter(
-                        (a): a is SR5Actor<'vehicle'> =>
-                            a.isType('vehicle')
-                            && !a.compendium
-                            && (ActorOwnershipFlow._isOwnerOfActor(owner, a)
-                                || a.getVehicleDriver()?.uuid === owner.uuid
-                                || a.master?.actorOwner?.uuid === owner.uuid)
-                    );
+                    const vehicles = ActorOwnershipFlow.getOwnedVehicles(owner);
                     for (const v of vehicles) {
                         const modelVal = v.system.model || v.name;
                         if (modelVal && !models.some(m => m.value === modelVal)) {
@@ -508,11 +502,22 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
                             }
                         }
                     }
+
+                    const rccs: Array<{ value: string; label: string }> = [
+                        { value: '', label: `-- ${game.i18n.localize('SR5.None')} --` },
+                        ...(owner.itemsForType.get('device') ?? [])
+                            .filter((d): d is SR5Item<'device'> => d.isType('device') && d.system.category === 'rcc' && !!d.uuid)
+                            .map(d => ({ value: d.uuid!, label: d.name || d.uuid! }))
+                    ];
+                    if (rccs.length > 1) {
+                        actorRccs = rccs;
+                    }
                 }
             }
 
             data['actorModels'] = models.length > 1 ? models : undefined;
             data['actorWeapons'] = weapons.length > 1 ? weapons : undefined;
+            data['actorRccs'] = actorRccs;
         }
 
         data.rollModes = CONFIG.ChatMessage.modes;
