@@ -73,7 +73,7 @@
         "skill": "perception",
         "armor": false,
         "mod": 0,
-        "description": "Opposed Sneaking vs Perception",
+        "description": "",
         "resist": {
           "test": "",
           "skill": "",

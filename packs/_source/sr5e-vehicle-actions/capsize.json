@@ -73,7 +73,7 @@
         "skill": "pilot_watercraft",
         "armor": false,
         "mod": 0,
-        "description": "Opposed Pilot Watercraft Test",
+        "description": "",
         "resist": {
           "test": "",
           "skill": "",

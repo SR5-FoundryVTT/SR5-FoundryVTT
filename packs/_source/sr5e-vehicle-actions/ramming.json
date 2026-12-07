@@ -73,7 +73,7 @@
         "skill": "",
         "armor": false,
         "mod": 0,
-        "description": "Defense vs Ramming (Reaction + Intuition [Handling])",
+        "description": "",
         "resist": {
           "test": "PhysicalResistTest",
           "skill": "",

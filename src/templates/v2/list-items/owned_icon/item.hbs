@@ -1,6 +1,6 @@
 {{!-- expects an SR5Item to be passed in as 'item' --}}
 <div class="list-item-container {{cssClass}}">
-    <div class="list-item {{#if item.selected}}list-item-selected{{/if}}" data-uuid="{{item.document.uuid}}">
+    <div class="list-item {{#if item.selected}}list-item-selected{{/if}}" data-uuid="{{item.document.uuid}}" data-context-menu="owned-icon">
         <div class="list-item-start">
             {{> "systems/shadowrun5e/dist/templates/v2/list-items/matrix-icon-image.hbs" item.document }}
             <a class="{{#if item.selected}}list-item-selected{{/if}}"
@@ -24,47 +24,10 @@
         </div>
 
         <div class="list-item-icons midd-icons">
-            {{#if (and (isType @root.actor 'character') (isType item.document 'vehicle'))}}
-                {{#if (eq item.document.system.controlMode 'remote')}}
-                    <button class="icon sr5-icon active"
-                            data-action="toggleDroneControlMode"
-                            data-uuid="{{item.document.uuid}}"
-                            data-tooltip="SR5.ControlModes.Remote"
-                            title="{{localize 'SR5.ControlModes.Remote'}}">
-                        <i class="fas fa-tower-broadcast"></i>
-                    </button>
-                {{else}}
-                    <button class="icon sr5-icon"
-                            data-action="toggleDroneControlMode"
-                            data-uuid="{{item.document.uuid}}"
-                            data-tooltip="SR5.ControlModes.Autopilot"
-                            title="{{localize 'SR5.ControlModes.Autopilot'}}">
-                        <i class="fas fa-robot"></i>
-                    </button>
-                {{/if}}
-                {{#if (eq item.document.system.controlMode 'rigger')}}
-                    <button class="icon sr5-icon active"
-                            data-action="toggleJumpInIcon"
-                            data-uuid="{{item.document.uuid}}"
-                            data-tooltip="SR5.Rigger.JumpOut"
-                            title="{{localize 'SR5.Rigger.JumpOut'}}">
-                        <i class="fas fa-sign-out-alt"></i>
-                    </button>
-                {{else}}
-                    <button class="icon sr5-icon"
-                            data-action="toggleJumpInIcon"
-                            data-uuid="{{item.document.uuid}}"
-                            data-tooltip="SR5.Rigger.JumpIn"
-                            title="{{localize 'SR5.Rigger.JumpIn'}}">
-                        <i class="fas fa-steering-wheel"></i>
-                    </button>
-                {{/if}}
-            {{/if}}
-            {{#if (or (gt item.document.system.technology.condition_monitor.value 0) (and (isType item.document 'vehicle') (or (gt item.document.system.track.matrix.value 0) (gt item.document.system.matrix.condition_monitor.value 0))))}}
-                <a class="fas fa-wrench"
-                   data-action="repairMatrixDevice"
-                   data-uuid="{{item.document.uuid}}"
-                   data-tooltip="SR5.RepairMatrixDevice"></a>
+            {{#if (and (isType @root.actor 'character') (isType item.document 'vehicle') (eq item.document.system.controlMode 'rigger'))}}
+                <span class="icon sr5-icon active" data-tooltip="SR5.Rigger.JumpedIn">
+                    <i class="fas fa-steering-wheel"></i>
+                </span>
             {{/if}}
             {{> 'systems/shadowrun5e/dist/templates/v2/list-items/wireless-icon.hbs' item.document }}
             {{> 'systems/shadowrun5e/dist/templates/v2/list-items/connected-icons-toggle.hbs' item }}
