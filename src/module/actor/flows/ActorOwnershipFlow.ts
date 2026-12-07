@@ -33,16 +33,29 @@ export const ActorOwnershipFlow = {
 
     _isOwnerOfActor(actor: SR5Actor, device: SR5Actor) {
         if (device === actor) return true;
-        // if it's a vehicle, check if we are the driver of it (this isn't perfect but will do for now)
         const vehicle = device.asType('vehicle');
         if (vehicle) {
-            return vehicle.getVehicleDriver() === actor;
+            if (vehicle.getVehicleDriver() === actor) return true;
+            if (vehicle.master && vehicle.master.actorOwner === actor) return true;
+            return false;
         }
         const sprite = device.asType('sprite');
         if (sprite) {
             return sprite.getTechnomancer() === actor;
         }
         return false;
+    },
+
+    /**
+     * Return all world vehicle actors owned by or slaved to the given actor.
+     */
+    getOwnedVehicles(owner: SR5Actor): SR5Actor<'vehicle'>[] {
+        return (game.actors as unknown as SR5Actor[]).filter((actor): actor is SR5Actor<'vehicle'> => {
+            if (!actor.isType('vehicle') || actor.compendium) return false;
+            return this._isOwnerOfActor(owner, actor)
+                || actor.getVehicleDriver()?.uuid === owner.uuid
+                || actor.master?.actorOwner?.uuid === owner.uuid;
+        });
     }
 
 }
