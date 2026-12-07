@@ -52,6 +52,8 @@
         "OnlyAllowRollOnDefaultableSkillsDescription": "When unset unknown skills can be rolled, even if they can't be defaulted.",
         "OnlyAutoRollNPCInCombat": "Only auto roll NPC initiative",
         "OnlyAutoRollNPCInCombatDescription": "When unset players must manually roll their init on each new pass / round",
+        "RequireRiggerInterfaceDescription": "When enabled, jumping into a vehicle without an installed Rigger Interface is hard-blocked. When disabled (default), G.O.D. issues an in-game alert chat message.",
+        "RequireRiggerInterfaceName": "Enforce Rigger Interface Requirement",
         "ShowGlitchAnimationDescription": "Should display the animation as part of the glitch text on the roll card",
         "ShowGlitchAnimationName": "Display Glitch Animation",
         "ShowSkillsWithDetails": "Show more detailed skill lists",
@@ -856,7 +858,11 @@
                 "label": "Skills"
             },
             "SkillsPacksSection": "Skills Compendiums",
-            "Title": "System compendiums"
+            "Title": "System compendiums",
+            "VehicleActionsPack": {
+                "hint": "This compendium will be used for all vehicle actions.",
+                "label": "Vehicle Actions"
+            }
         },
         "CompendiumBrowser": {
             "Filters": {
@@ -1028,6 +1034,13 @@
             "ViewItem": "View Item"
         },
         "Continue": "Continue",
+        "ControlMode": "Control Mode",
+        "ControlModes": {
+            "Autopilot": "Autopilot",
+            "Manual": "Manual",
+            "Remote": "Remote Control",
+            "Rigger": "Jumped-In"
+        },
         "ControlRig": "Control Rig",
         "Cost": "Cost",
         "Cover": "Cover",
@@ -1271,6 +1284,8 @@
             "MasterDeviceIsMissing": "The master device is missing. Falling back to local device values.",
             "MissingSkill": "The actor doesn't have the requested skill.",
             "NoAvailableActorFound": "No available actor was found for this action",
+            "NoDriverSelectedForJumpIn": "No driver selected or assigned for Jump In.",
+            "NoVehicleOwnership": "You do not own this vehicle.",
             "SkillWithoutAttribute": "The skill has no attribute configured.",
             "TestExpectsVehicleOnly": "This test can only be made with a vehicle type actor",
             "TooManyActionsWithCategory": "You should have exactly one action with the category {category} on your actor"
@@ -1534,6 +1549,8 @@
         "Infos": {
             "CantModifyHostContent": "Can't change host data from within an IC actor.",
             "ConsumedEquippedAmmo": "Consumed rounds from equipped ammunition",
+            "MatrixDamageRepaired": "{device} repaired for {hits} matrix damage.",
+            "NoMatrixDamageToRepair": "Device has no matrix damage to repair.",
             "ResetProgressiveRecoil": "Reset progressive recoil to zero bullets fired"
         },
         "InitCatAstral": "Astral",
@@ -1846,6 +1863,7 @@
             "Sin": "SIN",
             "Spell": "Spell",
             "SpritePower": "Sprite Power",
+            "Vehicle": "Vehicle",
             "Weapon": "Weapon"
         },
         "Karma": "Karma",
@@ -2171,6 +2189,12 @@
                     "hint": "Dice Pool Modifier to apply",
                     "label": "Dice Pool"
                 },
+                "mod_vehicle": {
+                    "is_rigger_interface": {
+                        "hint": "Whether this vehicle modification acts as a Rigger Interface (Rigger Adaptation)",
+                        "label": "Rigger Interface"
+                    }
+                },
                 "modification_category": {
                     "hint": "Category this Modification belongs to",
                     "label": "Modification Category"
@@ -2213,6 +2237,7 @@
             "BackgroundCount": "Background Count",
             "Composure": "Composure",
             "ControlRigRating": "Control Rig Rating",
+            "Damage": "Damage",
             "Defense": "Defense",
             "DefenseBlock": "Defense (Block)",
             "DefenseDodge": "Defense (Dodge)",
@@ -2483,6 +2508,7 @@
         "Refresh": "Refresh",
         "RemoveBonus": "Remove Bonus",
         "RemoveSpecialization": "Remove Specialization",
+        "RepairMatrixDevice": "Repair Matrix Device",
         "ReputationManager": {
             "Cancel": "Cancel",
             "Submit": "Submit",
@@ -2493,6 +2519,40 @@
         "ResultOverride": "Result Override",
         "ResultOverrideGlitches": "Glitches",
         "ResultOverrideHits": "Hits",
+        "Rigger": {
+            "ActiveSensorLock": "Active Sensor Lock",
+            "ActiveSensorLockSuccess": "{attacker} locked sensors onto {target} (+{netHits} target defense penalty)",
+            "BiofeedbackSuffered": "Vehicle {vehicle} took {damage} physical damage. {driver} must resist Biofeedback damage!",
+            "Disoriented": "Disoriented",
+            "DumpShockConnectionSevered": "Connection Severed",
+            "DumpShockDeviceDestroyed": "Device Destroyed",
+            "DumpShockSuffered": "{driver} suffered forced ejection from {vehicle} ({reason}).",
+            "EWarNoiseReductionEffect": "E-War Noise Reduction",
+            "EWarNoiseReductionSuccess": "{actor} gained +{hits} Noise Reduction for 1 round.",
+            "EmergencyExitFailure": "{actor} failed emergency exit and suffers {damage} impact damage!",
+            "GODRiggerInterfaceWarning": "Vehicle {vehicle} has no verified Rigger Interface installed. Direct Neural Interface connection established without hardware link.",
+            "GODRiggerInterfaceWarningTitle": "⚡ GRID OVERWATCH DIVISION // SYSTEM ALERT",
+            "JumpIn": "Jump In",
+            "JumpInTestFailed": "Failed test to jump into vehicle.",
+            "JumpInTestRequired": "Jumping into unowned vehicle {vehicle} requires a test.",
+            "JumpOut": "Jump Out",
+            "JumpedIn": "Jumped In",
+            "JumpedInDriverHint": "Jumped in by rigger. Click to open sheet, double-click to view token on canvas.",
+            "JumpedInEffectName": "Jumped-In ({rigger})",
+            "JumpedInSuccess": "{rigger} jumped into {vehicle}",
+            "JumpedInVehicleHint": "Jumped into vehicle. Click to open sheet, double-click to view token on canvas.",
+            "JumpedOutSuccess": "Jumped out of {vehicle}",
+            "MissingRiggerInterface": "Vehicle {vehicle} does not have an installed Rigger Interface!",
+            "RammingBothDamaged": "{attacker} rammed {target} for {damage} physical damage! {attacker} resists {selfDamage} recoil damage.",
+            "RammingSuccess": "{attacker} rammed {target} dealing {damage} physical damage!",
+            "RepairMatrixDamage": "Repair Matrix Damage",
+            "ResistBiofeedback": "Resist Biofeedback Damage",
+            "ResistDumpShock": "Resist Dump Shock",
+            "ResistRammingDamage": "Resist Ramming Damage",
+            "RiggerInterface": "Rigger Interface",
+            "SpunOut": "Spun Out",
+            "SpunOutInfo": "{target} has spun out!"
+        },
         "RightClickToClear": "Right Click to Clear",
         "Ritual": {
             "Anchored": "Anchored",
@@ -3088,6 +3148,8 @@
             "Type": "Type"
         },
         "StatusEffects": {
+            "JumpedIn": "Jumped-In (Movement Locked)",
+            "RiggedVehicle": "Rigged Vehicle (Rigger Active)",
             "Running": "Running",
             "Sprinting": "Sprinting"
         },
@@ -3162,6 +3224,8 @@
         "TemporaryModifiers": "Temporary Modifiers",
         "Test": "Test",
         "TestResults": {
+            "ActiveSensorLockFailure": "Active Sensor Lock failed!",
+            "ActiveSensorLockSuccess": "Active Sensor Lock successful!",
             "AttackBlockedByHardenedArmor": "Attack Hits But Is Blocked By Hardened Armor",
             "AttackBlockedByVehicleArmor": "Attack Hits But Is Blocked By Vehicle Armor",
             "AttackDodged": "Attack Dodged",
@@ -3210,6 +3274,7 @@
             "MeleeAttackTest": "Melee Weapon Attack",
             "NaturalRecoveryPhysicalTest": "Natural Recovery Physical",
             "NaturalRecoveryStunTest": "Natural Recovery Stun",
+            "OpposedActiveSensorLockTest": "Opposed Active Sensor Lock",
             "OpposedBruteForceTest": "Oppose Brute Force",
             "OpposedCheckOverwatchScoreTest": "Oppose Check Overwatch Score",
             "OpposedCompileSpriteTest": "Oppose Compilation",
@@ -3219,6 +3284,7 @@
             "OpposedRitualTest": "Seal the Ritual",
             "OpposedSummonSpiritTest": "Oppose Summoning",
             "OpposedTest": "Opposed Test",
+            "OpposedVehicleTest": "Opposed Vehicle Test",
             "PhysicalDefenseTest": "Physical Defense",
             "PhysicalResistTest": "Physical Damage Resist",
             "PilotVehicleTest": "Pilot Vehicle Test",
@@ -3516,6 +3582,7 @@
             "CantSpendMulitplePointsOfEdge": "Can't spend multiple points of edge on one test or action",
             "CompilationNotConcluded": "Compilation incomplete. Wait for sprite to oppose compilation to determine fade.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Edge points can't be spent on tests without actors",
+            "HardwareSkillRequired": "Hardware skill > 0 is required for matrix repairs.",
             "HostItemOnlyAcceptIC": "Only IC actors can be added to hosts",
             "InvalidCompilationLevel": "Resonance attribute to low for this sprite level",
             "InvalidMarksCount": "You've trying to place a strange number of marks",
@@ -3536,6 +3603,7 @@
             "SkillCantBeDefault": "This skill can't be rolled as it can't be defaulted",
             "SkillSetDefaultTypeOutsideCompendium": "Only skillsets in the configured skillset compendium will affect actor creation",
             "SummoningNotConcluded": "Summoning incomplete. Wait for spirit to oppose summoning to determine drain.",
+            "TokenMovementLockedJumpedIn": "{vehicle} is currently rigged. Your token can't move while you're jumped in.",
             "TokenSelectionNeeded": "One or more tokens need to be selected"
         },
         "Weapon": {

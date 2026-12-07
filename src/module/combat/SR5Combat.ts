@@ -429,8 +429,11 @@ export class SR5Combat extends Combat<"base"> {
             await roll.evaluate();
 
             const initiative = roll.total ?? 0;
-            const blitz = combatant.actor?.system.initiative.blitz ?? hasBlitz;
-            const lastInitiative = foundry.utils.deepClone(combatant.actor?.system.initiative.current);
+            const actor = combatant.actor;
+            const blitz = actor?.system.initiative.blitz ?? hasBlitz;
+            const lastInitiative = actor
+                ? foundry.utils.deepClone((actor.getRollData({ copySystem: true }) as typeof actor.system).initiative.current)
+                : undefined;
 
             updates.push({ _id: id, initiative, system: { initiative: { blitz, last: lastInitiative } } });
 
@@ -646,7 +649,9 @@ export class SR5Combat extends Combat<"base"> {
         roll: Roll.Implementation,
     ): InitiativeSummaryRow {
         const { actor, token, name } = combatant;
-        const initiativeData = actor?.system?.initiative;
+        const initiativeData = actor
+            ? (actor.getRollData({ copySystem: true }) as typeof actor.system).initiative
+            : undefined;
 
         const base = Number(initiativeData?.current?.constant?.value ?? 0);
 

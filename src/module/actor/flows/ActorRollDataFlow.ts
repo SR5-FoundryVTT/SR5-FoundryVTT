@@ -33,6 +33,10 @@ export const ActorRollDataFlow = {
         if (actor.isControlledByDriver()) {
             RiggingRules.modifyRollDataForDriver(driver, rollData);
         }
+
+        if (actor.isType('vehicle') && actor.system.controlMode === 'rigger') {
+            RiggingRules.injectDriverInitiative(driver, rollData);
+        }
     },
 
     /**

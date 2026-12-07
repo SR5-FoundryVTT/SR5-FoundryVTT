@@ -1,5 +1,6 @@
 import { DeepPartial } from 'fvtt-types/utils';
 
+import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { SR5 } from '../../config';
 import { Helpers } from '../../helpers';
 import { SR5Actor } from '../SR5Actor';
@@ -36,6 +37,8 @@ import { CreateItemFlow } from '@/module/item/flows/CreateItemFlow';
 import { ActorSkillFlow } from '../flows/ActorSkillFlow';
 import { ModifiableValueType } from '@/module/types/template/Base';
 import { isElementInstance } from '@/module/utils/dom';
+import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
+import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
 
 const { TextEditor } = foundry.applications.ux;
 const { fromUuid, fromUuidSync } = foundry.utils;
@@ -329,6 +332,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
             addItem: SR5BaseActorSheet.#createItem,
             editItem: SR5BaseActorSheet.#editItem,
+            repairMatrixDevice: SR5BaseActorSheet.#repairMatrixDevice,
             moveItem: SR5BaseActorSheet.#moveItem,
             deleteItem: SR5BaseActorSheet.#deleteItem,
             favoriteItem: SR5BaseActorSheet.#favoriteItem,
@@ -713,7 +717,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await Promise.all([
             this._applyModifierTooltip("[data-attribute-modifier-tooltip]", (id) => this.actor.getAttribute(id)),
             this._applyModifierTooltip("[data-limit-modifier-tooltip]", (id) => this.actor.getLimit(id)),
-            this._applyModifierTooltip("[data-skill-modifier-tooltip]", (id) => this.actor.getSkillById(id)),
+            this._applyModifierTooltip("[data-skill-modifier-tooltip]", (id) => this.actor.getSkillById(id) ?? this.actor.getSkill(id, { byId: true })),
             this._applyModifierTooltip("[data-modifier-tooltip-path]", (path) =>
                 foundry.utils.getProperty(this.actor.system, path) as ModifiableValueType | undefined
             ),
@@ -825,6 +829,10 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         // Show all item types but remove empty unexpected item types.
         const inventoryTypes = this.getInventoryItemTypes();
         for (const type of Object.keys(inventory.types)) {
+            if (!Object.hasOwn(SR5.itemTypes, type)) {
+                delete inventory.types[type];
+                continue;
+            }
             if (inventoryTypes.includes(type as Item.ConfiguredSubType)) continue;
             if (inventory.types[type].items.length === 0) delete inventory.types[type];
         }
@@ -869,6 +877,13 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         if (targetElement?.dataset && 'link' in targetElement.dataset) return;
 
         let dragData;
+
+        if (target?.dataset.actorUuid) {
+            const actor = fromUuidSync(target.dataset.actorUuid);
+            if (actor instanceof SR5Actor) {
+                dragData = actor.toDragData();
+            }
+        }
 
         if (target?.dataset.itemId) {
             const item = this.actor.items.get(target.dataset.itemId);
@@ -1129,6 +1144,30 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await this._moveItemToInventory(event.target);
     }
 
+    static async #repairMatrixDevice(this: SR5BaseActorSheet, event: PointerEvent) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!isElementInstance(event.target, HTMLElement)) return;
+
+        const itemUuid = SheetFlow.closestUuid(event.target) || event.target.dataset.itemUuid;
+        let doc: SR5Item | SR5Actor | null = null;
+        if (itemUuid) {
+            const resolved = await fromUuid(itemUuid);
+            if (resolved instanceof SR5Item || resolved instanceof SR5Actor) {
+                doc = resolved;
+            }
+        }
+        if (!doc) {
+            const itemId = SheetFlow.closestItemId(event.target);
+            if (itemId) {
+                doc = this.actor.items.get(itemId) ?? null;
+            }
+        }
+        if (!doc) return;
+
+        await MatrixRepairFlow.runRepair(this.actor, doc);
+    }
+
     async _handleDeleteItem(item: SR5Item) {
         // remove from the inventory tracking system
         return this.actor.inventory.removeItem(item).then(async () => {
@@ -1205,6 +1244,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             value = 0;
         }
 
+        const wasJumpedInVehicle = this.actor.isType('vehicle') && this.actor.system.controlMode === 'rigger';
+        const prevPhysical = this.actor.getPhysicalTrack()?.value ?? 0;
+
         if (track === 'stun' || track === 'physical') {
             const property = `system.track.${track}.value`;
             data[property] = value;
@@ -1218,9 +1260,13 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             await this.actor.setMatrixDamage(value);
         }
 
-        if (data) await this.actor.update(data);
+        if (!foundry.utils.isEmpty(data)) await this.actor.update(data);
 
         await this.document.applyDefeatedStatus();
+
+        if (wasJumpedInVehicle) {
+            await DamageApplicationFlow.handleManualConditionMonitorChange(this.actor, track, prevPhysical, value);
+        }
     }
 
     /**
@@ -1380,6 +1426,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
             // Handled types are on the sheet outside the inventory.
             if (handledTypes.includes(item.type)) continue;
+
+            // Skip items with invalid types that have no template definition
+            if (!Object.hasOwn(SR5.itemTypes, item.type)) continue;
 
             // Determine what inventory the item sits in.
             const inventory = itemIdInventory[item.id] || this.actor.defaultInventory;
@@ -1598,7 +1647,10 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      * @param sheetData What is to be displayed on sheet.
      */
     _prepareSkills(sheetData: SR5ActorSheetData) {
-        sheetData.system.skills = this._sortSkills(sheetData, this.document.system.skills);
+        const skills = this.actor.isType('vehicle') && this.actor.isControlledByDriver()
+            ? this.actor.getRollData({ copySystem: true }).skills
+            : this.document.system.skills;
+        sheetData.system.skills = this._sortSkills(sheetData, skills);
     }
 
     _sortSkills(sheetData: SR5ActorSheetData, skills: SR5Actor['system']['skills']) {
@@ -1668,7 +1720,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             const skillId = listItemElem.dataset.skillId;
             if (!skillId) return null;
 
-            const skill = this.actor.getSkillById(skillId);
+            const skill = this.actor.getSkillById(skillId) ?? this.actor.getSkill(skillId, { byId: true });
             if (!skill) return null;
 
             return { container, skillId, skill };
@@ -1904,6 +1956,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      */
     static async #onToggleEquippedItem(this: SR5BaseActorSheet, event: PointerEvent) {
         event.preventDefault();
+        event.stopPropagation();
         if (!isElementInstance(event.target, HTMLElement)) return;
         const id = SheetFlow.closestItemId(event.target);
         const item = this.actor.items.get(id);
@@ -2296,6 +2349,22 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                 },
                 callback: async (target: HTMLElement) => {
                     await this._moveItemToInventory(target);
+                }
+            },
+            {
+                label: "SR5.RepairMatrixDevice",
+                icon: "<i class='fas fa-wrench'></i>",
+                condition: (target: HTMLElement) => {
+                    const id = SheetFlow.closestItemId(target);
+                    const item = this.actor.items.get(id);
+                    return Boolean(item?.canBeMatrixIcon && (item.getConditionMonitor()?.value ?? 0) > 0);
+                },
+                callback: async (target: HTMLElement) => {
+                    const id = SheetFlow.closestItemId(target);
+                    const item = this.actor.items.get(id);
+                    if (item) {
+                        await MatrixRepairFlow.runRepair(this.actor, item);
+                    }
                 }
             },
             {

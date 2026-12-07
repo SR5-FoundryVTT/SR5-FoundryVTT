@@ -9,6 +9,8 @@ import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import { MatrixSheetFlow } from '@/module/flows/MatrixSheetFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import ActorAttribute = Shadowrun.ActorAttribute;
@@ -17,6 +19,7 @@ import { SR5Tab } from '@/module/handlebars/Appv2Helpers';
 import { isElementInstance } from '@/module/utils/dom';
 
 const { fromUuid, fromUuidSync } = foundry.utils;
+const { TextEditor } = foundry.applications.ux;
 
 // Meant for sheet display only. Doesn't use the SR5Item.getChatData approach to avoid changing system data.
 type sheetAction = {
@@ -281,14 +284,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     _prepareSelectedMatrixTargets(targets: MatrixTargetDocument[]) {
         for (const target of targets) {
             const targetUuid = target.document.uuid;
-            // Collect connected icons, if user wants to see them.
+            // Collect connected wireless icons, if user wants to see them.
             if (targetUuid && this._connectedIconsOpenClose[targetUuid]) {
-                target.icons = MatrixTargetingFlow.getWirelessMatrixIconTargets(target.document as SR5Actor);
+                const wirelessIcons = MatrixTargetingFlow.getWirelessMatrixIconTargets(target.document as SR5Actor);
+                target.icons = [...(target.icons || []), ...wirelessIcons];
+            }
 
-                for (const icon of target.icons) {
-                    // Mark icon as selected.
-                    icon.selected = this.selectedMatrixTarget === icon.document.uuid;
-                }
+            for (const icon of (target.icons || [])) {
+                icon.selected = this.selectedMatrixTarget === icon.document.uuid;
             }
 
             // Mark target as selected.
@@ -300,6 +303,113 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         // When marked documents overview is shown, collect all marked documents.
         const markedDocuments = this.actor.getAllMarkedDocuments();
         data.markedDocuments = this._prepareMarkedDocumentTargets(markedDocuments);
+    }
+
+    override async _onFirstRender(...[context, options]: Parameters<SR5BaseActorSheet['_onFirstRender']>) {
+        await super._onFirstRender(context, options);
+
+        this._createContextMenu(this._getOwnedIconContextOptions.bind(this), "[data-uuid][data-context-menu='owned-icon']", {
+            hookName: 'getOwnedIconContextOptions',
+            jQuery: false,
+            fixed: true,
+        });
+    }
+
+    _getOwnedIconContextOptions() {
+        const resolveDoc = (target: HTMLElement) => {
+            const uuid = SheetFlow.closestUuid(target);
+            return uuid ? fromUuidSync(uuid) : null;
+        };
+
+        return [
+            {
+                label: 'SR5.Rigger.JumpIn',
+                icon: "<i class='fas fa-steering-wheel'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode !== 'rigger';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await this.actor.toggleJumpIn(doc);
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.Rigger.JumpOut',
+                icon: "<i class='fas fa-sign-out-alt'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode === 'rigger';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await this.actor.toggleJumpIn(doc);
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.ControlModes.Remote',
+                icon: "<i class='fas fa-tower-broadcast'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode !== 'remote';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'remote');
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.ControlModes.Autopilot',
+                icon: "<i class='fas fa-robot'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode !== 'autopilot';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'autopilot');
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.RepairMatrixDevice',
+                icon: "<i class='fas fa-wrench'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return (doc instanceof SR5Item && doc.canBeMatrixIcon && (doc.getConditionMonitor()?.value ?? 0) > 0)
+                        || (doc instanceof SR5Actor && doc.isType('vehicle') && (doc.getMatrixTrack()?.value ?? 0) > 0);
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Item || doc instanceof SR5Actor) {
+                        await MatrixRepairFlow.runRepair(this.actor, doc);
+                    }
+                }
+            }
+        ];
     }
 
     /**
@@ -418,18 +528,21 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         ];
 
         actions = actions.filter(action => {
+            const actionData = action.system.action;
+            if (!actionData) return true;
+
             if (MatrixRules.isSleazeAction(
-                    action.system.action.attribute as ActorAttribute,
-                    action.system.action.attribute2 as ActorAttribute,
-                    action.system.action.limit.attribute as ActorAttribute)
+                    actionData.attribute as ActorAttribute,
+                    actionData.attribute2 as ActorAttribute,
+                    actionData.limit?.attribute as ActorAttribute)
                 && (this.actor.findAttribute('sleaze')?.value ?? 0) <= 0
             ) {
                 return false;
             }
             if (MatrixRules.isAttackAction(
-                    action.system.action.attribute as ActorAttribute,
-                    action.system.action.attribute2 as ActorAttribute,
-                    action.system.action.limit.attribute as ActorAttribute)
+                    actionData.attribute as ActorAttribute,
+                    actionData.attribute2 as ActorAttribute,
+                    actionData.limit?.attribute as ActorAttribute)
                 && (this.actor.findAttribute('attack')?.value ?? 0) <= 0
             ) {
                 return false;
@@ -442,9 +555,10 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         // Prepare sorting and display of a possibly translated document name.
         const sheetActions: sheetAction[] = [];
         for (const action of actions) {
+            const descValue = action.system.description?.value ?? '';
             sheetActions.push({
                 name: PackItemFlow.localizePackAction(action.name),
-                description: await foundry.applications.ux.TextEditor.implementation.enrichHTML(action.system.description.value),
+                description: await TextEditor.enrichHTML(descValue),
                 action,
             });
         }
@@ -471,7 +585,9 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         const marksPlaced = this.actor.getMarksPlaced(target.uuid!);
 
         return actions.filter(action => {
-            const { marks, owner } = action.system.action.category.matrix;
+            const matrixCat = action.system.action?.category?.matrix;
+            if (!matrixCat) return true;
+            const { marks, owner } = matrixCat;
             if (owner) return ownedItem;
             // you can do actions that require marks on your own devices
             return ownedItem || marks <= marksPlaced;

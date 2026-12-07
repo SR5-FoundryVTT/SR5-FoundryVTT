@@ -186,7 +186,7 @@ export class SR5Combatant extends Combatant<"base"> {
         await combat.createHistorySnapshot();
 
         const { blitz, last: prevInit } = system.initiative;
-        const nextInit = actor.system.initiative.current;
+        const nextInit = (actor.getRollData({ copySystem: true }) as typeof actor.system).initiative.current;
 
         // Reroll strategy exits early
         if (game.settings.get(SYSTEM_NAME, FLAGS.InitiativeModeUpdateStrategy) === 'reroll') {

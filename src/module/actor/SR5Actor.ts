@@ -41,6 +41,7 @@ import { ActorRollDataFlow } from './flows/ActorRollDataFlow';
 import { MatrixICFlow } from './flows/MatrixICFlow';
 import { ActorArmorFlow } from './flows/ActorArmorFlow';
 import { RollDataOptions } from '../item/Types';
+import { RiggerFlow } from '../flows/RiggerFlow';
 import { MatrixRebootFlow } from '../flows/MatrixRebootFlow';
 import { PackItemFlow } from '../item/flows/PackItemFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
@@ -173,6 +174,32 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     ) {
         await Migrator.updateMigratedDocument(this);
         return super.update(data, operation);
+    }
+
+    override async _preUpdate(...args: Parameters<Actor['_preUpdate']>) {
+        if (this.isType('vehicle')) {
+            (args[1] as unknown as Record<string, unknown>)._sr5PrevDriverUuid = this.system.driver;
+        }
+        return super._preUpdate(...args);
+    }
+
+    override _onUpdate(...args: Parameters<Actor['_onUpdate']>) {
+        super._onUpdate(...args);
+
+        if (this.isType('vehicle')) {
+            const [changed, options] = args;
+            const changedSystem = (changed as { system?: { controlMode?: unknown; driver?: unknown } }).system;
+            if (changedSystem?.controlMode !== undefined || changedSystem?.driver !== undefined) {
+                const driver = this.getVehicleDriver();
+                if (driver?.sheet?.rendered) void driver.sheet.render();
+
+                const prevUuid = (options as unknown as Record<string, unknown>)?._sr5PrevDriverUuid as string | undefined;
+                if (prevUuid && prevUuid !== this.system.driver) {
+                    const prevDriver = fromUuidSync(prevUuid);
+                    if (prevDriver instanceof SR5Actor && prevDriver.sheet?.rendered) void prevDriver.sheet.render();
+                }
+            }
+        }
     }
 
     /**
@@ -985,6 +1012,16 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     }
 
     /**
+     * Create an action test for an action defined within the systems vehicle action pack.
+     *
+     * @param actionName The action within the vehicle pack.
+     * @param options Success Test options
+     */
+    async vehicleActionTest(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
+        return this.packActionTest(SR5.packNames.VehicleActionsPack as Shadowrun.PackName, actionName, options);
+    }
+
+    /**
      * Roll an action as defined within the systems general action pack.
      *
      * @param actionName The action with in the general pack.
@@ -1003,6 +1040,16 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      */
     async rollMatrixAction(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
         return this.rollPackAction(SR5.packNames.MatrixActionsPack as Shadowrun.PackName, actionName, options);
+    }
+
+    /**
+     * Roll an action as defined within the systems vehicle action pack.
+     *
+     * @param actionName The action within the vehicle pack.
+     * @param options Success Test options
+     */
+    async rollVehicleAction(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
+        return this.rollPackAction(SR5.packNames.VehicleActionsPack as Shadowrun.PackName, actionName, options);
     }
 
     /**
@@ -1695,6 +1742,51 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // If no driver id is set, we won't get an actor and should explicitly return undefined.
         if (!driver || !(driver instanceof SR5Actor)) return undefined;
         return driver;
+    }
+
+    private _resolveJumpTargets(targetVehicle?: SR5Actor): { vehicle: SR5Actor | null; driver: SR5Actor | null } {
+        const vehicle = targetVehicle || (this.isType('vehicle') ? this : null);
+        const driver = this.isType('vehicle') ? (this.getVehicleDriver() || null) : this;
+        return { vehicle, driver };
+    }
+
+    /**
+     * Jump a rigger/character actor into a vehicle actor, or jump into a specified vehicle.
+     */
+    async jumpIn(targetVehicle?: SR5Actor) {
+        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
+        if (vehicle && driver) {
+            await RiggerFlow.jumpIn(driver, vehicle);
+        }
+    }
+
+    /**
+     * Jump out of a vehicle actor.
+     */
+    async jumpOut(targetVehicle?: SR5Actor) {
+        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
+        if (vehicle) {
+            await RiggerFlow.jumpOut(driver, vehicle);
+        }
+    }
+
+    /**
+     * Trigger forced ejection & dump shock for a jumped-in vehicle.
+     */
+    async ejectDriver(isDeviceDestroyed = false) {
+        if (this.isType('vehicle')) {
+            await RiggerFlow.ejectDriver(this, isDeviceDestroyed);
+        }
+    }
+
+    /**
+     * Toggle jump-in / jump-out state between driver and vehicle.
+     */
+    async toggleJumpIn(targetVehicle?: SR5Actor) {
+        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
+        if (vehicle) {
+            await RiggerFlow.toggleJumpIn(driver, vehicle);
+        }
     }
 
     /**
