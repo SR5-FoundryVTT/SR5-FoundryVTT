@@ -7,6 +7,9 @@ import { ActiveSensorLockFlow } from './ActiveSensorLockFlow';
 import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { TestCreator } from '@/module/tests/TestCreator';
+import { RiggingRules } from '@/module/rules/RiggingRules';
+import { FLAGS } from '@/module/constants';
+import { SocketMessage } from '@/module/sockets';
 import type { DamageType } from '@/module/types/item/Action';
 
 export const RIGGER_ACTION_IDS = {
@@ -28,8 +31,6 @@ export function matchesActionId(
     if (item?.id === actionId) return true;
     const compendiumSource = (item?._stats as any)?.compendiumSource as string | undefined;
     if (compendiumSource?.endsWith(actionId)) return true;
-    const flagSourceId = (item?.flags as any)?.core?.sourceId as string | undefined;
-    if (flagSourceId?.endsWith(actionId)) return true;
     if (sourceItemUuid?.endsWith(actionId)) return true;
 
     const name = (item?.name ?? fallbackTitle ?? '').toLowerCase();
@@ -37,20 +38,22 @@ export function matchesActionId(
     return fallbackNames.some(fb => name.includes(fb.toLowerCase()));
 }
 
-function createPhysicalDamage(value: number): DamageType {
-    return {
-        base: value,
-        value,
-        changes: [],
-        attribute: '',
-        base_formula_operator: 'add',
-        type: { base: 'physical', value: 'physical' },
-        element: { base: '', value: '' },
-        ap: { base: 0, value: 0, changes: [], attribute: '', base_formula_operator: 'add' },
-        biofeedback: '',
-        source: { actorId: '', itemId: '', itemName: '', itemType: '' },
-        normal_weapon: false
-    };
+async function applyPhysicalDamageWithSocketGuard(target: SR5Actor, amount: number) {
+    if (amount <= 0) return;
+
+    if (!target.isOwner && !game.user?.isGM) {
+        SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
+            action: 'applyPhysicalDamage',
+            targetUuid: target.uuid,
+            amount
+        });
+        return;
+    }
+
+    await DamageApplicationFlow.addPhysicalDamage(
+        target,
+        DataDefaults.createData('damage', { type: { base: 'physical', value: 'physical' }, base: amount, value: amount })
+    );
 }
 
 function getAttackerMovementSpeed(attacker: SR5Actor): number {
@@ -108,27 +111,11 @@ async function executePhysicalResistTest(
     await resistTest.execute();
 
     const hits = resistTest.hits?.value ?? 0;
-    return Math.max(0, incomingDamage.value - hits);
+    return (resistTest.data as PhysicalResistTestData).modifiedDamage?.value ?? Math.max(0, incomingDamage.value - hits);
 }
 
-/**
- * Multiplier based on the Ramming Damage Table (SR5 CRB p. 203)
- */
-export function calculateRammingMultiplier(speedMetersPerTurn: number): number {
-    if (speedMetersPerTurn <= 0) return 0;
-    if (speedMetersPerTurn <= 10) return 0.5;
-    if (speedMetersPerTurn <= 50) return 1;
-    if (speedMetersPerTurn <= 200) return 2;
-    if (speedMetersPerTurn <= 300) return 3;
-    if (speedMetersPerTurn <= 500) return 5;
-    return 10;
-}
-
-export function calculateRammingDV(attackerBody: number, speedMetersPerTurn: number, netHits: number): number {
-    const mult = calculateRammingMultiplier(speedMetersPerTurn);
-    const baseDV = Math.ceil(attackerBody * mult);
-    return baseDV + Math.max(0, netHits);
-}
+// Temporary re-export until Wave 3 updates unit test imports directly to RiggingRules.
+export const calculateRammingMultiplier = RiggingRules.calculateRammingMultiplier;
 
 /**
  * Handles Rigger & Vehicle Action outcome flows and state/status/active effect applications.
@@ -206,7 +193,16 @@ export const RiggerActionFlows = {
         if (isPitManeuver && !test.success) {
             const defender = test.actor;
             if (defender) {
-                await defender.toggleStatusEffect('sr5spunOut', { active: true });
+                if (!defender.isOwner && !game.user?.isGM) {
+                    SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
+                        action: 'toggleStatusEffect',
+                        targetUuid: defender.uuid,
+                        statusId: 'sr5spunOut',
+                        active: true
+                    });
+                } else {
+                    await defender.toggleStatusEffect('sr5spunOut', { active: true });
+                }
                 ui.notifications?.info(game.i18n.format('SR5.Rigger.SpunOutInfo', {
                     target: defender.name
                 }));
@@ -240,9 +236,9 @@ export const RiggerActionFlows = {
                 origin: test.actor.uuid,
                 duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
                 system: {
-                    targets: [{ id: 'actor', applyTo: 'actor' }],
+                    targets: [{ id: 'noise', applyTo: 'modifier' }],
                     changes: [
-                        { key: 'system.matrix.noise_reduction', type: 'add', value: String(netHits) }
+                        { key: 'noise.noise_reduction', type: 'add', value: String(netHits), target: 'noise' }
                     ]
                 }
             }]);
@@ -280,32 +276,34 @@ export const RiggerActionFlows = {
             if (attacker && defender) {
                 const attackerBody = attacker.findAttribute('body')?.value ?? 4;
                 const speedMetersPerTurn = getAttackerMovementSpeed(attacker);
-                const rammingDV = calculateRammingDV(attackerBody, speedMetersPerTurn, netHits);
+                const rammingDV = RiggingRules.calculateRammingDV(attackerBody, speedMetersPerTurn, netHits);
 
                 // Defender resists damage
-                const defenderIncomingDamage = createPhysicalDamage(rammingDV);
-                defenderIncomingDamage.ap.base = defender.isType('character') ? -6 : 0;
-                defenderIncomingDamage.ap.value = defenderIncomingDamage.ap.base;
+                const defenderIncomingDamage = DataDefaults.createData('damage', {
+                    type: { base: 'physical', value: 'physical' },
+                    base: rammingDV,
+                    value: rammingDV
+                });
+                defenderIncomingDamage.ap.base = -6;
+                defenderIncomingDamage.ap.value = -6;
 
                 const defenderDamageToApply = await executePhysicalResistTest(defender, defenderIncomingDamage, test);
-
-                if (defenderDamageToApply > 0) {
-                    await DamageApplicationFlow.addPhysicalDamage(defender, createPhysicalDamage(defenderDamageToApply));
-                }
+                await applyPhysicalDamageWithSocketGuard(defender, defenderDamageToApply);
 
                 // Rammer vehicle resists half DV (rounded up) with 0 AP
                 const rammerDV = Math.ceil(rammingDV / 2);
                 let rammerDamageToApply = 0;
                 if (rammerDV > 0 && attacker.isType('vehicle')) {
-                    const rammerIncomingDamage = createPhysicalDamage(rammerDV);
+                    const rammerIncomingDamage = DataDefaults.createData('damage', {
+                        type: { base: 'physical', value: 'physical' },
+                        base: rammerDV,
+                        value: rammerDV
+                    });
                     rammerIncomingDamage.ap.base = 0;
                     rammerIncomingDamage.ap.value = 0;
 
                     rammerDamageToApply = await executePhysicalResistTest(attacker, rammerIncomingDamage, test);
-
-                    if (rammerDamageToApply > 0) {
-                        await DamageApplicationFlow.addPhysicalDamage(attacker, createPhysicalDamage(rammerDamageToApply));
-                    }
+                    await applyPhysicalDamageWithSocketGuard(attacker, rammerDamageToApply);
                 }
 
                 ui.notifications?.info(game.i18n.format('SR5.Rigger.RammingBothDamaged', {
@@ -334,13 +332,14 @@ export const RiggerActionFlows = {
 
         if (isEmergencyExit && !test.success && test.actor) {
             const impactDamage = 6;
-            const incomingDamage = createPhysicalDamage(impactDamage);
+            const incomingDamage = DataDefaults.createData('damage', {
+                type: { base: 'physical', value: 'physical' },
+                base: impactDamage,
+                value: impactDamage
+            });
 
             const damageToApply = await executePhysicalResistTest(test.actor, incomingDamage, test);
-
-            if (damageToApply > 0) {
-                await DamageApplicationFlow.addPhysicalDamage(test.actor, createPhysicalDamage(damageToApply));
-            }
+            await applyPhysicalDamageWithSocketGuard(test.actor, damageToApply);
 
             ui.notifications?.warn(game.i18n.format('SR5.Rigger.EmergencyExitFailure', {
                 actor: test.actor.name,

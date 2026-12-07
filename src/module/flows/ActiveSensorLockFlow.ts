@@ -4,6 +4,8 @@ import { SR5TokenDocument } from '@/module/token/SR5TokenDocument';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { OpposedTest } from '@/module/tests/OpposedTest';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import { FLAGS } from '@/module/constants';
+import { SocketMessage } from '@/module/sockets';
 
 const SENSOR_TARGETING_ACTION_ID = 'uWCPJNZNvGeCJkbl';
 
@@ -11,7 +13,6 @@ function isSensorTargetingItem(item?: any, title?: string, sourceItemUuid?: stri
     if (
         item?.id === SENSOR_TARGETING_ACTION_ID ||
         item?._stats?.compendiumSource?.includes(SENSOR_TARGETING_ACTION_ID) ||
-        item?.flags?.core?.sourceId?.includes(SENSOR_TARGETING_ACTION_ID) ||
         sourceItemUuid?.includes(SENSOR_TARGETING_ACTION_ID)
     ) {
         return true;
@@ -38,6 +39,16 @@ export const ActiveSensorLockFlow = {
 
         if (!targetActor) return;
 
+        if (!targetActor.isOwner && !game.user?.isGM) {
+            SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
+                action: 'applySensorLock',
+                targetUuid: targetActor.uuid,
+                attackerUuid: attacker.uuid,
+                netHits
+            });
+            return;
+        }
+
         // Clean up any existing sensor lock effect on this target from this same attacker only
         const existingEffects = targetActor.effects.filter(e =>
             (e.statuses.has('sr5sensorLock') || Boolean(e.getFlag('shadowrun5e', 'isSensorLock'))) &&
@@ -52,7 +63,7 @@ export const ActiveSensorLockFlow = {
             name: effectName,
             img: 'icons/svg/target.svg',
             origin: attacker.uuid,
-            duration: {},
+            duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
             statuses: ['sr5sensorLock'],
             flags: {
                 shadowrun5e: {
@@ -165,6 +176,15 @@ export const ActiveSensorLockFlow = {
             targetActor = target.actor;
         }
         if (!targetActor) return;
+
+        if (!targetActor.isOwner && !game.user?.isGM) {
+            SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
+                action: 'removeSensorLock',
+                targetUuid: targetActor.uuid,
+                attackerUuid: attackerUuid ?? null
+            });
+            return;
+        }
 
         const lockEffects = targetActor.effects.filter(e => {
             const isLock = e.statuses.has('sr5sensorLock') || Boolean(e.getFlag('shadowrun5e', 'isSensorLock'));

@@ -1,5 +1,6 @@
 import { DeepPartial } from 'fvtt-types/utils';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 import { OpposedTest } from '@/module/tests/OpposedTest';
 import { SuccessTestData } from '@/module/tests/SuccessTest';
 import { SR5Actor } from '@/module/actor/SR5Actor';
@@ -24,32 +25,9 @@ export class OpposedActiveSensorLockTest extends OpposedTest {
         return ['rigging'];
     }
 
-    static override _getDocumentTestAction(item: SR5Item, actor: SR5Actor): DeepPartial<MinimalActionType> {
+    static override _getDocumentTestAction(_item: SR5Item, actor: SR5Actor): DeepPartial<MinimalActionType> {
         if (!actor) return {};
-
-        if (actor.isType('vehicle')) {
-            if (actor.system.controlMode === 'autopilot') {
-                return {
-                    attribute: 'pilot',
-                    attribute2: '',
-                    skill: 'sneaking',
-                    limit: { attribute: 'handling' }
-                };
-            }
-            return {
-                attribute: 'reaction',
-                attribute2: '',
-                skill: 'sneaking',
-                limit: { attribute: 'handling' }
-            };
-        }
-
-        return {
-            attribute: 'agility',
-            attribute2: '',
-            skill: 'sneaking',
-            limit: { attribute: 'physical' }
-        };
+        return RiggingRules.resolveOpposedActorAction(actor, 'sensorLock');
     }
 
     static override _prepareActionTestData(
@@ -59,17 +37,7 @@ export class OpposedActiveSensorLockTest extends OpposedTest {
         againstData?: SuccessTestData
     ) {
         if (document instanceof SR5Actor) {
-            if (document.isType('vehicle')) {
-                action.attribute = document.system.controlMode === 'autopilot' ? 'pilot' : 'reaction';
-                action.attribute2 = '';
-                action.skill = 'sneaking';
-                action.limit.attribute = 'handling';
-            } else {
-                action.attribute = 'agility';
-                action.attribute2 = '';
-                action.skill = 'sneaking';
-                action.limit.attribute = 'physical';
-            }
+            RiggingRules.applyResolvedAction(action, RiggingRules.resolveOpposedActorAction(document, 'sensorLock'));
         }
 
         return super._prepareActionTestData(action, document, data, againstData);

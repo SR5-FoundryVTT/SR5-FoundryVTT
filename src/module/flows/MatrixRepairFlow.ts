@@ -1,23 +1,7 @@
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
 import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
-import type { DamageType } from '@/module/types/item/Action';
-
-function createMatrixDamage(value: number): DamageType {
-    return {
-        base: value,
-        value,
-        changes: [],
-        attribute: '',
-        base_formula_operator: 'add',
-        type: { base: 'matrix', value: 'matrix' },
-        element: { base: '', value: '' },
-        ap: { base: 0, value: 0, changes: [], attribute: '', base_formula_operator: 'add' },
-        biofeedback: '',
-        source: { actorId: '', itemId: '', itemName: '', itemType: '' },
-        normal_weapon: false
-    };
-}
+import { DataDefaults } from '@/module/data/DataDefaults';
 
 export const MatrixRepairFlow = {
     /**
@@ -51,7 +35,14 @@ export const MatrixRepairFlow = {
                     await device.healDamage('matrix', hits);
                     await device.setMatrixDamage(newDamage);
                 } else {
-                    await DamageApplicationFlow._addDamageToDeviceTrack(createMatrixDamage(-hits), device);
+                    await DamageApplicationFlow._addDamageToDeviceTrack(
+                        DataDefaults.createData('damage', {
+                            type: { base: 'matrix', value: 'matrix' },
+                            base: -hits,
+                            value: -hits
+                        }),
+                        device
+                    );
                 }
                 ui.notifications?.info(game.i18n.format('SR5.Infos.MatrixDamageRepaired', {
                     hits: String(hits),

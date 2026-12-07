@@ -32,13 +32,6 @@ export const RiggingHooks = {
         ActiveSensorLockFlow.applySensorLockDefensePenalty(test);
     },
 
-    onTestPrepareBaseValues: (test: SuccessTest) => {
-        RiggingTestDataFlow.addControlRigModifier(test);
-        RiggingTestDataFlow.addMatrixModifier(test);
-        RiggingTestDataFlow.addVehicleHandlingDamageModifier(test);
-        ActiveSensorLockFlow.applySensorLockDefensePenalty(test);
-    },
-
     onBeforePrepareTestDataWithAction_ReplaceAttributesForMental: (action: ActionRollType, document: SR5Item|SR5Actor) => {
         RiggingTestDataFlow.replacePhysicalAttributesForMentalDriver(action, document);
     },
