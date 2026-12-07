@@ -144,6 +144,7 @@ import { MatrixICFlow } from './actor/flows/MatrixICFlow';
 import { MatrixNetworkFlow } from './item/flows/MatrixNetworkFlow';
 import { SocketMessage } from './sockets';
 import { TagifyHooks } from '@/module/tagify/TagifyHooks';
+import { RiggingHooks } from '@/module/tests/hooks/RiggingHooks';
 import { SocketMessageFlow } from './flows/SocketMessageFlow';
 import { CompendiumBrowser } from './apps/compendiumBrowser/CompendiumBrowser';
 import { Skill } from './types/item/Skill';
@@ -193,6 +194,7 @@ export class HooksManager {
         Hooks.on('updateWorldTime', foundry.utils.debounce(() => { void PreparationDecayFlow.onWorldTimeChange(); }, 250));
 
         MatrixHooks.registerHooks();
+        RiggingHooks.registerHooks();
         TagifyHooks.registerHooks();
 
         RenderSettings.listen();

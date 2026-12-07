@@ -37,6 +37,7 @@ export class VehicleParser {
             const system = vehicleActorData.system;
             system.driver = actor.id!;
             system.isDrone = vehicle.isdrone === "True";
+            system.model = vehicle.name_english || vehicle.name || '';
             const categoryName = vehicle.category_english || vehicle.category || '';
 
             if (system.isDrone)

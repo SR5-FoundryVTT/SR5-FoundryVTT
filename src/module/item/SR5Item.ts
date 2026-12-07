@@ -1663,29 +1663,33 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
             const sys = changed.system as { sharing?: number; noise_reduction?: number; technology?: { rating?: number } } | undefined;
             if (sys) {
                 const currentRating = sys.technology?.rating !== undefined
-                    ? Number(sys.technology.rating)
+                    ? Math.max(0, Number(sys.technology.rating) || 0)
                     : this.getRating();
 
                 let sharing = sys.sharing !== undefined ? Number(sys.sharing) : Number(this.system.sharing || 0);
                 let noiseReduction = sys.noise_reduction !== undefined ? Number(sys.noise_reduction) : Number(this.system.noise_reduction || 0);
 
-                if (sys.sharing !== undefined) {
-                    sharing = Math.max(0, Math.min(currentRating, sharing));
+                sharing = Math.max(0, Math.min(currentRating, sharing));
+                noiseReduction = Math.max(0, Math.min(currentRating, noiseReduction));
+
+                if (sys.sharing !== undefined && sys.noise_reduction === undefined) {
                     sys.sharing = sharing;
                     if (sharing + noiseReduction > currentRating) {
                         sys.noise_reduction = Math.max(0, currentRating - sharing);
                     }
-                } else if (sys.noise_reduction !== undefined) {
-                    noiseReduction = Math.max(0, Math.min(currentRating, noiseReduction));
+                } else if (sys.noise_reduction !== undefined && sys.sharing === undefined) {
                     sys.noise_reduction = noiseReduction;
                     if (sharing + noiseReduction > currentRating) {
                         sys.sharing = Math.max(0, currentRating - noiseReduction);
                     }
-                } else if (sys.technology?.rating !== undefined) {
+                } else if (sys.sharing !== undefined || sys.noise_reduction !== undefined || sys.technology?.rating !== undefined) {
                     if (sharing + noiseReduction > currentRating) {
                         sharing = Math.min(sharing, currentRating);
                         sys.sharing = sharing;
                         sys.noise_reduction = Math.max(0, currentRating - sharing);
+                    } else {
+                        if (sys.sharing !== undefined) sys.sharing = sharing;
+                        if (sys.noise_reduction !== undefined) sys.noise_reduction = noiseReduction;
                     }
                 }
             }

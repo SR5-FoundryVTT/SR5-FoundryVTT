@@ -221,7 +221,6 @@ declare module "fvtt-types/configuration" {
                 lastComplexFormLevel?: ComplexFormLevelType;
                 lastFireRange?: FireRangeType;
                 embeddedItems: Item.Source[];
-                rccUuid?: string;
                 isTourDocument?: boolean;
             };
         };
@@ -233,11 +232,6 @@ declare module "fvtt-types/configuration" {
         Token: {
             shadowrun5e: {
                 TokenMovementPhaseMarkers?: MovementPhaseMarker[];
-            };
-        };
-        TokenDocument: {
-            shadowrun5e: {
-                TokenUseRoutingLib?: boolean;
             };
         };
         User: {

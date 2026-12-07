@@ -3,8 +3,9 @@ import { SR5Item } from '@/module/item/SR5Item';
 import { AttributeRules } from '@/module/rules/AttributeRules';
 import { SkillRules } from '@/module/rules/SkillRules';
 import { SuccessTestData } from '@/module/tests/SuccessTest';
-
-const { fromUuidSync } = foundry.utils;
+import { SR5 } from '@/module/config';
+import { DataDefaults } from '@/module/data/DataDefaults';
+import { ModifiableValue } from '@/module/mods/ModifiableValue';
 
 export class RiggingRules {
     /**
@@ -64,7 +65,7 @@ export class RiggingRules {
 
     /**
      * Get all equipped autosofts on the RCC owner that belong to this RCC device.
-     * Includes autosofts explicitly linked to this RCC or unlinked autosofts when this RCC is the owner's active Matrix device.
+     * Requires autosofts to be explicitly linked to this RCC via technology.master.
      */
     static getAllMatchingRCCAutosofts(rccItem: SR5Item): SR5Item<'program'>[] {
         if (!rccItem.isType('device') || rccItem.system.category !== 'rcc') return [];
@@ -73,15 +74,10 @@ export class RiggingRules {
         if (!owner) return [];
 
         const programs = (owner.itemsForType.get('program') || []).filter(item => item.isType('program'));
-        const activeDeviceUuid = owner.getMatrixDevice()?.uuid;
 
         return programs.filter(item => {
             if (item.system.type !== 'autosoft' || !item.isEquipped()) return false;
-            const itemMaster = item.system.technology?.master || (item.getFlag('shadowrun5e', 'rccUuid') as string | undefined);
-            if (itemMaster) {
-                return itemMaster === rccItem.uuid;
-            }
-            return activeDeviceUuid === rccItem.uuid;
+            return item.system.technology?.master === rccItem.uuid;
         });
     }
 
@@ -170,17 +166,9 @@ export class RiggingRules {
         // 1. Targeting autosoft matches specific targetWeapon if specified
         if (item.system.autosoftType === 'targeting' && item.system.targetWeapon) {
             const tw = item.system.targetWeapon.trim();
-            let twName = tw.toLowerCase();
-            if (tw.startsWith('Actor.') || tw.startsWith('Compendium.') || tw.startsWith('Item.')) {
-                if (requestedWeaponUuid && tw === requestedWeaponUuid) {
-                    // Exact UUID match
-                } else {
-                    const resolved = fromUuidSync(tw) as SR5Item | null;
-                    if (resolved?.name) {
-                        twName = resolved.name.toLowerCase();
-                    }
-                }
-            }
+            const droneWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
+            const twName = droneWeapons.find(w => w.uuid === tw || w.id === tw)?.name?.trim().toLowerCase()
+                ?? item.targetWeaponLabel.trim().toLowerCase();
 
             if (requestedWeapon || requestedWeaponUuid) {
                 const rw = requestedWeapon.trim().toLowerCase();
@@ -190,7 +178,6 @@ export class RiggingRules {
                     return false;
                 }
             } else {
-                const droneWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
                 const hasMatchingWeapon = droneWeapons.some(w => {
                     if (w.uuid === tw || w.id === tw) return true;
                     const wName = (w.name || '').trim().toLowerCase();
@@ -304,5 +291,88 @@ export class RiggingRules {
         }
 
         return { rating: 0, source: 'none' };
+    }
+
+    /**
+     * Inject effective autosoft ratings into vehicle rollData skills without mutating actor.system.
+     */
+    static injectAutosoftSkills(
+        drone: SR5Actor,
+        rollData: SR5Actor['system'],
+        options?: { weaponItem?: SR5Item; localize?: (key: string) => string }
+    ) {
+        if (!drone.isType('vehicle')) return;
+
+        rollData.skills = structuredClone(rollData.skills);
+
+        for (const skill of Object.values(rollData.skills.active)) {
+            if (new ModifiableValue(skill).get('SR5.Autosoft') !== undefined) {
+                ModifiableValue.remove(skill, 'SR5.Autosoft');
+                ModifiableValue.calcTotal(skill);
+            }
+        }
+
+        const effectiveAutosofts = this.getAllEffectiveAutosofts(drone);
+        if (effectiveAutosofts.length === 0) return;
+
+        const allWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
+        const equippedWeapons = allWeapons.filter(w => w.isEquipped());
+        const candidateWeapons = equippedWeapons.length > 0 ? equippedWeapons : allWeapons;
+
+        for (const autosoft of effectiveAutosofts) {
+            const skillKey = this.getSkillForAutosoft(autosoft, drone);
+            if (!skillKey) continue;
+
+            const autosoftType = autosoft.system.autosoftType || '';
+            let rating = 0;
+
+            if (autosoftType === 'targeting' && autosoft.system.targetWeapon) {
+                if (options?.weaponItem) {
+                    rating = this.getEffectiveAutosoft(drone, 'targeting', {
+                        weapon: options.weaponItem.name ?? '',
+                        weaponUuid: options.weaponItem.uuid ?? '',
+                        skill: skillKey,
+                    }).rating;
+                } else {
+                    for (const weapon of candidateWeapons) {
+                        const effective = this.getEffectiveAutosoft(drone, 'targeting', {
+                            weapon: weapon.name ?? '',
+                            weaponUuid: weapon.uuid ?? '',
+                            skill: skillKey,
+                        });
+                        if (effective.rating > rating) {
+                            rating = effective.rating;
+                        }
+                    }
+                }
+            } else {
+                rating = this.getEffectiveAutosoft(drone, autosoftType, { skill: skillKey }).rating;
+            }
+
+            if (rating <= 0) continue;
+
+            const existingSkill = rollData.skills.active[skillKey];
+            if (existingSkill) {
+                const currentAutoRating = new ModifiableValue(existingSkill).get('SR5.Autosoft') ?? 0;
+                ModifiableValue.addUnique(existingSkill, 'SR5.Autosoft', Math.max(currentAutoRating, rating), { type: 'upgrade' });
+                ModifiableValue.calcTotal(existingSkill);
+            } else {
+                const skillName = (SR5.activeSkills as Record<string, string>)[skillKey] || skillKey;
+                const skillField = DataDefaults.createData('skill_field', {
+                    id: autosoft.id || skillKey,
+                    key: skillKey,
+                    name: skillName,
+                    img: autosoft.img || 'icons/svg/item-bag.svg',
+                    label: options?.localize ? options.localize(skillName) : skillName,
+                    base: 0,
+                    attribute: 'pilot',
+                    canDefault: true,
+                    specs: [],
+                });
+                ModifiableValue.addUnique(skillField, 'SR5.Autosoft', rating, { type: 'upgrade' });
+                ModifiableValue.calcTotal(skillField);
+                rollData.skills.active[skillKey] = skillField;
+            }
+        }
     }
 }

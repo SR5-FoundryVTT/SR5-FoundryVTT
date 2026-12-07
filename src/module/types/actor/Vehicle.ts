@@ -10,7 +10,7 @@ import { VisibilityChecks } from "../template/Visibility";
 import { ModifiableField } from "../fields/ModifiableField";
 import { Attributes, AttributeField } from "../template/Attributes";
 import { CommonData, PhysicalCombatValues, CreateModifiers, ActorBase } from "./Common";
-const { SchemaField, NumberField, BooleanField, StringField, ArrayField } = foundry.data.fields;
+const { SchemaField, NumberField, BooleanField, StringField } = foundry.data.fields;
 
 const VehicleStats = () => ({
     pilot: new ModifiableField(AttributeField()),
