@@ -44,7 +44,8 @@ export const ActiveSensorLockFlow = {
                 action: 'applySensorLock',
                 targetUuid: targetActor.uuid,
                 attackerUuid: attacker.uuid,
-                netHits
+                netHits,
+                requestingUserId: game.user?.id
             });
             return;
         }
@@ -127,6 +128,9 @@ export const ActiveSensorLockFlow = {
     async processActiveSensorLock(test: SuccessTest) {
         if (!test) return;
 
+        // OpposedActiveSensorLockTest.processFailure() already applies the sensor lock.
+        if (test.opposing && test.type === 'OpposedActiveSensorLockTest') return;
+
         // Case 1: Opposed test where defender attempted to avoid Active Sensor Targeting
         if (test.opposing && (test as OpposedTest).against) {
             const opposedTest = test as OpposedTest;
@@ -181,7 +185,8 @@ export const ActiveSensorLockFlow = {
             SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
                 action: 'removeSensorLock',
                 targetUuid: targetActor.uuid,
-                attackerUuid: attackerUuid ?? null
+                attackerUuid: attackerUuid ?? null,
+                requestingUserId: game.user?.id
             });
             return;
         }

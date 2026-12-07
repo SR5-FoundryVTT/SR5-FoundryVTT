@@ -235,7 +235,6 @@ declare module "fvtt-types/configuration" {
                 lastComplexFormLevel?: ComplexFormLevelType;
                 lastFireRange?: FireRangeType;
                 embeddedItems: Item.Source[];
-                jumpedInEffectId?: string;
                 isRiggerInterface?: boolean;
             };
         };

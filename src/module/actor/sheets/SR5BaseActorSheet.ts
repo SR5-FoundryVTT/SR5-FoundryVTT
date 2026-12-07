@@ -38,9 +38,7 @@ import { ActorSkillFlow } from '../flows/ActorSkillFlow';
 import { ModifiableValueType } from '@/module/types/template/Base';
 import { isElementInstance } from '@/module/utils/dom';
 import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
-import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
-import { RiggerFlow } from '@/module/flows/RiggerFlow';
-import { DataDefaults } from '@/module/data/DataDefaults';
+import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
 
 const { TextEditor } = foundry.applications.ux;
 const { fromUuid, fromUuidSync } = foundry.utils;
@@ -1267,25 +1265,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await this.document.applyDefeatedStatus();
 
         if (wasJumpedInVehicle) {
-            if (track === 'physical' && value > prevPhysical) {
-                const damageDelta = value - prevPhysical;
-                await MatrixDamageFlow.determineBiofeedbackDamage(
-                    this.actor,
-                    DataDefaults.createData('damage', {
-                        type: { base: 'physical', value: 'physical' },
-                        base: damageDelta,
-                        value: damageDelta
-                    })
-                );
-            }
-
-            const physTrack = this.actor.getPhysicalTrack();
-            const matTrack = this.actor.getMatrixTrack();
-            if (((track === 'physical' && physTrack && physTrack.max > 0 && physTrack.value >= physTrack.max)
-                || (track === 'matrix' && matTrack && matTrack.max > 0 && matTrack.value >= matTrack.max))
-                && this.actor.system.controlMode === 'rigger') {
-                await RiggerFlow.ejectDriver(this.actor, true);
-            }
+            await DamageApplicationFlow.handleManualConditionMonitorChange(this.actor, track, prevPhysical, value);
         }
     }
 

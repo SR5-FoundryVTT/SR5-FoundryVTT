@@ -18,11 +18,6 @@ const ModificationData = () => ({
         required: true,
         choices: SR5.modificationCategories,
     }),
-    subCategory: new StringField({
-        blank: true,
-        required: false,
-        initial: '',
-    }),
     mod_weapon: new SchemaField({
         mount_point: new StringField({
             blank: true,

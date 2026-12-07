@@ -121,31 +121,36 @@ export const RiggerFlow = {
         const currentDriver = driver || vehicle.getVehicleDriver() || null;
 
         // 1. Update vehicle controlMode to targetMode (defaults to 'autopilot')
-        await vehicle.update({ system: { controlMode: options.targetMode ?? 'autopilot' } });
-
         // 2. Defensively clean up any legacy jumped-in Active Effect if present
-        const jumpedInEffects = vehicle.effects.filter(e => e.getFlag('shadowrun5e', 'isJumpedInEffect') === true).map(e => e.id);
-        if (jumpedInEffects.length > 0) {
-            await vehicle.deleteEmbeddedDocuments('ActiveEffect', jumpedInEffects);
+        const canUpdateVehicle = vehicle.isOwner || Boolean(game.user?.isGM);
+        if (canUpdateVehicle) {
+            await vehicle.update({ system: { controlMode: options.targetMode ?? 'autopilot' } });
+
+            const jumpedInEffects = vehicle.effects.filter(e => e.getFlag('shadowrun5e', 'isJumpedInEffect') === true).map(e => e.id);
+            if (jumpedInEffects.length > 0) {
+                await vehicle.deleteEmbeddedDocuments('ActiveEffect', jumpedInEffects);
+            }
+            await vehicle.unsetFlag(SYSTEM_NAME, 'jumpedInEffectId');
         }
-        await vehicle.unsetFlag(SYSTEM_NAME, 'jumpedInEffectId');
 
         // 3. Unlock driver token movement & unset flags & restore initiative mode
         if (currentDriver) {
-            await TokenLockHooks.setJumpedInState(currentDriver, vehicle, false);
-            await currentDriver.unsetFlag(SYSTEM_NAME, 'jumpedInVehicleUuid');
+            if (currentDriver.isOwner || game.user?.isGM) {
+                await TokenLockHooks.setJumpedInState(currentDriver, canUpdateVehicle ? vehicle : null, false);
+                await currentDriver.unsetFlag(SYSTEM_NAME, 'jumpedInVehicleUuid');
 
-            if (currentDriver.isType('character')) {
-                const prevMode = currentDriver.getFlag(SYSTEM_NAME, 'previousInitiativeMode') as InitiativeModeOptions | undefined;
-                if (prevMode) {
-                    await currentDriver.setInitiativeMode(prevMode);
-                    await currentDriver.unsetFlag(SYSTEM_NAME, 'previousInitiativeMode');
-                } else {
-                    await currentDriver.setInitiativeMode('meatspace');
+                if (currentDriver.isType('character')) {
+                    const prevMode = currentDriver.getFlag(SYSTEM_NAME, 'previousInitiativeMode') as InitiativeModeOptions | undefined;
+                    if (prevMode) {
+                        await currentDriver.setInitiativeMode(prevMode);
+                        await currentDriver.unsetFlag(SYSTEM_NAME, 'previousInitiativeMode');
+                    } else {
+                        await currentDriver.setInitiativeMode('meatspace');
+                    }
                 }
             }
         } else {
-            await TokenLockHooks.setJumpedInState(null, vehicle, false);
+            await TokenLockHooks.setJumpedInState(null, canUpdateVehicle ? vehicle : null, false);
         }
 
         // Note: Driver is retained on vehicle/drone so rigger retains PAN ownership
@@ -274,26 +279,14 @@ export const RiggerFlow = {
     },
 
     /**
-     * Set all other vehicles/drones owned or controlled by the driver to 'autopilot'.
-     * For player actors, this includes all vehicles owned by the player user(s).
-     * For GM/NPC actors, only vehicles explicitly driven by or slaved to this driver are reset.
+     * Set all other vehicles/drones driven by or slaved to the driver to 'autopilot'.
      */
     async resetOtherDriverVehiclesToAutopilot(driver: SR5Actor, currentVehicle: SR5Actor) {
         if (!driver || !currentVehicle) return;
 
-        const playerOwners = (game.users?.contents || []).filter(u => !u.isGM && driver.testUserPermission(u, 'OWNER'));
-
         const isOwnedByDriver = (candidate: SR5Actor): boolean => {
             if (!candidate || !candidate.isType('vehicle') || candidate.uuid === currentVehicle.uuid) return false;
-            // 1. Explicitly driven by this driver
-            if (candidate.system.driver === driver.uuid || candidate.getVehicleDriver()?.uuid === driver.uuid) return true;
-            // 2. Slaved to driver's RCC
-            if (candidate.master?.actorOwner?.uuid === driver.uuid) return true;
-            // 3. ActorOwnershipFlow ownership check
-            if (ActorOwnershipFlow._isOwnerOfActor(driver, candidate)) return true;
-            // 4. Owned by the same player user(s) as the driver
-            if (playerOwners.length > 0 && playerOwners.some(u => candidate.testUserPermission(u, 'OWNER'))) return true;
-            return false;
+            return candidate.system.driver === driver.uuid || ActorOwnershipFlow._isOwnerOfActor(driver, candidate);
         };
 
         const processedUuids = new Set<string>();
@@ -317,6 +310,7 @@ export const RiggerFlow = {
         }
 
         for (const v of toReset) {
+            if (!v.isOwner && !game.user?.isGM) continue;
             if (v.system.controlMode === 'rigger') {
                 await v.update({ system: { controlMode: 'autopilot' } });
             }

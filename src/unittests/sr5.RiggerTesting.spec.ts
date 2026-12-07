@@ -6,6 +6,7 @@ import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VehiclePrep } from '@/module/actor/prep/VehiclePrep';
 import { TokenLockHooks } from '@/module/token/TokenLockHooks';
+import { DataDefaults } from '@/module/data/DataDefaults';
 
 export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -469,6 +470,97 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                 { constrainOptions: { ignoreWalls: false, ignoreCost: false } } as unknown as TokenDocument.MovementOperation
             );
             assert.isUndefined(moveAfterJumpOut);
+        });
+
+        it('Identifies rigger interface modification names case-insensitively', () => {
+            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger Interface'));
+            assert.isTrue(RiggingRules.isRiggerInterfaceModName('  rigger adaptation  '));
+            assert.isFalse(RiggingRules.isRiggerInterfaceModName('Armor Plating'));
+            assert.isFalse(RiggingRules.isRiggerInterfaceModName(''));
+            assert.isFalse(RiggingRules.isRiggerInterfaceModName(null));
+            assert.isFalse(RiggingRules.isRiggerInterfaceModName(undefined));
+        });
+
+        it('Resolves opposed actor actions for vehicles and characters in rigging and sensorLock variants', async () => {
+            const character = await createDriver();
+            const autopilotVehicle = await factory.createActor({
+                type: 'vehicle',
+                system: { controlMode: 'autopilot', vehicleType: 'ground', environment: 'handling' }
+            });
+            const riggerVehicle = await factory.createActor({
+                type: 'vehicle',
+                system: { controlMode: 'rigger', vehicleType: 'air', environment: 'handling' }
+            });
+
+            // Vehicle in autopilot vs rigger for vehicle variant
+            assert.deepEqual(RiggingRules.resolveOpposedActorAction(autopilotVehicle, 'vehicle'), {
+                attribute: 'pilot',
+                attribute2: '',
+                skill: 'pilot_ground_craft',
+                limit: { attribute: 'handling' }
+            });
+            assert.deepEqual(RiggingRules.resolveOpposedActorAction(riggerVehicle, 'vehicle', { limitAttribute: 'speed' }), {
+                attribute: 'reaction',
+                attribute2: '',
+                skill: 'pilot_aircraft',
+                limit: { attribute: 'speed' }
+            });
+
+            // Vehicle sensorLock variant
+            assert.deepEqual(RiggingRules.resolveOpposedActorAction(autopilotVehicle, 'sensorLock'), {
+                attribute: 'pilot',
+                attribute2: '',
+                skill: 'sneaking',
+                limit: { attribute: 'handling' }
+            });
+
+            // Character sensorLock, explicit opposedSkill/opposedAttribute, and default defense
+            assert.deepEqual(RiggingRules.resolveOpposedActorAction(character, 'sensorLock'), {
+                attribute: 'agility',
+                attribute2: '',
+                skill: 'sneaking',
+                limit: { attribute: 'physical' }
+            });
+            assert.deepEqual(RiggingRules.resolveOpposedActorAction(character, 'vehicle', {
+                opposedAttribute: 'intuition',
+                opposedSkill: 'gymnastics'
+            }), {
+                attribute: 'intuition',
+                attribute2: '',
+                skill: 'gymnastics'
+            });
+            assert.deepEqual(RiggingRules.resolveOpposedActorAction(character, 'vehicle'), {
+                attribute: 'reaction',
+                attribute2: 'intuition',
+                skill: ''
+            });
+        });
+
+        it('Applies resolved action fields onto ActionRollType without overwriting omitted fields', () => {
+            const action = DataDefaults.createData('action_roll', {
+                attribute: 'agility',
+                attribute2: 'logic',
+                skill: 'automatics',
+                limit: { attribute: 'physical' }
+            });
+
+            RiggingRules.applyResolvedAction(action, {
+                attribute: 'reaction',
+                skill: 'pilot_ground_craft'
+            });
+
+            assert.equal(action.attribute, 'reaction');
+            assert.equal(action.attribute2, 'logic');
+            assert.equal(action.skill, 'pilot_ground_craft');
+            assert.equal(action.limit.attribute, 'physical');
+
+            RiggingRules.applyResolvedAction(action, {
+                attribute2: '',
+                limit: { attribute: 'handling' }
+            });
+
+            assert.equal(action.attribute2, '');
+            assert.equal(action.limit.attribute, 'handling');
         });
     });
 };

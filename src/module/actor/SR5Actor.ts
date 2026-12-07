@@ -337,7 +337,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         else if (this.isType('sprite'))
             SpritePrep.prepareDerivedData(this.system, items);
         else if (this.isType('vehicle'))
-            VehiclePrep.prepareDerivedData(this.system, items, this);
+            VehiclePrep.prepareDerivedData(this.system, items);
         else if (this.isType('ic'))
             ICPrep.prepareDerivedData(this.system, items);
     }
@@ -1744,12 +1744,17 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         return driver;
     }
 
+    private _resolveJumpTargets(targetVehicle?: SR5Actor): { vehicle: SR5Actor | null; driver: SR5Actor | null } {
+        const vehicle = targetVehicle || (this.isType('vehicle') ? this : null);
+        const driver = this.isType('vehicle') ? (this.getVehicleDriver() || null) : this;
+        return { vehicle, driver };
+    }
+
     /**
      * Jump a rigger/character actor into a vehicle actor, or jump into a specified vehicle.
      */
     async jumpIn(targetVehicle?: SR5Actor) {
-        const vehicle = targetVehicle || (this.isType('vehicle') ? this : null);
-        const driver = this.isType('vehicle') ? (this.getVehicleDriver() || null) : this;
+        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
         if (vehicle && driver) {
             await RiggerFlow.jumpIn(driver, vehicle);
         }
@@ -1759,8 +1764,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * Jump out of a vehicle actor.
      */
     async jumpOut(targetVehicle?: SR5Actor) {
-        const vehicle = targetVehicle || (this.isType('vehicle') ? this : null);
-        const driver = this.isType('vehicle') ? (this.getVehicleDriver() || null) : this;
+        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
         if (vehicle) {
             await RiggerFlow.jumpOut(driver, vehicle);
         }
@@ -1779,8 +1783,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * Toggle jump-in / jump-out state between driver and vehicle.
      */
     async toggleJumpIn(targetVehicle?: SR5Actor) {
-        const vehicle = targetVehicle || (this.isType('vehicle') ? this : null);
-        const driver = this.isType('vehicle') ? (this.getVehicleDriver() || null) : this;
+        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
         if (vehicle) {
             await RiggerFlow.toggleJumpIn(driver, vehicle);
         }

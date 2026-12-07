@@ -6,10 +6,18 @@ import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
 const ALLOWED_RIGGER_STATUS_IDS = new Set(['sr5spunOut']);
 
 export type RiggerTargetMutationData =
-    | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number }
-    | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null }
-    | { action: 'toggleStatusEffect'; targetUuid: string; statusId: string; active: boolean }
-    | { action: 'applyPhysicalDamage'; targetUuid: string; amount: number };
+    | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number; requestingUserId?: string }
+    | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null; requestingUserId?: string }
+    | { action: 'toggleStatusEffect'; targetUuid: string; statusId: string; active: boolean; sourceActorUuid?: string; requestingUserId?: string }
+    | { action: 'applyPhysicalDamage'; targetUuid: string; amount: number; sourceActorUuid?: string; requestingUserId?: string };
+
+async function authorizeSourceActor(sender: User, actorUuid?: string): Promise<SR5Actor | null> {
+    if (!actorUuid) return null;
+    const sourceActor = await fromUuid(actorUuid);
+    if (!(sourceActor instanceof SR5Actor)) return null;
+    if (!sender.isGM && !sourceActor.testUserPermission(sender, 'OWNER')) return null;
+    return sourceActor;
+}
 
 /**
  * Handle different socket related flows that are not specifically connected to single functions but overall socket behavior or helpers.
@@ -42,31 +50,44 @@ export const SocketMessageFlow = {
         const data = message.data as RiggerTargetMutationData | undefined;
         if (!data?.targetUuid) return;
 
+        const sender = data.requestingUserId ? game.users?.get(data.requestingUserId) : undefined;
+        if (!sender) return;
+
         const target = await fromUuid(data.targetUuid);
         if (!(target instanceof SR5Actor)) return;
 
         switch (data.action) {
             case 'applySensorLock': {
-                const attacker = await fromUuid(data.attackerUuid);
-                if (attacker instanceof SR5Actor) {
+                const attacker = await authorizeSourceActor(sender, data.attackerUuid);
+                if (attacker) {
                     await ActiveSensorLockFlow.applySensorLock(attacker, target, Number(data.netHits) || 0);
                 }
                 break;
             }
             case 'removeSensorLock': {
-                await ActiveSensorLockFlow.removeSensorLock(target, data.attackerUuid);
+                let authorized = sender.isGM || target.testUserPermission(sender, 'OWNER');
+                if (!authorized && data.attackerUuid) {
+                    const attacker = await fromUuid(data.attackerUuid);
+                    authorized = attacker instanceof SR5Actor && attacker.testUserPermission(sender, 'OWNER');
+                }
+                if (authorized) {
+                    await ActiveSensorLockFlow.removeSensorLock(target, data.attackerUuid);
+                }
                 break;
             }
             case 'toggleStatusEffect': {
-                if (ALLOWED_RIGGER_STATUS_IDS.has(data.statusId)) {
+                const sourceActor = await authorizeSourceActor(sender, data.sourceActorUuid);
+                if (sourceActor && ALLOWED_RIGGER_STATUS_IDS.has(data.statusId)) {
                     await target.toggleStatusEffect(data.statusId, { active: Boolean(data.active) });
                 }
                 break;
             }
             case 'applyPhysicalDamage': {
+                const sourceActor = await authorizeSourceActor(sender, data.sourceActorUuid);
+                if (!sourceActor) break;
                 const amount = Number(data.amount) || 0;
                 if (amount > 0) {
-                    await DamageApplicationFlow.addPhysicalDamage(
+                    await DamageApplicationFlow.addDamage(
                         target,
                         DataDefaults.createData('damage', {
                             type: { base: 'physical', value: 'physical' },

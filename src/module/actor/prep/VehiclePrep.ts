@@ -13,14 +13,13 @@ import { ModifiableFieldPrep } from './functions/ModifiableFieldPrep';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { ItemPrep } from './functions/ItemPrep';
 import { ItemAvailabilityFlow } from '@/module/item/flows/ItemAvailabilityFlow';
-import type { SR5Actor } from '@/module/actor/SR5Actor';
 
 export class VehiclePrep {
     static prepareBaseData(system: Actor.SystemOfType<'vehicle'>) {
         ModifiableFieldPrep.resetAllModifiers(system);
     }
 
-    static prepareDerivedData(system: Actor.SystemOfType<'vehicle'>, items: SR5Item[], _actor?: SR5Actor) {
+    static prepareDerivedData(system: Actor.SystemOfType<'vehicle'>, items: SR5Item[]) {
         VehiclePrep.prepareVehicleStats(system);
         VehiclePrep.prepareDeviceAttributes(system);
         VehiclePrep.prepareLimits(system);

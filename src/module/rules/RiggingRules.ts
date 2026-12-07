@@ -27,7 +27,7 @@ export class RiggingRules {
         const driverInit = (driver.system.initiative as any)?.matrix ?? driver.system.initiative?.current;
         if (!driverInit || !rollData.initiative?.current) return;
 
-        rollData.initiative = foundry.utils.deepClone(rollData.initiative);
+        rollData.initiative = structuredClone(rollData.initiative);
 
         const constVal = driverInit.constant?.value ?? 0;
         const diceVal = driverInit.dice?.value ?? 0;
@@ -153,5 +153,13 @@ export class RiggingRules {
         if (resolved.attribute2 !== undefined) action.attribute2 = resolved.attribute2;
         if (resolved.skill !== undefined) action.skill = resolved.skill;
         if (resolved.limit?.attribute !== undefined) action.limit.attribute = resolved.limit.attribute;
+    }
+
+    /**
+     * Determine whether a vehicle modification name designates a Rigger Interface.
+     */
+    static isRiggerInterfaceModName(name?: string | null): boolean {
+        const normalized = (name ?? '').trim().toLowerCase();
+        return normalized === 'rigger interface' || normalized === 'rigger adaptation';
     }
 }

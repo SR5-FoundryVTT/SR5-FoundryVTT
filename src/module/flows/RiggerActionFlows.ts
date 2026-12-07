@@ -38,19 +38,21 @@ export function matchesActionId(
     return fallbackNames.some(fb => name.includes(fb.toLowerCase()));
 }
 
-async function applyPhysicalDamageWithSocketGuard(target: SR5Actor, amount: number) {
+async function applyPhysicalDamageWithSocketGuard(target: SR5Actor, amount: number, sourceActorUuid?: string | null) {
     if (amount <= 0) return;
 
     if (!target.isOwner && !game.user?.isGM) {
         SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
             action: 'applyPhysicalDamage',
             targetUuid: target.uuid,
-            amount
+            amount,
+            sourceActorUuid: sourceActorUuid ?? undefined,
+            requestingUserId: game.user?.id
         });
         return;
     }
 
-    await DamageApplicationFlow.addPhysicalDamage(
+    await DamageApplicationFlow.addDamage(
         target,
         DataDefaults.createData('damage', { type: { base: 'physical', value: 'physical' }, base: amount, value: amount })
     );
@@ -195,7 +197,9 @@ export const RiggerActionFlows = {
                         action: 'toggleStatusEffect',
                         targetUuid: defender.uuid,
                         statusId: 'sr5spunOut',
-                        active: true
+                        active: true,
+                        sourceActorUuid: test.against?.actor?.uuid ?? test.actor?.uuid,
+                        requestingUserId: game.user?.id
                     });
                 } else {
                     await defender.toggleStatusEffect('sr5spunOut', { active: true });
@@ -285,7 +289,11 @@ export const RiggerActionFlows = {
                 defenderIncomingDamage.ap.value = -6;
 
                 const defenderDamageToApply = await executePhysicalResistTest(defender, defenderIncomingDamage, test);
-                await applyPhysicalDamageWithSocketGuard(defender, defenderDamageToApply);
+                await applyPhysicalDamageWithSocketGuard(
+                    defender,
+                    defenderDamageToApply,
+                    test.against?.actor?.uuid ?? test.actor?.uuid
+                );
 
                 // Rammer vehicle resists half DV (rounded up) with 0 AP
                 const rammerDV = Math.ceil(rammingDV / 2);
@@ -300,7 +308,11 @@ export const RiggerActionFlows = {
                     rammerIncomingDamage.ap.value = 0;
 
                     rammerDamageToApply = await executePhysicalResistTest(attacker, rammerIncomingDamage, test);
-                    await applyPhysicalDamageWithSocketGuard(attacker, rammerDamageToApply);
+                    await applyPhysicalDamageWithSocketGuard(
+                        attacker,
+                        rammerDamageToApply,
+                        defender.isOwner ? defender.uuid : attacker.uuid
+                    );
                 }
 
                 ui.notifications?.info(game.i18n.format('SR5.Rigger.RammingBothDamaged', {
@@ -336,7 +348,7 @@ export const RiggerActionFlows = {
             });
 
             const damageToApply = await executePhysicalResistTest(test.actor, incomingDamage, test);
-            await applyPhysicalDamageWithSocketGuard(test.actor, damageToApply);
+            await applyPhysicalDamageWithSocketGuard(test.actor, damageToApply, test.actor.uuid);
 
             ui.notifications?.warn(game.i18n.format('SR5.Rigger.EmergencyExitFailure', {
                 actor: test.actor.name,
