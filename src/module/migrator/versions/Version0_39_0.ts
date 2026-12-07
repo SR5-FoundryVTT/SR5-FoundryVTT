@@ -34,9 +34,14 @@ export class Version0_39_0 extends VersionMigration {
         const modType = item.system?.type;
         if (modType && modType !== 'vehicle' && modType !== 'drone') return false;
 
-        return item.flags?.shadowrun5e?.isRiggerInterface === true
-            || RiggingRules.isRiggerInterfaceModName(item.system?.importFlags?.name)
-            || RiggingRules.isRiggerInterfaceModName(item.name);
+        if (item.flags?.shadowrun5e?.isRiggerInterface === true) return true;
+
+        const importFlags = item.system?.importFlags;
+        return RiggingRules.isRiggerInterfaceImport({
+            sourceId: importFlags?.sourceid,
+            englishName: importFlags?.name,
+            fallbackName: item.name,
+        });
     }
 
     private applyRiggerInterfaceModification(item: any): void {

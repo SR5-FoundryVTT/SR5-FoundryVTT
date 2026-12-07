@@ -12,7 +12,11 @@ export default class VehicleModsParser extends Parser<'modification'> {
         const system = item.system;
         system.type = 'vehicle';
 
-        if (RiggingRules.isRiggerInterfaceModName(itemData.name_english || itemData.name))
+        if (RiggingRules.isRiggerInterfaceImport({
+            sourceId: itemData.sourceid,
+            englishName: itemData.name_english,
+            fallbackName: itemData.name,
+        }))
             system.mod_vehicle.is_rigger_interface = true;
 
         // The vehicle's exported stats already include its mods' bonuses.

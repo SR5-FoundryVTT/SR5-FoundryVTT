@@ -155,16 +155,43 @@ export class RiggingRules {
         if (resolved.limit?.attribute !== undefined) action.limit.attribute = resolved.limit.attribute;
     }
 
+    static readonly RIGGER_INTERFACE_SOURCE_IDS = new Set([
+        '354bd92f-dafc-42a4-979c-e3631be6cf45', // Rigger Interface (SR5 p. 461)
+        'f62c6ac8-66cf-4606-893c-76386afd0f9b', // Rigger Adaptation (2050 p. 212)
+    ]);
+
+    static readonly RIGGER_INTERFACE_ENGLISH_NAMES = new Set([
+        'rigger interface',
+        'rigger adaptation',
+        'rigger adaptation (2050)',
+    ]);
+
     /**
-     * Determine whether a vehicle modification name designates a Rigger Interface.
+     * Determine whether a Chummer modification source ID designates a Rigger Interface.
+     */
+    static isRiggerInterfaceSourceId(sourceId?: string | null): boolean {
+        if (!sourceId) return false;
+        return this.RIGGER_INTERFACE_SOURCE_IDS.has(sourceId.trim().toLowerCase());
+    }
+
+    /**
+     * Determine whether a canonical English vehicle modification name designates a Rigger Interface.
      */
     static isRiggerInterfaceModName(name?: string | null): boolean {
-        const normalized = (name ?? '').trim().toLowerCase().replace(/[-_\s]+/g, ' ');
-        return normalized === 'rigger interface'
-            || normalized === 'riggerinterface'
-            || normalized === 'rigger adaptation'
-            || normalized === 'riggeradaptation'
-            || normalized === 'rigger adaption'
-            || normalized === 'riggeradaption';
+        if (!name) return false;
+        return this.RIGGER_INTERFACE_ENGLISH_NAMES.has(name.trim().toLowerCase());
+    }
+
+    /**
+     * Determine whether Chummer/importer metadata designates a Rigger Interface vehicle modification.
+     */
+    static isRiggerInterfaceImport(options: {
+        sourceId?: string | null;
+        englishName?: string | null;
+        fallbackName?: string | null;
+    }): boolean {
+        if (this.isRiggerInterfaceSourceId(options.sourceId)) return true;
+        if (options.englishName) return this.isRiggerInterfaceModName(options.englishName);
+        return this.isRiggerInterfaceModName(options.fallbackName);
     }
 }

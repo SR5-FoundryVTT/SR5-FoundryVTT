@@ -1141,6 +1141,7 @@ export const Migrators = (context: QuenchBatchContext) => {
         const createModItem = (overrides: {
             name: string;
             modType?: string;
+            sourceId?: string;
             importName?: string;
             flagRiggerInterface?: boolean;
         }) => ({
@@ -1157,17 +1158,31 @@ export const Migrators = (context: QuenchBatchContext) => {
                     type: (overrides.modType ?? 'vehicle') as any,
                     mod_vehicle: { is_rigger_interface: false },
                 }),
-                ...(overrides.importName
-                    ? { importFlags: { isFreshImport: false, sourceid: '', category: '', name: overrides.importName } }
+                ...(overrides.sourceId || overrides.importName
+                    ? {
+                        importFlags: {
+                            isFreshImport: false,
+                            sourceid: overrides.sourceId ?? '',
+                            category: '',
+                            name: overrides.importName ?? '',
+                        },
+                    }
                     : {}),
             },
         });
 
-        it('sets is_rigger_interface on 0.38.0 rigger interface modification items by name, variant, importFlags, and flag', () => {
+        it('sets is_rigger_interface on 0.38.0 rigger interface modification items by sourceid, importFlags.name, English name, and flag', () => {
             const items = [
+                createModItem({
+                    name: 'Rigger-Interface',
+                    modType: 'drone',
+                    sourceId: '354bd92f-dafc-42a4-979c-e3631be6cf45',
+                }),
+                createModItem({
+                    name: 'Interface de rigger',
+                    importName: 'Rigger Adaptation (2050)',
+                }),
                 createModItem({ name: 'Rigger Interface' }),
-                createModItem({ name: 'Rigger-Interface', modType: 'drone' }),
-                createModItem({ name: 'Custom Renamed Mod', importName: 'Rigger Adaptation' }),
                 createModItem({ name: 'Flagged Mod', flagRiggerInterface: true }),
             ];
 
@@ -1179,7 +1194,11 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
 
         it('leaves non-rigger vehicle modification items untouched', () => {
-            const armorMod = createModItem({ name: 'Armor', modType: 'vehicle' });
+            const armorMod = createModItem({
+                name: 'Armor',
+                modType: 'vehicle',
+                sourceId: '00000000-0000-0000-0000-000000000000',
+            });
 
             assert.isFalse(new Version0_39_0().handlesItem(armorMod));
             assert.isFalse(Migrator.migrate('Item', armorMod));
@@ -1187,7 +1206,11 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
 
         it('migrates embedded rigger interface modifications on 0.38.0 vehicle/drone actors without affecting other mods', () => {
-            const riggerMod = createModItem({ name: 'Rigger Interface', modType: 'drone' });
+            const riggerMod = createModItem({
+                name: 'Rigger-Interface',
+                modType: 'drone',
+                sourceId: '354bd92f-dafc-42a4-979c-e3631be6cf45',
+            });
             const armorMod = createModItem({ name: 'Armor', modType: 'vehicle' });
             const actor: any = {
                 _id: foundry.utils.randomID(16),

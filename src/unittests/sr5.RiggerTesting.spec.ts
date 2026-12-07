@@ -472,16 +472,32 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.isUndefined(moveAfterJumpOut);
         });
 
-        it('Identifies rigger interface modification names case-insensitively', () => {
+        it('Identifies rigger interface modifications via source ID and canonical English names', () => {
+            assert.isTrue(RiggingRules.isRiggerInterfaceSourceId('354bd92f-dafc-42a4-979c-e3631be6cf45'));
+            assert.isTrue(RiggingRules.isRiggerInterfaceSourceId('F62C6AC8-66CF-4606-893C-76386AFD0F9B'));
+            assert.isFalse(RiggingRules.isRiggerInterfaceSourceId('00000000-0000-0000-0000-000000000000'));
+
             assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger Interface'));
             assert.isTrue(RiggingRules.isRiggerInterfaceModName('  rigger adaptation  '));
-            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger-Interface'));
-            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Riggerinterface'));
-            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger-Adaption'));
+            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger Adaptation (2050)'));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName('Armor Plating'));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName(''));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName(null));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName(undefined));
+
+            assert.isTrue(RiggingRules.isRiggerInterfaceImport({
+                sourceId: '354bd92f-dafc-42a4-979c-e3631be6cf45',
+                englishName: 'Different Language Name',
+                fallbackName: 'リガーインターフェース',
+            }));
+            assert.isTrue(RiggingRules.isRiggerInterfaceImport({
+                englishName: 'Rigger Interface',
+                fallbackName: 'Rigger-Interface',
+            }));
+            assert.isFalse(RiggingRules.isRiggerInterfaceImport({
+                englishName: 'Armor Plating',
+                fallbackName: 'Rigger Interface',
+            }));
         });
 
         it('Resolves opposed actor actions for vehicles and characters in rigging and sensorLock variants', async () => {

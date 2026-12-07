@@ -22,7 +22,10 @@ export class VehicleModParser extends Parser<'modification'> {
         if (Number.isFinite(slots))
             system.slots = slots;
 
-        if (RiggingRules.isRiggerInterfaceModName(jsonData.name?._TEXT))
+        if (RiggingRules.isRiggerInterfaceImport({
+            sourceId: jsonData.id?._TEXT,
+            englishName: jsonData.name?._TEXT,
+        }))
             system.mod_vehicle.is_rigger_interface = true;
 
         return system;
