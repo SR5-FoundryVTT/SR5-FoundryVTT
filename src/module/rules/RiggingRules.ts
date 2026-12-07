@@ -159,7 +159,12 @@ export class RiggingRules {
      * Determine whether a vehicle modification name designates a Rigger Interface.
      */
     static isRiggerInterfaceModName(name?: string | null): boolean {
-        const normalized = (name ?? '').trim().toLowerCase();
-        return normalized === 'rigger interface' || normalized === 'rigger adaptation';
+        const normalized = (name ?? '').trim().toLowerCase().replace(/[-_\s]+/g, ' ');
+        return normalized === 'rigger interface'
+            || normalized === 'riggerinterface'
+            || normalized === 'rigger adaptation'
+            || normalized === 'riggeradaptation'
+            || normalized === 'rigger adaption'
+            || normalized === 'riggeradaption';
     }
 }

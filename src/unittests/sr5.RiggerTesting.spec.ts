@@ -475,6 +475,9 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         it('Identifies rigger interface modification names case-insensitively', () => {
             assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger Interface'));
             assert.isTrue(RiggingRules.isRiggerInterfaceModName('  rigger adaptation  '));
+            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger-Interface'));
+            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Riggerinterface'));
+            assert.isTrue(RiggingRules.isRiggerInterfaceModName('Rigger-Adaption'));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName('Armor Plating'));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName(''));
             assert.isFalse(RiggingRules.isRiggerInterfaceModName(null));

@@ -7,6 +7,7 @@ import { Version0_33_1 } from '@/module/migrator/versions/Version0_33_1';
 import { Version0_36_0 } from 'src/module/migrator/versions/Version0_36_0';
 import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
+import { Version0_39_0 } from '@/module/migrator/versions/Version0_39_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 
 export const Migrators = (context: QuenchBatchContext) => {
@@ -1133,6 +1134,74 @@ export const Migrators = (context: QuenchBatchContext) => {
             migrator.migrateActor(actor);
 
             assert.strictEqual(actor.system.availability, '12R');
+        });
+    });
+
+    describe('Version0_39_0 rigger interface modification migration', () => {
+        const createModItem = (overrides: {
+            name: string;
+            modType?: string;
+            importName?: string;
+            flagRiggerInterface?: boolean;
+        }) => ({
+            _id: foundry.utils.randomID(16),
+            _stats: { systemVersion: '0.38.0' },
+            name: overrides.name,
+            type: 'modification',
+            effects: [],
+            flags: overrides.flagRiggerInterface
+                ? { shadowrun5e: { isRiggerInterface: true } }
+                : {},
+            system: {
+                ...DataDefaults.baseSystemData('modification', {
+                    type: (overrides.modType ?? 'vehicle') as any,
+                    mod_vehicle: { is_rigger_interface: false },
+                }),
+                ...(overrides.importName
+                    ? { importFlags: { isFreshImport: false, sourceid: '', category: '', name: overrides.importName } }
+                    : {}),
+            },
+        });
+
+        it('sets is_rigger_interface on 0.38.0 rigger interface modification items by name, variant, importFlags, and flag', () => {
+            const items = [
+                createModItem({ name: 'Rigger Interface' }),
+                createModItem({ name: 'Rigger-Interface', modType: 'drone' }),
+                createModItem({ name: 'Custom Renamed Mod', importName: 'Rigger Adaptation' }),
+                createModItem({ name: 'Flagged Mod', flagRiggerInterface: true }),
+            ];
+
+            for (const item of items) {
+                assert.isTrue(new Version0_39_0().handlesItem(item));
+                assert.isTrue(Migrator.migrate('Item', item));
+                assert.isTrue(item.system.mod_vehicle.is_rigger_interface);
+            }
+        });
+
+        it('leaves non-rigger vehicle modification items untouched', () => {
+            const armorMod = createModItem({ name: 'Armor', modType: 'vehicle' });
+
+            assert.isFalse(new Version0_39_0().handlesItem(armorMod));
+            assert.isFalse(Migrator.migrate('Item', armorMod));
+            assert.isFalse(armorMod.system.mod_vehicle.is_rigger_interface);
+        });
+
+        it('migrates embedded rigger interface modifications on 0.38.0 vehicle/drone actors without affecting other mods', () => {
+            const riggerMod = createModItem({ name: 'Rigger Interface', modType: 'drone' });
+            const armorMod = createModItem({ name: 'Armor', modType: 'vehicle' });
+            const actor: any = {
+                _id: foundry.utils.randomID(16),
+                _stats: { systemVersion: '0.38.0' },
+                name: 'MCT Fly-Spy',
+                type: 'vehicle',
+                items: [riggerMod, armorMod],
+                effects: [],
+                system: DataDefaults.baseSystemData('vehicle', { isDrone: true }),
+            };
+
+            assert.isTrue(Migrator.migrate('Actor', actor));
+            assert.isTrue(riggerMod.system.mod_vehicle.is_rigger_interface);
+            assert.isFalse(armorMod.system.mod_vehicle.is_rigger_interface);
         });
     });
 };

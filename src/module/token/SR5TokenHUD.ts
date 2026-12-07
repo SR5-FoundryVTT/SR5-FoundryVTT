@@ -28,17 +28,22 @@ export class SR5TokenHUD extends TokenHUD {
         const rightColumn = this.element.querySelector('.col.right');
         if (!rightColumn) return;
 
+        rightColumn.querySelectorAll('.rigger-jump-btn').forEach(el => el.remove());
+
         const isJumpedIn = actor.system.controlMode === 'rigger';
         const iconClass = isJumpedIn ? 'fas fa-sign-out-alt' : 'fas fa-steering-wheel';
-        const tooltip = isJumpedIn ? 'SR5.Rigger.JumpOut' : 'SR5.Rigger.JumpIn';
+        const tooltip = game.i18n.localize(isJumpedIn ? 'SR5.Rigger.JumpOut' : 'SR5.Rigger.JumpIn');
 
-        const btn = document.createElement('div');
+        const btn = document.createElement('button');
+        btn.type = 'button';
         btn.classList.add('control-icon', 'rigger-jump-btn');
         if (isJumpedIn) btn.classList.add('active');
-        btn.dataset.tooltip = game.i18n.localize(tooltip);
+        btn.dataset.tooltip = tooltip;
+        btn.ariaLabel = tooltip;
 
         const icon = document.createElement('i');
         icon.className = iconClass;
+        icon.inert = true;
         btn.appendChild(icon);
 
         btn.addEventListener('click', async (event) => {
