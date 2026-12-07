@@ -94,6 +94,41 @@ export class RiggingRules {
     }
 
     /**
+     * Get the active equipped RCC for an actor (either its own equipped matrix device or its equipped master RCC).
+     */
+    static getActiveRCC(actor: SR5Actor): SR5Item<'device'> | undefined {
+        const dev = actor.getMatrixDevice?.();
+        if (dev?.isType('device') && dev.system.category === 'rcc' && dev.isEquipped()) return dev;
+        const master = actor.master;
+        if (master?.isType('device') && master.system.category === 'rcc' && master.isEquipped()) return master;
+        return undefined;
+    }
+
+    /**
+     * Clamp RCC sharing and noise_reduction within its Device Rating.
+     */
+    static clampRCCAllocation(
+        rating: number,
+        sharing: number,
+        noiseReduction: number,
+        changedField: 'sharing' | 'noise_reduction' | 'both' = 'both'
+    ): { sharing: number; noise_reduction: number } {
+        const maxRating = Math.max(0, Number(rating) || 0);
+        let clampedSharing = Math.max(0, Math.min(maxRating, Number(sharing) || 0));
+        let clampedNoise = Math.max(0, Math.min(maxRating, Number(noiseReduction) || 0));
+
+        if (changedField === 'noise_reduction') {
+            if (clampedSharing + clampedNoise > maxRating) {
+                clampedSharing = Math.max(0, maxRating - clampedNoise);
+            }
+        } else if (clampedSharing + clampedNoise > maxRating) {
+            clampedNoise = Math.max(0, maxRating - clampedSharing);
+        }
+
+        return { sharing: clampedSharing, noise_reduction: clampedNoise };
+    }
+
+    /**
      * Calculate RCC Sharing vs Noise Reduction state and soft warnings.
      */
     static getRCCSharingInfo(rccItem: SR5Item) {
@@ -223,7 +258,7 @@ export class RiggingRules {
         }
 
         const masterItem = drone.master;
-        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc') {
+        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc' && masterItem.isEquipped()) {
             return this.getLoadedRCCAutosofts(masterItem).filter(item => this.doesAutosoftMatchDrone(drone, item));
         }
 
@@ -250,11 +285,10 @@ export class RiggingRules {
             const itemSkill = RiggingRules.getSkillForAutosoft(item, drone);
 
             // 1. Skill / Autosoft Type match check
-            if (requestedSkill) {
-                if (itemSkill !== requestedSkill && item.system.autosoftType !== autosoftType) {
-                    return false;
-                }
-            } else if (autosoftType && item.system.autosoftType !== autosoftType) {
+            if (autosoftType && item.system.autosoftType !== autosoftType) {
+                return false;
+            }
+            if (requestedSkill && itemSkill !== requestedSkill) {
                 return false;
             }
 
@@ -276,9 +310,9 @@ export class RiggingRules {
             return { rating: 0, source: 'local' };
         }
 
-        // Check if slaved to an RCC master device
+        // Check if slaved to an active equipped RCC master device
         const masterItem = drone.master;
-        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc') {
+        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc' && masterItem.isEquipped()) {
             const rccAutosofts = this.getLoadedRCCAutosofts(masterItem);
             const match = rccAutosofts.find(matchesAutosoft);
             if (match) {

@@ -102,27 +102,25 @@ export class AutosoftConfigManager extends SR5ApplicationMixin(ApplicationV2)<Au
 
         // Populate weapons from selected target actor (or all eligible drones if an RCC or None is selected)
         const targetActorDoc = eligibleActors.find(a => a.uuid === this.selectedTargetActorUuid);
-        if (targetActorDoc) {
-            const weapons = targetActorDoc.itemsForType.get('weapon') ?? [];
-            context.targetWeapons = weapons.map(w => ({
+        const mappedWeapons = targetActorDoc
+            ? (targetActorDoc.itemsForType.get('weapon') ?? []).map(w => ({
                 uuid: w.uuid ?? '',
                 name: w.name || '',
                 img: w.img || ''
-            }));
-            if (context.targetModel === '') {
-                const defaultModel = targetActorDoc.system.model || targetActorDoc.name || '';
-                context.targetModel = defaultModel;
-                this.targetModel = defaultModel;
-            }
-        } else {
-            context.targetWeapons = eligibleActors.flatMap(a =>
+            }))
+            : eligibleActors.flatMap(a =>
                 (a.itemsForType.get('weapon') ?? []).map(w => ({
                     uuid: w.uuid ?? '',
                     name: a.name ? `${w.name || ''} (${a.name})` : (w.name || ''),
                     img: w.img || ''
                 }))
             );
-        }
+        context.targetWeapons = mappedWeapons.length > 0
+            ? [
+                { uuid: '', name: `-- ${game.i18n.localize('SR5.Default')} --`, img: '' },
+                ...mappedWeapons
+            ]
+            : [];
         context.selectedTargetWeaponUuid = this.selectedTargetWeaponUuid;
 
         context.isTargeting = this.selectedAutosoftType === 'targeting';

@@ -46,7 +46,6 @@ export const RiggingTestDataFlow = {
      * @param test
      */
     addControlRigModifier: (test: SuccessTest) => {
-        RiggingTestDataFlow.addEvasionAutosoftModifier(test);
         const vehicle = test.actor?.asType('vehicle');
         if (!vehicle?.isControlledByDriver('rigger')) return;
         const driver = vehicle.getVehicleDriver();

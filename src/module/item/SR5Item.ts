@@ -41,6 +41,7 @@ import { allApplicableDocumentEffects } from '../effects';
 import { SR5ActiveEffect } from '../effect/SR5ActiveEffect';
 import GetEmbeddedDocumentOptions = foundry.abstract.Document.GetEmbeddedDocumentOptions;
 import { AoeFlow } from './flows/AoeFlow';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 
 type OneOrMany<T> = T | T[];
 const { fromUuid, fromUuidSync, mergeObject, expandObject } = foundry.utils;
@@ -1661,36 +1662,22 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
 
         if (this.isType('device') && this.system.category === 'rcc') {
             const sys = changed.system as { sharing?: number; noise_reduction?: number; technology?: { rating?: number } } | undefined;
-            if (sys) {
+            if (sys && (sys.sharing !== undefined || sys.noise_reduction !== undefined || sys.technology?.rating !== undefined)) {
                 const currentRating = sys.technology?.rating !== undefined
                     ? Math.max(0, Number(sys.technology.rating) || 0)
                     : this.getRating();
+                const rawSharing = sys.sharing !== undefined ? Number(sys.sharing) : Number(this.system.sharing || 0);
+                const rawNoise = sys.noise_reduction !== undefined ? Number(sys.noise_reduction) : Number(this.system.noise_reduction || 0);
+                const changedField = sys.sharing !== undefined && sys.noise_reduction === undefined
+                    ? 'sharing'
+                    : (sys.noise_reduction !== undefined && sys.sharing === undefined ? 'noise_reduction' : 'both');
 
-                let sharing = sys.sharing !== undefined ? Number(sys.sharing) : Number(this.system.sharing || 0);
-                let noiseReduction = sys.noise_reduction !== undefined ? Number(sys.noise_reduction) : Number(this.system.noise_reduction || 0);
-
-                sharing = Math.max(0, Math.min(currentRating, sharing));
-                noiseReduction = Math.max(0, Math.min(currentRating, noiseReduction));
-
-                if (sys.sharing !== undefined && sys.noise_reduction === undefined) {
-                    sys.sharing = sharing;
-                    if (sharing + noiseReduction > currentRating) {
-                        sys.noise_reduction = Math.max(0, currentRating - sharing);
-                    }
-                } else if (sys.noise_reduction !== undefined && sys.sharing === undefined) {
-                    sys.noise_reduction = noiseReduction;
-                    if (sharing + noiseReduction > currentRating) {
-                        sys.sharing = Math.max(0, currentRating - noiseReduction);
-                    }
-                } else if (sys.sharing !== undefined || sys.noise_reduction !== undefined || sys.technology?.rating !== undefined) {
-                    if (sharing + noiseReduction > currentRating) {
-                        sharing = Math.min(sharing, currentRating);
-                        sys.sharing = sharing;
-                        sys.noise_reduction = Math.max(0, currentRating - sharing);
-                    } else {
-                        if (sys.sharing !== undefined) sys.sharing = sharing;
-                        if (sys.noise_reduction !== undefined) sys.noise_reduction = noiseReduction;
-                    }
+                const clamped = RiggingRules.clampRCCAllocation(currentRating, rawSharing, rawNoise, changedField);
+                if (sys.sharing !== undefined || clamped.sharing !== Number(this.system.sharing || 0)) {
+                    sys.sharing = clamped.sharing;
+                }
+                if (sys.noise_reduction !== undefined || clamped.noise_reduction !== Number(this.system.noise_reduction || 0)) {
+                    sys.noise_reduction = clamped.noise_reduction;
                 }
             }
         }

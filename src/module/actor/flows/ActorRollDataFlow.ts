@@ -21,7 +21,7 @@ export const ActorRollDataFlow = {
     getRollData: function(actor: SR5Actor, rollData: any, options: RollDataOptions) {
         if (actor.isType('vehicle')) {
             ActorRollDataFlow.injectVehicleDriverRollData(actor, rollData, options);
-            if (!actor.isControlledByDriver()) {
+            if (actor.system.controlMode === 'autopilot') {
                 const sourceItemUuid = (options?.testData as { sourceItemUuid?: string } | undefined)?.sourceItemUuid;
                 const doc = sourceItemUuid ? foundry.utils.fromUuidSync(sourceItemUuid) : null;
                 const weaponItem = doc instanceof SR5Item && doc.isType('weapon') ? doc : undefined;

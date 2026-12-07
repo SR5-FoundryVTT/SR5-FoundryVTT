@@ -320,6 +320,11 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             const effectiveEvasion = RiggingRules.getEffectiveAutosoft(drone, 'evasion');
             assert.equal(effectiveEvasion.rating, 0);
+
+            // Unequipped RCC must NOT share autosofts to slaved drones
+            await rcc.update({ system: { technology: { equipped: false } } });
+            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'maneuvering').rating, 0);
+            assert.equal(RiggingRules.getAllEffectiveAutosofts(drone).length, 0);
         });
 
         it('Isolates weapon-specific Targeting autosoft to the matching weapon without mutating drone system skills', async () => {
@@ -465,6 +470,62 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(rcc.getRating(), 5);
             assert.equal(rcc.system.sharing, 5);
             assert.equal(rcc.system.noise_reduction, 0);
+        });
+
+        it('Does not inject autonomous autosofts in getRollData when drone is in manual mode', async () => {
+            const drone = await factory.createActor({
+                type: 'vehicle',
+                system: {
+                    isDrone: true,
+                    controlMode: 'manual',
+                    vehicle_stats: {
+                        pilot: { base: 4 },
+                        sensor: { base: 3 }
+                    }
+                }
+            });
+
+            await factory.createItem({
+                type: 'program',
+                system: {
+                    type: 'autosoft',
+                    autosoftType: 'clearsight',
+                    technology: { rating: 3, equipped: true }
+                }
+            }, { parent: drone } as any);
+
+            const manualRollData = drone.getRollData({ copySystem: true });
+            assert.isUndefined(manualRollData.skills.active.perception);
+
+            await drone.update({ system: { controlMode: 'autopilot' } });
+            const autopilotRollData = drone.getRollData({ copySystem: true });
+            assert.equal(autopilotRollData.skills.active.perception?.value, 3);
+        });
+
+        it('Does not match custom skill targeting autosoft to gunnery', async () => {
+            const drone = await factory.createActor({
+                type: 'vehicle',
+                system: {
+                    isDrone: true,
+                    controlMode: 'autopilot',
+                    vehicle_stats: {
+                        pilot: { base: 3 }
+                    }
+                }
+            });
+
+            await factory.createItem({
+                type: 'program',
+                system: {
+                    type: 'autosoft',
+                    autosoftType: 'targeting',
+                    skill: 'automatics',
+                    technology: { rating: 4, equipped: true }
+                }
+            }, { parent: drone } as any);
+
+            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'gunnery' }).rating, 0);
+            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'automatics' }).rating, 4);
         });
     });
 };

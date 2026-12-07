@@ -183,6 +183,22 @@ const sortByLocalizedLabel = <T extends { label: string }>(a: T, b: T) => {
 };
 
 /**
+ * Sort a list of items by equipped and name in ascending alphabetical order.
+ *
+ * @param a Any type of item data
+ * @param b Any type of item data
+ * @returns
+ */
+const sortByEquipped = (a: SR5Item, b: SR5Item) => {
+    const leftEquipped = a.system?.technology?.equipped;
+    const rightEquipped = b.system?.technology?.equipped;
+
+    if (leftEquipped && !rightEquipped) return -1;
+    if (rightEquipped && !leftEquipped) return 1;
+    return sortByName(a, b);
+};
+
+/**
  * Sort a list of items by quality type and name in ascending alphabetical order.
  *
  * @param a A quality item data
@@ -1536,6 +1552,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                 case 'quality':
                     (items as SR5Item<'quality'>[]).sort(sortByQuality);
                     break;
+                case 'program':
+                    items.sort(sortByEquipped);
+                    break;
                 default:
                     items.sort(sortByName);
                     break;
@@ -1943,25 +1962,6 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             // Handle the equipped state.
             if (item.isType('device')) {
                 await this.document.equipOnlyOneItemOfType(item);
-            } else if (
-                item.isType('program')
-                && item.system.type === 'autosoft'
-                && !item.isEquipped()
-                && !this.actor.isType('vehicle')
-                && !item.system.technology?.master
-            ) {
-                const activeDevice = this.actor.getMatrixDevice();
-                const masterUuid = activeDevice?.isType('device') && activeDevice.system.category === 'rcc'
-                    ? activeDevice.uuid
-                    : undefined;
-                await item.update({
-                    system: {
-                        technology: {
-                            equipped: true,
-                            ...(masterUuid ? { master: masterUuid } : {})
-                        }
-                    }
-                });
             } else {
                 await item.update({ system: { technology: { equipped: !item.isEquipped() } } });
             }

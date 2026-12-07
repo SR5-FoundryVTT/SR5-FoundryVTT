@@ -270,11 +270,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         const device = this.actor?.getMatrixDevice();
         data.matrixDevice = device;
 
-        const masterItem = this.actor?.master;
-        const rccItem = (device && device.system?.category === 'rcc')
-            ? device
-            : (masterItem && masterItem.system?.category === 'rcc' ? masterItem : undefined);
-
+        const rccItem = this.actor ? RiggingRules.getActiveRCC(this.actor) : undefined;
         if (rccItem) {
             const info = RiggingRules.getRCCSharingInfo(rccItem);
             data.rccInfo = {
@@ -784,9 +780,13 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         if (!rccItem || !rccItem.isType('device') || rccItem.system.category !== 'rcc') return;
         if (!rccItem.isOwner && !game.user?.isGM) return;
 
-        const deviceRating = rccItem.system.technology?.rating || 0;
-        const boundedSharing = Math.min(Math.max(newSharing, 0), deviceRating);
-        const newNoiseReduction = deviceRating - boundedSharing;
+        const deviceRating = rccItem.getRating();
+        const { sharing: boundedSharing, noise_reduction: newNoiseReduction } = RiggingRules.clampRCCAllocation(
+            deviceRating,
+            newSharing,
+            deviceRating - newSharing,
+            'sharing'
+        );
 
         await rccItem.update({
             system: {
@@ -850,8 +850,12 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
                 const parsedSharing = parseInt(event.target.value, 10);
                 if (isNaN(parsedSharing)) return;
 
-                const sharing = Math.min(Math.max(parsedSharing, 0), max);
-                const noiseReduction = Math.max(0, max - sharing);
+                const { sharing, noise_reduction: noiseReduction } = RiggingRules.clampRCCAllocation(
+                    max,
+                    parsedSharing,
+                    max - parsedSharing,
+                    'sharing'
+                );
 
                 const noiseEl = container.querySelector<HTMLElement>('.rcc-noise-reduction-value');
                 const sharingEl = container.querySelector<HTMLElement>('.rcc-sharing-value');
