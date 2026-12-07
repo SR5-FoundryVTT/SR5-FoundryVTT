@@ -23,11 +23,6 @@ const ModificationData = () => ({
         required: false,
         initial: '',
     }),
-    isRiggerInterface: new BooleanField({
-        required: false,
-        nullable: false,
-        initial: false,
-    }),
     mod_weapon: new SchemaField({
         mount_point: new StringField({
             blank: true,
@@ -52,6 +47,9 @@ const ModificationData = () => ({
             pollutant: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
         }),
         immunities: new TagifyMultiField(SR5.armorImmunityTypes),
+    }),
+    mod_vehicle: new SchemaField({
+        is_rigger_interface: new BooleanField({ required: true, nullable: false, initial: false }),
     }),
     essence: new NumberField({ required: true, nullable: false, initial: 0 }),
     slots: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),

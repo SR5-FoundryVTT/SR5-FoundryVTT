@@ -200,7 +200,6 @@ declare module "fvtt-types/configuration" {
                 jumpedInEffectId?: string;
                 previousInitiativeMode?: string;
                 hasRiggerInterface?: boolean;
-                isTourDocument?: boolean;
             }
         };
         ActiveEffect: {
@@ -209,7 +208,6 @@ declare module "fvtt-types/configuration" {
                 driverUuid?: string;
                 riggerInterfaceItemId?: string | null;
                 isSensorLock?: boolean;
-                isControlRigHandlingBonus?: boolean;
                 attackerUuid?: string | null;
                 netHits?: number;
             };
@@ -239,8 +237,6 @@ declare module "fvtt-types/configuration" {
                 embeddedItems: Item.Source[];
                 jumpedInEffectId?: string;
                 isRiggerInterface?: boolean;
-                rccUuid?: string;
-                isTourDocument?: boolean;
             };
         };
         Macro: {
@@ -251,11 +247,6 @@ declare module "fvtt-types/configuration" {
         Token: {
             shadowrun5e: {
                 TokenMovementPhaseMarkers?: MovementPhaseMarker[];
-            };
-        };
-        TokenDocument: {
-            shadowrun5e: {
-                TokenUseRoutingLib?: boolean;
             };
         };
         User: {

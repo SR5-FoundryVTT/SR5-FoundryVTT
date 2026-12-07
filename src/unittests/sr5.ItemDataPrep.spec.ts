@@ -753,6 +753,30 @@ export const shadowrunSR5ItemDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(includedWeapon.system.technology.availability.label, '4');
         });
 
+        it('flags rigger interface vehicle mods during Chummer import', async () => {
+            class TestVehicleModParser extends VehicleModParser {
+                protected override getFolder() { return Promise.resolve({ id: null } as unknown as Folder); }
+            }
+            const data = (name: string) => ({
+                id: { _TEXT: 'e13eb55b-e957-426a-85ba-1943a936bdf9' },
+                name: { _TEXT: name },
+                category: { _TEXT: 'Body' },
+                slots: { _TEXT: '1' },
+                cost: { _TEXT: '1000' },
+                avail: { _TEXT: '4' },
+            }) as never;
+            const modSystem = (item: Item.CreateData) => item.system as SR5Item<'modification'>['system'];
+
+            const parser = new TestVehicleModParser();
+            const riggerInterface = await parser.Parse(data('Rigger Interface'), 'Vehicle_Mod') as Item.CreateData;
+            const riggerAdaptation = await parser.Parse(data('Rigger Adaptation'), 'Vehicle_Mod') as Item.CreateData;
+            const otherMod = await parser.Parse(data('Armor'), 'Vehicle_Mod') as Item.CreateData;
+
+            assert.isTrue(modSystem(riggerInterface).mod_vehicle.is_rigger_interface);
+            assert.isTrue(modSystem(riggerAdaptation).mod_vehicle.is_rigger_interface);
+            assert.isFalse(modSystem(otherMod).mod_vehicle.is_rigger_interface);
+        });
+
         it('drops capacity, cost and parent changes from included armor and vehicle mods', () => {
             const mod = () => ({
                 type: 'modification',
