@@ -52,8 +52,8 @@
         "OnlyAllowRollOnDefaultableSkillsDescription": "Quando desmarcado, perícias desconhecidas podem ser roladas mesmo que não permitam Teste-Padrão.",
         "OnlyAutoRollNPCInCombat": "Rolar automaticamente apenas a iniciativa de PdMs",
         "OnlyAutoRollNPCInCombatDescription": "Quando desmarcado, os jogadores devem rolar manualmente sua iniciativa a cada novo passo / turno",
-        "RequireRiggerInterfaceDescription": "[MISSING]",
-        "RequireRiggerInterfaceName": "[MISSING]",
+        "RequireRiggerInterfaceDescription": "Quando ativado, bloqueia a imersão em um veículo sem uma Interface Rigger instalada. Quando desativado (padrão), a D.V.G. emite uma mensagem de alerta no chat.",
+        "RequireRiggerInterfaceName": "Exigir Interface Rigger",
         "ShowGlitchAnimationDescription": "Deve exibir a animação como parte do texto de falha no cartão de rolagem",
         "ShowGlitchAnimationName": "Exibir Animação de Falha",
         "ShowSkillsWithDetails": "Mostrar listas de perícias mais detalhadas",
@@ -860,8 +860,8 @@
             "SkillsPacksSection": "Compêndios de Perícias",
             "Title": "Compêndios do sistema",
             "VehicleActionsPack": {
-                "hint": "[MISSING]",
-                "label": "[MISSING]"
+                "hint": "Este compêndio será usado para todas as ações de veículo.",
+                "label": "Ações de Veículo"
             }
         },
         "CompendiumBrowser": {
@@ -1034,12 +1034,12 @@
             "ViewItem": "Visualizar Item"
         },
         "Continue": "Continuar",
-        "ControlMode": "[MISSING]",
+        "ControlMode": "Modo de Controle",
         "ControlModes": {
-            "Autopilot": "[MISSING]",
-            "Manual": "[MISSING]",
-            "Remote": "[MISSING]",
-            "Rigger": "[MISSING]"
+            "Autopilot": "Piloto Automático",
+            "Manual": "Manual",
+            "Remote": "Controle Remoto",
+            "Rigger": "Imerso (Rigger)"
         },
         "ControlRig": "Fuso de Controle",
         "Cost": "Custo",
@@ -1285,7 +1285,7 @@
             "MissingSkill": "O ator não possui a perícia solicitada.",
             "NoAvailableActorFound": "Nenhum ator disponível foi encontrado para esta ação",
             "NoDriverSelectedForJumpIn": "Nenhum piloto selecionado ou atribuído para saltar.",
-            "NoVehicleOwnership": "[MISSING]",
+            "NoVehicleOwnership": "Você não é proprietário deste veículo.",
             "SkillWithoutAttribute": "A perícia não tem um atributo configurado.",
             "TestExpectsVehicleOnly": "Este teste só pode ser feito com um ator do tipo veículo",
             "TooManyActionsWithCategory": "Você deve ter exatamente uma ação com a categoria {category} no seu ator"
@@ -1549,8 +1549,8 @@
         "Infos": {
             "CantModifyHostContent": "Não é possível alterar os dados da central a partir de um ator GELO.",
             "ConsumedEquippedAmmo": "Munição equipada consumida",
-            "MatrixDamageRepaired": "[MISSING]",
-            "NoMatrixDamageToRepair": "[MISSING]",
+            "MatrixDamageRepaired": "{device} reparou {hits} de dano na Matriz.",
+            "NoMatrixDamageToRepair": "O dispositivo não possui dano na Matriz para reparar.",
             "ResetProgressiveRecoil": "Recuo progressivo reiniciado para zero disparos"
         },
         "InitCatAstral": "Astral",
@@ -1863,7 +1863,7 @@
             "Sin": "SIN",
             "Spell": "Feitiço",
             "SpritePower": "Poder de Sprite",
-            "Vehicle": "[MISSING]",
+            "Vehicle": "Veículo",
             "Weapon": "Arma"
         },
         "Karma": "Carma",
@@ -2189,9 +2189,11 @@
                     "hint": "Modificador de Pilha de Dados a aplicar",
                     "label": "Pilha de Dados"
                 },
-                "isRiggerInterface": {
-                    "hint": "[MISSING]",
-                    "label": "[MISSING]"
+                "mod_vehicle": {
+                    "is_rigger_interface": {
+                        "hint": "Se esta modificação de veículo atua como uma Interface Rigger (Adaptação Rigger)",
+                        "label": "Interface Rigger"
+                    }
                 },
                 "modification_category": {
                     "hint": "Categoria à qual esta Modificação pertence",
@@ -2235,7 +2237,7 @@
             "BackgroundCount": "Contagem de Fundo",
             "Composure": "Compostura",
             "ControlRigRating": "Nível do Fuso de Controle",
-            "Damage": "[MISSING]",
+            "Damage": "Dano",
             "Defense": "Defesa",
             "DefenseBlock": "Defesa (Bloqueio)",
             "DefenseDodge": "Defesa (Esquiva)",
@@ -2506,6 +2508,7 @@
         "Refresh": "Atualizar",
         "RemoveBonus": "Remover Bônus",
         "RemoveSpecialization": "Remover Especialização",
+        "RepairMatrixDevice": "Reparar Dispositivo da Matriz",
         "ReputationManager": {
             "Cancel": "Cancelar",
             "Submit": "Confirmar",
@@ -2519,36 +2522,36 @@
         "Rigger": {
             "ActiveSensorLock": "Trava de Sensor Ativo",
             "ActiveSensorLockSuccess": "{attacker} travou sensores em {target} (+{netHits} penalidade de defesa do alvo)",
-            "BiofeedbackSuffered": "[MISSING]",
-            "Disoriented": "[MISSING]",
-            "DumpShockConnectionSevered": "[MISSING]",
-            "DumpShockDeviceDestroyed": "[MISSING]",
-            "DumpShockSuffered": "[MISSING]",
-            "EWarNoiseReductionEffect": "[MISSING]",
-            "EWarNoiseReductionSuccess": "[MISSING]",
-            "EmergencyExitFailure": "[MISSING]",
-            "GODRiggerInterfaceWarning": "<div class='sr5-god-alert'><div class='god-header'>⚡ DIVISÃO DE VIGILÂNCIA DA GRADE // ALERTA DO SISTEMA</div><div class='god-body'><p><strong>AVISO:</strong> O veículo <em>{vehicle}</em> não possui uma Interface Rigger verificada.</p></div></div>",
+            "BiofeedbackSuffered": "O veículo {vehicle} sofreu {damage} de dano físico. {driver} deve resistir ao dano de Biofeedback!",
+            "Disoriented": "Desorientado",
+            "DumpShockConnectionSevered": "Conexão Cortada",
+            "DumpShockDeviceDestroyed": "Dispositivo Destruído",
+            "DumpShockSuffered": "{driver} sofreu ejeção forçada de {vehicle} ({reason}).",
+            "EWarNoiseReductionEffect": "Redução de Ruído por Guerra Eletrônica",
+            "EWarNoiseReductionSuccess": "{actor} ganhou +{hits} de Redução de Ruído por 1 rodada.",
+            "EmergencyExitFailure": "{actor} falhou na saída de emergência e sofre {damage} de dano de impacto!",
+            "GODRiggerInterfaceWarning": "O veículo {vehicle} não possui uma Interface Rigger verificada instalada. Conexão de Interface Neural Direta estabelecida sem link de hardware.",
+            "GODRiggerInterfaceWarningTitle": "⚡ DIVISÃO DE VIGILÂNCIA DA GRADE // ALERTA DO SISTEMA",
             "JumpIn": "Saltar para Veículo",
-            "JumpInTestFailed": "[MISSING]",
+            "JumpInTestFailed": "Falha no teste para imergir no veículo.",
             "JumpInTestRequired": "Saltar para o veículo {vehicle} requer um teste.",
             "JumpOut": "Sair do Veículo",
-            "JumpedIn": "[MISSING]",
-            "JumpedInDriverHint": "[MISSING]",
+            "JumpedIn": "Imerso",
+            "JumpedInDriverHint": "Controlado por rigger imerso. Clique para abrir a ficha, clique duplo para ver o token no mapa.",
             "JumpedInEffectName": "Imerso ({rigger})",
             "JumpedInSuccess": "{rigger} saltou para {vehicle}",
-            "JumpedInVehicleHint": "[MISSING]",
+            "JumpedInVehicleHint": "Imerso no veículo. Clique para abrir a ficha, clique duplo para ver o token no mapa.",
             "JumpedOutSuccess": "Saiu de {vehicle}",
             "MissingRiggerInterface": "O veículo {vehicle} não possui uma Interface Rigger instalada!",
-            "RammingBothDamaged": "[MISSING]",
-            "RammingSuccess": "[MISSING]",
-            "RepairMatrixDamage": "[MISSING]",
-            "ResistBiofeedback": "[MISSING]",
-            "ResistDumpShock": "[MISSING]",
-            "ResistRammingDamage": "[MISSING]",
+            "RammingBothDamaged": "{attacker} colidiu com {target} causando {damage} de dano físico! {attacker} resiste a {selfDamage} de dano de recuo.",
+            "RammingSuccess": "{attacker} colidiu com {target} causando {damage} de dano físico!",
+            "RepairMatrixDamage": "Reparar Dano na Matriz",
+            "ResistBiofeedback": "Resistir a Dano de Biofeedback",
+            "ResistDumpShock": "Resistir ao Choque de Desconexão",
+            "ResistRammingDamage": "Resistir a Dano de Colisão",
             "RiggerInterface": "Interface Rigger",
-            "RiggerMovingVehicle": "{rigger} está pilotando {vehicle}",
-            "SpunOut": "[MISSING]",
-            "SpunOutInfo": "[MISSING]"
+            "SpunOut": "Descontrolado",
+            "SpunOutInfo": "{target} perdeu o controle!"
         },
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {
@@ -3145,14 +3148,10 @@
             "Type": "Tipo"
         },
         "StatusEffects": {
-            "JumpedIn": "[MISSING]",
-            "RiggedVehicle": "[MISSING]",
+            "JumpedIn": "Imerso no Veículo (Movimento Bloqueado)",
+            "RiggedVehicle": "Veículo sob Controle Rigger",
             "Running": "Correndo",
-            "Sprinting": "Em Arrancada",
-            "sr5jumpedIn": "Imerso no Veículo (Movimento Bloqueado)",
-            "sr5riggedVehicle": "Veículo sob Controle Rigger",
-            "sr5sensorLock": "Alvo Travado (Sensor Ativo)",
-            "sr5spunOut": "Derrapou / Descontrolou (Penalidade de Manuseio)"
+            "Sprinting": "Em Arrancada"
         },
         "Stock": "Estoque",
         "StreetCred": "Crédito de Rua",
@@ -3225,8 +3224,8 @@
         "TemporaryModifiers": "Modificadores Temporários",
         "Test": "Teste",
         "TestResults": {
-            "ActiveSensorLockFailure": "[MISSING]",
-            "ActiveSensorLockSuccess": "[MISSING]",
+            "ActiveSensorLockFailure": "Falha no travamento de sensor ativo!",
+            "ActiveSensorLockSuccess": "Travamento de sensor ativo bem-sucedido!",
             "AttackBlockedByHardenedArmor": "Ataque Acerta Mas É Bloqueado Por Armadura Endurecida",
             "AttackBlockedByVehicleArmor": "Ataque Acerta Mas É Bloqueado Por Armadura de Veículo",
             "AttackDodged": "Ataque Esquivado",
@@ -3275,7 +3274,7 @@
             "MeleeAttackTest": "Ataque de Arma Corpo a Corpo",
             "NaturalRecoveryPhysicalTest": "Recuperação Natural Física",
             "NaturalRecoveryStunTest": "Recuperação Natural de Atordoamento",
-            "OpposedActiveSensorLockTest": "[MISSING]",
+            "OpposedActiveSensorLockTest": "Travamento de Sensor Ativo Oposto",
             "OpposedBruteForceTest": "Opor-se à Força Bruta",
             "OpposedCheckOverwatchScoreTest": "Opor-se à Verificação de Valor de Vigilância",
             "OpposedCompileSpriteTest": "Opor-se à Compilação",
@@ -3583,7 +3582,7 @@
             "CantSpendMulitplePointsOfEdge": "Não é possível gastar vários pontos de Trunfo em um teste ou ação",
             "CompilationNotConcluded": "Compilação incompleta. Aguarde o sprite se opor à compilação para determinar o enfraquecimento.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Pontos de trunfo não podem ser gastos em testes sem atores",
-            "HardwareSkillRequired": "[MISSING]",
+            "HardwareSkillRequired": "Perícia Hardware > 0 é necessária para reparos na Matriz.",
             "HostItemOnlyAcceptIC": "Apenas atores GELO podem ser adicionados às centrais",
             "InvalidCompilationLevel": "Atributo de ressonância muito baixo para este nível de sprite",
             "InvalidMarksCount": "Você está tentando colocar um número estranho de marcas",

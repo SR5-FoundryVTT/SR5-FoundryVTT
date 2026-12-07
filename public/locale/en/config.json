@@ -2189,9 +2189,11 @@
                     "hint": "Dice Pool Modifier to apply",
                     "label": "Dice Pool"
                 },
-                "isRiggerInterface": {
-                    "hint": "Whether this modification functions as a Rigger Interface",
-                    "label": "Rigger Interface"
+                "mod_vehicle": {
+                    "is_rigger_interface": {
+                        "hint": "Whether this vehicle modification acts as a Rigger Interface (Rigger Adaptation)",
+                        "label": "Rigger Interface"
+                    }
                 },
                 "modification_category": {
                     "hint": "Category this Modification belongs to",
@@ -2506,6 +2508,7 @@
         "Refresh": "Refresh",
         "RemoveBonus": "Remove Bonus",
         "RemoveSpecialization": "Remove Specialization",
+        "RepairMatrixDevice": "Repair Matrix Device",
         "ReputationManager": {
             "Cancel": "Cancel",
             "Submit": "Submit",
@@ -2527,7 +2530,8 @@
             "EWarNoiseReductionEffect": "E-War Noise Reduction",
             "EWarNoiseReductionSuccess": "{actor} gained +{hits} Noise Reduction for 1 round.",
             "EmergencyExitFailure": "{actor} failed emergency exit and suffers {damage} impact damage!",
-            "GODRiggerInterfaceWarning": "<div class='sr5-god-alert'><div class='god-header'>⚡ GRID OVERWATCH DIVISION // SYSTEM ALERT</div><div class='god-body'><p><strong>WARNING:</strong> Vehicle <em>{vehicle}</em> lacks a verified Rigger Interface connection. Direct Neural Interface connection established without hardware link.</p></div></div>",
+            "GODRiggerInterfaceWarning": "Vehicle {vehicle} has no verified Rigger Interface installed. Direct Neural Interface connection established without hardware link.",
+            "GODRiggerInterfaceWarningTitle": "⚡ GRID OVERWATCH DIVISION // SYSTEM ALERT",
             "JumpIn": "Jump In",
             "JumpInTestFailed": "Failed test to jump into vehicle.",
             "JumpInTestRequired": "Jumping into unowned vehicle {vehicle} requires a test.",
@@ -2546,7 +2550,6 @@
             "ResistDumpShock": "Resist Dump Shock",
             "ResistRammingDamage": "Resist Ramming Damage",
             "RiggerInterface": "Rigger Interface",
-            "RiggerMovingVehicle": "{rigger} is piloting {vehicle}",
             "SpunOut": "Spun Out",
             "SpunOutInfo": "{target} has spun out!"
         },

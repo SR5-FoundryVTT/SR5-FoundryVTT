@@ -3,7 +3,7 @@ import { SR5TestFactory } from "./utils";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { SR5 } from '@/module/config';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
-import { calculateRammingMultiplier } from '@/module/flows/RiggerActionFlows';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VehiclePrep } from '@/module/actor/prep/VehiclePrep';
 import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 
@@ -368,26 +368,80 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await vehicle.update({ system: { controlMode: 'remote' } });
             assert.equal(vehicle.system.initiative.current.constant.value, autopilotConstant);
             assert.equal(vehicle.system.initiative.current.dice.value, autopilotDice);
+            assert.equal(vehicle.getRollData({ copySystem: true }).initiative.current.constant.value, autopilotConstant);
+            assert.equal(vehicle.getRollData({ copySystem: true }).initiative.current.dice.value, autopilotDice);
 
             // Manual mode keeps vehicle's own initiative
             await vehicle.update({ system: { controlMode: 'manual' } });
             assert.equal(vehicle.system.initiative.current.constant.value, autopilotConstant);
             assert.equal(vehicle.system.initiative.current.dice.value, autopilotDice);
+            assert.equal(vehicle.getRollData({ copySystem: true }).initiative.current.constant.value, autopilotConstant);
+            assert.equal(vehicle.getRollData({ copySystem: true }).initiative.current.dice.value, autopilotDice);
 
-            // Rigger mode copies driver's Matrix VR initiative
+            // Rigger mode injects driver's Matrix VR initiative into rollData while vehicle.system keeps its Pilot initiative
             await vehicle.update({ system: { controlMode: 'rigger' } });
             const driverMatrixInit = driver.system.initiative.matrix;
-            assert.equal(vehicle.system.initiative.current.constant.value, driverMatrixInit.constant.value);
-            assert.equal(vehicle.system.initiative.current.dice.value, driverMatrixInit.dice.value);
+            assert.equal(vehicle.system.initiative.current.constant.value, autopilotConstant);
+            assert.equal(vehicle.system.initiative.current.dice.value, autopilotDice);
+            const riggerRollInit = vehicle.getRollData({ copySystem: true }).initiative.current;
+            assert.equal(riggerRollInit.constant.value, driverMatrixInit.constant.value);
+            assert.equal(riggerRollInit.dice.value, driverMatrixInit.dice.value);
         });
 
-        it('Calculates ramming damage multiplier according to SR5 CRB p. 203 speed brackets', () => {
-            assert.equal(calculateRammingMultiplier(10), 0.5);
-            assert.equal(calculateRammingMultiplier(50), 1);
-            assert.equal(calculateRammingMultiplier(200), 2);
-            assert.equal(calculateRammingMultiplier(250), 3);
-            assert.equal(calculateRammingMultiplier(400), 5);
-            assert.equal(calculateRammingMultiplier(600), 10);
+        it('Calculates ramming damage multiplier and DV according to SR5 CRB p. 203 speed brackets', () => {
+            assert.equal(RiggingRules.calculateRammingMultiplier(10), 0.5);
+            assert.equal(RiggingRules.calculateRammingMultiplier(50), 1);
+            assert.equal(RiggingRules.calculateRammingMultiplier(200), 2);
+            assert.equal(RiggingRules.calculateRammingMultiplier(250), 3);
+            assert.equal(RiggingRules.calculateRammingMultiplier(400), 5);
+            assert.equal(RiggingRules.calculateRammingMultiplier(600), 10);
+
+            assert.equal(RiggingRules.calculateRammingDV(10, 50, 2), 12);
+            assert.equal(RiggingRules.calculateRammingDV(10, 200, 0), 20);
+        });
+
+        it('Detects rigger interface modification items via system.mod_vehicle.is_rigger_interface', async () => {
+            const vehicle = await createVehicle();
+            const [riggerMod, normalMod] = await vehicle.createEmbeddedDocuments('Item', [
+                {
+                    name: 'Rigger Interface',
+                    type: 'modification',
+                    system: {
+                        type: 'vehicle',
+                        mod_vehicle: { is_rigger_interface: true }
+                    }
+                },
+                {
+                    name: 'Armor Plating',
+                    type: 'modification',
+                    system: {
+                        type: 'vehicle',
+                        mod_vehicle: { is_rigger_interface: false }
+                    }
+                }
+            ]);
+
+            assert.isTrue(RiggerFlow.isRiggerInterfaceItem(riggerMod));
+            assert.isFalse(RiggerFlow.isRiggerInterfaceItem(normalMod));
+            assert.isTrue(RiggerFlow.hasRiggerInterface(vehicle));
+        });
+
+        it('Supports jumping out directly into a specified targetMode such as remote', async () => {
+            const driver = await createDriver();
+            const vehicle = await factory.createActor({
+                type: 'vehicle',
+                system: {
+                    isDrone: true,
+                    controlMode: 'autopilot',
+                    vehicleType: 'ground'
+                }
+            });
+
+            await RiggerFlow.jumpIn(driver, vehicle);
+            assert.equal(vehicle.system.controlMode, 'rigger');
+
+            await RiggerFlow.jumpOut(driver, vehicle, { targetMode: 'remote' });
+            assert.equal(vehicle.system.controlMode, 'remote');
         });
 
         it('Blocks jumped-in rigger token movement via onPreMoveToken_LockJumpedInRigger without setting tokenDoc.locked', async () => {

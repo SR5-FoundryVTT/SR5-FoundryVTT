@@ -52,8 +52,8 @@
         "OnlyAllowRollOnDefaultableSkillsDescription": "알지 못하는 기술도 무리한 시도가 불가능하더라도 굴림 가능",
         "OnlyAutoRollNPCInCombat": "NPC만 우선권 주사위 자동 굴림",
         "OnlyAutoRollNPCInCombatDescription": "설정되지 않은 플레이어는 각 패스와 라운드에서 주사위를 수동으로 굴려야 함",
-        "RequireRiggerInterfaceDescription": "[MISSING]",
-        "RequireRiggerInterfaceName": "[MISSING]",
+        "RequireRiggerInterfaceDescription": "활성화하면 리거 인터페이스가 설치되지 않은 차량에 점프인할 수 없습니다. 비활성화(기본값) 시 G.O.D.가 게임 내 경고 채팅 메시지를 전송합니다.",
+        "RequireRiggerInterfaceName": "리거 인터페이스 요구 사항 적용",
         "ShowGlitchAnimationDescription": "굴림 카드에 글리치 텍스트의 일부로 항상 애니메이션을 표시함",
         "ShowGlitchAnimationName": "글리치 애니메이션 표시",
         "ShowSkillsWithDetails": "더 자세한 기술 목록 보기",
@@ -860,8 +860,8 @@
             "SkillsPacksSection": "기술 컨펜디움",
             "Title": "시스템 컨펜디움",
             "VehicleActionsPack": {
-                "hint": "[MISSING]",
-                "label": "[MISSING]"
+                "hint": "모든 차량 행동에 사용할 컴펜디엄입니다.",
+                "label": "차량 행동"
             }
         },
         "CompendiumBrowser": {
@@ -1034,12 +1034,12 @@
             "ViewItem": "물품 보기"
         },
         "Continue": "계속",
-        "ControlMode": "[MISSING]",
+        "ControlMode": "제어 모드",
         "ControlModes": {
-            "Autopilot": "[MISSING]",
-            "Manual": "[MISSING]",
-            "Remote": "[MISSING]",
-            "Rigger": "[MISSING]"
+            "Autopilot": "자율 주행",
+            "Manual": "수동 조작",
+            "Remote": "원격 제어",
+            "Rigger": "점프인"
         },
         "ControlRig": "컨트롤 리그",
         "Cost": "비용",
@@ -1285,7 +1285,7 @@
             "MissingSkill": "액터가 요구되는 기술을 가지고 있지 않습니다.",
             "NoAvailableActorFound": "해당 행동에 사용할 수 있는 액터를 찾을 수 없음",
             "NoDriverSelectedForJumpIn": "점프인할 드론/차량 운전자가 선택되지 않았습니다.",
-            "NoVehicleOwnership": "[MISSING]",
+            "NoVehicleOwnership": "이 차량에 대한 소유권이 없습니다.",
             "SkillWithoutAttribute": "해당 기술에 특성치 설정이 없습니다.",
             "TestExpectsVehicleOnly": "해당 판정은 탑승물 유형의 액터만 사용 가능",
             "TooManyActionsWithCategory": "액터에 {category} 범주의 해동이 정확히 하나 있어야 함"
@@ -1549,8 +1549,8 @@
         "Infos": {
             "CantModifyHostContent": "IC 액터 내에서 호스트 데이터를 변경할 수 없습니다.",
             "ConsumedEquippedAmmo": "장착 탄약에서 소모한 탄환 수",
-            "MatrixDamageRepaired": "[MISSING]",
-            "NoMatrixDamageToRepair": "[MISSING]",
+            "MatrixDamageRepaired": "{device}의 매트릭스 피해 {hits}칸을 수리했습니다.",
+            "NoMatrixDamageToRepair": "수리할 매트릭스 피해가 없습니다.",
             "ResetProgressiveRecoil": "점진적 반동을 발사된 탄환 0발로 초기화"
         },
         "InitCatAstral": "아스트랄",
@@ -1863,7 +1863,7 @@
             "Sin": "SIN",
             "Spell": "주문",
             "SpritePower": "스프라이트 능력",
-            "Vehicle": "[MISSING]",
+            "Vehicle": "차량",
             "Weapon": "무기"
         },
         "Karma": "카르마",
@@ -2189,9 +2189,11 @@
                     "hint": "적용할 주사위 풀 수정치",
                     "label": "주사위 풀"
                 },
-                "isRiggerInterface": {
-                    "hint": "[MISSING]",
-                    "label": "[MISSING]"
+                "mod_vehicle": {
+                    "is_rigger_interface": {
+                        "hint": "이 차량 개조가 리거 인터페이스(리거 어댑테이션) 역할을 하는지 여부",
+                        "label": "리거 인터페이스"
+                    }
                 },
                 "modification_category": {
                     "hint": "해당 개조품이 속한 범주",
@@ -2235,7 +2237,7 @@
             "BackgroundCount": "배경 계산",
             "Composure": "평정심",
             "ControlRigRating": "컨트롤 리그 등급",
-            "Damage": "[MISSING]",
+            "Damage": "피해",
             "Defense": "방어",
             "DefenseBlock": "방어 (막기)",
             "DefenseDodge": "방어 (회피)",
@@ -2506,6 +2508,7 @@
         "Refresh": "새로고침",
         "RemoveBonus": "보너스 제거",
         "RemoveSpecialization": "전문화 제거",
+        "RepairMatrixDevice": "매트릭스 장치 수리",
         "ReputationManager": {
             "Cancel": "취소",
             "Submit": "적용",
@@ -2519,36 +2522,36 @@
         "Rigger": {
             "ActiveSensorLock": "능동 센서 조준 (Active Sensor Lock)",
             "ActiveSensorLockSuccess": "{attacker}님이 {target}에 센서 조준을 완료했습니다 (+{netHits} 방어 페널티)",
-            "BiofeedbackSuffered": "[MISSING]",
-            "Disoriented": "[MISSING]",
-            "DumpShockConnectionSevered": "[MISSING]",
-            "DumpShockDeviceDestroyed": "[MISSING]",
-            "DumpShockSuffered": "[MISSING]",
-            "EWarNoiseReductionEffect": "[MISSING]",
-            "EWarNoiseReductionSuccess": "[MISSING]",
-            "EmergencyExitFailure": "[MISSING]",
-            "GODRiggerInterfaceWarning": "<div class='sr5-god-alert'><div class='god-header'>⚡ 그리드 감시 부서 // 시스템 경보</div><div class='god-body'><p><strong>경고:</strong> 차량 <em>{vehicle}</em>에 검증된 리거 인터페이스 연결이 없습니다.</p></div></div>",
+            "BiofeedbackSuffered": "차량 {vehicle}이(가) 물리 피해 {damage}을(를) 입었습니다. {driver}은(는) 바이오피드백 피해를 저항해야 합니다!",
+            "Disoriented": "방향 감각 상실",
+            "DumpShockConnectionSevered": "연결 끊김",
+            "DumpShockDeviceDestroyed": "장치 파괴됨",
+            "DumpShockSuffered": "{driver}이(가) {vehicle}에서 강제 사출되었습니다 ({reason}).",
+            "EWarNoiseReductionEffect": "전자전 노이즈 감소",
+            "EWarNoiseReductionSuccess": "{actor}이(가) 1라운드 동안 노이즈 감소 +{hits}를 얻었습니다.",
+            "EmergencyExitFailure": "{actor}이(가) 비상 탈출에 실패하여 {damage}의 충돌 피해를 입었습니다!",
+            "GODRiggerInterfaceWarning": "차량 {vehicle}에 검증된 리거 인터페이스가 설치되어 있지 않습니다. 하드웨어 링크 없이 직접 신경 인터페이스 연결이 수립되었습니다.",
+            "GODRiggerInterfaceWarningTitle": "⚡ 그리드 감시 부서 // 시스템 경보",
             "JumpIn": "점프인 (차량 탑승)",
-            "JumpInTestFailed": "[MISSING]",
+            "JumpInTestFailed": "차량 점프인 판정에 실패했습니다.",
             "JumpInTestRequired": "소유하지 않은 차량 {vehicle}에 점프인하려면 판정이 필요합니다.",
             "JumpOut": "점프아웃 (차량 이탈)",
-            "JumpedIn": "[MISSING]",
-            "JumpedInDriverHint": "[MISSING]",
+            "JumpedIn": "점프인",
+            "JumpedInDriverHint": "리거가 점프인함. 클릭하여 시트를 열거나, 더블클릭하여 캔버스에서 토큰을 확인하세요.",
             "JumpedInEffectName": "점프인 상태 ({rigger})",
             "JumpedInSuccess": "{rigger}님이 {vehicle}에 점프인했습니다",
-            "JumpedInVehicleHint": "[MISSING]",
+            "JumpedInVehicleHint": "차량에 점프인함. 클릭하여 시트를 열거나, 더블클릭하여 캔버스에서 토큰을 확인하세요.",
             "JumpedOutSuccess": "{vehicle}에서 점프아웃했습니다",
             "MissingRiggerInterface": "차량 {vehicle}에 리거 인터페이스가 설치되어 있지 않습니다!",
-            "RammingBothDamaged": "[MISSING]",
-            "RammingSuccess": "[MISSING]",
-            "RepairMatrixDamage": "[MISSING]",
-            "ResistBiofeedback": "[MISSING]",
-            "ResistDumpShock": "[MISSING]",
-            "ResistRammingDamage": "[MISSING]",
+            "RammingBothDamaged": "{attacker}이(가) {target}을(를) 들이받아 {damage} 물리 피해를 입혔습니다! {attacker}은(는) {selfDamage} 반동 피해를 저항합니다.",
+            "RammingSuccess": "{attacker}이(가) {target}을(를) 들이받아 {damage} 물리 피해를 입혔습니다!",
+            "RepairMatrixDamage": "매트릭스 피해 수리",
+            "ResistBiofeedback": "바이오피드백 피해 저항",
+            "ResistDumpShock": "덤프 쇼크 저항",
+            "ResistRammingDamage": "충돌 피해 저항",
             "RiggerInterface": "리거 인터페이스",
-            "RiggerMovingVehicle": "{rigger}님이 {vehicle}을(를) 조종 중입니다",
-            "SpunOut": "[MISSING]",
-            "SpunOutInfo": "[MISSING]"
+            "SpunOut": "스핀 아웃",
+            "SpunOutInfo": "{target}이(가) 스핀 아웃했습니다!"
         },
         "RightClickToClear": "비우려면 우클릭",
         "Ritual": {
@@ -3145,14 +3148,10 @@
             "Type": "유형"
         },
         "StatusEffects": {
-            "JumpedIn": "[MISSING]",
-            "RiggedVehicle": "[MISSING]",
+            "JumpedIn": "점프인 완료 (이동 잠금)",
+            "RiggedVehicle": "리거 조종 차량",
             "Running": "달리기",
-            "Sprinting": "전력 질주",
-            "sr5jumpedIn": "점프인 완료 (이동 잠금)",
-            "sr5riggedVehicle": "리거 조종 차량",
-            "sr5sensorLock": "센서 조준됨",
-            "sr5spunOut": "스핀아웃 (조종 페널티)"
+            "Sprinting": "전력 질주"
         },
         "Stock": "개머리판",
         "StreetCred": "길거리 명성",
@@ -3225,8 +3224,8 @@
         "TemporaryModifiers": "임시 수정치",
         "Test": "판정",
         "TestResults": {
-            "ActiveSensorLockFailure": "[MISSING]",
-            "ActiveSensorLockSuccess": "[MISSING]",
+            "ActiveSensorLockFailure": "능동 센서 잠금에 실패했습니다!",
+            "ActiveSensorLockSuccess": "능동 센서 잠금에 성공했습니다!",
             "AttackBlockedByHardenedArmor": "공격은 명중했으나 단단한 방어구에 의해 막힘",
             "AttackBlockedByVehicleArmor": "공격은 명중했으나 차량 장갑에 의해 막힘",
             "AttackDodged": "공격 회피",
@@ -3583,7 +3582,7 @@
             "CantSpendMulitplePointsOfEdge": "한 번의 판정 또는 행동에 엣지를 여러 번 소비할 수 없습니다.",
             "CompilationNotConcluded": "컴파일이 완료되지 않았습니다. 페이드 결정을 위해 스프라이트가 컴파일 경쟁 판정을 완료하길 기다려야 합니다.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "액터 없이 판정에서 엣지 점수를 소비할 수 없습니다.",
-            "HardwareSkillRequired": "[MISSING]",
+            "HardwareSkillRequired": "매트릭스 수리를 위해서는 하드웨어 기능 > 0이 필요합니다.",
             "HostItemOnlyAcceptIC": "호스트에는 IC 액터만 추가할 수 있음",
             "InvalidCompilationLevel": "공명 특성치가 스프라이트의 단계보다 낮음",
             "InvalidMarksCount": "잘못된 수의 마커를 배치하려고 함",

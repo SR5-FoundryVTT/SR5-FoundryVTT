@@ -114,9 +114,6 @@ async function executePhysicalResistTest(
     return (resistTest.data as PhysicalResistTestData).modifiedDamage?.value ?? Math.max(0, incomingDamage.value - hits);
 }
 
-// Temporary re-export until Wave 3 updates unit test imports directly to RiggingRules.
-export const calculateRammingMultiplier = RiggingRules.calculateRammingMultiplier;
-
 /**
  * Handles Rigger & Vehicle Action outcome flows and state/status/active effect applications.
  */

@@ -10,6 +10,7 @@ import { MatrixSheetFlow } from '@/module/flows/MatrixSheetFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
 import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import ActorAttribute = Shadowrun.ActorAttribute;
@@ -76,9 +77,6 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             setupPAN: SR5MatrixActorSheet.#addAllEquippedWirelessDevicesToPAN,
             removeMarks: SR5MatrixActorSheet.#deleteMarks,
             clearAllMarks: SR5MatrixActorSheet.#clearAllMarks,
-            toggleJumpInIcon: SR5MatrixActorSheet.#toggleJumpInIcon,
-            toggleDroneControlMode: SR5MatrixActorSheet.#toggleDroneControlMode,
-            repairMatrixDevice: SR5MatrixActorSheet.#repairMatrixDevice,
         },
     };
 
@@ -307,64 +305,119 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         data.markedDocuments = this._prepareMarkedDocumentTargets(markedDocuments);
     }
 
+    override async _onFirstRender(...[context, options]: Parameters<SR5BaseActorSheet['_onFirstRender']>) {
+        await super._onFirstRender(context, options);
+
+        this._createContextMenu(this._getOwnedIconContextOptions.bind(this), "[data-uuid][data-context-menu='owned-icon']", {
+            hookName: 'getOwnedIconContextOptions',
+            jQuery: false,
+            fixed: true,
+        });
+    }
+
+    _getOwnedIconContextOptions() {
+        const resolveDoc = (target: HTMLElement) => {
+            const uuid = SheetFlow.closestUuid(target);
+            return uuid ? fromUuidSync(uuid) : null;
+        };
+
+        return [
+            {
+                label: 'SR5.Rigger.JumpIn',
+                icon: "<i class='fas fa-steering-wheel'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode !== 'rigger';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await this.actor.toggleJumpIn(doc);
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.Rigger.JumpOut',
+                icon: "<i class='fas fa-sign-out-alt'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode === 'rigger';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await this.actor.toggleJumpIn(doc);
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.ControlModes.Remote',
+                icon: "<i class='fas fa-tower-broadcast'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode !== 'remote';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'remote');
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.ControlModes.Autopilot',
+                icon: "<i class='fas fa-robot'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return this.actor.isType('character')
+                        && doc instanceof SR5Actor
+                        && doc.isType('vehicle')
+                        && doc.system.controlMode !== 'autopilot';
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
+                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'autopilot');
+                        void this.render();
+                    }
+                }
+            },
+            {
+                label: 'SR5.RepairMatrixDevice',
+                icon: "<i class='fas fa-wrench'></i>",
+                condition: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return (doc instanceof SR5Item && doc.canBeMatrixIcon && (doc.getConditionMonitor()?.value ?? 0) > 0)
+                        || (doc instanceof SR5Actor && doc.isType('vehicle') && (doc.getMatrixTrack()?.value ?? 0) > 0);
+                },
+                callback: async (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Item || doc instanceof SR5Actor) {
+                        await MatrixRepairFlow.runRepair(this.actor, doc);
+                    }
+                }
+            }
+        ];
+    }
+
     /**
      * Handle changing if an Actor is Running Silent
      * @private
      */
     static async #togglePersonaRunningSilent(this: SR5MatrixActorSheet) {
         await MatrixSheetFlow.toggleRunningSilent(this.actor);
-    }
-
-    static async #toggleJumpInIcon(this: SR5MatrixActorSheet, event: PointerEvent) {
-        event.stopPropagation();
-        if (!(event.target instanceof HTMLElement)) return;
-
-        const uuid = SheetFlow.closestUuid(event.target);
-        if (!uuid) return;
-
-        const vehicleActor = (await fromUuid(uuid)) as SR5Actor | null;
-        if (!vehicleActor || !(vehicleActor instanceof SR5Actor) || !vehicleActor.isType('vehicle')) return;
-
-        await this.actor.toggleJumpIn(vehicleActor);
-        void this.render();
-    }
-
-    static async #toggleDroneControlMode(this: SR5MatrixActorSheet, event: PointerEvent) {
-        event.stopPropagation();
-        if (!(event.target instanceof HTMLElement)) return;
-
-        const uuid = SheetFlow.closestUuid(event.target);
-        if (!uuid) return;
-
-        const vehicleActor = (await fromUuid(uuid)) as SR5Actor | null;
-        if (!vehicleActor || !(vehicleActor instanceof SR5Actor) || !vehicleActor.isType('vehicle')) return;
-
-        const currentMode = vehicleActor.system.controlMode || 'autopilot';
-
-        // If currently jumped in, jumping out automatically resets it to autopilot
-        if (currentMode === 'rigger') {
-            await this.actor.toggleJumpIn(vehicleActor);
-            void this.render();
-            return;
-        }
-
-        // Toggle between autopilot (Auto mode) and remote (RCC mode)
-        const newMode = currentMode === 'remote' ? 'autopilot' : 'remote';
-
-        // When switching to remote (RCC) mode, attach driver and slave to rigger's active equipped RCC if present
-        const updateData: Record<string, any> = { 'system.controlMode': newMode };
-        if (newMode === 'remote') {
-            if (!vehicleActor.system.driver) {
-                updateData['system.driver'] = this.actor.uuid;
-            }
-            const rccItem = this.actor.items.find(i => i.isType('device') && i.system.category === 'rcc' && i.isEquipped());
-            if (rccItem && !vehicleActor.system.master) {
-                updateData['system.master'] = rccItem.uuid;
-            }
-        }
-
-        await vehicleActor.update(updateData);
-        void this.render();
     }
 
     /**
@@ -805,29 +858,5 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
         await this.actor.disconnectNetwork();
         void this.render();
-    }
-
-    static async #repairMatrixDevice(this: SR5MatrixActorSheet, event: PointerEvent) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!isElementInstance(event.target, HTMLElement)) return;
-
-        const uuid = SheetFlow.closestUuid(event.target) || event.target.dataset.itemUuid;
-        let item: SR5Item | undefined;
-        if (uuid) {
-            const doc = fromUuidSync(uuid);
-            if (doc instanceof SR5Item) {
-                item = doc;
-            }
-        }
-        if (!item) {
-            const itemId = SheetFlow.closestItemId(event.target);
-            if (itemId) {
-                item = this.actor.items.get(itemId);
-            }
-        }
-        if (!item) return;
-
-        await MatrixRepairFlow.runRepair(this.actor, item);
     }
 }

@@ -38,6 +38,9 @@ import { ActorSkillFlow } from '../flows/ActorSkillFlow';
 import { ModifiableValueType } from '@/module/types/template/Base';
 import { isElementInstance } from '@/module/utils/dom';
 import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
+import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
+import { DataDefaults } from '@/module/data/DataDefaults';
 
 const { TextEditor } = foundry.applications.ux;
 const { fromUuid, fromUuidSync } = foundry.utils;
@@ -180,6 +183,22 @@ const sortByName = (a: { name: string }, b: { name: string }) => {
 
 const sortByLocalizedLabel = <T extends { label: string }>(a: T, b: T) => {
     return a.label.localeCompare(b.label, game.i18n.lang);
+};
+
+/**
+ * Sort a list of items by equipped and name in ascending alphabetical order.
+ *
+ * @param a Any type of item data
+ * @param b Any type of item data
+ * @returns
+ */
+const sortByEquipped = (a: SR5Item, b: SR5Item) => {
+    const leftEquipped = a.system?.technology?.equipped;
+    const rightEquipped = b.system?.technology?.equipped;
+
+    if (leftEquipped && !rightEquipped) return -1;
+    if (rightEquipped && !leftEquipped) return 1;
+    return sortByName(a, b);
 };
 
 /**
@@ -1130,11 +1149,23 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     static async #repairMatrixDevice(this: SR5BaseActorSheet, event: PointerEvent) {
         event.preventDefault();
         event.stopPropagation();
-        if (!(event.target instanceof HTMLElement)) return;
+        if (!isElementInstance(event.target, HTMLElement)) return;
+
         const itemUuid = SheetFlow.closestUuid(event.target) || event.target.dataset.itemUuid;
-        if (!itemUuid) return;
-        const doc = (await fromUuid(itemUuid)) as SR5Item | SR5Actor | null;
-        if (!doc || !(doc instanceof SR5Item || doc instanceof SR5Actor)) return;
+        let doc: SR5Item | SR5Actor | null = null;
+        if (itemUuid) {
+            const resolved = await fromUuid(itemUuid);
+            if (resolved instanceof SR5Item || resolved instanceof SR5Actor) {
+                doc = resolved;
+            }
+        }
+        if (!doc) {
+            const itemId = SheetFlow.closestItemId(event.target);
+            if (itemId) {
+                doc = this.actor.items.get(itemId) ?? null;
+            }
+        }
+        if (!doc) return;
 
         await MatrixRepairFlow.runRepair(this.actor, doc);
     }
@@ -1215,6 +1246,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             value = 0;
         }
 
+        const wasJumpedInVehicle = this.actor.isType('vehicle') && this.actor.system.controlMode === 'rigger';
+        const prevPhysical = this.actor.getPhysicalTrack()?.value ?? 0;
+
         if (track === 'stun' || track === 'physical') {
             const property = `system.track.${track}.value`;
             data[property] = value;
@@ -1228,9 +1262,31 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             await this.actor.setMatrixDamage(value);
         }
 
-        if (data) await this.actor.update(data);
+        if (!foundry.utils.isEmpty(data)) await this.actor.update(data);
 
         await this.document.applyDefeatedStatus();
+
+        if (wasJumpedInVehicle) {
+            if (track === 'physical' && value > prevPhysical) {
+                const damageDelta = value - prevPhysical;
+                await MatrixDamageFlow.determineBiofeedbackDamage(
+                    this.actor,
+                    DataDefaults.createData('damage', {
+                        type: { base: 'physical', value: 'physical' },
+                        base: damageDelta,
+                        value: damageDelta
+                    })
+                );
+            }
+
+            const physTrack = this.actor.getPhysicalTrack();
+            const matTrack = this.actor.getMatrixTrack();
+            if (((track === 'physical' && physTrack && physTrack.max > 0 && physTrack.value >= physTrack.max)
+                || (track === 'matrix' && matTrack && matTrack.max > 0 && matTrack.value >= matTrack.max))
+                && this.actor.system.controlMode === 'rigger') {
+                await RiggerFlow.ejectDriver(this.actor, true);
+            }
+        }
     }
 
     /**
@@ -1545,6 +1601,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             switch (type) {
                 case 'quality':
                     (items as SR5Item<'quality'>[]).sort(sortByQuality);
+                    break;
+                case 'program':
+                    items.sort(sortByEquipped);
                     break;
                 default:
                     items.sort(sortByName);
@@ -2310,6 +2369,22 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                 },
                 callback: async (target: HTMLElement) => {
                     await this._moveItemToInventory(target);
+                }
+            },
+            {
+                label: "SR5.RepairMatrixDevice",
+                icon: "<i class='fas fa-wrench'></i>",
+                condition: (target: HTMLElement) => {
+                    const id = SheetFlow.closestItemId(target);
+                    const item = this.actor.items.get(id);
+                    return Boolean(item?.canBeMatrixIcon && (item.getConditionMonitor()?.value ?? 0) > 0);
+                },
+                callback: async (target: HTMLElement) => {
+                    const id = SheetFlow.closestItemId(target);
+                    const item = this.actor.items.get(id);
+                    if (item) {
+                        await MatrixRepairFlow.runRepair(this.actor, item);
+                    }
                 }
             },
             {

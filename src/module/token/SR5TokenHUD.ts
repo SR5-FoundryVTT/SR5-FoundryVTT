@@ -1,5 +1,4 @@
 import { SR5Actor } from '@/module/actor/SR5Actor';
-import { Helpers } from '@/module/helpers';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 
 const { TokenHUD } = foundry.applications.hud;
@@ -21,19 +20,7 @@ export class SR5TokenHUD extends TokenHUD {
         if (!actor || !actor.isType('vehicle')) return;
 
         // Determine driver candidate
-        let driver: SR5Actor | null = actor.getVehicleDriver() || null;
-
-        // Fallback 1: Check player's assigned character document
-        if (!driver && game.user.character && (game.user.character as SR5Actor).isType('character')) {
-            driver = game.user.character as SR5Actor;
-        }
-
-        // Fallback 2: Check canvas controlled tokens (excluding target vehicle)
-        if (!driver) {
-            const controlled = Helpers.getControlledTokenActors();
-            const charActor = controlled.find(a => a.isType('character') && a.id !== actor.id);
-            if (charActor) driver = charActor;
-        }
+        const driver = RiggerFlow.resolveDriverCandidate(actor);
 
         // Hide Jump In button for GM if no rigger/driver is assigned or selected
         if (game.user.isGM && !driver) return;

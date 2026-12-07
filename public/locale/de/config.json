@@ -860,8 +860,8 @@
             "SkillsPacksSection": "Fertigkeitskompendien",
             "Title": "System Kompendien",
             "VehicleActionsPack": {
-                "hint": "[MISSING]",
-                "label": "[MISSING]"
+                "hint": "Dieses Kompendium wird für alle Fahrzeug-Handlungen verwendet.",
+                "label": "Fahrzeug Handlungen"
             }
         },
         "CompendiumBrowser": {
@@ -1863,7 +1863,7 @@
             "Sin": "SIN",
             "Spell": "Zauberspruch",
             "SpritePower": "Spritekraft",
-            "Vehicle": "[MISSING]",
+            "Vehicle": "Fahrzeug",
             "Weapon": "Waffe"
         },
         "Karma": "Karma",
@@ -2189,9 +2189,11 @@
                     "hint": "Würfelpoolmodifikator der Modifikation",
                     "label": "Würfelpool"
                 },
-                "isRiggerInterface": {
-                    "hint": "Ob diese Modifikation als Rigger-Interface (Riggeranpassung) fungiert",
-                    "label": "Rigger-Interface"
+                "mod_vehicle": {
+                    "is_rigger_interface": {
+                        "hint": "Ob diese Fahrzeugmodifikation als Rigger-Interface (Riggeranpassung) fungiert",
+                        "label": "Rigger-Interface"
+                    }
                 },
                 "modification_category": {
                     "hint": "Kategorie der Modifikation",
@@ -2235,7 +2237,7 @@
             "BackgroundCount": "Hintergrundstrahlung",
             "Composure": "Selbstbeherrschung",
             "ControlRigRating": "Riggerkontrollstufe",
-            "Damage": "[MISSING]",
+            "Damage": "Schaden",
             "Defense": "Verteidigung",
             "DefenseBlock": "Verteidigung (Blocken)",
             "DefenseDodge": "Verteidigung (Ausweichen)",
@@ -2506,6 +2508,7 @@
         "Refresh": "Aktual.",
         "RemoveBonus": "Entferne Bonus",
         "RemoveSpecialization": "Entferne Spezialisierung",
+        "RepairMatrixDevice": "Matrixgerät reparieren",
         "ReputationManager": {
             "Cancel": "Abbrechen",
             "Submit": "Bestätigen",
@@ -2527,7 +2530,8 @@
             "EWarNoiseReductionEffect": "E-War Rauschunterdrückung",
             "EWarNoiseReductionSuccess": "{actor} erhält +{hits} Rauschunterdrückung für 1 Runde.",
             "EmergencyExitFailure": "{actor} Notausstieg fehlgeschlagen und erleidet {damage} Aufprallschaden!",
-            "GODRiggerInterfaceWarning": "<div class='sr5-god-alert'><div class='god-header'>⚡ GRID OVERWATCH DIVISION // SYSTEMALERT</div><div class='god-body'><p><strong>WARNUNG:</strong> Fahrzeug <em>{vehicle}</em> verfügt über keine verifizierte Rigger-Interface-Verbindung. Direct Neural Interface Verbindung ohne Hardware-Link hergestellt.</p></div></div>",
+            "GODRiggerInterfaceWarning": "Fahrzeug {vehicle} besitzt kein verifiziertes Rigger-Interface. Direct Neural Interface Verbindung ohne Hardware-Link hergestellt.",
+            "GODRiggerInterfaceWarningTitle": "⚡ GRID OVERWATCH DIVISION // SYSTEMALERT",
             "JumpIn": "Hineinspringen",
             "JumpInTestFailed": "Probe zum Hineinspringen ins Fahrzeug fehlgeschlagen.",
             "JumpInTestRequired": "Das Hineinspringen in das fremde Fahrzeug {vehicle} erfordert eine Probe.",
@@ -2546,7 +2550,6 @@
             "ResistDumpShock": "Auswurfschock widerstehen",
             "ResistRammingDamage": "Rammschaden widerstehen",
             "RiggerInterface": "Riggeranpassung",
-            "RiggerMovingVehicle": "{rigger} steuert {vehicle}",
             "SpunOut": "Ins Schleudern Geraten",
             "SpunOutInfo": "{target} ist ins Schleudern geraten!"
         },

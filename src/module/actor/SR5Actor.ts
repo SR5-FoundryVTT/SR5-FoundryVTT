@@ -176,6 +176,32 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         return super.update(data, operation);
     }
 
+    override async _preUpdate(...args: Parameters<Actor['_preUpdate']>) {
+        if (this.isType('vehicle')) {
+            (args[1] as unknown as Record<string, unknown>)._sr5PrevDriverUuid = this.system.driver;
+        }
+        return super._preUpdate(...args);
+    }
+
+    override _onUpdate(...args: Parameters<Actor['_onUpdate']>) {
+        super._onUpdate(...args);
+
+        if (this.isType('vehicle')) {
+            const [changed, options] = args;
+            const changedSystem = (changed as { system?: { controlMode?: unknown; driver?: unknown } }).system;
+            if (changedSystem?.controlMode !== undefined || changedSystem?.driver !== undefined) {
+                const driver = this.getVehicleDriver();
+                if (driver?.sheet?.rendered) void driver.sheet.render();
+
+                const prevUuid = (options as unknown as Record<string, unknown>)?._sr5PrevDriverUuid as string | undefined;
+                if (prevUuid && prevUuid !== this.system.driver) {
+                    const prevDriver = fromUuidSync(prevUuid);
+                    if (prevDriver instanceof SR5Actor && prevDriver.sheet?.rendered) void prevDriver.sheet.render();
+                }
+            }
+        }
+    }
+
     /**
      * General data preparation order.
      * Check base, embeddedEntities and derived methods (see super.prepareData implementation for order)
