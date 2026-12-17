@@ -337,7 +337,7 @@ declare global {
 
     interface UI {
         pdfpager?: {
-            openPDFByCode: (pdfcode: string, options?: { page?: number; uuid?: string }) => void;
+            openPDFByCode: (pdfcode: string, options?: { page?: number | string; uuid?: string }) => void;
         }
     }
 

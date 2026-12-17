@@ -14,7 +14,8 @@ const FORCE_OFFSET_ATTRIBUTE_MAP = {
     intuition: 'intmin',
     charisma: 'chamin',
     magic: 'magmin',
-    essence: 'essmin',
+    // Chummer gives most spirits essmin 0 and essmax F; the maximum is the spirit's Essence.
+    essence: 'essmax',
 } as const;
 
 export class SpiritParser extends MetatypeParserBase<'spirit'> {
@@ -44,9 +45,42 @@ export class SpiritParser extends MetatypeParserBase<'spirit'> {
             const value = jsonData[metatypeAttributeId]._TEXT;
             const parsed = this.parseSpecialOffset(value);
 
-            system.attributes[attributeId].applies_special = parsed.appliesSpecial;
-            system.attributes[attributeId].base = parsed.base;
+            if (attributeId === 'essence' && !parsed.appliesSpecial) {
+                // A constant Essence is applied by an effect, so the spirit's Essence keeps following its Force.
+                system.attributes[attributeId].applies_special = true;
+                system.attributes[attributeId].base = 0;
+            } else {
+                system.attributes[attributeId].applies_special = parsed.appliesSpecial;
+                system.attributes[attributeId].base = parsed.base;
+            }
         }
+    }
+
+    /**
+     * Chummer gives a few spirits a constant Essence instead of one that follows Force.
+     * The imported spirit keeps following Force and gets an effect that sets the constant.
+     */
+    protected getEssenceEffect(jsonData: Metatype, img?: string | null) {
+        const parsed = this.parseSpecialOffset(jsonData.essmax?._TEXT);
+        if (parsed.appliesSpecial || parsed.base <= 0) return undefined;
+
+        return {
+            name: game.i18n.localize('SR5.AttrEssence'),
+            img,
+            system: {
+                changes: [{ key: 'system.attributes.essence', value: String(parsed.base), type: 'override', target: 'actor' }],
+                targets: [{ id: 'actor', name: game.i18n.localize('SR5.ActiveEffect.Target'), applyTo: 'actor' }],
+            },
+        } as unknown as ActiveEffect.CreateData;
+    }
+
+    override async Parse(jsonData: Metatype, compendiumKey: CompendiumKey) {
+        const spirit = await super.Parse(jsonData, compendiumKey) as Actor.CreateData;
+
+        const effect = this.getEssenceEffect(jsonData, spirit.img);
+        if (effect) (spirit.effects ??= [] as any).push(effect);
+
+        return spirit;
     }
 
     protected override async getItems(jsonData: Metatype): Promise<Item.Source[]> {

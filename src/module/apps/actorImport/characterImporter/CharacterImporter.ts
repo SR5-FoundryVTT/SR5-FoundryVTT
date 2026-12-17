@@ -185,7 +185,6 @@ export class CharacterImporter {
         if (chummerChar.notes) bioHtml += chummerChar.notes + '<br/>';
 
         // Chummer outputs html and wraps every section in <p> tags.
-        // Adding the option async.true is necessary for the pdf-pager module not to cause an error on import.
         system.description.value = await foundry.applications.ux.TextEditor.implementation.enrichHTML(bioHtml);
     }
 
