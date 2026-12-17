@@ -4,11 +4,61 @@ import { MatrixNetworkFlow } from "../item/flows/MatrixNetworkFlow";
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import { SR5Item } from '@/module/item/SR5Item';
 import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
+import { MatrixRules } from '@/module/rules/MatrixRules';
 
 /**
  * Handles targeting in the matrix.
  */
 export const MatrixTargetingFlow = {
+    /**
+     * The host an actor's icon is connected to.
+     *
+     * Grids and no network both count as outside any host, as such icons share the open Matrix.
+     *
+     * @param actor Any actor, also one without a Matrix icon.
+     * @returns The uuid of the host, or null when not connected to one.
+     */
+    getHostUuid(actor: SR5Actor | null | undefined): string | null {
+        // Looking up the network of a non-matrix actor logs an error.
+        if (!actor?.isMatrixActor) return null;
+        const network = actor.network;
+        return network?.isType('host') ? network.uuid : null;
+    },
+
+    /**
+     * How the networks of a viewing actor's icon and a target actor's icon relate.
+     *
+     * This is the rule used for the icon lists of actor sheets and for augmented reality on the canvas.
+     *
+     * @param viewer The actor looking at the Matrix. Without one, the viewer is outside any host.
+     * @param target The actor whose icon is looked at.
+     * @returns visible: the viewer can see the target's icon.
+     *          sameHost: both are in the same host, where there is no physical distance between icons
+     *                    (SR5#235 'Matrix Perception').
+     */
+    getIconNetworkRelation(viewer: SR5Actor | null | undefined, target: SR5Actor) {
+        const viewerHost = this.getHostUuid(viewer);
+        const targetHost = this.getHostUuid(target);
+        return {
+            visible: MatrixRules.iconIsVisibleOnNetwork(viewerHost, targetHost, target.type === 'ic'),
+            sameHost: viewerHost !== null && viewerHost === targetHost,
+        };
+    },
+
+    /**
+     * Whether the icon of a viewing actor can see the icon of a target actor, based on their networks.
+     */
+    canSeeIcon(viewer: SR5Actor, target: SR5Actor): boolean {
+        return this.getIconNetworkRelation(viewer, target).visible;
+    },
+
+    /**
+     * Whether two actors' icons are connected to the same host.
+     */
+    sharesHost(viewer: SR5Actor, target: SR5Actor): boolean {
+        return this.getIconNetworkRelation(viewer, target).sameHost;
+    },
+
     /**
      * Return a list of matrix targets, of all types, for the given actor.
      * 

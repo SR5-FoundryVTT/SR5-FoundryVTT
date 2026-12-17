@@ -3,6 +3,7 @@ import { AstralRegionFlow } from '@/module/vision/astralRegions/AstralRegionFlow
 import { ULTRASOUND_VISION_MODE } from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
 import { SenseFilterResolver } from '@/module/vision/SenseFilterResolver';
 import type AugmentedRealityFilter from '@/module/vision/augmentedReality/arFilter';
+import { isMatrixOnlyIcon } from '@/module/vision/augmentedReality/matrixIcon';
 import { getProjectionForm } from '@/module/vision/astralProjection/AstralProjectionState';
 import { MANIFEST_STATUS, MATERIALIZE_STATUS } from '@/module/vision/astralProjection/ManifestationState';
 import { ManifestationFilter } from '@/module/vision/astralProjection/manifestationFilter';
@@ -55,16 +56,22 @@ export class SR5Token extends foundry.canvas.placeables.Token {
         return visible;
     }
 
-    /** A token only found through a trace shows as its icon's marker, not as whatever carries it. */
+    /**
+     * A token only found through a trace shows as its icon's marker, not as whatever carries it. A persona without a
+     * body, like a sprite, shows as its icon alone, since it has no physical form to see.
+     * SR5#235: the sprite icon belongs to the sprite persona and is spotted through the viewer's Matrix antenna.
+     */
     override _refreshVisibility() {
         super._refreshVisibility();
-        if ((this.detectionFilter as AugmentedRealityFilter | null)?.locatesOnly) this.mesh!.visible = false;
+        const filter = this.detectionFilter as AugmentedRealityFilter | null;
+        if (filter?.locatesOnly || (filter && isMatrixOnlyIcon(this))) this.mesh!.visible = false;
     }
 
     /**
      * Render the detection filter, then each sense overlay on top of it.
      *
-     * The marker of a traced icon is drawn from the hidden mesh, which Pixi neither renders nor moves.
+     * The marker of a traced icon and the icon of a persona without a body are drawn from the hidden mesh, which Pixi
+     * neither renders nor moves.
      */
     override _renderDetectionFilter(renderer: PIXI.Renderer) {
         const mesh = this.mesh;

@@ -44,6 +44,7 @@ import { RollDataOptions } from '../item/Types';
 import { MatrixRebootFlow } from '../flows/MatrixRebootFlow';
 import { PackItemFlow } from '../item/flows/PackItemFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { StorageFlow } from '@/module/flows/StorageFlow';
 import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
 import { LinksHelpers } from '@/module/utils/links';
@@ -454,8 +455,8 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
             return false;
         }
 
-        // Compare host networks.
-        if (persona.network?.isType('host') && persona.network.id !== this.network?.id) return false;
+        // Compare networks.
+        if (!MatrixTargetingFlow.canSeeIcon(this, persona)) return false;
 
         // TODO: Compare distance with tokens that have been percieved through a matrix perception.
         const distance = Helpers.measureTokenDistance(deckerToken, targetToken);
