@@ -80,7 +80,7 @@ export class SR5SpiritActorSheet extends SR5BaseActorSheet<SpiritActorSheetData>
         },
         magic: {
             template: SheetFlow.templateBase('actor/tabs/magic'),
-            templates: SheetFlow.templateActorSystemParts('spells', 'rituals'),
+            templates: SheetFlow.templateActorSystemParts('spells', 'rituals', 'preparations'),
             scrollable: ['.scrollable']
         },
         critterPowers: {

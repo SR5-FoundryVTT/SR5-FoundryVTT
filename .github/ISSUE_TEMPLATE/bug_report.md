@@ -2,8 +2,9 @@
 name: Bug report
 about: Bugs, unintended behavior
 title: "[BUG] "
-labels: bug
+labels: bug, layout
 assignees: ''
+type: Bug
 
 ---
 

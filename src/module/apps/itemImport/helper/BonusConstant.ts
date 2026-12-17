@@ -21,6 +21,7 @@ export interface AEFilterConditionData {
 
 export interface AETargetData {
     id: string;
+    name?: string;
     applyTo: string;
     conditions?: AEFilterConditionData[];
     onlyForItemTest?: boolean;
