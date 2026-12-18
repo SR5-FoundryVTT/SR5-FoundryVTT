@@ -26,7 +26,7 @@ import {
     PhysicalTremorDetectionMode,
 } from './physicalVision/coreDetectionModes';
 import { MANIFEST_STATUS, MATERIALIZE_STATUS } from './astralProjection/ManifestationState';
-import { AstralAwareCanvasVisibility } from './astralPerception/astralVisibility';
+import { AstralAwareLightSource } from './astralPerception/astralVisibility';
 import { SR5VisionSource } from './SR5VisionSource';
 import {
     ASTRAL_BARRIER_REGION_BEHAVIOR,
@@ -65,8 +65,7 @@ export default class VisionConfigurator {
 
     static configureAstralPerception() {
         CONFIG.Canvas.visionSourceClass = SR5VisionSource as unknown as typeof CONFIG.Canvas.visionSourceClass;
-        CONFIG.Canvas.groups.visibility.groupClass = AstralAwareCanvasVisibility as unknown as
-            typeof CONFIG.Canvas.groups.visibility.groupClass;
+        CONFIG.Canvas.lightSourceClass = AstralAwareLightSource as typeof CONFIG.Canvas.lightSourceClass;
         CONFIG.Canvas.detectionModes.astralPerception = new AstralPerceptionDetectionMode({
             id: 'astralPerception',
             label: 'SR5.Vision.AstralPerception',

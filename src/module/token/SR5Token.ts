@@ -1,3 +1,5 @@
+import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
+import { ASTRAL_PERCEPTION_VISION_MODE, ASTRAL_PROJECTION_VISION_MODE } from '@/module/vision/astralPerception/astralVisionModes';
 import { FLAGS, SYSTEM_NAME } from '../constants';
 import { AstralRegionFlow } from '@/module/vision/astralRegions/AstralRegionFlow';
 import { ULTRASOUND_VISION_MODE } from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
@@ -11,6 +13,16 @@ import { getPhysicalPresence } from '@/module/vision/physicalVision/physicalDete
 import { isNonOpticalVisionMode } from '@/module/vision/SR5VisionSource';
 
 export class SR5Token extends foundry.canvas.placeables.Token {
+    /** SR5#301: a spirit sees only astrally until materialization gives it physical senses. */
+    override _getVisionSourceData() {
+        const data = super._getVisionSourceData();
+        if (this.actor?.type === 'spirit' && PerceptionFlow.isRefreshEnabled(this.document)) {
+            data.visionMode = this.actor.system.visibilityChecks.targets.physical.hasBody
+                ? ASTRAL_PERCEPTION_VISION_MODE : ASTRAL_PROJECTION_VISION_MODE;
+        }
+        return data;
+    }
+
     /** Filters drawn over this token after its detection filter, like an aura or a Matrix icon. */
     private readonly senseOverlays: PIXI.Filter[] = [];
 

@@ -19,7 +19,7 @@ export class VisionHUD {
         const leftColumn = html.querySelector<HTMLElement>('.col.left');
         if (!leftColumn) return;
 
-        if (AstralPerceptionFlow.canPerceive(actor) && !AstralProjectionFlow.isProjected(token.document)) {
+        if ((AstralPerceptionFlow.isActive(token.document) || AstralPerceptionFlow.canPerceive(actor)) && !AstralProjectionFlow.isProjected(token.document)) {
             leftColumn.append(this.toggleControl({
                 className: 'sr5-astral-perception',
                 label: 'SR5.Vision.ToggleAstralPerception',
@@ -28,7 +28,7 @@ export class VisionHUD {
                 toggle: () => AstralPerceptionFlow.toggle(token.document),
             }));
         }
-        if (AstralProjectionFlow.canProject(actor)) {
+        if (AstralProjectionFlow.isProjected(token.document) || AstralProjectionFlow.canProject(actor)) {
             const projected = AstralProjectionFlow.isProjected(token.document);
             leftColumn.append(this.toggleControl({
                 className: 'sr5-astral-projection',

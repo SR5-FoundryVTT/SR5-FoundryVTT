@@ -21,7 +21,7 @@ import {
     AstralBackgroundVisionShader,
     AstralPerceptionBackgroundVisionShader,
 } from '@/module/vision/astralPerception/astralShaders';
-import { essenceBucket, getAstralTier } from '@/module/vision/astralPerception/astralSignature';
+import { getAstralSignature, getAstralTier } from '@/module/vision/astralPerception/astralSignature';
 import { SR5TestFactory } from './utils';
 
 /** A detection target whose actor has the given type, visibility targets, statuses and Essence. */
@@ -84,6 +84,12 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             assert.isTrue(AstralPerceptionFlow.canPerceive(magician));
             assert.isFalse(AstralPerceptionFlow.canPerceive(mundane));
             assert.isTrue(AstralPerceptionFlow.canPerceive(overridden));
+        });
+
+        it('keeps spirit perception independent of the magician status', async () => {
+            const spirit = await factory.createActor({ type: 'spirit' });
+            assert.isFalse(AstralPerceptionFlow.canPerceive(spirit));
+            assert.isFalse(spirit.statuses.has(ASTRAL_PERCEPTION_STATUS));
         });
 
         it('enables astral rendering and makes the actor dual-natured', async () => {
@@ -152,11 +158,12 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             });
             await actor.toggleStatusEffect(ASTRAL_PERCEPTION_STATUS, { active: true });
 
-            const poolFor = async (categories: Shadowrun.ActionCategories[]) => {
+            const poolFor = async (categories: Shadowrun.ActionCategories[], skill = '') => {
                 const action = DataDefaults.createData('action_roll', {
                     test: AttributeOnlyTest.name,
                     attribute: 'body',
                     categories,
+                    skill,
                 });
                 const test = await TestCreator.fromAction(action, actor, { showDialog: false, showMessage: false });
                 if (!test) throw new Error('Failed to create astral perception penalty test.');
@@ -168,6 +175,8 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
 
             assert.strictEqual(await poolFor([]), 3);
             assert.strictEqual(await poolFor(['matrix']), 5);
+            assert.strictEqual(await poolFor([], 'assensing'), 5);
+            assert.strictEqual(await poolFor([], 'astral_combat'), 5);
         });
 
         it('uses astral rendering independently of darkness and optical blindness', async () => {
@@ -231,16 +240,13 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
         it('sorts targets into the astral tiers of SR5#312', () => {
             assert.strictEqual(getAstralTier(astralTarget({ type: 'spirit', physical: false, astralActive: true })), 'form');
             assert.strictEqual(getAstralTier(astralTarget({ astralActive: true })), 'awakened');
-            assert.strictEqual(getAstralTier(astralTarget({ special: 'magic' })), 'awakened');
+            assert.strictEqual(getAstralTier(astralTarget({ special: 'magic' })), 'aura');
             assert.strictEqual(getAstralTier(astralTarget()), 'aura');
             assert.strictEqual(getAstralTier(astralTarget({ hasAura: false, affectedBySpell: true })), 'aura');
             assert.strictEqual(getAstralTier(astralTarget({ type: 'vehicle', hasAura: false })), 'shadow');
             assert.strictEqual(getAstralTier(astralTarget({ actor: false })), 'shadow', 'a token without an actor');
             assert.isNull(getAstralTier(astralTarget({ type: 'sprite', physical: false, hasAura: false })));
-
-            assert.strictEqual(essenceBucket({ system: { attributes: { essence: { value: 1.8 } } } }), 2);
-            assert.strictEqual(essenceBucket({ system: { attributes: { essence: { value: 0.1 } } } }), 1);
-            assert.strictEqual(essenceBucket({ system: {} }), 6);
+            assert.deepEqual(getAstralSignature(astralTarget({ special: 'magic', essence: 1 })), getAstralSignature(astralTarget()));
         });
 
         it('sees non-living things as shadows and auras through invisibility', () => {
@@ -288,7 +294,7 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             const marker = AstralPerceptionDetectionMode.getDetectionFilter()!;
             assert.strictEqual(
                 SenseFilterResolver.resolve(astralTarget({ essence: 1 }) as Token, marker),
-                AstralAuraFilter.forSignature('aura', 1),
+                AstralAuraFilter.forSignature('aura', 6),
             );
             assert.strictEqual(
                 SenseFilterResolver.resolve(astralTarget({ type: 'vehicle', hasAura: false }) as Token, marker),
@@ -342,7 +348,7 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
                 assert.deepEqual(overlays(token()), [AstralAuraFilter.forSignature('aura', 6, { overlay: true })]);
                 assert.deepEqual(
                     overlays(token({ special: 'magic' })),
-                    [AstralAuraFilter.forSignature('awakened', 6, { overlay: true })],
+                    [AstralAuraFilter.forSignature('aura', 6, { overlay: true })],
                 );
                 assert.isEmpty(overlays(token({ type: 'vehicle', hasAura: false })), 'no shadow over physical things');
 

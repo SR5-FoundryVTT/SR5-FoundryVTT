@@ -8,7 +8,7 @@ import { isManifesting, isMaterialized, MANIFEST_STATUS, MATERIALIZE_STATUS } fr
  * - Manifesting (SR5#314): a spirit or a projecting magician appears as a ghostly image that people see and
  *   hear, but technology can't detect. A projecting magician can only manifest for Magic x 5 minutes per
  *   projection, which isn't tracked.
- * - Materializing (SR5#303): a spirit takes a physical, dual-natured body.
+ * - Materializing (SR5#301): a spirit takes a physical, dual-natured body.
  *
  * Both are statuses on the actor. A form shares its body's actor, but only the form is affected, see
  * getPhysicalPresence.

@@ -28,6 +28,10 @@ const SRStatus = [
                     id: 'physicalAction',
                     applyTo: 'test_all',
                     conditions: [{
+                        type: 'skills',
+                        mode: 'exclude',
+                        values: ['assensing', 'astral_combat'],
+                    }, {
                         type: 'categories',
                         mode: 'exclude',
                         values: [
@@ -59,7 +63,7 @@ const SRStatus = [
         hud: false,
     },
     {
-        // SR5#303 a materialized spirit has a physical body and is dual-natured.
+        // SR5#301 a materialized spirit has a physical body and is dual-natured.
         id: MATERIALIZE_STATUS,
         name: 'SR5.StatusEffects.Materialized',
         img: 'icons/svg/mystery-man.svg',

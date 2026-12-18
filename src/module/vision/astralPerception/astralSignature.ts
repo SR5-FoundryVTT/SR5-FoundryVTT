@@ -7,7 +7,7 @@ type DetectionTarget = Parameters<typeof getPhysicalTargetActor>[0];
  * How a target appears to astral perception (SR5#312).
  *
  * - form: an astral form, like a spirit or a projecting magician, "more colorful and brighter than auras".
- * - awakened: an Awakened or astrally active being, whose aura shows its magic.
+ * - awakened: a visibly astrally active being (not a passive Awakened aura).
  * - aura: a living being, "a shining, vibrant, colorful luminescence".
  * - shadow: a non-living thing, "grey, lifeless, and intangible".
  */
@@ -32,20 +32,14 @@ export const getAstralTier = (target: DetectionTarget): AstralTier | null => {
 
     const astral = actor?.system.visibilityChecks.targets.astral;
     if (astral?.astralActive) return 'awakened';
-    if (astral?.hasAura) return actor?.system.special === 'magic' ? 'awakened' : 'aura';
+    if (astral?.hasAura) return 'aura';
     if (astral?.affectedBySpell) return 'aura';
     return hasPhysicalPresence(target) ? 'shadow' : null;
-};
-
-export const essenceBucket = (actor: { system: object } | null | undefined) => {
-    const essence = (actor?.system as { attributes?: { essence?: { value?: number } } } | undefined)
-        ?.attributes?.essence?.value;
-    const value = typeof essence === 'number' && Number.isFinite(essence) ? essence : MAX_ESSENCE_BUCKET;
-    return Math.min(MAX_ESSENCE_BUCKET, Math.max(1, Math.round(value)));
 };
 
 export const getAstralSignature = (target: DetectionTarget, fallback: AstralTier | null = null): AstralSignature | null => {
     const tier = getAstralTier(target) ?? fallback;
     if (!tier) return null;
-    return { tier, bucket: essenceBucket(getPhysicalTargetActor(target)) };
+    // SR5#313 Assensing Table: passive viewing reveals neither magical aptitude nor Essence.
+    return { tier, bucket: MAX_ESSENCE_BUCKET };
 };

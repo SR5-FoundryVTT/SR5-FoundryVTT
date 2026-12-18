@@ -13,22 +13,9 @@ export const shouldSuppressPhysicalLightVision = (
     return activeSources.length > 0 && activeSources.every(source => isAstralProjectionSource(source));
 };
 
-export class AstralAwareCanvasVisibility extends foundry.canvas.groups.CanvasVisibility {
-    override testVisibility(
-        ...args: Parameters<foundry.canvas.groups.CanvasVisibility['testVisibility']>
-    ) {
-        const [, options] = args;
-        if (!shouldSuppressPhysicalLightVision(options?.object, canvas.effects.visionSources)) {
-            return super.testVisibility(...args);
-        }
-
-        const visionLights = Array.from(canvas.effects.lightSources)
-            .filter(source => source.active && source.data.vision);
-        for (const source of visionLights) source.data.vision = false;
-        try {
-            return super.testVisibility(...args);
-        } finally {
-            for (const source of visionLights) source.data.vision = true;
-        }
+export class AstralAwareLightSource extends foundry.canvas.sources.PointLightSource {
+    override testVisibility(...args: Parameters<foundry.canvas.sources.PointLightSource['testVisibility']>) {
+        if (shouldSuppressPhysicalLightVision(args[0].object, canvas.effects.visionSources)) return false;
+        return super.testVisibility(...args);
     }
 }

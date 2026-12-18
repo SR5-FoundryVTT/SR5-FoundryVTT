@@ -1,3 +1,4 @@
+import { AstralPerceptionFlow } from './vision/astralPerception/AstralPerceptionFlow';
 import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
 import { OpposedRitualTest } from './tests/OpposedRitualTest';
@@ -199,6 +200,7 @@ export class HooksManager {
         Hooks.on('updateWorldTime', foundry.utils.debounce(() => { void PreparationDecayFlow.onWorldTimeChange(); }, 250));
 
         PerceptionFlow.registerHooks();
+        AstralPerceptionFlow.registerHooks();
         AstralProjectionFlow.registerHooks();
         AstralRegionFlow.registerHooks();
         EnvironmentalRegionFlow.registerHooks();

@@ -14,7 +14,27 @@ export interface PreviousTokenVision {
 }
 
 export class AstralPerceptionFlow {
+    static registerHooks() {
+        const cleanup = async (actor: SR5Actor | null) => {
+            if (!game.users?.activeGM?.isSelf || !actor || actor.isToken) return;
+            if (actor.statuses.has(ASTRAL_PERCEPTION_STATUS) && !this.activeTokensFor(actor).length) {
+                await actor.toggleStatusEffect(ASTRAL_PERCEPTION_STATUS, { active: false });
+            }
+        };
+        Hooks.on('deleteToken', token => {
+            if (this.isActive(token)) void cleanup(token.baseActor);
+        });
+        Hooks.on('deleteScene', scene => {
+            for (const token of scene.tokens) if (this.isActive(token)) void cleanup(token.baseActor);
+        });
+        Hooks.on('ready', () => {
+            for (const actor of game.actors) void cleanup(actor);
+        });
+    }
+
     static canPerceive(actor: SR5Actor) {
+        // SR5#301,395: spirits perceive astrally without the magician's distraction penalty.
+        if (actor.type === 'spirit') return false;
         return PerceptionResolver.resolve(actor).astral.perception;
     }
 
@@ -38,11 +58,17 @@ export class AstralPerceptionFlow {
         const { sight, detectionModes } = this.astralVision(token, source);
 
         await actor.toggleStatusEffect(ASTRAL_PERCEPTION_STATUS, { active: true });
-        await token.update({
-            sight,
-            detectionModes: PerceptionFlow.detectionModeUpdate(source.detectionModes, detectionModes) as any,
-            [`flags.${SYSTEM_NAME}.${FLAGS.AstralPerceptionVision}`]: this.captureVision(source),
-        });
+        try {
+            await token.update({
+                sight,
+                detectionModes: PerceptionFlow.detectionModeUpdate(source.detectionModes, detectionModes) as any,
+                [`flags.${SYSTEM_NAME}.${FLAGS.AstralPerceptionVision}`]: this.captureVision(source),
+            });
+            if (!this.isActive(token)) throw new Error('Astral sight update was cancelled.');
+        } catch (error) {
+            if (!this.activeTokensFor(actor).length) await actor.toggleStatusEffect(ASTRAL_PERCEPTION_STATUS, { active: false });
+            throw error;
+        }
         return true;
     }
 

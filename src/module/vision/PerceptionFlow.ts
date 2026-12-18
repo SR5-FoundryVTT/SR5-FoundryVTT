@@ -136,7 +136,7 @@ export class PerceptionFlow {
                 range,
                 token.parent?.grid.units,
             );
-            if (token.getFlag(SYSTEM_NAME, FLAGS.AstralPerceptionVision)) {
+            if (token.actor.type === 'spirit' || token.getFlag(SYSTEM_NAME, FLAGS.AstralPerceptionVision)) {
                 detectionModes = this.reconcilePerceivingDetectionModes(detectionModes, range);
             }
         }

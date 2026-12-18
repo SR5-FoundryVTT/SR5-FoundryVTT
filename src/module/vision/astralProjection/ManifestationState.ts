@@ -1,7 +1,7 @@
 /** Status of an astral being that shows itself on the physical plane as a ghostly image (SR5#314). */
 export const MANIFEST_STATUS = 'sr5manifesting';
 
-/** Status of a spirit that has taken a physical, dual-natured form (SR5#303). */
+/** Status of a spirit that has taken a physical, dual-natured form (SR5#301). */
 export const MATERIALIZE_STATUS = 'sr5materialized';
 
 type MaybeActor = { statuses?: Set<string> } | null | undefined;
