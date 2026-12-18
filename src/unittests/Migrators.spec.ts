@@ -9,6 +9,7 @@ import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
 import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
+import { Version0_39_0 } from 'src/module/migrator/versions/Version0_39_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 
 export const Migrators = (context: QuenchBatchContext) => {
@@ -1103,7 +1104,7 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
     });
 
-    describe('Version0_38_0 magical type migration', () => {
+    describe('Version0_39_0 magical type migration', () => {
         const awakened = (items: { type: string; name: string }[] = [], magic: Record<string, unknown> = {}) => ({
             type: 'character',
             system: { special: 'magic', magic: { ...magic } },
@@ -1111,7 +1112,7 @@ export const Migrators = (context: QuenchBatchContext) => {
         }) as any;
 
         it('uses a magic type quality, preferring the more specific one', () => {
-            const migrator = new Version0_38_0();
+            const migrator = new Version0_39_0();
             const mystic = awakened([{ type: 'quality', name: 'Adept' }, { type: 'quality', name: 'Mystic Adept' }]);
             const aspected = awakened([{ type: 'quality', name: 'Aspected Magician' }]);
 
@@ -1123,7 +1124,7 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
 
         it('tells adepts, mystic adepts and magicians apart by powers and spells', () => {
-            const migrator = new Version0_38_0();
+            const migrator = new Version0_39_0();
             const adept = awakened([{ type: 'adept_power', name: 'Killing Hands' }]);
             const mystic = awakened([{ type: 'adept_power', name: 'Killing Hands' }, { type: 'spell', name: 'Stunbolt' }]);
             const magician = awakened([{ type: 'spell', name: 'Stunbolt' }]);
@@ -1136,7 +1137,7 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
 
         it('leaves mundane characters and chosen types alone', () => {
-            const migrator = new Version0_38_0();
+            const migrator = new Version0_39_0();
             const mundane: any = { type: 'character', system: { special: 'mundane', magic: {} }, items: [] };
             const chosen = awakened([{ type: 'spell', name: 'Stunbolt' }], { type: 'adept' });
 
@@ -1148,9 +1149,14 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
     });
 
-    describe('Version0_38_0 perception target migration', () => {
+    describe('Version0_39_0 perception target migration', () => {
+        it('selects vision migration after the 0.38.2 watermark', () => {
+            const migrations = Migrator['getMigrators']('0.38.2', 'Actor', { type: 'character' });
+            assert.isTrue(migrations.some(step => step instanceof Version0_39_0));
+        });
+
         it('moves legacy actor targets and preserves their values', () => {
-            const migrator = new Version0_38_0();
+            const migrator = new Version0_39_0();
             const actor: any = {
                 type: 'character',
                 system: {
@@ -1175,7 +1181,7 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
 
         it('rewrites legacy Active Effect paths and heat values', () => {
-            const migrator = new Version0_38_0();
+            const migrator = new Version0_39_0();
             const effect: any = {
                 system: {
                     changes: [
