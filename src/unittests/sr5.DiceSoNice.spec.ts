@@ -5,6 +5,8 @@ import {
     DiceSoNiceLoadedPreset,
     DiceSoNiceSystem,
 } from '@/module/rolls/DiceSoNice';
+import { GM_ONLY_MESSAGE_MODE, GmOnlyMessageContentFlow } from '@/module/actor/flows/GmOnlyMessageContentFlow';
+import { SR5Actor } from '@/module/actor/SR5Actor';
 
 /**
  * Stand-in for Dice So Nice's `DicePreset`: a class instance, so
@@ -114,6 +116,39 @@ export const shadowrunDiceSoNiceTesting = (context: QuenchBatchContext) => {
             for (const [, system] of systems) {
                 for (const [type, preset] of system.dice) assert.equal(preset.type, type);
             }
+        });
+
+        describe('gm only content', () => {
+            it('detects a message posted with gm only content', () => {
+                const message = { content: '<div class="card-rolls gm-only-content"></div>' } as ChatMessage;
+                assert.isTrue(GmOnlyMessageContentFlow.hasGmOnlyContent(message));
+            });
+
+            it('detects a message posted without gm only content', () => {
+                const message = { content: '<div class="card-rolls "></div>' } as ChatMessage;
+                assert.isFalse(GmOnlyMessageContentFlow.hasGmOnlyContent(message));
+            });
+
+            it('shows gm only content to a GM', () => {
+                assert.isTrue(game.user.isGM, 'Quench runs as a GM');
+                const message = { getFlag: () => undefined } as unknown as ChatMessage;
+                assert.isTrue(GmOnlyMessageContentFlow.canSeeGmOnlyContent(message));
+            });
+
+            it('registers a message mode that posts publicly', () => {
+                assert.property(CONFIG.ChatMessage.modes, GM_ONLY_MESSAGE_MODE);
+                const messageData: ChatMessage.CreateData = { whisper: ['gm'], blind: true };
+                ChatMessage.applyMode(messageData, GM_ONLY_MESSAGE_MODE);
+                assert.deepEqual(messageData.whisper, []);
+                assert.isFalse(messageData.blind);
+            });
+
+            it('applies gm only content for a test with an actor in the gm only mode', () => {
+                const actor = {} as SR5Actor;
+                assert.isTrue(GmOnlyMessageContentFlow.applyGmOnlyContent(GM_ONLY_MESSAGE_MODE, actor));
+                assert.isFalse(GmOnlyMessageContentFlow.applyGmOnlyContent('public', actor));
+                assert.isFalse(GmOnlyMessageContentFlow.applyGmOnlyContent(GM_ONLY_MESSAGE_MODE));
+            });
         });
     });
 };

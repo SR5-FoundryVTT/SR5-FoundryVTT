@@ -154,21 +154,6 @@ export const registerSystemSettings = () => {
     });
 
     /**
-     * Control if GM triggered chat messages should hide critical message parts.
-     *
-     * These parts will only show to players that have appropriate permissions on the used
-     * actor for testing.
-     */
-    game.settings.register(SYSTEM_NAME, FLAGS.HideGMOnlyChatContent, {
-        name: 'SETTINGS.HideGMOnlyChatContent',
-        hint: 'SETTINGS.HideGMOnlyChatContentDescription',
-        scope: 'world',
-        config: true,
-        type: Boolean,
-        default: false
-    });
-
-    /**
      * Control Test behaviour and consumption of necessary ressources for it.
      *
      * When set to true tests will NOT roll should one ressource be missing.

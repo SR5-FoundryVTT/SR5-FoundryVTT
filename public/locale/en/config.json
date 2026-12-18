@@ -32,8 +32,6 @@
         "FreshColor": "Highlight with Text Color Only",
         "FreshColorAndIcon": "Highlight with Text Color and Icon",
         "FreshIcon": "Highlight with Icon Only",
-        "HideGMOnlyChatContent": "Hide critical information on GM test",
-        "HideGMOnlyChatContentDescription": "GM test messages will only show all information to players that own the used actor",
         "IgnoreDiagonal": "Ignore Diagonal Movement (1-1-1)",
         "ImportIconFolderDescription": "The folder where the importer can find icon files. Default location: 'systems/shadowrun5e/dist/icons/importer/'",
         "ImportIconFolderName": "Importer Icon Folder",
@@ -821,6 +819,9 @@
                 "Ork": "Ork",
                 "Troll": "Troll"
             }
+        },
+        "ChatMessageModes": {
+            "GmOnly": "Hide Critical Info"
         },
         "ClearMarks": "Clear All Marks",
         "Close": "Close",

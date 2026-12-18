@@ -1,4 +1,5 @@
 import { SR5Die } from "./SR5Die";
+import { GmOnlyMessageContentFlow } from "../actor/flows/GmOnlyMessageContentFlow";
 
 type DiceSoNiceDieType = `d${string}`;
 
@@ -111,6 +112,11 @@ export interface DiceSoNice {
      * Get loaded Dice So Nice systems and their registered dice presets.
      */
     getLoadedDiceSystems: () => Map<string, DiceSoNiceSystem>;
+
+    /**
+     * Whether this client animates dice, following its own Dice So Nice settings.
+     */
+    isEnabled: () => boolean;
 };
 
 const D6_DIE_TYPE = 'd6';
@@ -171,6 +177,22 @@ export function mirrorD6Presets(systems: Map<string, DiceSoNiceSystem>): DiceSoN
     return presets;
 }
 
+/**
+ * Drop Foundry's dice sound from an initiative message whose dice this client animates.
+ *
+ * Initiative dice are shown through `dice3d.showForRoll` rather than the message rolls, so
+ * Dice So Nice doesn't remove the sound itself. Foundry plays the message sound after the
+ * `createChatMessage` hooks have run.
+ */
+function muteAnimatedInitiativeSound(message: ChatMessage) {
+    if (!message.getFlag('core', 'initiativeRoll') || message.sound !== CONFIG.sounds.dice) return;
+    if (!message.isContentVisible || !game.dice3d?.isEnabled()) return;
+    // @ts-expect-error Accessing a setting from another module; no types available.
+    if (game.settings.get('dice-so-nice', 'disabledForInitiative') === true) return;
+
+    message.updateSource({ sound: null });
+}
+
 export function initDiceSoNice() {
     Hooks.once('diceSoNiceReady', (dice3d) => {
         if (!dice3d) return;
@@ -179,4 +201,12 @@ export function initDiceSoNice() {
             dice3d.addDicePreset(preset, D6_DIE_TYPE);
         }
     });
+
+    // Skip the dice on clients that can't see a test's gm only content; the card itself stays visible.
+    Hooks.on('diceSoNiceMessagePreProcess', (messageId, interception) => {
+        const message = game.messages.get(messageId);
+        if (message && GmOnlyMessageContentFlow.hasGmOnlyContent(message) && !GmOnlyMessageContentFlow.canSeeGmOnlyContent(message))
+            interception.willTrigger3DRoll = false;
+    });
+    Hooks.on('createChatMessage', muteAnimatedInitiativeSound);
 }
