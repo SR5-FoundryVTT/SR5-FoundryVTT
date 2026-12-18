@@ -830,6 +830,20 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             assert.isFalse(MatrixTargetingFlow.sharesHost(gridSprite, looseSprite), 'a grid is no host');
         });
 
+        it('rejects stale results, hosts and IC and follows only the carried traced item', async () => {
+            const viewer = tracer([], ['gun', 'host', 'ic']);
+            await MatrixTraceFlow.trace(viewer, { uuid: 'stale' });
+            await MatrixTraceFlow.trace(viewer, { uuid: 'host', type: 'host' });
+            await MatrixTraceFlow.trace(viewer, { uuid: 'ic', type: 'ic' });
+            assert.deepEqual(viewer.flags.tracedIcons, []);
+            await MatrixTraceFlow.trace(viewer, { uuid: 'gun' });
+            const carrier = deviceTarget().document.actor;
+            carrier.items = [{ uuid: 'gun', system: { technology: { equipped: true, wireless: 'silent' } } }];
+            assert.isTrue(MatrixTraceFlow.isTraced(viewer, carrier));
+            carrier.items = [];
+            assert.isFalse(MatrixTraceFlow.isTraced(viewer, carrier));
+        });
+
         it('stores traces on the icon marks land on and ends them with the last mark', async () => {
             const persona = tracer([], ['Actor.runner.Item.commlink', 'Actor.drone']);
             await MatrixTraceFlow.trace(persona, deviceTarget().document.actor);

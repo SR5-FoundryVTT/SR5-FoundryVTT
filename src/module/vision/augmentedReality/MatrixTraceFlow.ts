@@ -1,10 +1,11 @@
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 
 /** A document marks can be placed on. */
-type MarkedIcon = { uuid: string | null };
+type MarkedIcon = { uuid: string | null; type?: string };
 
 /** An actor whose icon can be traced: its own persona, or the persona device it carries. */
 type TraceTarget = MarkedIcon & {
+    items?: Iterable<MarkedIcon & { system?: { technology?: { equipped?: boolean; wireless?: string } | null } }>;
     hasActorPersona(): boolean;
     getMatrixDevice(): MarkedIcon | undefined;
 };
@@ -23,8 +24,6 @@ const FLAG_PATH = `flags.${SYSTEM_NAME}.${FLAGS.TracedIcons}`;
  * tracer keeps at least one mark on it.
  *
  * Traces are stored on the tracing persona as the uuids its marks are placed on.
- * #TODO: Trace Icon does not work on IC, which is confined to its host (SR5#243); IC targets are not rejected yet.
- * #TODO: A marked icon is spotted without a test at any distance (SR5#235); only traced icons are shown for now.
  */
 export class MatrixTraceFlow {
     /** The uuid marks on the actor land on: the actor itself when it is its own persona, else its persona device. */
@@ -39,8 +38,10 @@ export class MatrixTraceFlow {
 
     /** Remember a successful trace of an icon, which is an actor or the device marks were placed on. */
     static async trace(persona: TracingPersona, icon: MarkedIcon | TraceTarget) {
+        if (icon.type === 'host' || icon.type === 'ic' || icon.type === 'grid') return;
         const uuid = 'hasActorPersona' in icon ? this.iconUuid(icon) : icon.uuid;
-        if (!uuid) return;
+        // The defense can resolve after the initiating action has lost its last mark.
+        if (!uuid || !persona.getMarksPlaced(uuid)) return;
         const traced = this.tracedUuids(persona).filter(tracedUuid => persona.getMarksPlaced(tracedUuid) > 0);
         if (!traced.includes(uuid)) traced.push(uuid);
         await persona.setFlag(SYSTEM_NAME, FLAGS.TracedIcons, traced);
@@ -48,9 +49,18 @@ export class MatrixTraceFlow {
 
     /** Whether the persona knows where the target is, by a trace it still holds a mark for. */
     static isTraced(persona: Pick<TracingPersona, 'getFlag' | 'getMarksPlaced'>, target: TraceTarget) {
-        const uuid = this.iconUuid(target);
-        if (!uuid) return false;
-        return this.tracedUuids(persona).includes(uuid) && persona.getMarksPlaced(uuid) > 0;
+        if (target.type === 'ic') return false;
+        const traced = this.tracedUuids(persona);
+        if (!traced.length) return false;
+        const held = (uuid: string | null | undefined) => !!uuid && traced.includes(uuid) && persona.getMarksPlaced(uuid) > 0;
+        if (held(this.iconUuid(target))) return true;
+        // SR5#219,243: an independently traced device locates its carrier while carried and online.
+        for (const item of target.items ?? []) {
+            if (!held(item.uuid)) continue;
+            const tech = item.system?.technology;
+            if (tech?.equipped && (tech.wireless === 'online' || tech.wireless === 'silent')) return true;
+        }
+        return false;
     }
 
     /**
