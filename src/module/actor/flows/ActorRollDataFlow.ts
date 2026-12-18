@@ -1,15 +1,9 @@
+import { TestCreator } from '@/module/tests/TestCreator';
 import { RollDataOptions } from "../../item/Types";
 import { SR5Actor } from "../SR5Actor";
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { getProjectionState } from '@/module/vision/astralProjection/AstralProjectionState';
-
-/**
- * Tests that resolve for the physical body instead of the astral form, and therefore keep their
- * physical attributes while their character is projecting. SR5#313: the body is left behind in a
- * coma-like state, but it is still a physical body, and physical damage can only ever reach it.
- */
-const PHYSICAL_BODY_TESTS = ['PhysicalResistTest', 'NaturalRecoveryPhysicalTest', 'NaturalRecoveryStunTest'];
 
 /**
  * Handling around actor roll data resolution.
@@ -56,11 +50,14 @@ export const ActorRollDataFlow = {
      *
      * Body and astral form share a single actor, so the test being rolled is the only signal for
      * which of the two is acting. SR5#315 limits the mental for physical attribute swap to what the
-     * astral form does, while soaking damage and healing always happen to the body.
+     * astral form does. Test classes declare when they act on the physical body, including before
+     * TestCreator has constructed an instance.
+     *
+     * @param options Roll context identifying the registered test implementation.
      */
     isPhysicalBodyTest: function(options: RollDataOptions) {
         const test = options.testData?.action?.test ?? options.action?.test;
-        return !!test && PHYSICAL_BODY_TESTS.includes(test);
+        return TestCreator._getTestClass(test)?.usesPhysicalBody() ?? false;
     },
 
     /**

@@ -15,6 +15,8 @@ import { getAstralTier } from '@/module/vision/astralPerception/astralSignature'
 import ThermographicVisionDetectionMode from '@/module/vision/thermographicVision/thermographicDetectionMode';
 import AstralPerceptionDetectionMode from '@/module/vision/astralPerception/astralPerceptionDetectionMode';
 import { ActorRollDataFlow } from '@/module/actor/flows/ActorRollDataFlow';
+import { SuccessTest } from '@/module/tests/SuccessTest';
+import { PhysicalResistTest } from '@/module/tests/PhysicalResistTest';
 import { StorageFlow } from '@/module/flows/StorageFlow';
 import {
     ASTRAL_PERCEPTION_VISION_MODE,
@@ -285,7 +287,29 @@ export const shadowrunVisionProjection = (context: QuenchBatchContext) => {
             assert.strictEqual(soak.attributes.body.value, actor.system.attributes.body.value);
             assert.notStrictEqual(soak.attributes.body.value, soak.attributes.willpower.value);
 
-            await AstralProjectionFlow.returnToBody(body);
+            for (const test of ['NaturalRecoveryPhysicalTest', 'NaturalRecoveryStunTest']) {
+                const recovery = actor.getRollData({ copySystem: true, action: { test } as any });
+                assert.strictEqual(recovery.attributes.body.value, actor.system.attributes.body.value);
+            }
+
+            // A registered subclass inherits body behavior without extending a central name list.
+            class CustomBodyTest extends PhysicalResistTest {}
+            class CustomAstralTest extends SuccessTest {}
+            const registry = game.shadowrun5e.tests;
+            registry.CustomBodyTest = CustomBodyTest;
+            registry.CustomAstralTest = CustomAstralTest;
+            try {
+                const custom = actor.getRollData({ copySystem: true, action: { test: 'CustomBodyTest' } as any });
+                assert.strictEqual(custom.attributes.body.value, actor.system.attributes.body.value);
+                const defaultTest = actor.getRollData({
+                    copySystem: true, testData: { action: { test: 'CustomAstralTest' } as any },
+                });
+                assert.strictEqual(defaultTest.attributes.body.value, actor.system.attributes.willpower.value);
+            } finally {
+                delete registry.CustomBodyTest;
+                delete registry.CustomAstralTest;
+                await AstralProjectionFlow.returnToBody(body);
+            }
         });
 
         it('cleans up the body when the form is manually deleted', async () => {

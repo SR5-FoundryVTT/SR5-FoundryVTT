@@ -109,7 +109,7 @@ export interface TestData {
     // Documents the test might has been derived from.
     sourceItemUuid?: string
     sourceActorUuid?: string
-    /** Placed token that originated this test, used for transient Region modifiers. */
+    // Placed token that originated this test, used for transient Region modifiers.
     sourceTokenUuid?: string
     
     // The document test values have been taken from. This can be both actor and item.
@@ -342,6 +342,16 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      */
     get type(): string {
         return this.constructor.name;
+    }
+
+    /**
+     * Whether this test uses the physical body's attributes while its actor projects.
+     *
+     * Static so roll-data preparation can resolve this before constructing the test. Subclasses
+     * testing the body override this; other tests use the astral form's attributes. See SR5#313,315.
+     */
+    static usesPhysicalBody(): boolean {
+        return false;
     }
 
     /**
