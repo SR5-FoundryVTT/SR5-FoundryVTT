@@ -3,7 +3,7 @@ import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
 import type { PerceptionCapabilitiesType } from '@/module/types/template/Visibility';
 import { PerceptionResolver } from './PerceptionResolver';
-import { ULTRASOUND_RANGE_METERS } from './ultrasoundVision/ultrasoundDetectionMode';
+import { PerceptionRules } from '../rules/PerceptionRules';
 import { AUGMENTED_REALITY_RANGE_METERS } from './augmentedReality/arDetectionMode';
 import { isAstralForm } from './astralProjection/AstralProjectionState';
 
@@ -58,7 +58,7 @@ export class PerceptionFlow {
     ) {
         const next = foundry.utils.deepClone(detectionModes);
         // Rules ranges are only the defaults of a newly granted sense; a range the GM set on the token stays.
-        const ultrasoundRange = detectionModes.ultrasound?.range ?? this.metersToSceneUnits(ULTRASOUND_RANGE_METERS, sceneUnit);
+        const ultrasoundRange = detectionModes.ultrasound?.range ?? this.metersToSceneUnits(PerceptionRules.ULTRASOUND_RANGE_METERS, sceneUnit);
         const arRange = detectionModes.augmentedReality?.range
             ?? this.metersToSceneUnits(AUGMENTED_REALITY_RANGE_METERS, sceneUnit);
         const managed = {

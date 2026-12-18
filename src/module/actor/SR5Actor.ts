@@ -1803,6 +1803,9 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * Get all situational modifiers from this actor.
      * NOTE: These will return selections only without higher level selections applied.
      *       You'll have to manually trigger .applyAll or apply what's needed.
+     *
+     * @param sourceToken Token at which to sample transient Region modifiers. Pass the originating
+     * token when this actor has several placed tokens. If omitted or null, uses this.getToken().
      */
     getSituationModifiers(sourceToken?: TokenDocument | null): DocumentSituationModifiers {
         return DocumentSituationModifiers.getDocumentModifiers(this, sourceToken);

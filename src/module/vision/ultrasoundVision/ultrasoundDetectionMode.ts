@@ -4,7 +4,6 @@ import {
 } from '@/module/vision/physicalVision/physicalDetectionMode';
 import { ULTRASOUND_COLOR } from './ultrasoundShaders';
 
-export const ULTRASOUND_RANGE_METERS = 50;
 export const ULTRASOUND_VISION_MODE = 'ultrasound';
 
 export default class UltrasoundDetectionMode extends foundry.canvas.perception.DetectionMode {

@@ -87,7 +87,7 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
         const visionHandlers: ((modifier: any, test?: SuccessTest) => void)[] = [];
         for (const handlerName of handlerNames) {
             const handler = this.applyHandlers[handlerName];
-            if (VISION_COMPENSATIONS.has(handlerName)) {
+            if (VISION_COMPENSATIONS.includes(handlerName)) {
                 visionHandlers.push(handler);
                 continue;
             }

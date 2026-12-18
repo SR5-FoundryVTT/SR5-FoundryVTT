@@ -105,6 +105,8 @@ export class DocumentSituationModifiers {
      * 
      * @param data situational modifiers taken from a Document.
      * @param document The source document used to retrieve data.
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      */
     constructor(
         data?: SituationModifiersSourceData,
@@ -227,10 +229,14 @@ export class DocumentSituationModifiers {
      * The result will be stored in the applied modifiers, where a total and the applied
      * selections can be found.
      * 
-     * @params options What options to pass onto the SituationModifier.apply method.
+     * @param options What options to pass onto the SituationModifier.apply method.
      *                 The source property will be overriden.
+     * @param categoryOptions Options overriding the shared options for individual categories.
      */
-    applyAll(options: SituationalModifierApplyOptions={}) {
+    applyAll(
+        options: SituationalModifierApplyOptions = {},
+        categoryOptions: Partial<Record<keyof SituationModifiersSourceData, SituationalModifierApplyOptions>> = {},
+    ) {
         this.refreshRegional();
         //@ts-expect-error // Rebuild applied data fully for all modifiers.
         this.applied = {};
@@ -251,9 +257,8 @@ export class DocumentSituationModifiers {
             }
 
             // Update category modifier source data and reapply.
-            options.reapply = options.reapply ?? true;
-            options.source = this.source[category];
-            handler.apply(options);
+            const appliedOptions = { ...options, ...categoryOptions[category] };
+            handler.apply({ ...appliedOptions, reapply: appliedOptions.reapply ?? true, source: this.source[category] });
 
             // Move the applied modifier data to the document space.
             this.applied[category] = handler.applied;
@@ -282,6 +287,8 @@ export class DocumentSituationModifiers {
      * 
      * @param document The document to clear.
      * @param category Modifiers category to clear
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      * @returns A new instance with the resulting modifiers structure
      */
     static async clearTypeOn(
@@ -350,6 +357,8 @@ export class DocumentSituationModifiers {
      * For a modifiable document return all situational modifiers.
      * 
      * @param document The document containing modifiers or implementing a custom modifier retrieval system.
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      */
     static fromDocument(document: ModifiableDocumentTypes, sourceToken?: TokenDocument | null): DocumentSituationModifiers {
         // Actor targets might have no personal modifiers, but still see the scene modifiers then, and use those
@@ -358,13 +367,15 @@ export class DocumentSituationModifiers {
             return document.getSituationModifiers(sourceToken);
         }
         // All other types are handled without special cases.
-        return DocumentSituationModifiers.getDocumentModifiers(document);
+        return DocumentSituationModifiers.getDocumentModifiers(document, sourceToken);
     }
 
     /**
      * Build a full set of situational modifiers for a document.
      * 
      * @param document Any document that may contain situational modifiers.
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      * @returns A full set of situational modifiers.
      */
     static getDocumentModifiers(
@@ -379,7 +390,8 @@ export class DocumentSituationModifiers {
      * The token Region ratings are measured at.
      *
      * A token given on creation always wins, so a HUD or dialog opened for one token keeps showing
-     * that token even when the actor has others.
+     * that token even when the actor has others. If omitted or null, actor documents use
+     * actor.getToken(); other documents have no token-specific Region contributions.
      */
     get regionalToken(): TokenDocument | null {
         if (this.sourceToken) return this.sourceToken;

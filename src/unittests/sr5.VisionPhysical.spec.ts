@@ -1,11 +1,10 @@
+import { PerceptionRules } from '../module/rules/PerceptionRules';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
 import { PerceptionResolver } from '@/module/vision/PerceptionResolver';
 import LowlightVisionDetectionMode from '@/module/vision/lowlightVision/lowlightDetectionMode';
 import ThermographicVisionDetectionMode from '@/module/vision/thermographicVision/thermographicDetectionMode';
-import UltrasoundDetectionMode, {
-    ULTRASOUND_RANGE_METERS,
-} from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
+import UltrasoundDetectionMode from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
 import { PhysicalSightDetectionMode } from '@/module/vision/physicalVision/physicalDetectionMode';
 import { SR5TestFactory } from './utils';
 import type { SR5Actor } from '@/module/actor/SR5Actor';
@@ -298,7 +297,9 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             if (!canvas.ready || !canvas.dimensions || !canvas.scene) this.skip();
 
             const source = (visionMode: string, radius: number) => {
-                const vision = new SR5VisionSource({ object: {} as Token.Implementation }) as any;
+                const document = new CONFIG.Token.documentClass({}, { parent: canvas.scene! });
+                const object = new CONFIG.Token.objectClass(document);
+                const vision = new SR5VisionSource({ object }) as any;
                 Object.assign(vision.data, { x: 0, y: 0, elevation: 0, radius, externalRadius: 0, lightRadius: 0, visionMode });
                 vision._initialize({});
                 return vision;
@@ -577,7 +578,7 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             const capabilities = PerceptionResolver.resolve(actorData('human'));
             capabilities.physical.ultrasound = true;
             const modes = PerceptionFlow.reconcileDetectionModes({}, capabilities, 10000, 'm');
-            assert.deepEqual(modes.ultrasound, { enabled: true, range: ULTRASOUND_RANGE_METERS });
+            assert.deepEqual(modes.ultrasound, { enabled: true, range: PerceptionRules.ULTRASOUND_RANGE_METERS });
             assert.strictEqual(PerceptionFlow.metersToSceneUnits(50, 'km'), 0.05);
 
             const mode = new UltrasoundDetectionMode({ id: 'ultrasound', label: 'Ultrasound', type: SOUND });
@@ -598,7 +599,7 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
 
             assert.deepEqual(reconcile({ enabled: true, range: 80 }), { enabled: true, range: 80 });
             assert.deepEqual(reconcile({ enabled: false, range: 80 }), { enabled: true, range: 80 });
-            assert.deepEqual(reconcile({ enabled: true, range: null }), { enabled: true, range: ULTRASOUND_RANGE_METERS });
+            assert.deepEqual(reconcile({ enabled: true, range: null }), { enabled: true, range: PerceptionRules.ULTRASOUND_RANGE_METERS });
         });
     });
 

@@ -219,6 +219,13 @@ export class SituationModifiersApplication extends HandlebarsApplicationMixin(Ap
     // Instance handlers contain all functionality for modifier categories as not to clutter the general application.
     handlers: ModifiersHandler[]
 
+    /**
+     * @param target Document whose saved modifier selections are edited.
+     * @param options Foundry application options.
+     * @param sourceToken Token at which to sample transient Region modifiers. Supply the HUD/dialog's
+     * originating token when an actor has several placed tokens. If omitted or null, actor targets
+     * use their current token; scene targets have no token-specific contributions.
+     */
     constructor(target: ModifiableDocumentTypes, options = {}, sourceToken?: TokenDocument | null) {
         super(options);
         
@@ -243,10 +250,10 @@ export class SituationModifiersApplication extends HandlebarsApplicationMixin(Ap
     }
 
     override async _prepareContext(options: Parameters<ApplicationV2['_prepareContext']>[0]): Promise<SituationalModifiersTemplateData> {
-        // Update all modifiers before displaying.
-        this.modifiers.applyAll();
-        // Range is chosen per attack in the attack dialog, so it's left out here.
-        this.modifiers.environmental.apply({ reapply: true, applicable: ['visibility', 'light', 'glare', 'wind', 'value'] });
+        // The general conditions display excludes range; each attack supplies its own target range.
+        this.modifiers.applyAll({}, {
+            environmental: { applicable: ['visibility', 'light', 'glare', 'wind', 'value'] },
+        });
 
         const baseData = await super._prepareContext(options);
 
@@ -266,7 +273,9 @@ export class SituationModifiersApplication extends HandlebarsApplicationMixin(Ap
         };
     }
 
-    /** The environmental conditions a Region imposes at the token, labeled for display. */
+    /**
+     * The environmental conditions a Region imposes at the token, labeled for display.
+     */
     _regionalEnvironment(physical: RegionalPhysicalEnvironment) {
         const labels: Record<keyof RegionalPhysicalEnvironment, string> = {
             visibility: 'SR5.Vision.EnvironmentalRegions.Visibility.Contribution',

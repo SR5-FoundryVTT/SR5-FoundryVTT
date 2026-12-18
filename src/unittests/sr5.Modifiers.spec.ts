@@ -221,6 +221,32 @@ export const shadowrunRulesModifiers = (context: QuenchBatchContext) => {
         });
         
         describe('class DocumentSituationModifiers', () => {
+            it('excludes range from the conditions display while preserving saved selections', () => {
+                const modifiers = new DocumentSituationModifiers({
+                    environmental: { active: { light: -1, range: -6 } },
+                    noise: { active: { value: -3 } },
+                    background_count: { active: {} },
+                });
+                modifiers.applyAll({}, {
+                    environmental: { applicable: ['visibility', 'light', 'glare', 'wind', 'value'] },
+                });
+                assert.strictEqual(modifiers.environmental.total, -1);
+                assert.strictEqual(modifiers.source.environmental.active.range, -6);
+                assert.strictEqual(modifiers.noise.total, -3);
+                modifiers.applyAll();
+                assert.strictEqual(modifiers.environmental.total, -6);
+            });
+
+            it('retains an explicit source token when constructing a scene modifier context', async () => {
+                const actor = await factory.createActor({ type: 'character' });
+                const scene = await factory.createScene({});
+                const [token] = await scene.createEmbeddedDocuments('Token', [{ actorId: actor.id, actorLink: true }]);
+                const modifiers = DocumentSituationModifiers.fromDocument(scene, token);
+                assert.strictEqual(modifiers.sourceToken, token);
+                assert.strictEqual(modifiers.regionalToken, token);
+                assert.isNull(DocumentSituationModifiers.fromDocument(scene).regionalToken);
+            });
+
             it('create default modifier values', () => {
                 const modifiers = DocumentSituationModifiers._defaultModifiers;
     

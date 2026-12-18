@@ -10,11 +10,12 @@
 import { SR } from "../../constants";
 import { SuccessTest } from "../../tests/SuccessTest";
 import { EnvironmentalModifier } from "../../rules/modifiers/EnvironmentalModifier";
+import { PerceptionRules } from '../../rules/PerceptionRules';
 
 type EnvironmentalChange = (modifier: EnvironmentalModifier, test?: SuccessTest) => void;
 
 /** Change handlers of vision systems, which a character chooses between instead of stacking. */
-export const VISION_COMPENSATIONS = new Set(['low_light_vision', 'thermographic_vision', 'ultrasound', 'flare_compensation', 'sunglasses']);
+export const VISION_COMPENSATIONS = ['low_light_vision', 'thermographic_vision', 'ultrasound', 'flare_compensation', 'sunglasses'];
 const VISION_CATEGORIES = ['light', 'glare', 'visibility'] as const;
 
 /**
@@ -129,7 +130,7 @@ export const applyBestVisionCompensation = (modifier: EnvironmentalModifier, cha
 export const ultrasound = (modifier: EnvironmentalModifier) => {
     // SR5#175,446: both benefits require a target within the 50 m sensor range.
     const distance = modifier.targetDistance;
-    if (distance === undefined || !Number.isFinite(distance) || distance < 0 || distance > 50) return;
+    if (distance === undefined || !Number.isFinite(distance) || distance < 0 || distance > PerceptionRules.ULTRASOUND_RANGE_METERS) return;
     if (modifier.applied.active.visibility) {
         modifier.applied.active.visibility = _shiftUpByOneRow(modifier.applied.active.visibility);
     }
