@@ -3510,6 +3510,7 @@
                 "AllowedActorsHint": "Der Erschaffer der Barriere und alle, die er durchlässt. Diese Akteure ignorieren die Barriere für Sicht und Bewegung."
             },
             "EnvironmentalRegions": {
+                "ThermalSmoke": "Thermorauch",
                 "Environment": {
                     "Label": "SR5-Umgebung"
                 },

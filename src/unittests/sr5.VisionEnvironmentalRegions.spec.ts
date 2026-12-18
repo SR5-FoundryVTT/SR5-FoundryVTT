@@ -14,6 +14,7 @@ const environment = (
     backgroundCount: 0,
     matrixNoise: 0,
     visibility: 'none',
+    thermalSmoke: false,
     lightGlare: 'none',
     wind: 'none',
     ...overrides,
@@ -111,6 +112,41 @@ export const shadowrunVisionEnvironmentalRegions = (context: QuenchBatchContext)
                 matrixNoise: 7,
                 physical: { visibility: -3, light: -1, glare: 0, wind: -6 },
             });
+        });
+
+        it('uses target illumination in both directions and forgets removed region penalties', async () => {
+            const scene = await createScene();
+            const actor = await factory.createActor({ type: 'character' });
+            const inside = await createToken(scene, actor.id, 100, 100);
+            const outside = await createToken(scene, actor.id, 800, 100);
+            const { region } = await createRegion(scene, environment({ lightGlare: 'light-heavy' }));
+            const attack = (origin: TokenDocument, target: TokenDocument) =>
+                actor.getSituationModifiers(origin).getTotalFor('environmental', {
+                    test: { sourceToken: origin, targets: [target], data: {} } as unknown as SuccessTest,
+                });
+            assert.strictEqual(attack(outside, inside), -6);
+            assert.strictEqual(attack(inside, outside), 0);
+            const modifiers = actor.getSituationModifiers(inside);
+            modifiers.applyAll();
+            assert.strictEqual(modifiers.environmental.total, -6);
+            await region.delete();
+            modifiers.getTotalFor('noise');
+            assert.strictEqual(modifiers.getTotalFor('environmental'), 0);
+        });
+
+        it('respects thermal smoke and the ultrasound range at both endpoints', async () => {
+            const scene = await createScene();
+            const actor = await factory.createActor({ type: 'character', system: {
+                visibilityChecks: { capabilities: { physical: { thermographic: true, ultrasound: true } } },
+            } });
+            const token = await createToken(scene, actor.id, 100, 100);
+            await createRegion(scene, environment({ visibility: 'moderate', thermalSmoke: true }));
+            const total = (distance: number) => actor.getSituationModifiers(token).getTotalFor('environmental', {
+                test: { data: { targetRanges: [{ distance: 100 }, { distance }], targetRangesSelected: 1 } } as unknown as SuccessTest,
+            });
+            assert.strictEqual(total(0), -1);
+            assert.strictEqual(total(50), -1);
+            assert.strictEqual(total(51), -3);
         });
 
         it('combines regional physical conditions through the existing SR5 environmental table', async () => {

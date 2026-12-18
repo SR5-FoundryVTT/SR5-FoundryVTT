@@ -1,3 +1,5 @@
+import { EnvironmentalRegionFlow } from '../../vision/environmentalRegions/EnvironmentalRegionFlow';
+import { Helpers } from '../../helpers';
 import { SR } from '../../constants';
 import { SituationModifier, SituationalModifierApplyOptions } from './SituationModifier';
 import EnvironmentalModifierLevels = Shadowrun.EnvironmentalModifierLevels;
@@ -23,9 +25,31 @@ export class EnvironmentalModifier extends SituationModifier {
         return SR.combat.environmental.levels;
     }
 
+    thermalSmoke = 0;
+    targetDistance?: number;
+
     override _applyRegionalModifiers(options: SituationalModifierApplyOptions): void {
-        const regional = this.modifiers?.regional.physical;
-        if (!regional) return;
+        const test = options.test;
+        const data = test?.data as { targetRanges?: { tokenUuid: string; distance: number }[]; targetRangesSelected?: number; distance?: number } | undefined;
+        const selected = data?.targetRanges?.[data.targetRangesSelected ?? 0];
+        const target = test?.targets?.find(t => t instanceof TokenDocument && (!selected || selected.tokenUuid === t.uuid));
+        const origin = test?.sourceToken ?? this.modifiers?.regionalToken;
+        this.targetDistance = selected?.distance ?? data?.distance;
+        this.thermalSmoke = this.modifiers?.regional.thermalSmoke ?? 0;
+        if (!this.modifiers) return;
+        const regional = { ...this.modifiers.regional.physical };
+        if (target instanceof TokenDocument && origin && origin.parent === target.parent) {
+            // SR5#173: illumination follows the target, even when the attacker stands in darkness.
+            const endpoint = EnvironmentalRegionFlow.ratingsAtToken(target);
+            regional.light = endpoint.physical.light;
+            regional.glare = endpoint.physical.glare;
+            regional.visibility = Math.min(regional.visibility, endpoint.physical.visibility);
+            regional.wind = Math.min(regional.wind, endpoint.physical.wind);
+            this.thermalSmoke = Math.min(this.thermalSmoke, endpoint.thermalSmoke ?? 0);
+            if (canvas.ready && target.parent === canvas.scene) {
+                this.targetDistance ??= Helpers.measureTokenDistance(origin, target);
+            }
+        }
 
         const { good } = this.levels;
         const applicable = options.applicable?.length ? new Set(options.applicable) : null;

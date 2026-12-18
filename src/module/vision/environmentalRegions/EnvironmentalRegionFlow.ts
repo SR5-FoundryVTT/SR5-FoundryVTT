@@ -12,6 +12,7 @@ export interface EnvironmentalRegionRatings {
     backgroundCount: number;
     matrixNoise: number;
     physical: RegionalPhysicalEnvironment;
+    thermalSmoke?: number;
 }
 
 const EMPTY_PHYSICAL: RegionalPhysicalEnvironment = { visibility: 0, light: 0, glare: 0, wind: 0 };
@@ -53,7 +54,12 @@ export class EnvironmentalRegionFlow {
         const matrixBehaviors = this.behaviorsAt(getProjectionBody(token) ?? token);
         const physicalBehaviors = this.behaviorsAt(token);
 
+        const thermalSmoke = Math.min(0, ...physicalBehaviors.map(behavior => {
+            const data = this.dataOf(behavior);
+            return data.thermalSmoke ? this.levelValue(data.visibility) : 0;
+        }));
         return {
+            ...(thermalSmoke < 0 ? { thermalSmoke } : {}),
             backgroundCount: Math.max(0, ...magicBehaviors.map(behavior => this.dataOf(behavior).backgroundCount)),
             matrixNoise: matrixBehaviors.reduce(
                 (noise, behavior) => noise + this.dataOf(behavior).matrixNoise,

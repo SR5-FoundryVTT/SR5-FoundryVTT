@@ -3554,6 +3554,7 @@
                 "AllowedActorsHint": "장벽의 생성자와 그가 통과를 허락한 대상입니다. 이 액터들은 시야와 이동 모두에서 이 장벽을 무시합니다."
             },
             "EnvironmentalRegions": {
+                "ThermalSmoke": "열 연막",
                 "Environment": {
                     "Label": "SR5 환경"
                 },

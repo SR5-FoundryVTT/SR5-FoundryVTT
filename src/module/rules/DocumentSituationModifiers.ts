@@ -210,10 +210,9 @@ export class DocumentSituationModifiers {
     getTotalFor(category: keyof SituationModifiersSourceData | (string & {}), options:DocumentSituationModifiersTotalForOptions={}): number {
         const modifier = this._modifiers[category] as SituationModifier;
 
-        const regionalChanged = this.refreshRegional();
-
-        if (options.reapply || options.applicable || regionalChanged) {
-            modifier.apply({applicable: options.applicable, test: options.test})
+        if (this.refreshRegional()) this.applyAll();
+        if (options.reapply || options.applicable || options.test) {
+            modifier.apply({reapply: true, applicable: options.applicable, test: options.test});
         }
 
         return modifier.total;

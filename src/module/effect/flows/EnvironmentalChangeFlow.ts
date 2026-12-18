@@ -1,10 +1,10 @@
 /**
  * These flows are used to apply environmental modifiers to a documents applied modifier selection before a total has ben calculated.
- * 
+ *
  * Each function is a handler for a specific change key and value, defined by the caller of these methods.
- * 
+ *
  * Each function handles rules from the SR5#175 Environmental Compensation table.
- * 
+ *
  * Vision systems don't stack, see applyBestVisionCompensation.
  */
 import { SR } from "../../constants";
@@ -19,7 +19,7 @@ const VISION_CATEGORIES = ['light', 'glare', 'visibility'] as const;
 
 /**
  * Apply Low Light Rules to light modifiers. It doesn't help against glare. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const lowLightVision = (modifier: EnvironmentalModifier, _test?: SuccessTest) => {
     console.debug('Shadowrun 5e | Applying Low Light Effect', modifier);
@@ -32,7 +32,7 @@ export const lowLightVision = (modifier: EnvironmentalModifier, _test?: SuccessT
 
 /**
  * Apply Image Magnification to range modifiers. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const imageMagnification = (modifier: EnvironmentalModifier, _test?: SuccessTest) => {
     console.debug('Shadowrun 5e | Applying Image Magnification Effect', modifier);
@@ -44,20 +44,23 @@ export const imageMagnification = (modifier: EnvironmentalModifier, _test?: Succ
 
 /**
  * Apply Thermographic Vision to light and visibility modifiers. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const thermographicVision = (modifier: EnvironmentalModifier, _test?: SuccessTest) => {
     console.debug('Shadowrun 5e | Applying Thermographic Vision Effect', modifier);
 
     if (modifier.applied.active.light) modifier.applied.active.light = _shiftUpByOneRow(modifier.applied.active.light);
-    if (modifier.applied.active.visibility) modifier.applied.active.visibility = _shiftUpByOneRow(modifier.applied.active.visibility);
+    // SR5#174: thermographic vision cannot compensate thermal smoke.
+    if (modifier.applied.active.visibility) {
+        modifier.applied.active.visibility = Math.min(modifier.thermalSmoke ?? 0, _shiftUpByOneRow(modifier.applied.active.visibility));
+    }
 
     console.debug('Shadowrun 5e | Applied Thermographic Vision Effect', modifier);
 }
 
 /**
  * Apply Tracer Rounds to wind and range modifiers. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const tracerRounds = (modifier: EnvironmentalModifier, _test?: SuccessTest) => {
     console.debug('Shadowrun 5e | Applying Tracer Rounds Effect', modifier);
@@ -75,18 +78,18 @@ export const tracerRounds = (modifier: EnvironmentalModifier, _test?: SuccessTes
 
 /**
  * Apply Smartlink to wind modifiers. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const smartlink = (modifier: EnvironmentalModifier, _test?: SuccessTest) => {
     console.debug('Shadowrun 5e | Applying Smartlink Effect', modifier);
 
     if (modifier.applied.active.wind) modifier.applied.active.wind = _shiftUpByOneRow(modifier.applied.active.wind);
-    
+
 }
 
 /**
  * Apply Flare Compensation to glare modifiers. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const flareCompensation = (modifier: EnvironmentalModifier, test?: SuccessTest) => {
     if (modifier.applied.active.glare) modifier.applied.active.glare = _shiftUpByOneRow(_shiftUpByOneRow(modifier.applied.active.glare));
@@ -94,7 +97,7 @@ export const flareCompensation = (modifier: EnvironmentalModifier, test?: Succes
 
 /**
  * Apply Sunglasses to glare modifiers, making existing darkness worse. See SR5#175
- * @param modifier 
+ * @param modifier
  */
 export const sunglasses = (modifier: EnvironmentalModifier, test?: SuccessTest) => {
     if (modifier.applied.active.glare) modifier.applied.active.glare = _shiftUpByOneRow(modifier.applied.active.glare);
@@ -104,8 +107,8 @@ export const sunglasses = (modifier: EnvironmentalModifier, test?: SuccessTest) 
 /**
  * Apply the vision systems a character has, using the best result for each condition.
  *
- * Players choose which system to use for an action (SR5#174), so each system is applied to the same
- * conditions on its own. Otherwise thermographic and low-light vision would clear total darkness.
+ * SR5#173-175 lists the individual shifts. The system automates the choice per column
+ * without letting one vision system amplify another.
  */
 export const applyBestVisionCompensation = (modifier: EnvironmentalModifier, changes: EnvironmentalChange[], test?: SuccessTest) => {
     const conditions = { ...modifier.applied.active };
@@ -123,31 +126,22 @@ export const applyBestVisionCompensation = (modifier: EnvironmentalModifier, cha
     modifier.applied.active = { ...conditions, ...best };
 }
 
-export const ultrasound = (modifier: EnvironmentalModifier, test?: SuccessTest) => {
-    console.debug('Shadowrun 5e | Applying Ultrasound Effect', modifier);
-
+export const ultrasound = (modifier: EnvironmentalModifier) => {
+    // SR5#175,446: both benefits require a target within the 50 m sensor range.
+    const distance = modifier.targetDistance;
+    if (distance === undefined || !Number.isFinite(distance) || distance < 0 || distance > 50) return;
     if (modifier.applied.active.visibility) {
         modifier.applied.active.visibility = _shiftUpByOneRow(modifier.applied.active.visibility);
     }
-
-    // NOTE: This only uses distance, which at the moment is only set for targeted actor distances.
-    // TODO: When only the weapon range selection is used, no range distance is set.
-    if (!test) return;
-    const distance = test.data['distance'];
-    if (!distance) return;
-
-    // Ultrasound isn't optical, so neither light nor glare matter.
-    if (Number(distance) <= 50) {
-        modifier.applied.active.light = 0;
-        modifier.applied.active.glare = 0;
-    }
+    modifier.applied.active.light = 0;
+    modifier.applied.active.glare = 0;
 }
 
 /**
  * Local helper method to shift environmental modifiers up by one row.
- * 
+ *
  * Row relates to the Environmental modifiers table. See SR5#175
- * 
+ *
  * @param active The active modifier level.
  * @returns A new modifier level. Zero, for faulty inputs.
  */
@@ -155,7 +149,7 @@ const _shiftUpByOneRow = (active: number): number => {
     // Using all levels reduce active level by one.
     const levels = Object.values(SR.combat.environmental.levels);
     const activeIndex = levels.findIndex(level => level === active);
-    
+
     if (activeIndex === -1) {
         console.error('Shadowrun 5e | Could not find matching active modifier level');
         return 0;
@@ -168,9 +162,9 @@ const _shiftUpByOneRow = (active: number): number => {
 
 /**
  * Local helper method to shift environmental modifiers down by one row, at worst to the heavy row.
- * 
+ *
  * Row relates to the Environmental modifiers table. See SR5#175
- * 
+ *
  * @param active The active modifier level.
  * @returns A new modifier level.
  */

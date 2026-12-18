@@ -27,6 +27,10 @@ const EnvironmentalRegionData = () => ({
     backgroundCount: RatingField('BackgroundCount'),
     matrixNoise: RatingField('MatrixNoise'),
     visibility: LevelField('Visibility'),
+    thermalSmoke: new foundry.data.fields.BooleanField({
+        initial: false,
+        label: 'SR5.Vision.EnvironmentalRegions.ThermalSmoke',
+    }),
     lightGlare: new StringField({
         required: true,
         nullable: false,

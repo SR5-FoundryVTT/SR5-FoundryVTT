@@ -3562,6 +3562,7 @@
                 "AllowedActorsHint": "The barrier's creator and anyone they let through. These actors ignore this barrier for both sight and movement."
             },
             "EnvironmentalRegions": {
+                "ThermalSmoke": "Thermal smoke",
                 "Environment": {
                     "Label": "SR5 Environment"
                 },

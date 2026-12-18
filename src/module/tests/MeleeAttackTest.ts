@@ -55,8 +55,8 @@ export class MeleeAttackTest extends SuccessTest<MeleeAttackData> {
         if (type !== 'environmental') return super.prepareActorModifier(actor, type);
 
         // Only light/glare and visibility apply.
-        const modifiers = actor.getSituationModifiers();
-        modifiers.environmental.apply({ applicable: ['light', 'glare', 'visibility'] });
+        const modifiers = actor.getSituationModifiers(this.sourceToken);
+        modifiers.environmental.apply({ test: this, applicable: ['light', 'glare', 'visibility'] });
 
         const name = this._getModifierTypeLabel(type);
         const value = modifiers.environmental.total;

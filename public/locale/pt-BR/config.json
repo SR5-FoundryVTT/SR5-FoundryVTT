@@ -3508,6 +3508,7 @@
                 "AllowedActorsHint": "O criador da barreira e quem ele deixar passar. Esses atores ignoram a barreira tanto para visão quanto para movimento."
             },
             "EnvironmentalRegions": {
+                "ThermalSmoke": "Fumaça térmica",
                 "Environment": {
                     "Label": "Ambiente SR5"
                 },

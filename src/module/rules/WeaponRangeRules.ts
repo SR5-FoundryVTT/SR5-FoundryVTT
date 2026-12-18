@@ -66,7 +66,7 @@ export class WeaponRangeTestBehavior {
         const actor = test.actor;
         if (!actor) return;
 
-        const modifiers = actor.getSituationModifiers();
+        const modifiers = actor.getSituationModifiers(test.sourceToken);
         // Provide test context to allow effects to limit application.
         modifiers.environmental.apply({test});
         // If no range is active, set to zero.
@@ -83,7 +83,7 @@ export class WeaponRangeTestBehavior {
         if (!test.actor) return;
         if (!test.hasTargets) return;
 
-        const attacker = test.actor.getToken();
+        const attacker = test.sourceToken ?? test.actor.getToken();
 
         if (!attacker) {
             ui.notifications?.warn(game.i18n.localize('SR5.TargetingNeedsActorWithToken'));
@@ -113,7 +113,7 @@ export class WeaponRangeTestBehavior {
         });
 
         // if no range is active, set to first target selected.
-        const modifiers = test.actor.getSituationModifiers();
+        const modifiers = test.actor.getSituationModifiers(test.sourceToken);
         // Provide test context to allow effects to limit application.
         modifiers.environmental.apply({test});
         test.data.range = modifiers.environmental.applied.active.range || test.data.targetRanges[0].range.modifier;
@@ -137,7 +137,7 @@ export class WeaponRangeTestBehavior {
         if (!test.item) return;
 
         // Save range selection
-        const modifiers = test.actor.getSituationModifiers();
+        const modifiers = test.actor.getSituationModifiers(test.sourceToken);
         modifiers.environmental.setActive('range', test.data.range);
         await test.actor.setSituationModifiers(modifiers);
     }
@@ -188,7 +188,7 @@ export class WeaponRangeTestBehavior {
 
         // Apply altered environmental modifiers
         const range = test.hasTargets ? test.data.targetRanges[test.data.targetRangesSelected].range.modifier : test.data.range;
-        const modifiers = DocumentSituationModifiers.getDocumentModifiers(test.actor);
+        const modifiers = DocumentSituationModifiers.getDocumentModifiers(test.actor, test.sourceToken);
 
         // Locally set env modifier temporarily.
         modifiers.environmental.setActive('range', Number(range));
