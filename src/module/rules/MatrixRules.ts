@@ -160,8 +160,7 @@ export class MatrixRules {
      * so an icon in a host is only seen by icons in that same host. Icons on a grid or without any network
      * share the open Matrix and see each other. IC lives in its host and can't be seen outside of it.
      *
-     * SR5 doesn't state that icons in a host can't see icons outside of it. This follows the matrix icon list of
-     * actor sheets (MatrixTargetingFlow).
+     * SR5#246 Hosts: viewers inside cannot see outside icons either. Calls and messages are exceptions.
      *
      * @param viewerHostUuid The host the viewing icon is connected to, or null when on a grid or without a network.
      * @param targetHostUuid The host the viewed icon is connected to, or null when on a grid or without a network.

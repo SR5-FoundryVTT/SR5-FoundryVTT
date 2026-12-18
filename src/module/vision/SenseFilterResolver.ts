@@ -1,3 +1,4 @@
+import { MatrixSpottingFlow } from './augmentedReality/MatrixSpottingFlow';
 import { AstralAuraFilter } from '@/module/vision/astralPerception/astralAuraFilter';
 import {
     ASTRAL_PERCEPTION_VISION_MODE,
@@ -124,7 +125,7 @@ export class SenseFilterResolver {
         if (!hasPhysicalPresence(token) && !isMatrixOnlyIcon(token)) return null;
         const actor = getPhysicalTargetActor(token);
         if (!actor) return null;
-        const iconVisible = getMatrixIconState(actor) === 'visible';
+        const iconState = getMatrixIconState(actor);
         const distancePixels = canvas.dimensions!.distancePixels;
 
         let nearest = Infinity;
@@ -133,14 +134,18 @@ export class SenseFilterResolver {
             if (viewer.actor && MatrixTraceFlow.isTraced(viewer.actor, actor)) {
                 return AugmentedRealityFilter.forDistance(0, this.noiseAt(viewer));
             }
-            if (!iconVisible) continue;
+            if (!viewer.actor || iconState === 'none') continue;
             // A body stays visible to the viewer's other senses, so a hidden icon only loses its augmented reality.
             const { visible, sameHost } = MatrixTargetingFlow.getIconNetworkRelation(viewer.actor, actor);
             if (!visible) continue;
             const distance = Math.hypot(token.center.x - source.x, token.center.y - source.y) / distancePixels;
             const range = mode.range ?? Infinity;
-            if (!sameHost && distance > range) continue;
-            const fraction = sameHost || range === Infinity ? 0 : distance / range;
+            const known = MatrixSpottingFlow.knows(viewer.actor, actor);
+            if (!known && (iconState === 'silent' || (!sameHost && distance > range))) continue;
+            if (!known && (actor.hasActorPersona() ? !actor.isRunningSilent?.() : actor.getMatrixDevice()?.system?.technology?.wireless === 'online')) {
+                MatrixSpottingFlow.spot(viewer.actor, actor);
+            }
+            const fraction = sameHost || range === Infinity ? 0 : Math.min(1, distance / (range || 1));
             if (fraction < nearest) {
                 nearest = fraction;
                 nearestViewer = viewer;

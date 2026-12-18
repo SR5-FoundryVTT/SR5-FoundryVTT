@@ -1,3 +1,4 @@
+import { MatrixSpottingFlow } from '../vision/augmentedReality/MatrixSpottingFlow';
 import { SR5Actor } from "../actor/SR5Actor";
 import { Helpers } from "../helpers";
 import { MatrixNetworkFlow } from "../item/flows/MatrixNetworkFlow";
@@ -33,8 +34,8 @@ export const MatrixTargetingFlow = {
      * @param viewer The actor looking at the Matrix. Without one, the viewer is outside any host.
      * @param target The actor whose icon is looked at.
      * @returns visible: the viewer can see the target's icon.
-     *          sameHost: both are in the same host, where there is no physical distance between icons
-     *                    (SR5#235 'Matrix Perception').
+     *          sameHost: both are in the same host (SR5#246). Treating icon distance as zero
+     *                    there is a system convention. SR5#235 describes distance to the host itself.
      */
     getIconNetworkRelation(viewer: SR5Actor | null | undefined, target: SR5Actor) {
         const viewerHost = this.getHostUuid(viewer);
@@ -249,7 +250,7 @@ export const MatrixTargetingFlow = {
         }
 
         this._dedupeTargetsByDocumentUuid(targets);
-        this._removeInvisibleIcons(targets);
+        this._removeInvisibleIcons(targets, actor);
 
         // Sort all targets by grid name first and target name second.
         targets.sort((a, b) => {
@@ -272,9 +273,12 @@ export const MatrixTargetingFlow = {
      * Currently we show silent icons, whenever a persona has other online devices visible.
      * @param targets List of any kind of icon targets.
      */
-    _removeInvisibleIcons(targets: MatrixTargetDocument[]) {
+    _removeInvisibleIcons(targets: MatrixTargetDocument[], viewer?: SR5Actor) {
         for (let index = targets.length - 1; index >= 0; index -= 1) {
             const target = targets[index].document;
+            if (viewer && !target.isOfflineIcon() && (target instanceof SR5Actor
+                ? MatrixSpottingFlow.knows(viewer, target)
+                : target.uuid && viewer.getMarksPlaced(target.uuid) > 0)) continue;
             if (!MatrixTargetingFlow.isIconVisible(target)) targets.splice(index, 1);
         }
     },

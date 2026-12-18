@@ -1,3 +1,4 @@
+import { OpposedHideTest, OpposedJackOutTest } from './tests/OpposedSpottingTests';
 import { AstralPerceptionFlow } from './vision/astralPerception/AstralPerceptionFlow';
 import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
@@ -309,6 +310,8 @@ ___________________
                 HackOnTheFlyTest,
                 OpposedHackOnTheFlyTest,
                 OpposedTraceIconTest,
+                OpposedHideTest,
+                OpposedJackOutTest,
                 MatrixResistTest,
                 BiofeedbackResistTest,
                 CheckOverwatchScoreTest,
@@ -368,6 +371,8 @@ ___________________
                 OpposedBruteForceTest,
                 OpposedHackOnTheFlyTest,
                 OpposedTraceIconTest,
+                OpposedHideTest,
+                OpposedJackOutTest,
                 OpposedCheckOverwatchScoreTest,
                 OpposedMatrixTest
             },

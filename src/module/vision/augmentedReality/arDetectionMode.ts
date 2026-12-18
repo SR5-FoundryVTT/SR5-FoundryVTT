@@ -1,3 +1,4 @@
+import { MatrixSpottingFlow } from './MatrixSpottingFlow';
 import AugmentedRealityFilter from './arFilter';
 import { MatrixTraceFlow } from './MatrixTraceFlow';
 import { getMatrixIconState, isMatrixOnlyIcon } from './matrixIcon';
@@ -13,7 +14,6 @@ type DetectionArgs = Parameters<foundry.canvas.perception.DetectionMode['_canDet
 /**
  * SR5#235: non-silent icons are automatically spotted within 100 m of the user's physical location.
  * #TODO: Silent icons need a Matrix Perception test to be spotted (SR5#241); that spotting is not implemented.
- * #TODO: An icon stays spotted after it starts running silent (SR5#235).
  */
 export const AUGMENTED_REALITY_RANGE_METERS = 100;
 
@@ -53,21 +53,26 @@ export default class AugmentedRealityVisionDetectionMode extends foundry.canvas.
         const pair = getViewerAndTarget(visionSource, target);
         if (!pair) return false;
         if (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) return true;
-        return iconOnly
-            && getMatrixIconState(pair.actor) === 'visible'
-            && MatrixTargetingFlow.canSeeIcon(pair.viewer, pair.actor);
+        if (!iconOnly || !MatrixTargetingFlow.canSeeIcon(pair.viewer, pair.actor)) return false;
+        const state = getMatrixIconState(pair.actor);
+        return state === 'visible' || (state === 'silent' && MatrixSpottingFlow.knows(pair.viewer, pair.actor));
     }
 
     /**
-     * A trace lasts as long as a mark does, at any distance, and there is no distance between icons in the same host
-     * (SR5#235). Any other icon merely spotted needs to be in range.
+     * SR5#235,243: range limits initial automatic spotting, not a retained sighting or trace.
+     * For a shared host the system treats icon distance as zero.
      */
     override _testRange(...args: Parameters<foundry.canvas.perception.DetectionMode['_testRange']>) {
         const [visionSource, , target] = args;
         const pair = getViewerAndTarget(visionSource, target);
-        const unlimited = !!pair
-            && (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)
-                || MatrixTargetingFlow.sharesHost(pair.viewer, pair.actor));
-        return unlimited || super._testRange(...args);
+        if (!pair) return false;
+        if (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) return true;
+        if (MatrixSpottingFlow.knows(pair.viewer, pair.actor)) return true;
+        if (!MatrixTargetingFlow.sharesHost(pair.viewer, pair.actor) && !super._testRange(...args)) return false;
+        // Record only after the automatic spotting range check has passed.
+        if (isMatrixOnlyIcon(target) && getMatrixIconState(pair.actor) === 'visible') {
+            MatrixSpottingFlow.spot(pair.viewer, pair.actor);
+        }
+        return true;
     }
 }

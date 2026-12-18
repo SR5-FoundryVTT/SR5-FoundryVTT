@@ -76,7 +76,7 @@
       },
       "opposed": {
         "type": "custom",
-        "test": "OpposedMatrixTest",
+        "test": "OpposedHideTest",
         "attribute": "intuition",
         "attribute2": "data_processing",
         "skill": "",

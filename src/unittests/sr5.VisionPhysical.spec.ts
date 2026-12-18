@@ -844,6 +844,21 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             assert.isFalse(MatrixTraceFlow.isTraced(viewer, carrier));
         });
 
+        it('keeps spotted and marked icons through silent running without locating a body', () => {
+            const mode = new AugmentedRealityVisionDetectionMode({ id: 'augmentedReality', label: 'AR', type: SIGHT }) as any;
+            const source = arViewer();
+            const sprite = spriteTarget();
+            const range = { enabled: true, range: 100 };
+            assert.isTrue(mode._testRange(source, range, sprite, { point: { x: 10, y: 0, elevation: 0 } }));
+            sprite.document.actor.system.matrix.running_silent = true;
+            assert.isTrue(mode._canDetect(source, sprite));
+            assert.isTrue(mode._testRange(source, range, sprite, { point: { x: 200, y: 0, elevation: 0 } }));
+            const marked = arViewer();
+            marked.object.actor.getMarksPlaced = () => 1;
+            assert.isTrue(mode._canDetect(marked, sprite));
+            assert.isFalse(mode._canDetect(marked, deviceTarget()));
+        });
+
         it('stores traces on the icon marks land on and ends them with the last mark', async () => {
             const persona = tracer([], ['Actor.runner.Item.commlink', 'Actor.drone']);
             await MatrixTraceFlow.trace(persona, deviceTarget().document.actor);

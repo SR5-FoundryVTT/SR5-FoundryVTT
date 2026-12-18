@@ -209,6 +209,8 @@ declare module "fvtt-types/configuration" {
             shadowrun5e: {
                 overwatchScore?: number;
                 astralProjecting?: boolean;
+                matrixSession?: string;
+                lostIcons?: Record<string, string>;
             }
         };
         ChatMessage: {

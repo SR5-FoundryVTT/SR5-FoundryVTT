@@ -95,7 +95,7 @@ export function getMatrixIconState(actor: IconActor | null | undefined): MatrixI
 
 /**
  * Whether the actor sees augmented reality: a technomancer through their living persona, anyone else through an
- * equipped commlink, cyberdeck or RCC with its wireless on (SR5#53). IC lives in the Matrix as its own persona
+ * equipped commlink, cyberdeck or RCC with its wireless on (SR5#229,266). IC lives in the Matrix as its own persona
  * (SR5#235), so it perceives the Matrix without a device.
  */
 export function hasAugmentedRealityDevice(actor: Omit<IconActor, 'type'> & { type?: string }) {
