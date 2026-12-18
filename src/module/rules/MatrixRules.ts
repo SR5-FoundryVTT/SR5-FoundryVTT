@@ -154,6 +154,29 @@ export class MatrixRules {
     }
 
     /**
+     * Determine if a Matrix icon is visible to a viewer, based on the networks both are connected to.
+     *
+     * A host is a virtual place of its own, without a physical location (SR5#219 'Hosts', SR5#235 'Matrix Perception'),
+     * so an icon in a host is only seen by icons in that same host. Icons on a grid or without any network
+     * share the open Matrix and see each other. IC lives in its host and can't be seen outside of it.
+     *
+     * SR5#246 Hosts: viewers inside cannot see outside icons either. Calls and messages are exceptions.
+     *
+     * @param viewerHostUuid The host the viewing icon is connected to, or null when on a grid or without a network.
+     * @param targetHostUuid The host the viewed icon is connected to, or null when on a grid or without a network.
+     * @param targetIsIC The viewed icon is IC.
+     * @returns true, when the viewer can see the target icon.
+     */
+    static iconIsVisibleOnNetwork(
+        viewerHostUuid: string | null,
+        targetHostUuid: string | null,
+        targetIsIC = false,
+    ): boolean {
+        if (targetIsIC && targetHostUuid === null) return false;
+        return viewerHostUuid === targetHostUuid;
+    }
+
+    /**
      * Determine the maximum count of PAN slaves for a master device.
      * 
      * See SR5#233 'PANS and WANS'

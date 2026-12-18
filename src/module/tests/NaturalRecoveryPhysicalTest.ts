@@ -2,6 +2,13 @@ import {SuccessTest} from "./SuccessTest";
 import {ModifiableValue} from "../mods/ModifiableValue";
 
 export class NaturalRecoveryPhysicalTest extends SuccessTest {
+    /**
+     * The physical body retains its own attributes during projection. See SR5#313,315.
+     */
+    static override usesPhysicalBody(): boolean {
+        return true;
+    }
+
     override async execute(): Promise<this> {
         if (!this.actor) return this;
         if (!this.actor.canRecoverPhysicalDamage) {

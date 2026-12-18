@@ -1,3 +1,4 @@
+import { MatrixSpottingFlow } from '../vision/augmentedReality/MatrixSpottingFlow';
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5Item } from "../item/SR5Item";
 import { MarksStorage } from "../storage/MarksStorage";
@@ -34,6 +35,7 @@ export const MatrixRebootFlow = {
 
         await actor.setOverwatchScore(0);
         await actor.clearMarks();
+        await MatrixSpottingFlow.endSession(actor);
         await MarksStorage.clearRelations(actor.uuid);
         const damage = MatrixDamageFlow.getDumpshockDamage(actor);
 

@@ -1,3 +1,4 @@
+import { getProjectionForm } from '@/module/vision/astralProjection/AstralProjectionState';
 import { SR5 } from "../config";
 import { Helpers } from "../helpers";
 import { SR5Die } from "../rolls/SR5Die";
@@ -108,6 +109,8 @@ export interface TestData {
     // Documents the test might has been derived from.
     sourceItemUuid?: string
     sourceActorUuid?: string
+    // Placed token that originated this test, used for transient Region modifiers.
+    sourceTokenUuid?: string
     
     // The document test values have been taken from. This can be both actor and item.
     sourceUuid?: string
@@ -282,6 +285,12 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         // Store given document uuids to be fetched during evaluation.
         prepared.sourceActorUuid ||= this.actor?.uuid ?? undefined;
+        if (!prepared.sourceTokenUuid) {
+            const token = this.actor?.getToken();
+            // An unlinked form shares its body's synthetic actor (SR5#313).
+            const origin = prepared.action?.skill === 'assensing' ? getProjectionForm(token) ?? token : token;
+            prepared.sourceTokenUuid = origin?.uuid ?? undefined;
+        }
         prepared.sourceItemUuid ||= this.item?.uuid ?? undefined;
         prepared.sourceUuid ||= this.source?.uuid ?? undefined;
 
@@ -316,6 +325,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         return `${game.i18n.localize(this.constructor.label)}`;
     }
 
+    /** The placed token captured when this test was created. */
+    get sourceToken(): TokenDocument | null {
+        if (!this.data.sourceTokenUuid) return null;
+        const document = fromUuidSync(this.data.sourceTokenUuid as any);
+        return document instanceof TokenDocument ? document : null;
+    }
+
     /**
      * Determine the type of success test for this implementation.
      * 
@@ -326,6 +342,16 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      */
     get type(): string {
         return this.constructor.name;
+    }
+
+    /**
+     * Whether this test uses the physical body's attributes while its actor projects.
+     *
+     * Static so roll-data preparation can resolve this before constructing the test. Subclasses
+     * testing the body override this; other tests use the astral form's attributes. See SR5#313,315.
+     */
+    static usesPhysicalBody(): boolean {
+        return false;
     }
 
     /**

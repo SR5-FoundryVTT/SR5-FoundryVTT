@@ -2,6 +2,13 @@ import {SuccessTest} from "./SuccessTest";
 import {ModifiableValue} from "../mods/ModifiableValue";
 
 export class NaturalRecoveryStunTest extends SuccessTest {
+    /**
+     * The physical body retains its own attributes during projection. See SR5#313,315.
+     */
+    static override usesPhysicalBody(): boolean {
+        return true;
+    }
+
     override prepareBaseValues() {
         super.prepareBaseValues();
         this.prepareThreshold();
