@@ -403,6 +403,37 @@ export const shadowrunVisionProjection = (context: QuenchBatchContext) => {
             assert.isFalse(ActorRollDataFlow.isAstrallyProjecting(replacement as any));
         });
 
+        it('restores body sight if the actor update rejects before form creation', async () => {
+            const actor = await createMagician();
+            const { body, scene } = await createBody(actor);
+            const original = actor.update;
+            const failure = new Error('Simulated actor update rejection');
+            actor.update = async () => { throw failure; };
+            try {
+                const result = await AstralProjectionFlow.project(body).catch(error => error);
+                assert.strictEqual(result, failure);
+            } finally {
+                actor.update = original;
+            }
+            assert.isFalse(AstralProjectionFlow.isProjected(body));
+            assert.isTrue(body.sight.enabled);
+            assert.strictEqual(scene.tokens.size, 1);
+        });
+
+        it('does not let a copied body delete the original form', async () => {
+            const actor = await createMagician();
+            const { scene, body } = await createBody(actor);
+            const form = await AstralProjectionFlow.project(body);
+            if (!form) throw new Error('Projection failed');
+            const [copy] = await scene.createEmbeddedDocuments('Token', [{ ...body.toObject(), _id: undefined }]);
+            assert.isFalse(AstralProjectionFlow.isProjected(copy));
+            assert.isTrue(copy.sight.enabled);
+            await copy.delete();
+            assert.isTrue(scene.tokens.has(form.id!));
+            assert.isTrue(ActorRollDataFlow.isAstrallyProjecting(actor));
+            await AstralProjectionFlow.returnToBody(body);
+        });
+
         it('keeps duplicate projection requests idempotent', async () => {
             const actor = await createMagician();
             const { scene, body } = await createBody(actor);

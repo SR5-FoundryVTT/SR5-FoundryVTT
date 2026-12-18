@@ -263,7 +263,9 @@ export const shadowrunVisionAstralRegions = (context: QuenchBatchContext) => {
 
             const pool = DataDefaults.createData('value_field', { base: 10, label: 'Assensing' });
             AstralRegionFlow.applyAstralSightPenalty({
-                actor: { getToken: () => viewer },
+                // Control has moved to a token on the other side since this roll was created.
+                actor: { getToken: () => target },
+                sourceToken: viewer,
                 targets: [target],
                 data: { action: { skill: 'assensing' }, pool },
             } as any);

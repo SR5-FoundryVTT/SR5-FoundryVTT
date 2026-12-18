@@ -147,7 +147,7 @@ export class AstralRegionFlow {
     /** Apply the Force penalty for an Assensing test across astral boundaries. */
     static applyAstralSightPenalty(test: SuccessTest) {
         if (test.data.action.skill !== 'assensing') return;
-        const viewer = test.actor?.getToken();
+        const viewer = test.sourceToken ?? test.actor?.getToken();
         if (!viewer || !(viewer.parent instanceof Scene)) return;
 
         const origin = this.tokenCenter(viewer);

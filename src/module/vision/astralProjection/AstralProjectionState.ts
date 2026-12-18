@@ -41,12 +41,16 @@ export const isAstralForm = (token: MaybeToken) => getProjectionState(token)?.ro
 export const getProjectionBody = (token: MaybeToken): TokenDocument | null => {
     const state = getProjectionState(token);
     if (state?.role !== 'form') return token ?? null;
-    return token?.parent?.tokens.get(state.bodyTokenId) ?? null;
+    const body = token?.parent?.tokens.get(state.bodyTokenId);
+    const other = getProjectionState(body);
+    return body && other?.role === 'body' && other.formTokenId === token?.id ? body : null;
 };
 
 /** The form of a projecting body, if it still exists. Body and form always share a scene. */
 export const getProjectionForm = (token: MaybeToken): TokenDocument | null => {
     const state = getProjectionState(token);
     if (state?.role !== 'body') return null;
-    return token?.parent?.tokens.get(state.formTokenId) ?? null;
+    const form = token?.parent?.tokens.get(state.formTokenId);
+    const other = getProjectionState(form);
+    return form && other?.role === 'form' && other.bodyTokenId === token?.id ? form : null;
 };

@@ -29,6 +29,18 @@ export class AstralProjectionFlow {
     private static pendingFocus = new Set<string>();
 
     static registerHooks() {
+        Hooks.on('preCreateToken', token => {
+            const state = this.getState(token);
+            if (!state) return;
+            // Pasted tokens retain flags. Only the form being created by projectBody has a matching body.
+            if (state.role === 'form' && getProjectionBody(token)) return;
+            if (state.role === 'form') return false;
+            token.updateSource({
+                sight: state.previous.sight,
+                detectionModes: PerceptionFlow.detectionModeUpdate(token.toObject().detectionModes, state.previous.detectionModes),
+                [`flags.${SYSTEM_NAME}.-=${FLAGS.AstralProjection}`]: null,
+            } as any);
+        });
         Hooks.on('createToken', (token) => this.focusCreatedForm(token));
         Hooks.on('drawToken', (token) => this.focusPendingForm(token.document));
         Hooks.on('deleteToken', (token, options, userId) => {
@@ -153,7 +165,14 @@ export class AstralProjectionFlow {
             }
 
             const resumeAstralPerception = AstralPerceptionFlow.isActive(body);
-            if (resumeAstralPerception) await AstralPerceptionFlow.disable(body);
+            if (resumeAstralPerception) {
+                try {
+                    await AstralPerceptionFlow.disable(body);
+                } catch (error) {
+                    if (!AstralPerceptionFlow.isActive(body)) await AstralPerceptionFlow.enable(body);
+                    throw error;
+                }
+            }
 
             const source = body.toObject();
             const initiativeMode = actor.system.initiative?.perception ?? 'meatspace';
@@ -170,16 +189,20 @@ export class AstralProjectionFlow {
                 previousInitiativeMode: initiativeMode,
             };
 
-            await body.update({
-                sight: { ...source.sight, enabled: false },
-                [`flags.${SYSTEM_NAME}.${FLAGS.AstralProjection}`]: bodyState,
-            });
-            await actor.update({
-                system: { initiative: { perception: 'astral' } },
-                [`flags.${SYSTEM_NAME}.${FLAGS.AstralProjecting}`]: true,
-            } as any);
-
             try {
+                await body.update({
+                    sight: { ...source.sight, enabled: false },
+                    [`flags.${SYSTEM_NAME}.${FLAGS.AstralProjection}`]: bodyState,
+                });
+                if (!this.isProjected(body)) throw new Error('Projection body update was cancelled.');
+                await actor.update({
+                    system: { initiative: { perception: 'astral' } },
+                    [`flags.${SYSTEM_NAME}.${FLAGS.AstralProjecting}`]: true,
+                } as any);
+
+                if (!actor.getFlag(SYSTEM_NAME, FLAGS.AstralProjecting)) {
+                    throw new Error('Projection actor update was cancelled.');
+                }
                 const [form] = await scene.createEmbeddedDocuments(
                     'Token',
                     [this.formTokenData(body, source, formId, formState)],
@@ -375,6 +398,9 @@ export class AstralProjectionFlow {
      */
     private static async restoreActor(actor: SR5Actor | null, initiativeMode: string) {
         if (!actor) return;
+        // A copied token or an orphan must never clear another pair's shared actor state.
+        if (!actor.isToken && game.scenes.contents.some(scene =>
+            scene.tokens.some(body => !!getProjectionForm(body) && body.actor === actor))) return;
         if (actor.isToken && !foundry.utils.fromUuidSync(actor.token!.uuid!)) return;
         // Only an astral form can manifest, so it ends with the projection.
         if (isManifesting(actor)) await actor.toggleStatusEffect(MANIFEST_STATUS, { active: false });

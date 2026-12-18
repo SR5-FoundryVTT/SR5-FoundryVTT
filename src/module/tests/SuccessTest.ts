@@ -1,3 +1,4 @@
+import { getProjectionForm } from '@/module/vision/astralProjection/AstralProjectionState';
 import { SR5 } from "../config";
 import { Helpers } from "../helpers";
 import { SR5Die } from "../rolls/SR5Die";
@@ -284,7 +285,12 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         // Store given document uuids to be fetched during evaluation.
         prepared.sourceActorUuid ||= this.actor?.uuid ?? undefined;
-        prepared.sourceTokenUuid ||= this.actor?.getToken()?.uuid ?? undefined;
+        if (!prepared.sourceTokenUuid) {
+            const token = this.actor?.getToken();
+            // An unlinked form shares its body's synthetic actor (SR5#313).
+            const origin = prepared.action?.skill === 'assensing' ? getProjectionForm(token) ?? token : token;
+            prepared.sourceTokenUuid = origin?.uuid ?? undefined;
+        }
         prepared.sourceItemUuid ||= this.item?.uuid ?? undefined;
         prepared.sourceUuid ||= this.source?.uuid ?? undefined;
 
