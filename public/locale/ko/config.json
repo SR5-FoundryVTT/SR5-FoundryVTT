@@ -3092,6 +3092,8 @@
             "Type": "유형"
         },
         "StatusEffects": {
+            "Manifesting": "Manifesting",
+            "Materialized": "Materialized",
             "AstralPerception": "아스트랄 지각",
             "Running": "달리기",
             "Sprinting": "전력 질주"
@@ -3495,6 +3497,12 @@
         },
         "VehicleStunImmunity": "탑승물의 기절 피해 면역",
         "Vision": {
+            "AstralProjection": "Astral Projection",
+            "ToggleManifestation": "Toggle Manifestation",
+            "ToggleMaterialization": "Toggle Materialization",
+            "CannotManifest": "Only spirits and astral forms can manifest.",
+            "CannotMaterialize": "Only spirits can materialize.",
+            "CannotControlAstralState": "You do not own this actor.",
             "AstralPerception": "아스트랄 인식",
             "CannotPerceiveAstrally": "이 액터는 아스트랄 지각을 사용할 수 없습니다.",
             "ToggleAstralPerception": "아스트랄 지각 전환",

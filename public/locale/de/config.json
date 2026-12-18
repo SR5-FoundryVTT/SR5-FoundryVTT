@@ -3092,6 +3092,9 @@
             "Type": "Typ"
         },
         "StatusEffects": {
+            "AstralPerception": "Astrale Wahrnehmung",
+            "Manifesting": "Manifesting",
+            "Materialized": "Materialized",
             "Running": "Laufen",
             "Sprinting": "Sprint"
         },
@@ -3494,6 +3497,12 @@
         },
         "VehicleStunImmunity": "Fahrzeugimmunität gegen Betäubungsschaden",
         "Vision": {
+            "AstralProjection": "Astral Projection",
+            "ToggleManifestation": "Toggle Manifestation",
+            "ToggleMaterialization": "Toggle Materialization",
+            "CannotManifest": "Only spirits and astral forms can manifest.",
+            "CannotMaterialize": "Only spirits can materialize.",
+            "CannotControlAstralState": "You do not own this actor.",
             "AstralPerception": "Astrale Wahrnehmung",
             "AstralRegions": {
                 "Barrier": { "Label": "Astrale Barriere" },
@@ -3842,12 +3851,7 @@
         "Wireless": "WiFi",
         "WirelessOffline": "Offline",
         "WirelessOnline": "Online",
-        "WirelessUnavailable": "Kabel",
-        "StatusEffects": {
-            "AstralPerception": "Astrale Wahrnehmung",
-            "Running": "Laufen",
-            "Sprinting": "Sprint"
-        }
+        "WirelessUnavailable": "Kabel"
     },
     "TYPES": {
         "Actor": {
