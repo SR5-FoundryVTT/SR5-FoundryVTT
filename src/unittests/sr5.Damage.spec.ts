@@ -5,6 +5,7 @@ import { DamageTypeType } from "@/module/types/item/Action";
 import { SR5Item } from "@/module/item/SR5Item";
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SoakFlow } from "@/module/actor/flows/SoakFlow";
+import { ClipParser } from "@/module/apps/actorImport/itemImporter/weaponImport/ClipParser";
 import { ActionFlow } from "@/module/item/flows/ActionFlow";
 import { Helpers } from "@/module/helpers";
 
@@ -89,6 +90,13 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
 
             assert.isTrue((await attack(attacker, await arm(attacker, gel)))());
             assert.isFalse((await attack(attacker, await arm(attacker, regular)))());
+        });
+
+        it('keeps the English name of a clip from a translated character import', async () => {
+            const clip = { guid: '', name: 'Munition: Gelgeschosse', english_name: 'Ammo: Gel Rounds', count: '10' };
+            const [ammo] = await new ClipParser({ currentammo: clip.name } as any).parseItems([clip] as any);
+
+            assert.strictEqual(ammo.system!.importFlags!.name, 'Ammo: Gel Rounds');
         });
 
         it('judges the ammunition that was fired, not the one loaded since', async () => {
