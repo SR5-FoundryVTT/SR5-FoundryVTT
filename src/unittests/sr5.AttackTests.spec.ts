@@ -498,6 +498,42 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
                     assert.strictEqual(restored.hits.value, limit);
                 });
             });
+
+            describe('initiative cost', () => {
+                it('is removed with the selection of a physical defense', async () => {
+                    const defense = await defendAgainstSword(await createDefender());
+
+                    select(defense, 'dodge');
+                    assert.strictEqual(defense.initiativeModifier, -5);
+                    select(defense, 'full_defense');
+                    assert.strictEqual(defense.initiativeModifier, -10);
+                    select(defense, '');
+                    assert.isFalse(defense.hasChangedInitiative);
+                });
+
+                it('is removed with the selection of a Matrix defense', async () => {
+                    const attacker = await factory.createActor({ type: 'character' });
+                    const action = await factory.createItem({
+                        type: 'action', system: { action: { test: 'SuccessTest', attribute: 'body', opposed: { test: 'MatrixDefenseTest' } } },
+                    });
+                    const attack = await prepareAttack(action, attacker);
+                    const defense = await prepareDefense<MatrixDefenseTest>(MatrixDefenseTest, attack.data, await createDefender());
+
+                    select(defense, 'full_defense');
+                    assert.strictEqual(defense.initiativeModifier, -10);
+                    select(defense, '');
+                    assert.isFalse(defense.hasChangedInitiative);
+                });
+
+                it('is kept by a defense restored from its message', async () => {
+                    const defense = await defendAgainstSword(await createDefender());
+                    select(defense, 'dodge');
+
+                    const restored = TestCreator._fromMessageTestData(foundry.utils.duplicate(defense.toJSON()) as any) as PhysicalDefenseTest;
+                    restored.calculateBaseValues();
+                    assert.strictEqual(restored.initiativeModifier, -5);
+                });
+            });
         });
 
         describe('fire mode', () => {

@@ -57,6 +57,12 @@ export class DefenseTest<T extends DefenseTestData = DefenseTestData> extends Op
         return ['defense'];
     }
     
+    override prepareBaseValues() {
+        // The active defense can have been deselected. Restored tests don't prepare again and keep their cost.
+        this.data.iniMod = undefined;
+        super.prepareBaseValues();
+    }
+
     override calculateBaseValues() {
         super.calculateBaseValues();
         this.applyIniModFromActiveDefense();
