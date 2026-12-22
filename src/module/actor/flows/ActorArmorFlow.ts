@@ -58,8 +58,9 @@ export const ActorArmorFlow = {
 
         const ap = damage.ap.value;
         if (ap > 0) {
-            // Positive AP increases normal armor only
-            ModifiableValue.addUnique(armor.rating, 'SR5.AP', ap);
+            // Positive AP increases normal armor only, and a target without armor gets nothing (SR5 p. 169)
+            if (armor.rating.value > 0 || armor.hardened.value > 0)
+                ModifiableValue.addUnique(armor.rating, 'SR5.AP', ap);
         } else if (ap < 0) {
             let apRemaining = Math.abs(ap);
 

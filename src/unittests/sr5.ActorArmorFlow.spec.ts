@@ -89,6 +89,12 @@ export const actorArmorFlowTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(modified.hardened.value, 10);
         });
 
+        it('gives no armor from positive AP to a target without any (SR5 p. 169)', () => {
+            const modified = ActorArmorFlow.getArmor(getArmor(), getDamage(4, { ap: 5 }));
+
+            assert.strictEqual(modified.rating.value, 0);
+        });
+
         it('cascades negative AP to hardened first then rating', () => {
             const armor = getArmor();
             armor.rating.base = armor.rating.value = 6;
