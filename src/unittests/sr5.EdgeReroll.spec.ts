@@ -10,6 +10,8 @@ import { FadeTest } from '@/module/tests/FadeTest';
 import { OpposedTest } from '@/module/tests/OpposedTest';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
+import { MeleeAttackTest } from '@/module/tests/MeleeAttackTest';
+import { RangedAttackTest } from '@/module/tests/RangedAttackTest';
 import { SpellCastingTest } from '@/module/tests/SpellCastingTest';
 import { PhysicalResistTest } from '@/module/tests/PhysicalResistTest';
 import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
@@ -417,5 +419,62 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             const next = (await restore(rerolled).executeAsExtended())!;
             assert.isFalse(next.glitched);
         });
+    });
+
+    describe('ammunition of a rerolled attack', () => {
+        const createWeapon = async (actor: SR5Actor, system: object) => {
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{ type: 'weapon', name: 'Weapon', system }] as any);
+            return weapon as SR5Item<'weapon'>;
+        };
+
+        it('is not used again by a melee attack', async () => {
+            const actor = await createActor();
+            const weapon = await createWeapon(actor, {
+                category: 'melee', action: { test: 'MeleeAttackTest' }, ammo: { current: { value: 2, max: 2 } },
+            });
+            const attack = await execute(await TestCreator.fromItem(weapon, actor, silent) as MeleeAttackTest);
+            assert.strictEqual(weapon.system.ammo.current.value, 1);
+
+            await pushTheLimit(attack);
+            assert.strictEqual(weapon.system.ammo.current.value, 1);
+            assert.strictEqual(edgeLeft(actor), 2);
+        });
+
+        it('is not needed to reroll the last charge of a melee weapon', async () => {
+            const actor = await createActor();
+            const weapon = await createWeapon(actor, {
+                category: 'melee', action: { test: 'MeleeAttackTest' }, ammo: { current: { value: 1, max: 1 } },
+            });
+            await withSetting(FLAGS.MustHaveRessourcesOnTest, true, async () => {
+                const attack = await execute(await TestCreator.fromItem(weapon, actor, silent) as MeleeAttackTest);
+                assert.strictEqual(weapon.system.ammo.current.value, 0);
+
+                const rerolled = await pushTheLimit(attack, 5);
+                assert.strictEqual(rerolled.hits.value, 1);
+                assert.strictEqual(edgeLeft(actor), 2);
+            });
+        });
+
+        it('does not replace the Edge needed to reroll', async () => {
+            const actor = await createActor({ attributes: { edge: { uses: 1 } } });
+            const attacks = [
+                await createWeapon(actor, { category: 'melee', action: { test: 'MeleeAttackTest' } }),
+                await createWeapon(actor, {
+                    category: 'range', action: { test: 'RangedAttackTest' },
+                    range: { modes: { single_shot: true } }, ammo: { current: { value: 5, max: 5 } },
+                }),
+            ];
+            await withSetting(FLAGS.MustHaveRessourcesOnTest, true, async () => {
+                for (const weapon of attacks) {
+                    await actor.update({ system: { attributes: { edge: { uses: 1 } } } });
+                    const attack = await execute((await TestCreator.fromItem(weapon, actor, silent))!);
+                    await actor.update({ system: { attributes: { edge: { uses: 0 } } } });
+
+                    const rerolled = await pushTheLimit(attack, 5);
+                    assert.strictEqual(rerolled.hits.value, 0, weapon.system.category);
+                }
+            });
+        });
+
     });
 };
