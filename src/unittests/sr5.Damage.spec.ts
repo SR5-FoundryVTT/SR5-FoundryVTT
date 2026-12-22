@@ -7,6 +7,8 @@ import { SR5Actor } from "@/module/actor/SR5Actor";
 import { FLAGS, SYSTEM_NAME } from "@/module/constants";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestCreator } from "@/module/tests/TestCreator";
+import { ActionFlow } from "@/module/item/flows/ActionFlow";
+import { ModifiableValue } from "@/module/mods/ModifiableValue";
 
 export const shadowrunDamage = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -184,6 +186,31 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             await actor.addRecoil(3);
 
             assert.strictEqual(actor.recoil(), 3);
+        });
+    });
+
+    describe('Divide damage operator', () => {
+        const divide = async (value: number, ap: number) => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 2 } } } });
+            const damage = DataDefaults.createData('damage', {
+                base: value, value, attribute: 'body', base_formula_operator: 'divide',
+                ap: { base: ap, value: ap, attribute: 'body', base_formula_operator: 'divide' },
+            });
+            return ActionFlow.calcDamageData(damage, actor);
+        };
+
+        it('rounds the quotient up (SR5 p. 48)', async () => {
+            const damage = await divide(5, 5);
+
+            assert.strictEqual(damage.value, 3);
+            assert.strictEqual(damage.ap.value, 3);
+        });
+
+        it('rounds a negative AP away from zero', async () => {
+            const damage = await divide(5, -5);
+
+            // Tests total the AP again, where it may be negative.
+            assert.strictEqual(ModifiableValue.calcTotal(damage.ap), -3);
         });
     });
 
