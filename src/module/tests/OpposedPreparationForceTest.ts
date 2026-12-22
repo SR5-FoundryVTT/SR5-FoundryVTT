@@ -133,6 +133,8 @@ export class OpposedPreparationForceTest extends OpposedTest<OpposedPreparationF
      */
     override async processFailure() {
         await this.updateCreationTestForFollowup();
+        // Edge used on this test changes the potency of what has already been prepared.
+        await this._removePreparation();
         await this.createPreparationItem();
     }
 
@@ -142,6 +144,7 @@ export class OpposedPreparationForceTest extends OpposedTest<OpposedPreparationF
      */
     override async processSuccess() {
         await this.updateCreationTestForFollowup();
+        await this._removePreparation();
     }
 
     override get successLabel(): Translation {
@@ -220,6 +223,10 @@ export class OpposedPreparationForceTest extends OpposedTest<OpposedPreparationF
      * Clean up a preparation that was created before the user cancelled out.
      */
     override async _cleanUpAfterDialogCancel() {
+        await this._removePreparation();
+    }
+
+    async _removePreparation() {
         if (!this.data.preparationUuid) return;
         const preparation = await fromUuid<Item>(this.data.preparationUuid);
         await preparation?.delete();

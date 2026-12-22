@@ -18,6 +18,9 @@ import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
 import { CombatSpellDefenseTest } from '@/module/tests/CombatSpellDefenseTest';
 import { NaturalRecoveryStunTest } from '@/module/tests/NaturalRecoveryStunTest';
 import { NaturalRecoveryPhysicalTest } from '@/module/tests/NaturalRecoveryPhysicalTest';
+import { OpposedSummonSpiritTest } from '@/module/tests/OpposedSummonSpiritTest';
+import { OpposedCompileSpriteTest } from '@/module/tests/OpposedCompileSpriteTest';
+import { OpposedPreparationForceTest } from '@/module/tests/OpposedPreparationForceTest';
 import { SuccessTestEffectsFlow } from '@/module/effect/flows/SuccessTestEffectsFlow';
 import { SR5ActiveEffect } from '@/module/effect/SR5ActiveEffect';
 import { SocketMessage } from '@/module/sockets';
@@ -642,6 +645,89 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
                 await secondChanceAsPlayer(defense, 5, 5);
                 assert.lengthOf(applied(defender), 0);
             });
+        });
+    });
+
+    describe('a summoned spirit, compiled sprite or preparation', () => {
+        const packName = 'sr5-edge-reroll-test';
+        const deletePack = async () => { await game.packs.get(`world.${packName}`)?.deleteCompendium(); };
+
+        const scenarios = [
+            {
+                cls: OpposedSummonSpiritTest, type: 'spirit', against: 'SummonSpiritTest', rating: 'force',
+                prepared: 'preparedSpiritUuid', created: 'summonedSpiritUuid',
+            },
+            {
+                cls: OpposedCompileSpriteTest, type: 'sprite', against: 'CompileSpriteTest', rating: 'level',
+                prepared: 'preparedSpriteUuid', created: 'compiledSpriteUuid',
+            },
+        ] as const;
+
+        for (const { cls, type, against, rating, prepared, created } of scenarios) {
+            it(`${cls.name} doesn't create a second actor`, async () => {
+                await deletePack();
+                const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
+                    type: 'Actor', name: packName, label: 'Edge reroll test',
+                } as any) as any;
+                const createdIds: string[] = [];
+                const hook = Hooks.on('createActor', (actor: SR5Actor) => { if (!actor.pack) createdIds.push(actor.id!); });
+                const existing = () => createdIds.filter(id => game.actors.has(id));
+
+                try {
+                    const summoner = await createActor();
+                    createdIds.length = 0;
+                    const source = await SR5Actor.create({
+                        name: 'Quench conjured', type, system: { attributes: { edge: { base: 3, uses: 3 } } },
+                    } as any, { pack: pack.collection }) as SR5Actor;
+
+                    const summon = testData(10, { type: against, sourceActorUuid: summoner.uuid, [rating]: 6, [prepared]: source.uuid });
+                    summon.values.hits = DataDefaults.createData('value_field', { base: 4, value: 4 });
+                    summon.values.netHits = DataDefaults.createData('value_field', { base: 4, value: 4 });
+                    const data = testData(0, { against: summon });
+                    data.threshold.base = 4;
+                    const test = await execute(new cls(data, { source: summoner }, silent) as any, 5) as any;
+                    assert.lengthOf(existing(), 1);
+                    const conjured = game.actors.get(existing()[0]) as SR5Actor;
+                    assert.strictEqual(test.data[created], conjured.uuid);
+                    await conjured.update({ system: { attributes: { edge: { base: 3, uses: 3 } } } } as any);
+
+                    const failed = await secondChance(test, 5) as any;
+                    assert.strictEqual(failed.hits.value, 2);
+                    assert.deepEqual(existing(), [conjured.id]);
+                    assert.strictEqual(failed.data[created], conjured.uuid);
+                    if (type === 'spirit') assert.strictEqual((conjured.system as any).services, 2);
+                    assert.strictEqual(edgeLeft(conjured), 2);
+                    assert.strictEqual(edgeLeft(await fromUuid(source.uuid) as SR5Actor), 3);
+
+                    // The same roll with enough hits to resist removes what had been conjured.
+                    const succeeded = await secondChance(test, 5, 5, 5) as any;
+                    assert.isTrue(succeeded.success);
+                    assert.lengthOf(existing(), 0);
+                    assert.strictEqual(succeeded.data[created], '');
+                } finally {
+                    Hooks.off('createActor', hook);
+                    await Actor.deleteDocuments(existing());
+                    await deletePack();
+                }
+            });
+        }
+
+        it('OpposedPreparationForceTest replaces the preparation', async () => {
+            const alchemist = await createActor({ attributes: { magic: { base: 6 } } });
+            const [spell] = await alchemist.createEmbeddedDocuments('Item', [{ type: 'spell', name: 'Fireball', system: { category: 'combat' } }] as any);
+            const creation = testData(10, {
+                type: 'PreparationCreationTest', sourceActorUuid: alchemist.uuid, sourceItemUuid: spell.uuid, force: 6,
+            });
+            creation.values.hits = DataDefaults.createData('value_field', { base: 4, value: 4 });
+            const data = testData(0, { against: creation, sourceUuid: alchemist.uuid });
+            data.threshold.base = 4;
+            const preparations = () => alchemist.items.filter(item => item.type === 'preparation').map(item => (item.system as any).potency.value);
+
+            const test = await execute(new OpposedPreparationForceTest(data, { source: alchemist }, silent) as any, 5) as any;
+            assert.deepEqual(preparations(), [3]);
+
+            await secondChance(test, 5);
+            assert.deepEqual(preparations(), [2]);
         });
     });
 };
