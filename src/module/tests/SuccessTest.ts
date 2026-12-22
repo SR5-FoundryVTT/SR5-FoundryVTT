@@ -1340,6 +1340,16 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Mark the dice second chance rolls again, so only the dice replacing them count towards a glitch.
+     */
+    markRerolledDice() {
+        const die = this.rolls[this.rolls.length - 1]?.dice[0];
+        if (!die) return;
+
+        die.results = die.results.map(result => result.success ? result : { ...result, rerolled: true });
+    }
+
+    /**
      * Determine if this test can use push the limit rules
      * 
      * Use this property to check if a existing test can use this edge rule.
@@ -1420,9 +1430,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         const dice = this.secondChanceDice;
         if (dice <= 0) return;
 
-        // Apply second chance modifiers.
-        // Overwrite existing, as only ONE edge per test is allowed, therefore stacking is not possible.
-        parts.addUniqueBase('SR5.SecondChance', dice);
+        this.markRerolledDice();
 
         // Add new dice as fully separate Roll.
         const formula = `${dice}ds`;

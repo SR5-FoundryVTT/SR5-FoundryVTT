@@ -362,4 +362,26 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         assert.lengthOf(pushed.rolls, 1);
         assert.strictEqual(edgeLeft(actor), 3);
     });
+
+    describe('glitches with Second Chance', () => {
+        it('counts only the dice showing', async () => {
+            const actor = await createActor();
+            // SR5#45: a glitch needs more than half of the dice rolled to show a one.
+            const glitched = await secondChance(await execute(createTest(actor, 10)), 1, 1, 1, 1, 1, 1);
+            assert.strictEqual(glitched.glitches.value, 6);
+            assert.isTrue(glitched.glitched);
+
+            const fine = await secondChance(await execute(createTest(actor, 10), 1, 1, 1, 1, 1), 1, 1, 1, 1, 1);
+            assert.strictEqual(fine.glitches.value, 5);
+            assert.isFalse(fine.glitched);
+        });
+
+        it('keeps the dice pool of the test', async () => {
+            const rerolled = await secondChance(await execute(createTest(await createActor(), 10), 5, 5));
+
+            assert.strictEqual(rerolled.pool.value, 10);
+            assert.strictEqual(rerolled.rolls[1].pool, 8);
+        });
+
+    });
 };
