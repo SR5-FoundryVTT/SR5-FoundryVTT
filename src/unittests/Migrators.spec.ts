@@ -1,5 +1,6 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5TestFactory } from './utils';
+import { MigrationStepFixtures } from './migratorFixtures';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { Migrator } from '@/module/migrator/Migrator';
 import { VersionMigration } from '@/module/migrator/VersionMigration';
@@ -49,6 +50,53 @@ export const Migrators = (context: QuenchBatchContext) => {
 
     after(async () => {
         await factory.destroy();
+    });
+
+    describe('Migration steps', () => {
+        const DocumentNames = ['Actor', 'Item', 'ActiveEffect', 'Combat', 'Combatant'] as const;
+
+        for (const migrator of Migrator['s_Versions'] as readonly VersionMigration[]) {
+            for (const type of DocumentNames.filter(type => migrator['migrates'][type])) {
+                it(`gives the same ${type} when ${migrator.TargetVersion} runs twice`, () => {
+                    const sources = MigrationStepFixtures[migrator.TargetVersion]?.[type]?.() ?? [];
+                    assert.isNotEmpty(sources, 'the step needs a fixture');
+
+                    for (const source of sources) {
+                        const run = () => {
+                            if (migrator[`handles${type}`](source)) migrator[`migrate${type}`](source);
+                            return foundry.utils.deepClone(source);
+                        };
+
+                        const original = foundry.utils.deepClone(source);
+                        const once = run();
+                        assert.notDeepEqual(once, original, 'the step converts the fixture');
+                        assert.deepEqual(run(), once);
+                    }
+                });
+            }
+        }
+
+        it('leaves items and effects in the current format unchanged', () => {
+            const technology = { wireless: 'offline', cost: { base: 250 }, availability: { base: 4, restriction: 'restricted' } };
+            const target = { id: 'target', applyTo: 'parent_item', conditions: [{ type: 'skills', mode: 'include', values: ['pistols'] }] };
+            const current = {
+                Item: [
+                    { type: 'modification', system: { mod_weapon: { mount_point: 'barrel' }, technology } },
+                    { type: 'cyberware', system: { capacity: { total: 4 }, technology } },
+                ],
+                ActiveEffect: [{ name: 'Effect', system: { targets: [target], changes: [{ key: 'system.range.accuracy', target: 'target' }] } }],
+            };
+
+            for (const migrator of Migrator['s_Versions'] as readonly VersionMigration[]) {
+                for (const type of ['Item', 'ActiveEffect'] as const) {
+                    for (const original of current[type]) {
+                        const source = foundry.utils.deepClone(original);
+                        if (migrator[`handles${type}`](source)) migrator[`migrate${type}`](source);
+                        assert.deepEqual(source, original, `${migrator.TargetVersion} ${type}`);
+                    }
+                }
+            }
+        });
     });
 
     describe('Version0_37_9 skill group cleanup', () => {
