@@ -111,4 +111,27 @@ export const shadowrunInventoryFlow = (context: QuenchBatchContext) => {
             });
         });
     });
+
+    describe('Inventory names', () => {
+        it('lose every dot, not only the first', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+
+            const name = await actor.inventory.create('St. John Jr.');
+
+            assert.strictEqual(name, 'St John Jr');
+            assert.exists(actor.system.inventories['St John Jr']);
+        });
+
+        it('are not replaced by renaming another inventory to the same name with a dot', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.inventory.create('Van');
+            await actor.inventory.create('Car');
+
+            assert.isUndefined(await actor.inventory.rename('Car', 'V.an'));
+            assert.exists(actor.system.inventories['Car']);
+            assert.exists(actor.system.inventories['Van']);
+
+            assert.strictEqual(await actor.inventory.rename('Car', 'CAR'), 'CAR');
+        });
+    });
 };

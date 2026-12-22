@@ -165,6 +165,11 @@ export class InventoryFlow {
         }
         if (this.actor.defaultInventory.name === current) return;
         if (current === newName) return;
+        // A change of case keeps the inventory, any other known name belongs to a different one.
+        if (newName.toLowerCase() !== current.toLowerCase() && this.exists(newName)) {
+            ui.notifications?.warn(game.i18n.localize('SR5.Errors.InventoryAlreadyExists'));
+            return;
+        }
 
         const inventory = this.getOne(current);
         if (!inventory) return;
