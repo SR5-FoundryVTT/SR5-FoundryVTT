@@ -565,7 +565,7 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         const available = ammo?.system.technology.quantity ?? max;
 
         // Validate ammunition and clip availability.
-        if (weapon.system.ammo.spare_clips.value === 0 && weapon.system.ammo.spare_clips.max > 0) {
+        if (!isPartial && weapon.system.ammo.spare_clips.value === 0 && weapon.system.ammo.spare_clips.max > 0) {
             // Should this ever be enforced, change info to warn.
             ui.notifications?.info('SR5.Warnings.CantReloadWithoutSpareClip', { localize: true });
         }
@@ -593,7 +593,8 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
             system: {
                 ammo: {
                     current: { value: current + reloaded },
-                    ...(weapon.system.ammo.spare_clips.max > 0 && {
+                    // Adding single rounds, or reloading a full weapon, takes no clip.
+                    ...(!isPartial && reloaded > 0 && weapon.system.ammo.spare_clips.max > 0 && {
                         spare_clips: { value: Math.max(0, weapon.system.ammo.spare_clips.value - 1) },
                     }),
                 },
