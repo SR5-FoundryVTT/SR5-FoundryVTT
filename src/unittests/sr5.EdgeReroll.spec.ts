@@ -7,6 +7,7 @@ import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { DrainTest } from '@/module/tests/DrainTest';
 import { FadeTest } from '@/module/tests/FadeTest';
+import { OpposedTest } from '@/module/tests/OpposedTest';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import { SpellCastingTest } from '@/module/tests/SpellCastingTest';
@@ -234,6 +235,27 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
             await pushTheLimit(recovery, 5);
             assert.strictEqual(actor.getPhysicalTrack()?.value, 3);
+        });
+    });
+
+    describe('Overwatch Score', () => {
+        it('rises only by the new hits of a Matrix defense', async () => {
+            const hacker = await createActor();
+            const against = testData(5, {
+                type: 'SuccessTest', categories: ['matrix'], sourceActorUuid: hacker.uuid,
+                action: DataDefaults.createData('action_roll', { limit: { attribute: 'sleaze' } } as any),
+            });
+            const defense = new OpposedTest(testData(10, { against }), { actor: await createActor() }, silent);
+
+            await execute(defense, 5, 5, 5);
+            await until(() => hacker.getOverwatchScore() !== 0);
+            assert.strictEqual(hacker.getOverwatchScore(), 3);
+
+            await secondChance(defense, 5, 5);
+            await until(() => hacker.getOverwatchScore() !== 3);
+            assert.strictEqual(hacker.getOverwatchScore(), 5);
+
+            await hacker.setOverwatchScore(0);
         });
     });
 };

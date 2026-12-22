@@ -1543,6 +1543,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!this.canSecondChance) return this;
 
         // Fetch documents.
+        await this.populateTests();
         await this.populateDocuments();
 
         if (!this.userCanExecute()) {
@@ -1595,6 +1596,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!this.canPushTheLimit) return this;
 
         // Fetch documents.
+        await this.populateTests();
         await this.populateDocuments();
 
         if (!this.userCanExecute()) {
