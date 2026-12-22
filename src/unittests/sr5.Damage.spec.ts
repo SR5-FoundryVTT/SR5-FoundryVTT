@@ -3,6 +3,8 @@ import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { DataDefaults } from "../module/data/DataDefaults";
 import { DamageTypeType } from "@/module/types/item/Action";
 import { SR5Item } from "@/module/item/SR5Item";
+import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
+import { TestCreator } from "@/module/tests/TestCreator";
 
 export const shadowrunDamage = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -58,6 +60,37 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             await character.addDamage(damageData);
             assert.equal(character.system.track.physical.value, 9);
             assert.equal(character.system.track.physical.overflow.value, 1);
+        });
+    });
+
+    describe('Healing Physical damage', () => {
+        // Body 3 gives 10 boxes, so 13 damage leaves 3 boxes of overflow.
+        const createHurt = async () => {
+            const character = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 3 } } } });
+            await character.addDamage(createDamage('physical', 13));
+            return character;
+        };
+
+        it('heals the overflow before the Physical track', async () => {
+            const character = await createHurt();
+
+            await character.healPhysicalDamage(2);
+            assert.equal(character.system.track.physical.overflow.value, 1);
+            assert.equal(character.system.track.physical.value, 10);
+
+            await character.healPhysicalDamage(3);
+            assert.equal(character.system.track.physical.overflow.value, 0);
+            assert.equal(character.system.track.physical.value, 8);
+        });
+
+        it('counts the overflow boxes into the natural recovery threshold', async () => {
+            const actor = await createHurt();
+
+            const test = new NaturalRecoveryPhysicalTest(TestCreator._minimalTestData(), { actor }, { showMessage: false, showDialog: false });
+            test.prepareBaseValues();
+            test.calculateBaseValues();
+
+            assert.strictEqual(test.threshold.value, 13);
         });
     });
 

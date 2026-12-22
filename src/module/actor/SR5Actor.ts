@@ -1406,9 +1406,18 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
         const trackField = this.system?.track?.[track] as TrackType | undefined;
         if (!trackField) return;
-        const current = Math.max(trackField.value - healing, 0);
+        const update: { value: number, overflow?: { value: number } } = { value: 0 };
 
-        await this.update({ system: { track: { [track]: { value: current } } } });
+        // Overflow boxes are the last damage taken and heal first.
+        if (track === 'physical') {
+            const overflow = (trackField as OverflowTrackType).overflow.value;
+            const healedOverflow = Math.min(overflow, healing);
+            update.overflow = { value: overflow - healedOverflow };
+            healing -= healedOverflow;
+        }
+        update.value = Math.max(trackField.value - healing, 0);
+
+        await this.update({ system: { track: { [track]: update } } });
     }
 
     async healStunDamage(healing: number) {

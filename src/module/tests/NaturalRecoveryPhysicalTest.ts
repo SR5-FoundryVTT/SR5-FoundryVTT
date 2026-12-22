@@ -31,7 +31,7 @@ export class NaturalRecoveryPhysicalTest extends SuccessTest {
         if (this.extendedRoll && threshold.get('SR5.PhysicalTrack') !== undefined) return;
 
         const track = this.actor.getPhysicalTrack();
-        const boxes = track?.value || 0;
+        const boxes = (track?.value || 0) + (track?.overflow.value || 0);
 
         threshold.addUniqueBase('SR5.PhysicalTrack', boxes)
     }
