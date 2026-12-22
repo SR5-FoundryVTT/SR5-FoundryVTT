@@ -1498,7 +1498,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Depending on this actors defeated status, apply the correct effect and status.
      *
-     * This will only work when the actor is connected to a token.
+     * A status is only added when the actor is connected to a token.
      *
      * @param defeated Optional defeated status to be used. Will be determined if not given.
      */
@@ -1506,13 +1506,14 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // TODO: combat-utility-belt seems to replace the default status effects, causing some issue I don't yet understand.
         // thus a setting is added so GMs can turn it off if they handle it in another way
 
-        const token = this.getToken();
-        if (!token || !game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition)) return;
+        if (!game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition)) return;
 
         defeated ??= ConditionRules.determineDefeatedStatus(this);
 
-        // Remove unapplicable defeated token status.
+        // Remove unapplicable defeated status, also from actors without a token on the viewed scene.
         await this.removeDefeatedStatus(defeated);
+
+        if (!this.getToken()) return;
 
         // Apply the appropriate combatant status.
         if (defeated.unconscious || defeated.dying || defeated.dead) {
