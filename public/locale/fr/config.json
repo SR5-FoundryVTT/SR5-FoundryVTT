@@ -1480,6 +1480,7 @@
             "OnRoad": "Route",
             "Stats": {
                 "Acceleration": "Accelération",
+                "Body": "Structure",
                 "Handling": "Maniabilité",
                 "OffRoadAcceleration": "Accélération (hors route)",
                 "OffRoadHandling": "Maniabilité (hors route)",

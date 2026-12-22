@@ -3351,6 +3351,7 @@
             "OnRoad": "도로",
             "Stats": {
                 "Acceleration": "가속력",
+                "Body": "신체",
                 "Handling": "조작력",
                 "OffRoadAcceleration": "가속력 (비포장도로)",
                 "OffRoadHandling": "조작력 (비포장도로)",

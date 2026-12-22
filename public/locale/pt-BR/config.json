@@ -2247,6 +2247,7 @@
             "OnRoad": "Na Estrada",
             "Stats": {
                 "Acceleration": "Aceleração",
+                "Body": "Corpo",
                 "Handling": "Manuseio",
                 "OffRoadAcceleration": "Aceleração (Fora de Estrada)",
                 "OffRoadHandling": "Manuseio (Fora de Estrada)",

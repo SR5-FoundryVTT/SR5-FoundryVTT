@@ -3392,6 +3392,7 @@
             "OnRoad": "Auf Straße",
             "Stats": {
                 "Acceleration": "Beschleunigung",
+                "Body": "Rumpf",
                 "Handling": "Handling",
                 "OffRoadAcceleration": "Beschleunigung (Gelände)",
                 "OffRoadHandling": "Handling (Gelände)",
