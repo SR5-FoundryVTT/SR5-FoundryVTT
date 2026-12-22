@@ -5,7 +5,7 @@ import { Translation } from "../utils/strings";
 /**
  * Everything around SR5#190 'Active Defenses'
  */
-export type ActiveDefenseData = Record<string, { label: Translation, value: number | undefined, initMod: number, weapon?: string, disabled?: boolean }>
+export type ActiveDefenseData = Record<string, { label: Translation, value: number | undefined, initMod: number, weapon?: string, limit?: 'physical', disabled?: boolean }>
 
 export const ActiveDefenseRules = {
     /**
@@ -25,16 +25,18 @@ export const ActiveDefenseRules = {
 
         if (!item.isMeleeWeapon()) return activeDefenses;
 
-        // Melee weapon specific active defenses.
+        // Melee weapon specific active defenses. These add a skill and with it a limit, see SR5#188.
         activeDefenses['dodge'] = {
             label: 'SR5.Dodge',
             value: actor.findActiveSkill('gymnastics')?.value,
             initMod: -5,
+            limit: 'physical',
         };
         activeDefenses['block'] = {
             label: 'SR5.Block',
             value: actor.findActiveSkill('unarmed_combat')?.value,
             initMod: -5,
+            limit: 'physical',
         };
         const parry = ActiveDefenseRules.parryWeapon(actor);
         if (parry) {
@@ -43,6 +45,7 @@ export const ActiveDefenseRules = {
                 weapon: parry.weapon.name || '',
                 value: parry.skill,
                 initMod: -5,
+                limit: 'physical',
             };
         }
 

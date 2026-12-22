@@ -58,6 +58,7 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
 
     override prepareBaseValues() {
         super.prepareBaseValues();
+        this.applyActiveDefenseLimit();
 
         // Keep the defense link in the chain so damage can continue to its resistance test, but
         // don't permit dodge dice.
@@ -183,6 +184,20 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
 
         // Apply zero modifier also, to sync pool.mod and modifiers.mod
         ModifiableValue.setUnique(this.data.pool, 'SR5.ActiveDefense', defense.value);
+    }
+
+    /**
+     * Defending without a skill has no limit, so it depends on the active defense selected.
+     */
+    applyActiveDefenseLimit() {
+        const limit = this.actor?.getLimit('physical');
+        if (!limit) return;
+
+        const defense = this.data.activeDefenses[this.data.activeDefense];
+        ModifiableValue.setUnique(
+            this.data.limit, limit.label, defense?.limit === 'physical' ? limit.value : 0,
+            { priority: ModifiableValue.Priority.BASE }
+        );
     }
 
     applyPoolMeleeReachModifier() {

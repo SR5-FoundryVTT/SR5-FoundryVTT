@@ -15,7 +15,7 @@ export interface DefenseTestData extends OpposedTestData {
     modifiedDamage: DamageType
     // Dialog input for active defense modifier
     activeDefense: string
-    activeDefenses: Record<string, { label: Translation, value: number|undefined, initMod: number, weapon?: string, disabled?: boolean }>
+    activeDefenses: Record<string, { label: Translation, value: number|undefined, initMod: number, weapon?: string, limit?: 'physical', disabled?: boolean }>
 
     // Should this defense test cause an initiative modifier to be applied, use this value
     // It's also used for display in chat.

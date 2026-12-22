@@ -5,6 +5,7 @@ import { SR5Item } from '../module/item/SR5Item';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { CombatRules } from '../module/rules/CombatRules';
 import { DataDefaults } from '../module/data/DataDefaults';
+import { FLAGS, SYSTEM_NAME } from '../module/constants';
 import { FireModeRules } from '../module/rules/FireModeRules';
 import { TestCreator } from '../module/tests/TestCreator';
 import { MatrixDefenseTest } from '../module/tests/MatrixDefenseTest';
@@ -20,7 +21,7 @@ type DamageElementType = DamageType['element']['base'];
 
 export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
-    const { describe, it, after, afterEach } = context;
+    const { describe, it, before, after, afterEach } = context;
     const assert: Chai.AssertStatic = context.assert;
 
     after(async () => { await factory.destroy(); });
@@ -436,6 +437,65 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
 
                     assert.notProperty(defense.data.activeDefenses, 'parry');
                     assert.strictEqual(defense.data.activeDefenses.block?.value, 4);
+                });
+            });
+
+            describe('Physical limit', () => {
+                let applyLimits: boolean;
+                before(async () => {
+                    applyLimits = game.settings.get(SYSTEM_NAME, FLAGS.ApplyLimits);
+                    if (!applyLimits) await game.settings.set(SYSTEM_NAME, FLAGS.ApplyLimits, true);
+                });
+                after(async () => {
+                    if (!applyLimits) await game.settings.set(SYSTEM_NAME, FLAGS.ApplyLimits, false);
+                });
+
+                const createArmedDefender = async (attributes = {}) => {
+                    const defender = await createDefender();
+                    await defender.update({ system: { attributes } });
+                    await setSkills(defender, { 'Clubs': 3, 'Gymnastics': 3, 'Unarmed Combat': 3 });
+                    await createWeapon(defender, 'Club', 'clubs');
+                    return defender;
+                };
+
+                for (const name of ['dodge', 'block', 'parry']) {
+                    it(`caps ${name}`, async () => {
+                        // SR5 p. 188
+                        const defender = await createArmedDefender();
+                        const defense = await defendAgainstSword(defender);
+                        assert.isFalse(defense.hasLimit);
+
+                        select(defense, name);
+                        assert.isTrue(defense.hasLimit);
+                        assert.strictEqual(defense.limit.value, defender.getLimit('physical')!.value);
+                    });
+                }
+
+                it('is removed with the selection and never caps Full Defense', async () => {
+                    const defense = await defendAgainstSword(await createArmedDefender());
+
+                    for (const name of ['full_defense', '']) {
+                        select(defense, 'dodge');
+                        assert.isTrue(defense.hasLimit);
+                        select(defense, name);
+                        assert.isFalse(defense.hasLimit, name);
+                    }
+                });
+
+                it('still caps a defense rerolled with Second Chance', async () => {
+                    // Enough dice to be sure of more hits than the limit.
+                    const defender = await createArmedDefender({ intuition: { base: 40 } });
+                    const defense = await defendAgainstSword(defender);
+                    select(defense, 'dodge');
+                    defense.createRoll();
+                    await defense.evaluate();
+
+                    const limit = defender.getLimit('physical')!.value;
+                    const restored = TestCreator._fromMessageTestData(foundry.utils.duplicate(defense.toJSON()) as any) as PhysicalDefenseTest;
+                    await restored.executeWithSecondChance();
+
+                    assert.lengthOf(restored.rolls, 2);
+                    assert.strictEqual(restored.hits.value, limit);
                 });
             });
         });
