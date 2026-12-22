@@ -24,8 +24,12 @@ export const ConditionRules = {
         // Some actor types die differently.
         if (actor.isType('ic', 'sprite')) {
             dead = matrix?.value === matrix?.max;
-        } else if (actor.isType('vehicle') || actor.isGrunt()) {
+        } else if (actor.isType('vehicle')) {
             dead = physical?.value === physical?.max;
+        } else if (actor.isGrunt()) {
+            // A grunt's single monitor takes it out when full, the overflow decides if it dies.
+            unconscious = dying = physical?.value === physical?.max;
+            dead = dying && physical?.overflow.value === physical?.overflow.max;
         } else {
             unconscious = stun?.value === stun?.max;
             dying = physical?.value === physical?.max;
