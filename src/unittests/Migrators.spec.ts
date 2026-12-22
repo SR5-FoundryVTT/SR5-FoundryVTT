@@ -385,6 +385,7 @@ export const Migrators = (context: QuenchBatchContext) => {
             const failed = token({ items: [itemSource(failingId())] });
             const other = token({ items: [] });
             const scene = new Scene({ _id: foundry.utils.randomID(), name: 'Scene', tokens: [failed, other] } as any);
+            assert.isNotEmpty(errors, 'the failure is known before the token actor is created');
 
             const result = await saveWorld(world({ scenes: [scene] }));
 
@@ -458,6 +459,43 @@ export const Migrators = (context: QuenchBatchContext) => {
             }
 
             assert.deepEqual(reports, [{ failed: ['Item: Knife'], saved: true }]);
+        });
+
+        it('keeps the mark of a failed document out of its nested items', () => {
+            const effect = { _id: foundry.utils.randomID(), name: 'Effect', type: 'base', system: { changes: [] } };
+            const nested = { ...itemSource(failingId()), effects: [effect] };
+            const source = itemSource(undefined, [nested]);
+
+            Migrator.migrate('Item', source);
+
+            assert.isTrue(Migrator['hasFailedMigration'](source));
+            assert.strictEqual(nested._stats.systemVersion, Migrator.migrationVersion);
+        });
+
+        it('saves converted documents before updating several at once', async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                items: [{ name: 'Failed', type: 'weapon' }, { name: 'Converted', type: 'weapon' }] as any,
+            }, { skipDefaultSkills: true });
+            const mark = Migrator['_migrationMark'];
+            for (const item of actor.items) {
+                const version = item.name === 'Failed' ? `${mark}.0` : mark;
+                foundry.utils.setProperty(item, '_stats.systemVersion', version);
+                foundry.utils.setProperty(item, '_source._stats.systemVersion', version);
+                foundry.utils.setProperty(item, '_source.system.description.source', 'converted');
+            }
+
+            await actor.updateEmbeddedDocuments('Item', actor.items.map(item => ({
+                _id: item.id!,
+                system: { technology: { equipped: true } },
+            })));
+
+            const [saved] = await (SR5Actor as any).database.get(SR5Actor, { query: { _id: actor.id } });
+            for (const name of ['Failed', 'Converted']) {
+                const item = saved.items.getName(name);
+                assert.strictEqual(item.system.description.source, 'converted', name);
+                assert.isTrue(item.system.technology.equipped, name);
+            }
         });
 
         it('saves an edited document as it was converted', async () => {

@@ -111,7 +111,8 @@ export class Migrator {
     }
 
     private static markMigrated(data: { _stats: { systemVersion: string } }, nested: boolean, failed: boolean): void {
-        if (failed) {
+        // Foundry replaces the marks when it saves a document, but not in nested data. There, the parent is marked.
+        if (failed && !nested) {
             data._stats.systemVersion = this._failureMark;
             this.hasFailures = true;
             return;
@@ -161,14 +162,21 @@ export class Migrator {
      * 
      * Note: This method was previously called during `_initializeSource`,
      * but that caused migration of embedded items to be skipped in synthetic documents.
+     */
+    public static migrate(type: MigratableDocumentName, data: any): boolean {
+        return this.migrateSource(type, data).migrated;
+    }
+
+    /**
+     * Migrate a document source, or data nested in an item.
      *
      * @param parent The item containing nested data, with the version its data had before migration.
      */
-    public static migrate(
+    private static migrateSource(
         type: MigratableDocumentName,
         data: any,
         parent?: { path: string[]; version: string }
-    ): boolean {
+    ): { migrated: boolean; failed: boolean } {
         const nested = !!parent;
 
         // Nested Items and AEs before V10 doesn't have _stats and also is not automatically added when loaded from server.
@@ -180,8 +188,8 @@ export class Migrator {
         }
 
         // If _stats is missing, or systemVersion is not present, or the document is already migrated, skip migration.
-        if (!data._stats || !('systemVersion' in data._stats)) return false;
-        if (this.compareVersion(data._stats.systemVersion, this.migrationVersion) >= 0) return false;
+        if (!data._stats || !('systemVersion' in data._stats)) return { migrated: false, failed: false };
+        if (this.compareVersion(data._stats.systemVersion, this.migrationVersion) >= 0) return { migrated: false, failed: false };
 
         const path = [...(parent?.path ?? []), type, data._id ?? "unknown"];
         const migrationKey = path.join(".");
@@ -206,18 +214,18 @@ export class Migrator {
         if (type === "Item") {
             const items = this.normalizeArray(data.flags?.shadowrun5e?.embeddedItems);
             for (const nestedItems of items) {
-                const nestedMigrated = this.migrate("Item", nestedItems, { path, version });
-                migrated = migrated || nestedMigrated;
-                failed = failed || this.hasFailedMigration(nestedItems);
+                const result = this.migrateSource("Item", nestedItems, { path, version });
+                migrated = migrated || result.migrated;
+                failed = failed || result.failed;
             }
             setProperty(data, 'flags.shadowrun5e.embeddedItems', items);
 
             if (nested) {
                 const effects = this.normalizeArray(data.effects);
                 for (const nestedEffect of effects) {
-                    const nestedMigrated = this.migrate("ActiveEffect", nestedEffect, { path, version });
-                    migrated = migrated || nestedMigrated;
-                    failed = failed || this.hasFailedMigration(nestedEffect);
+                    const result = this.migrateSource("ActiveEffect", nestedEffect, { path, version });
+                    migrated = migrated || result.migrated;
+                    failed = failed || result.failed;
                 }
                 setProperty(data, 'effects', effects);
             }
@@ -236,7 +244,7 @@ export class Migrator {
             if (migrated || nested)
                 this.markMigrated(data, nested, false);
 
-            return migrated;
+            return { migrated, failed: false };
         }
 
         for (const migrator of migrators)
@@ -267,7 +275,7 @@ export class Migrator {
 
         // Mark as a migratable document.
         this.markMigrated(data, nested, failed);
-        return true;
+        return { migrated: true, failed };
     }
 
     /**
@@ -302,6 +310,21 @@ export class Migrator {
 
         // Save migrated data silently (no hooks/renders) to avoid intermediate state issues.
         return doc.update(doc.toObject() as any, { diff: false, recursive: false, noHook: true, render: false });
+    }
+
+    /**
+     * Apply migrated data to embedded documents that are about to be updated without calling their own update.
+     */
+    static async updateMigratedEmbeddedDocuments(
+        parent: Actor.Implementation | Combat.Implementation,
+        embeddedName: string,
+        updates: readonly { _id?: unknown }[],
+    ) {
+        const collection = (parent as any).getEmbeddedCollection(embeddedName) as foundry.utils.Collection<MigratableDocument>;
+        for (const { _id } of updates) {
+            const doc = collection.get(String(_id));
+            if (doc) await this.updateMigratedDocument(doc);
+        }
     }
 
     public static BeginMigration() {
