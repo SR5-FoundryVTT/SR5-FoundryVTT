@@ -77,6 +77,7 @@ export class VehicleParser extends Parser<'vehicle'> {
         system.armor.rating.base = Number(jsonData.armor._TEXT) || 0;
         Object.assign(system.availability, ItemAvailabilityFlow.parseAvailabilityString(jsonData.avail?._TEXT || ''));
         system.cost = Number(jsonData.cost?._TEXT) || 0;
+        system.model = jsonData.name?._TEXT || '';
         system.isDrone = jsonData.category._TEXT.includes("Drone") || false;
 
         if (system.isDrone)

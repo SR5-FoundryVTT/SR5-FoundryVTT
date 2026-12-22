@@ -195,6 +195,7 @@ declare module "fvtt-types/configuration" {
         Actor: {
             shadowrun5e: {
                 overwatchScore?: number;
+                isTourDocument?: boolean;
             }
         };
         ChatMessage: {
@@ -220,6 +221,7 @@ declare module "fvtt-types/configuration" {
                 lastComplexFormLevel?: ComplexFormLevelType;
                 lastFireRange?: FireRangeType;
                 embeddedItems: Item.Source[];
+                isTourDocument?: boolean;
             };
         };
         Macro: {
@@ -231,7 +233,7 @@ declare module "fvtt-types/configuration" {
             shadowrun5e: {
                 TokenMovementPhaseMarkers?: MovementPhaseMarker[];
             };
-        }
+        };
         User: {
             shadowrun5e: {
                 showApplication?: boolean;

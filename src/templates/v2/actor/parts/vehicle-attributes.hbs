@@ -1,4 +1,14 @@
 {{> "systems/shadowrun5e/dist/templates/v2/actor/parts/limits.hbs" }}
+
+{{#if autosoftInfo.isOverSlots}}
+    <div class="list-item warning-banner">
+        <div class="warning-banner-item warning-banner-item--warning">
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>{{localize "SR5.Warnings.OverAutosoftSlots"}} ({{autosoftInfo.runningCount}} / {{autosoftInfo.maxSlots}})</span>
+        </div>
+    </div>
+{{/if}}
+
 <div class="attributes">
     {{#if @root.isEditMode}}
         {{> "systems/shadowrun5e/dist/templates/v2/actor/parts/vehicle-paired-attribute.hbs"
@@ -82,3 +92,4 @@
         }}
     {{/unless}}
 </div>
+

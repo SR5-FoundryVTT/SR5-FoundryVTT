@@ -45,4 +45,10 @@
             gap: .5rem;
         }
     }
+
+    &.autosoft-config-manager {
+        .warning-text {
+            color: var(--sr5-theme-failure);
+        }
+    }
 }
