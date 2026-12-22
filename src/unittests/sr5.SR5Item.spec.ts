@@ -1,4 +1,5 @@
 import { SR5TestFactory } from "./utils";
+import { SINFlow } from "@/module/item/flows/SINFlow";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import type { SR5ItemSheet } from "@/module/item/SR5ItemSheet";
 
@@ -207,6 +208,23 @@ export const shadowrunSR5Item = (context: QuenchBatchContext) => {
 
             await submit(item, { alchemical: true });
             assert.strictEqual(item.system.action!.skill, 'alchemy');
+        });
+    });
+
+    describe('SIN with a deleted network', () => {
+        it('still opens its sheet', async () => {
+            const grid = await factory.createItem({ type: 'grid' });
+            const host = await factory.createItem({ type: 'host' });
+            const sin = await factory.createItem({ type: 'sin', system: { networks: [host.uuid, grid.uuid] } });
+            await host.delete();
+            factory.items.splice(factory.items.indexOf(host), 1);
+
+            assert.deepEqual((await SINFlow.getNetworks(sin)).map(network => network.uuid), [grid.uuid]);
+
+            const sheet = sin.sheet as unknown as ItemSheetFixture;
+            await sheet.render({ force: true });
+            assert.exists(sheet.element);
+            await sheet.close();
         });
     });
 };

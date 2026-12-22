@@ -15,7 +15,9 @@ export const SINFlow = {
         const networks: SR5Item[] = [];
 
         for (const uuid of sin.system.networks) {
-            const network = await fromUuid(uuid) as SR5Item;
+            const network = await fromUuid(uuid) as SR5Item | null;
+            // The network has been deleted since it was linked.
+            if (!network) continue;
             if (!network.isType('grid', 'host')) {
                 console.error(`SINFlow.getNetworks: Network with uuid ${uuid} is not a grid or host.`);
                 continue;
