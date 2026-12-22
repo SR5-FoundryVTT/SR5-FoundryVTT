@@ -2130,7 +2130,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         }
 
         if (this.isMatrixActor) await this.setMatrixDamage(0);
+        if (this.hasPhysicalBody) {
+            updateData['system.values.recoil.base'] = 0;
+        }
+
         if (updateData) await this.update(updateData);
+        await this.applyDefeatedStatus();
 
         return this.clearMarks();
     }

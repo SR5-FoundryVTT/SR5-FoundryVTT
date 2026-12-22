@@ -117,6 +117,19 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
 
         const isUnconscious = (actor: SR5Actor) => actor.getStatusEffectsId().has('unconscious');
 
+        it('resetting for a new run clears recoil and the dead status', async () => withDamageConditions(async () => {
+            const actor = await createTokenActor();
+            await actor.addRecoil(3);
+            const physical = actor.getPhysicalTrack()!;
+            await actor.addDamage(createDamage('physical', physical.max + physical.overflow.max));
+            assert.isTrue(actor.getStatusEffectsId().has('dead'));
+
+            await actor.resetRunData();
+
+            assert.strictEqual(actor.recoil(), 0);
+            assert.isFalse(actor.getStatusEffectsId().has('dead'));
+        }));
+
         it('removes the unconscious status once the Stun track has room', async () => withDamageConditions(async () => {
             const actor = await createTokenActor();
             await actor.addDamage(createDamage('stun', actor.getStunTrack()!.max));
