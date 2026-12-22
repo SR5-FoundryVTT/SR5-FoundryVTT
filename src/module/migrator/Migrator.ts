@@ -26,8 +26,12 @@ import { Version0_38_0 } from './versions/Version0_38_0';
 import { Version0_38_2 } from './versions/Version0_38_2';
 import { VersionMigration, MigratableDocument, MigratableDocumentName, MigratableDocumentType } from "./VersionMigration";
 
-const { deepClone, setProperty } = foundry.utils;
+const { deepClone, escapeHTML, setProperty } = foundry.utils;
 
+type WorldCollections = Pick<typeof game, 'items' | 'actors' | 'combats' | 'scenes'>;
+
+/** Names of the documents whose migration failed, and whether all other documents were saved. */
+type MigrationResult = { failed: string[]; saved: boolean };
 
 /**
  * Seamless data migrator for the SR5 system.
@@ -43,6 +47,9 @@ const { deepClone, setProperty } = foundry.utils;
  * 
  * Documents will get remigrated so long until the migrated data can be applied on the next update made to
  * it. If a document is not updated, it will remain out-of-date and be remigrated on every world load.
+ * 
+ * When a migration step fails, the document is still converted by the other steps to be usable, but the
+ * world migration doesn't save it. Its saved data stays out-of-date, so the next world load tries again.
  * 
  * For this, check these methods:
  * - migrate
@@ -79,6 +86,7 @@ export class Migrator {
     ] as const;
 
     private static pendingMigrationCount = 0;
+    private static hasFailures = false;
 
     /** Completed migration watermark, including migrations ahead of the development manifest. */
     static get migrationVersion(): string {
@@ -91,16 +99,10 @@ export class Migrator {
         return this.migrationVersion + ".0";
     }
 
-    // Returns an array of migration functions applicable to the given document type and version.
-    private static getMigrators(
-        version: string | null,
-        type: MigratableDocumentName,
-        data: any
-    ): readonly VersionMigration[] {
-        return this.s_Versions.filter(migrator =>
-            (!type || migrator[`handles${type}`](data)) &&
-            this.compareVersion(migrator.TargetVersion, version) > 0
-        );
+    // Temporary marker for documents whose migration failed. It counts as up-to-date, so their converted data
+    // isn't migrated again during the session.
+    private static get _failureMark() {
+        return this._migrationMark + ".0";
     }
 
     private static normalizeArray(data: any): any[] {
@@ -108,9 +110,24 @@ export class Migrator {
         return Array.isArray(data) ? data : Object.values(data); 
     }
 
-    private static markMigrated(data: { _stats: { systemVersion: string } }, nested: boolean): void {
+    private static markMigrated(data: { _stats: { systemVersion: string } }, nested: boolean, failed: boolean): void {
+        if (failed) {
+            data._stats.systemVersion = this._failureMark;
+            this.hasFailures = true;
+            return;
+        }
+
         data._stats.systemVersion = nested ? this.migrationVersion : this._migrationMark;
         this.pendingMigrationCount += nested ? 0 : 1;
+    }
+
+    /** Whether the migration of a document, or of a document embedded in it, failed. */
+    private static hasFailedMigration(source: any): boolean {
+        if (!source) return false;
+        if (source._stats?.systemVersion === this._failureMark) return true;
+
+        return [source.items, source.effects, source.combatants, source.delta ? [source.delta] : []]
+            .some(collection => this.normalizeArray(collection).some(embedded => this.hasFailedMigration(embedded)));
     }
 
     private static formatElapsedTime(milliseconds: number): string {
@@ -171,11 +188,27 @@ export class Migrator {
         const version: string = data._stats.systemVersion ?? "0.0.0";
 
         let migrated = false;
+        let failed = false;
+        const attempt = (step: string, run: () => void) => {
+            try {
+                run();
+            } catch (error) {
+                failed = true;
+                console.error(
+                    `Failed ${type} migration to ${step}.\n` +
+                    `UUID: ${migrationKey}; Name: ${data.name};\n` +
+                    `Type: ${type}; SubType: ${data.type}; Version: ${data._stats.systemVersion};\n`,
+                    error
+                );
+            }
+        };
+
         if (type === "Item") {
             const items = this.normalizeArray(data.flags?.shadowrun5e?.embeddedItems);
             for (const nestedItems of items) {
                 const nestedMigrated = this.migrate("Item", nestedItems, { path, version });
                 migrated = migrated || nestedMigrated;
+                failed = failed || this.hasFailedMigration(nestedItems);
             }
             setProperty(data, 'flags.shadowrun5e.embeddedItems', items);
 
@@ -184,33 +217,30 @@ export class Migrator {
                 for (const nestedEffect of effects) {
                     const nestedMigrated = this.migrate("ActiveEffect", nestedEffect, { path, version });
                     migrated = migrated || nestedMigrated;
+                    failed = failed || this.hasFailedMigration(nestedEffect);
                 }
                 setProperty(data, 'effects', effects);
             }
         }
 
-        const migrators = this.getMigrators(data._stats.systemVersion, type, data);
+        const migrators = this.s_Versions.filter(migrator => {
+            if (this.compareVersion(migrator.TargetVersion, version) <= 0) return false;
 
-        if (migrators.length === 0) {
+            let handles = false;
+            attempt(migrator.TargetVersion, () => { handles = migrator[`handles${type}`](data); });
+            return handles;
+        });
+
+        if (migrators.length === 0 && !failed) {
             // Nested data keeps its own version, as saving the parent doesn't update it.
             if (migrated || nested)
-                this.markMigrated(data, nested);
+                this.markMigrated(data, nested, false);
 
             return migrated;
         }
 
-        for (const migrator of migrators) {
-            try {
-                migrator[`migrate${type}`](data);
-            } catch (error) {
-                console.error(
-                    `Failed ${type} migration to ${migrator.TargetVersion}.\n` + 
-                    `UUID: ${migrationKey}; Name: ${data.name};\n` +
-                    `Type: ${type}; SubType: ${data.type}; Version: ${data._stats.systemVersion};\n`,
-                    error
-                );
-            }
-        }
+        for (const migrator of migrators)
+            attempt(migrator.TargetVersion, () => migrator[`migrate${type}`](data));
 
         // After all migrations, sanitize the data model.
         // This ensures that the data conforms to the current schema.
@@ -222,20 +252,21 @@ export class Migrator {
                 `Type: ${type}; SubType: ${data.type}; Version: ${data._stats.systemVersion};\n`
             );
         } else {
-            const correctionLogs = Sanitizer.sanitize(schema, data.system);
+            attempt('a valid data model', () => {
+                const correctionLogs = Sanitizer.sanitize(schema, data.system);
+                if (!correctionLogs) return;
 
-            if (correctionLogs) {
                 console.warn(
                     `Document Sanitized on Migration:\n` +
                     `UUID: ${migrationKey}; Name: ${data.name};\n` +
                     `Type: ${type}; SubType: ${data.type}; Version: ${data._stats.systemVersion};\n`
                 );
                 console.table(correctionLogs);
-            }
+            });
         }
 
         // Mark as a migratable document.
-        this.markMigrated(data, nested);
+        this.markMigrated(data, nested, failed);
         return true;
     }
 
@@ -249,11 +280,17 @@ export class Migrator {
      * persist that migration based on an out of date document system version, whenever it's
      * updated next by the user.
      * 
+     * An update makes Foundry store the current version, so a document whose migration failed is saved
+     * as converted too. Otherwise the update would mix with the unconverted data and never be migrated.
+     * 
      * @param doc Updated document.
      */
     static async updateMigratedDocument(doc: MigratableDocument) {
         // No need to migrate if the document is not a migratable document.
-        if (doc._stats.systemVersion !== this._migrationMark) return;
+        if (doc._stats.systemVersion !== this._migrationMark && doc._stats.systemVersion !== this._failureMark) return;
+
+        if (this.hasFailedMigration(doc._source))
+            ui.notifications.warn('SR5.MIGRATION.IncompleteEdited', { format: { name: doc.name ?? doc.id ?? '' }, permanent: true });
 
         // Mark document as up-to-date
         doc._stats.systemVersion = this.migrationVersion;
@@ -268,9 +305,14 @@ export class Migrator {
     }
 
     public static BeginMigration() {
-        if (this.pendingMigrationCount === 0) return;
         const migratedVersion = game.settings.get(game.system.id, FLAGS.KEY_DATA_VERSION);
         if (this.compareVersion(migratedVersion, this.migrationVersion) >= 0) return;
+
+        if (this.pendingMigrationCount === 0) {
+            const failed = this.getFailedDocuments(game);
+            if (failed.length > 0) void this.showIncompleteMigration({ failed, saved: true });
+            return;
+        }
 
         const localizedWarningTitle = game.i18n.localize('SR5.MIGRATION.WarningTitle');
         const localizedWarningHeader = game.i18n.localize('SR5.MIGRATION.WarningHeader');
@@ -334,12 +376,15 @@ export class Migrator {
 
     /**
      * Update documents of a specific type.
+     *
+     * @returns Whether all updates were saved.
      */
     private static async updateDocuments<Doc extends MigratableDocumentType>(
         cls: Doc,
         docs: NonNullable<Parameters<Doc['implementation']['updateDocuments']>[0]>,
         parent: NonNullable<Parameters<Doc['implementation']['updateDocuments']>[1]>['parent'] = null
-    ) {
+    ): Promise<boolean> {
+        let saved = true;
         this.updateProgressbar();
         const migratedDocs = docs.filter(d => d._stats?.systemVersion === this._migrationMark);
 
@@ -351,50 +396,82 @@ export class Migrator {
                     { parent: parent as any, diff: false, recursive: false, noHook: true, render: false }
                 );
             } catch (error) {
+                saved = false;
                 console.error(`Failed migration update for ${cls.documentName} documents (parent: ${parent?.uuid ?? 'none'}).`, error);
             }
         }
+
+        return saved;
+    }
+
+    /** Name the world documents and tokens whose migration failed, for the GM to find them. */
+    private static getFailedDocuments({ items, actors, combats, scenes }: WorldCollections): string[] {
+        // Reading the tokens creates their actors, so only do it when there is something to find.
+        if (!this.hasFailures) return [];
+
+        const describe = (documentName: string, sources: Iterable<any>) => [...sources]
+            .filter(source => this.hasFailedMigration(source))
+            .map(source => `${game.i18n.localize(`DOCUMENT.${documentName}`)}: ${source.name ?? source._id}`);
+
+        return [
+            ...describe('Item', items._source),
+            ...describe('Actor', actors._source),
+            ...describe('Combat', combats._source),
+            ...[...scenes].flatMap(scene =>
+                describe('Token', scene.tokens.map(token => token.toObject())).map(name => `${scene.name} - ${name}`)
+            ),
+        ];
     }
 
     /**
-     * Migrate all actors in the game.
+     * Save the migrated documents of the given world collections.
+     *
+     * A document is left out as a whole when it or anything embedded in it failed to migrate. Saving a
+     * parent replaces its embedded documents, which would overwrite the data the next attempt needs.
      */
-    private static async updateAllMigratableDocuments() {
-        const start = performance.now();
+    private static async updateWorldDocuments(world: WorldCollections): Promise<MigrationResult> {
+        const { items, actors, combats, scenes } = world;
+        const isMigrated = (source: any) => !this.hasFailedMigration(source);
+        let saved = true;
 
         // Estimate total migration steps
         this.totalMigrations =
-            1 + game.items.size +                         // Items + their effects
-            1 + game.actors.size * 2 +                    // Actor + their items + their effects
-            [...game.actors].reduce((sum, actor) => sum + actor.items.size, 0) +  // Actor item effects
-            1 + game.combats.size +                       // Combats + their combatants
-            game.scenes.size;                             // Non-actor tokens
+            1 + items.size +                              // Items + their effects
+            1 + actors.size * 2 +                         // Actor + their items + their effects
+            [...actors].reduce((sum, actor) => sum + actor.items.size, 0) +  // Actor item effects
+            1 + combats.size +                            // Combats + their combatants
+            scenes.size;                                  // Non-actor tokens
 
         /* Items and its embedded Effects */
-        await this.updateDocuments(Item, deepClone(game.items._source));
+        saved = await this.updateDocuments(Item, deepClone(items._source.filter(isMigrated))) && saved;
 
-        for (const item of game.items)
-            await this.updateDocuments(ActiveEffect, item.toObject().effects, item);
+        for (const item of items) {
+            if (!isMigrated(item._source)) continue;
+            saved = await this.updateDocuments(ActiveEffect, item.toObject().effects, item) && saved;
+        }
 
         /* Actors and its embedded documents */
-        await this.updateDocuments(Actor, deepClone(game.actors._source));
+        saved = await this.updateDocuments(Actor, deepClone(actors._source.filter(isMigrated))) && saved;
 
-        for (const actor of game.actors) {
-            await this.updateDocuments(Item, actor.toObject().items, actor);
-            await this.updateDocuments(ActiveEffect, actor.toObject().effects, actor);
+        for (const actor of actors) {
+            if (!isMigrated(actor._source)) continue;
+            saved = await this.updateDocuments(Item, actor.toObject().items, actor) && saved;
+            saved = await this.updateDocuments(ActiveEffect, actor.toObject().effects, actor) && saved;
 
             for (const item of actor.items)
-                await this.updateDocuments(ActiveEffect, item.toObject().effects, item);
+                saved = await this.updateDocuments(ActiveEffect, item.toObject().effects, item) && saved;
         }
 
         /* Combats and its embedded combatants */
-        await this.updateDocuments(Combat, deepClone(game.combats._source));
+        saved = await this.updateDocuments(Combat, deepClone(combats._source.filter(isMigrated))) && saved;
 
-        for (const combat of game.combats)
-            await this.updateDocuments(Combatant, combat.toObject().combatants ?? [], combat);
+        for (const combat of combats) {
+            if (!isMigrated(combat._source)) continue;
+            saved = await this.updateDocuments(Combatant, combat.toObject().combatants ?? [], combat) && saved;
+        }
 
         /* Tokens */
-        for (const scene of game.scenes) {
+        for (const scene of scenes) {
             this.updateProgressbar();
             const tokens = scene.tokens.map(token => {
                 const data = token.toObject();
@@ -405,7 +482,7 @@ export class Migrator {
                     data.delta._id = token.id;
 
                 return data;
-            });
+            }).filter(isMigrated);
 
             for (const batch of this.batchBySize(tokens)) {
                 try {
@@ -415,14 +492,50 @@ export class Migrator {
                         { parent: scene, diff: false, recursive: false, noHook: true, render: false }
                     );
                 } catch (error) {
+                    saved = false;
                     console.error(`Failed migration update for Token documents in ${scene.uuid}.`, error);
                 }
             }
         }
 
-        /* Finalize Migration */
+        return { failed: this.getFailedDocuments(world), saved };
+    }
+
+    /**
+     * Record the world as migrated, unless documents are left to migrate or save on the next world load.
+     */
+    private static async finishMigration({ failed, saved }: MigrationResult): Promise<boolean> {
+        if (failed.length > 0 || !saved) return false;
+
         await game.settings.set(game.system.id, FLAGS.KEY_DATA_VERSION, this.migrationVersion);
         this.pendingMigrationCount = 0;
+        return true;
+    }
+
+    private static async showIncompleteMigration({ failed, saved }: MigrationResult) {
+        const paragraph = (key: string) => `<p>${game.i18n.localize(`SR5.MIGRATION.${key}`)}</p>`;
+        const names = failed.map(name => `<li>${escapeHTML(name)}</li>`).join('');
+
+        await foundry.applications.api.DialogV2.wait({
+            window: { title: 'SR5.MIGRATION.IncompleteTitle' },
+            content:
+                (failed.length > 0
+                    ? `${paragraph('IncompleteDocuments')}<ul style="max-height: 300px; overflow: auto">${names}</ul>${paragraph('IncompleteEdit')}`
+                    : '') +
+                (saved ? '' : paragraph('IncompleteSave')) +
+                paragraph('IncompleteDetails'),
+            buttons: [{ action: 'ok', label: 'SR5.MIGRATION.SuccessConfirm', default: true }],
+        });
+        this.progressbar?.remove();
+    }
+
+    /**
+     * Migrate all documents in the game.
+     */
+    private static async updateAllMigratableDocuments() {
+        const start = performance.now();
+        const result = await this.updateWorldDocuments(game);
+        if (!await this.finishMigration(result)) return this.showIncompleteMigration(result);
 
         await foundry.applications.api.DialogV2.wait({
             window: { title: 'Migration Complete' },
