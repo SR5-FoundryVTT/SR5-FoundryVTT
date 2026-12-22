@@ -161,6 +161,22 @@ export class SR5ActiveEffect extends ActiveEffect {
     }
 
     /**
+     * Anchor an item effect that only now gets a duration, as _preCreate does for new ones. Items
+     * without an owner are left alone, as their effects would run out in the sidebar.
+     */
+    protected override async _preUpdate(...args: Parameters<ActiveEffect['_preUpdate']>): Promise<boolean | undefined> {
+        const allowed = await super._preUpdate(...args);
+        if (allowed === false) return false;
+
+        const [changed] = args;
+        if (!changed.duration?.value || changed.start || this.start) return;
+        if (!(this.parent instanceof SR5Item) || !this.actor || this.isTargetTemplate) return;
+
+        const combat = this.actor.inCombat ? (game.combat ?? null) : null;
+        changed.start = SR5ActiveEffect.getEffectStart(combat);
+    }
+
+    /**
      * Always returns the parent actor of the effect, even if the effect is applied to an item.
      */
     override get actor(): SR5Actor | null {
