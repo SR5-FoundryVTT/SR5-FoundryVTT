@@ -497,4 +497,36 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             assert.strictEqual(weapon.system.ammo.current.value, 30 - suppression.value);
         });
     });
+
+    describe('cost of an active defense', () => {
+        const defend = (actor: SR5Actor, data: object = {}) =>
+            new PhysicalDefenseTest(testData(5, { against: testData(5), iniMod: -5, ...data }), { source: actor, actor }, silent);
+
+        it('is refused with an Initiative Score of 0', async () => {
+            const actor = await createActor();
+            await withCombat(actor, 0, async () => { assert.isFalse(defend(actor).canConsumeDocumentResources()); });
+            await withCombat(actor, 5, async () => { assert.isTrue(defend(actor).canConsumeDocumentResources()); });
+        });
+
+        it('does not replace the Edge needed before initiative is rolled', async () => {
+            const actor = await createActor({ attributes: { edge: { uses: 0 } } });
+            await withCombat(actor, null, async () => {
+                assert.isTrue(defend(actor).canConsumeDocumentResources());
+                assert.isFalse(defend(actor, { pushTheLimit: true }).canConsumeDocumentResources());
+            });
+        });
+
+        it('is not asked again when the defense is rerolled', async () => {
+            const actor = await createActor();
+            for (const initiative of [0, 3]) {
+                await withCombat(actor, initiative, async () => {
+                    assert.isTrue(defend(actor, { evaluated: true, secondChance: true }).canConsumeDocumentResources());
+                });
+            }
+            await actor.update({ system: { attributes: { edge: { uses: 0 } } } });
+            await withCombat(actor, 0, async () => {
+                assert.isFalse(defend(actor, { evaluated: true, secondChance: true }).canConsumeDocumentResources());
+            });
+        });
+    });
 };
