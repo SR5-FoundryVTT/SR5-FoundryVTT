@@ -18,6 +18,9 @@ import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
 import { CombatSpellDefenseTest } from '@/module/tests/CombatSpellDefenseTest';
 import { NaturalRecoveryStunTest } from '@/module/tests/NaturalRecoveryStunTest';
 import { NaturalRecoveryPhysicalTest } from '@/module/tests/NaturalRecoveryPhysicalTest';
+import { SuccessTestEffectsFlow } from '@/module/effect/flows/SuccessTestEffectsFlow';
+import { SR5ActiveEffect } from '@/module/effect/SR5ActiveEffect';
+import { SocketMessage } from '@/module/sockets';
 
 /**
  * Edge used after a roll, see SR5#56. Every test is restored from its stored data before Edge is used,
@@ -47,6 +50,8 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         CONFIG.Dice.randomUniform = randomUniform;
         Hooks.off('createChatMessage', messageHook);
         await ChatMessage.deleteDocuments(messageIds.splice(0).filter(id => game.messages.has(id)));
+        // Deleting the actors of all tests at once takes longer than a hook may.
+        await Actor.deleteDocuments(factory.actors.splice(0).map(actor => actor.id));
     });
 
     after(async () => { await factory.destroy(); });
@@ -526,6 +531,116 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             await actor.update({ system: { attributes: { edge: { uses: 0 } } } });
             await withCombat(actor, 0, async () => {
                 assert.isFalse(defend(actor, { evaluated: true, secondChance: true }).canConsumeDocumentResources());
+            });
+        });
+    });
+    describe('effects on the target', () => {
+        const chat = { showDialog: false, showMessage: true };
+        const name = 'Targeted Effect';
+
+        const createItem = async (actor: SR5Actor) => {
+            const [item] = await actor.createEmbeddedDocuments('Item', [{ type: 'action', name: 'Test Action' }]);
+            await item.createEmbeddedDocuments('ActiveEffect', [{
+                name,
+                system: {
+                    targets: [{ id: 't', applyTo: 'targeted_actor' }],
+                    changes: [{ key: 'system.attributes.body', value: '@data.values.hits.value', type: 'add', target: 't' }],
+                },
+            }] as any);
+            return item as SR5Item;
+        };
+        const applied = (actor: SR5Actor) => actor.effects.filter(effect => effect.name === name) as SR5ActiveEffect[];
+        const values = (actor: SR5Actor) => applied(actor).map(effect => Number(effect.system.changes[0].value));
+
+        /** A defense against an item with an effect on its target, which needs three hits to succeed. */
+        const defend = async (...showing: number[]) => {
+            const attacker = await createActor();
+            const defender = await createActor();
+            const item = await createItem(attacker);
+            const data = testData(10, {
+                against: testData(5, { type: 'SuccessTest', sourceItemUuid: item.uuid, sourceActorUuid: attacker.uuid }),
+                sourceItemUuid: item.uuid, sourceActorUuid: defender.uuid,
+            });
+            data.threshold.base = 3;
+            const defense = await execute(new OpposedTest(data, { actor: defender, item }, chat), ...showing);
+            return { defender, defense };
+        };
+
+        it('are replaced when the defense still fails', async () => {
+            const { defender, defense } = await defend(5);
+            assert.deepEqual(values(defender), [1]);
+
+            await secondChance(defense, 5);
+            assert.deepEqual(values(defender), [2]);
+        });
+
+        it('are removed when the defense now succeeds', async () => {
+            const { defender, defense } = await defend(5);
+            await secondChance(defense, 5, 5);
+            assert.lengthOf(applied(defender), 0);
+        });
+
+        it('leave those of another test alone', async () => {
+            const { defender, defense } = await defend(5);
+            await defender.createEmbeddedDocuments('ActiveEffect', [{ name, system: { appliedByTest: true } }] as any);
+            await secondChance(defense, 5, 5);
+            assert.lengthOf(applied(defender), 1);
+        });
+
+        it('do not come back after being removed by hand', async () => {
+            const { defender, defense } = await defend(5);
+            await applied(defender)[0].delete();
+            await secondChance(defense, 5);
+            assert.lengthOf(applied(defender), 0);
+        });
+
+        it('of an unopposed test are replaced', async () => {
+            const actor = await createActor();
+            const target = await createActor();
+            const item = await createItem(actor);
+            const data = testData(10, { sourceItemUuid: item.uuid, sourceActorUuid: actor.uuid, targetUuids: [target.uuid] });
+            const test = new SuccessTest(data, { actor, item }, chat);
+            // Targets are tokens, all that's used of them here is their actor.
+            const targets = [{ actor: target }] as any;
+            test.targets = targets;
+            await execute(test, 5);
+            assert.deepEqual(values(target), [1]);
+
+            const restored = restore(test);
+            restored.targets = targets;
+            faces = [5];
+            await restored.executeWithSecondChance();
+            assert.deepEqual(values(target), [2]);
+        });
+
+        describe('of a player', () => {
+            /** Use Edge as a player and deliver what that sent to the GM. */
+            const secondChanceAsPlayer = async (test: OpposedTest, ...showing: number[]) => {
+                const sent: any[] = [];
+                const emitForGM = SocketMessage.emitForGM;
+                SocketMessage.emitForGM = (type, data) => { sent.push(JSON.parse(JSON.stringify({ type, data }))); };
+                game.user.hasRole = (role: any) =>
+                    (typeof role === 'string' ? CONST.USER_ROLES[role] : role) <= CONST.USER_ROLES.PLAYER;
+                try {
+                    await secondChance(test, ...showing);
+                } finally {
+                    delete (game.user as any).hasRole;
+                    SocketMessage.emitForGM = emitForGM;
+                }
+                for (const message of sent.filter(message => message.type === FLAGS.CreateTargetedEffects))
+                    await SuccessTestEffectsFlow._handleCreateTargetedEffectsSocketMessage(message);
+            };
+
+            it('are replaced by the GM', async () => {
+                const { defender, defense } = await defend(5);
+                await secondChanceAsPlayer(defense, 5);
+                assert.deepEqual(values(defender), [2]);
+            });
+
+            it('are removed by the GM', async () => {
+                const { defender, defense } = await defend(5);
+                await secondChanceAsPlayer(defense, 5, 5);
+                assert.lengthOf(applied(defender), 0);
             });
         });
     });

@@ -291,6 +291,13 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
         return [action]
     }
 
+    override async afterSuccess() {
+        await super.afterSuccess();
+
+        // Edge turned a failure into a success, which its effects don't outlast.
+        if (this.actor && this.beforeEdge && !this.repeatsOutcome) await this.effects.removeTargetActorEffects(this.actor);
+    }
+
     override async afterFailure() {
         await super.afterFailure();
 

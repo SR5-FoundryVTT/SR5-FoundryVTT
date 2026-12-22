@@ -215,7 +215,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     public ignoreUserPermission: boolean;
 
     // The result Edge is used on, while that result is replaced. Not set on any other roll.
-    public beforeEdge?: { hits: number };
+    public beforeEdge?: { hits: number, success: boolean };
 
     // Stands in for a failure label when the test can't name an outcome, as extended tests can't.
     static readonly NO_VERDICT_LABEL: Translation = 'SR5.TestResults.Results';
@@ -1005,6 +1005,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         return Math.max(this.hits.value - (this.beforeEdge?.hits ?? 0), 0);
     }
 
+    /**
+     * Edge was used on this roll without changing its outcome, so what the outcome causes has already happened.
+     */
+    get repeatsOutcome(): boolean {
+        return this.beforeEdge?.success === this.success;
+    }
+
     get extendedHits(): ValueFieldType {
         // Return a default value field, for when no extended hits have been derived yet (or ever).
         return this.data.values.extendedHits || DataDefaults.createData('value_field', { label: 'SR5.ExtendedHits' });
@@ -1632,7 +1639,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * What to know about the current result, to only apply what using Edge changes about it.
      */
     _resultBeforeEdge(): NonNullable<SuccessTest['beforeEdge']> {
-        return { hits: this.hits.value };
+        return { hits: this.hits.value, success: this.success };
     }
 
     /**
