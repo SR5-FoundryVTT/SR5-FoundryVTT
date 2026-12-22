@@ -1040,6 +1040,20 @@ export const itemSkillTesting = (context: QuenchBatchContext) => {
             });
         });
 
+        it("keeps an actor's own skills out of the cached pack skills", async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('Item', [
+                { type: 'skill', name: '#QUENCH Own Skill', system: { type: 'skill', skill: { category: 'active' } } },
+            ]);
+
+            await PackItemFlow.withSkillPackCache(async () => {
+                await SkillSelectionFlow.getSkillSelection(actor);
+                const skills = await PackItemFlow.getPackSkills();
+
+                assert.notInclude(skills.map(skill => skill.name), '#QUENCH Own Skill');
+            });
+        });
+
         // Each creation gets its own scope, so a pack edited between two of them is picked up.
         it('does not share pack reads between separate creations', async () => {
             await withPackReadCounter(async (reads) => {
