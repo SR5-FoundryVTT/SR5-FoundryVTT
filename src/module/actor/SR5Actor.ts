@@ -2083,7 +2083,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * Add a flat value on top of existing progressive recoil
      * @param additional New recoil to be added, negative to reduce it
      */
-    async addRecoil(additional: number) {
+    async addRecoil(this: SR5Actor, additional: number) {
         if (!this.system.values || !('recoil' in this.system.values)) return;
         // Build on the stored value, as effects apply on top of it.
         const base = Math.max(this.system.values.recoil.base + additional, 0);
@@ -2093,7 +2093,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Clear whatever progressive recoil this actor holds.
      */
-    async clearProgressiveRecoil() {
+    async clearProgressiveRecoil(this: SR5Actor) {
         if (!this.hasPhysicalBody) return;
         if (!this.system.values || !('recoil' in this.system.values) || this.system.values.recoil.base === 0) return;
         await this.update({ system: { values: { recoil: { base: 0 } } } });
