@@ -176,4 +176,37 @@ export const shadowrunSR5Item = (context: QuenchBatchContext) => {
             });
         });
     });
+
+    describe('Editing a spell sheet', () => {
+        /** The sheet submits every field on each change, not only the edited one. */
+        const submit = async (item: any, change: Record<string, unknown>) => {
+            const system = foundry.utils.mergeObject(item.toObject().system, change, { inplace: false });
+            await item.update({ system });
+        };
+
+        it('keeps the chosen skill, attribute and opposed test', async () => {
+            const item = await factory.createItem({ type: 'spell', system: { category: 'combat', combat: { type: 'direct' } } });
+            // One field per submit, as on the sheet.
+            await submit(item, { action: { skill: 'ritual_spellcasting' } });
+            await submit(item, { action: { attribute: 'logic' } });
+            await submit(item, { action: { attribute2: 'body' } });
+            await submit(item, { action: { opposed: { test: 'OpposedTest' } } });
+            await submit(item, { drain: 2 });
+
+            assert.strictEqual(item.system.action!.skill, 'ritual_spellcasting');
+            assert.strictEqual(item.system.action!.attribute, 'logic');
+            assert.strictEqual(item.system.action!.attribute2, 'body');
+            assert.strictEqual(item.system.action!.opposed.test, 'OpposedTest');
+        });
+
+        it('still reconfigures the tests when the category or alchemical flag changes', async () => {
+            const item = await factory.createItem({ type: 'spell', system: { category: 'combat', combat: { type: 'direct' } } });
+
+            await submit(item, { category: 'detection' });
+            assert.notStrictEqual(item.system.action!.opposed.test, 'CombatSpellDefenseTest');
+
+            await submit(item, { alchemical: true });
+            assert.strictEqual(item.system.action!.skill, 'alchemy');
+        });
+    });
 };

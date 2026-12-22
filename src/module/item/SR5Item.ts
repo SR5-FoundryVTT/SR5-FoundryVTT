@@ -1643,7 +1643,9 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         // differential approach of action test injection. (NOTE: Changing ownership of a document)
         if (options.diff && options.recursive) {
             // Change used action test implementation when necessary.
-            UpdateActionFlow.injectActionTestsIntoChangeData(this.type, changed, changed, this);
+            // Sheets submit every field, so only values that differ count as changes.
+            const differences = foundry.utils.diffObject(this.toObject(), foundry.utils.expandObject(changed));
+            UpdateActionFlow.injectActionTestsIntoChangeData(this.type, differences, changed, this);
             await UpdateActionFlow.onUpdateAlterActionData(changed, this);
             UpdateSkillFlow.injectSkillCategoryDefaults(changed, this);
         }
