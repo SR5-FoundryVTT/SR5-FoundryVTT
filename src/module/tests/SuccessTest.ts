@@ -208,6 +208,9 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
     public ignoreUserPermission: boolean;
 
+    // The result Edge is used on, while that result is replaced. Not set on any other roll.
+    public beforeEdge?: { hits: number };
+
     // Stands in for a failure label when the test can't name an outcome, as extended tests can't.
     static readonly NO_VERDICT_LABEL: Translation = 'SR5.TestResults.Results';
 
@@ -989,6 +992,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         return this.data.values.hits;
     }
 
+    /**
+     * The hits that haven't been applied yet. When Edge is used after a roll, the hits of that roll have been.
+     */
+    get unappliedHits(): number {
+        return Math.max(this.hits.value - (this.beforeEdge?.hits ?? 0), 0);
+    }
+
     get extendedHits(): ValueFieldType {
         // Return a default value field, for when no extended hits have been derived yet (or ever).
         return this.data.values.extendedHits || DataDefaults.createData('value_field', { label: 'SR5.ExtendedHits' });
@@ -1545,6 +1555,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return this;
         }
 
+        this.beforeEdge = this._resultBeforeEdge();
+
         //  Trigger edge consumption.
         this.data.secondChance = true;
         this.applySecondChance();
@@ -1568,6 +1580,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * What to know about the current result, to only apply what using Edge changes about it.
+     */
+    _resultBeforeEdge(): NonNullable<SuccessTest['beforeEdge']> {
+        return { hits: this.hits.value };
+    }
+
+    /**
      * A execute method alternative to handle Edge rule 'push the limit' within this test.
      */
     async executeWithPushTheLimit(): Promise<this> {
@@ -1587,6 +1606,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             ui.notifications?.warn('SR5.Warnings.EdgeRulesCantBeAppliedOnTestsWithoutAnActor', { localize: true });
             return this;
         }
+
+        this.beforeEdge = this._resultBeforeEdge();
 
         this.data.pushTheLimit = true;
         this.applyPushTheLimit();

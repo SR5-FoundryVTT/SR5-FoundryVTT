@@ -13,6 +13,8 @@ import { SpellCastingTest } from '@/module/tests/SpellCastingTest';
 import { PhysicalResistTest } from '@/module/tests/PhysicalResistTest';
 import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
 import { CombatSpellDefenseTest } from '@/module/tests/CombatSpellDefenseTest';
+import { NaturalRecoveryStunTest } from '@/module/tests/NaturalRecoveryStunTest';
+import { NaturalRecoveryPhysicalTest } from '@/module/tests/NaturalRecoveryPhysicalTest';
 
 /**
  * Edge used after a roll, see SR5#56. Every test is restored from its stored data before Edge is used,
@@ -212,6 +214,26 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             const rerolled = await secondChance(resist, 5);
             assert.strictEqual(rerolled.data.incomingDamage.value, 8);
             assert.strictEqual(rerolled.data.modifiedDamage.value, 4);
+        });
+    });
+
+    describe('natural recovery', () => {
+        it('heals only the new hits of Second Chance', async () => {
+            const actor = await createActor({ track: { stun: { value: 6 } } });
+            const recovery = await execute(new NaturalRecoveryStunTest(testData(12), { actor }, silent), 5, 5);
+            assert.strictEqual(actor.getStunTrack()?.value, 4);
+
+            await secondChance(recovery, 5);
+            assert.strictEqual(actor.getStunTrack()?.value, 3);
+        });
+
+        it('heals only the new hits of Push the Limit', async () => {
+            const actor = await createActor({ track: { physical: { value: 6 } } });
+            const recovery = await execute(new NaturalRecoveryPhysicalTest(testData(12), { actor }, silent), 5, 5);
+            assert.strictEqual(actor.getPhysicalTrack()?.value, 4);
+
+            await pushTheLimit(recovery, 5);
+            assert.strictEqual(actor.getPhysicalTrack()?.value, 3);
         });
     });
 };

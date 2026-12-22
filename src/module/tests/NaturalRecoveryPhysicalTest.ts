@@ -47,8 +47,8 @@ export class NaturalRecoveryPhysicalTest extends SuccessTest {
         if (!this.actor.hasNaturalRecovery) return;
 
         // Don't bother healing without hits.
-        if (this.hits.value === 0) return;
+        if (this.unappliedHits === 0) return;
 
-        await this.actor.healPhysicalDamage(this.hits.value);
+        await this.actor.healPhysicalDamage(this.unappliedHits);
     }
 }
