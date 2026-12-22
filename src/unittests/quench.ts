@@ -39,6 +39,7 @@ import { scatterRulesTesting } from './ScatterRules.spec';
 import { shadowrunDataStorage } from './sr5.DataStorage.spec';
 import { shadowrunChatMessageLayoutTesting } from './sr5.ChatMessageLayout.spec';
 import { shadowrunAlchemy } from './sr5.Alchemy.spec';
+import { shadowrunMacros } from './sr5.Macros.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -73,6 +74,9 @@ export const quenchRegister = (quench: Quench) => {
         'Shadowrun 5e | Be aware that FoundryVTT will tank in update performance when a lot of documents are in collections. This is the case if you have all Chummer items imported and might cause tests to cross the 5000ms quench timeout threshold. Clear those collections in a test world. :)',
     );
 
+    registerBatch(quench, 'shadowrun5e.system.macros', shadowrunMacros, {
+        displayName: 'SHADOWRUN5e: Macros Test',
+    });
     registerBatch(quench, 'shadowrun5e.rules.matrix', shadowrunMatrix, {
         displayName: 'SHADOWRUN5e: Matrix Rules Test',
     });

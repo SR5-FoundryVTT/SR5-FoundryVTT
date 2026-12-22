@@ -25,22 +25,27 @@ export async function createItemMacro(dropData, slot) {
 
     if (item.isType('skill')) return createSkillMacro({ skillId: item.id!, skill: SkillFieldPrep.createSkillField(item).skillField }, slot);
 
-    const command = `game.shadowrun5e.rollItemMacro("${item.name}");`;
-    let macro = game.macros.contents.find((m: Macro.Stored<"script" | "chat">) => m.name === item.name);
-    if (!macro) {
-        macro = await Macro.create(
-            {
-                name: item.name,
-                type: 'script',
-                img: item.img,
-                command: command,
-                flags: { shadowrun5e: { itemMacro: true } },
-            },
-            { renderSheet: false },
-        );
-    }
+    await assignCommandMacro({
+        name: item.name,
+        img: item.img,
+        command: `game.shadowrun5e.rollItemMacro(${JSON.stringify(item.name)});`,
+        flags: { shadowrun5e: { itemMacro: true } },
+    }, slot);
+}
 
-    if (macro) void game.user?.assignHotbarMacro(macro, slot);
+/**
+ * Assign a script macro to the hotbar. A macro with the same command that the user can run is reused.
+ *
+ * @param data Name, image, command and flags of the macro to create when none can be reused.
+ * @param slot The hotbar slot to use.
+ */
+async function assignCommandMacro(data: Omit<Macro.CreateData, 'type'> & { command: string }, slot) {
+    if (!game.macros || !game.user) return;
+
+    const macro = game.macros.contents.find(macro => macro.command === data.command && macro.canExecute)
+        ?? await Macro.create({ ...data, type: 'script' }, { renderSheet: false });
+
+    if (macro) await game.user.assignHotbarMacro(macro, slot);
 }
 
 /**
@@ -75,23 +80,13 @@ export async function rollItemMacro(itemName) {
  * @param slot The hotbar slot to use.
  */
 export async function createSkillMacro(data: { skillId: string, skill: SkillFieldType }, slot) {
-    if (!game.macros || !game.user) return;
-
     const { skill } = data;
 
-    // Abort when skill macro already exists. This is done for consistency with createItemMacro behavior.
-    const existingMacro = game.macros.contents.find(macro => macro.name === skill.label);
-    if (existingMacro) return;
-
-    // Setup macro data.
-    const command = `game.shadowrun5e.rollSkillMacro("${skill.label}");`;
-    const macro = await Macro.create({
+    await assignCommandMacro({
         name: skill.label,
         img: skill.img,
-        type: 'script',
-        command,
-    });
-    if (macro) await game.user.assignHotbarMacro(macro, slot);
+        command: `game.shadowrun5e.rollSkillMacro(${JSON.stringify(skill.label)});`,
+    }, slot);
 }
 
 /**
