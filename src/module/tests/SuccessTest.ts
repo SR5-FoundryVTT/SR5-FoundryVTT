@@ -1019,8 +1019,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         let rolled = this.hits.value - modifierHits;
         let added = modifierHits;
 
-        // The limit cut the total: rolled hits count up to it, modifiers only fill what's left.
-        if (this.hits.base + modifierHits > this.hits.value) {
+        // The limit or the floor of 0 changed the total: rolled hits count up to it, modifiers only fill what's left.
+        if (this.hits.base + modifierHits !== this.hits.value) {
             rolled = Math.min(this.hits.base, this.hits.value);
             added = this.hits.value - rolled;
         }

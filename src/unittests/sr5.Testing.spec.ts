@@ -731,6 +731,12 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(breakdown(3, 2), '3 + 1');
             assert.strictEqual(breakdown(1, 2), '1 + 2');
             assert.strictEqual(breakdown(5, -2), '5 + -2');
+            assert.strictEqual(breakdown(7, -2), '4');
+        });
+
+        it('never shows more rolled hits than were rolled', () => {
+            assert.strictEqual(breakdown(1, -3), '0');
+            assert.strictEqual(breakdown(0, -2), '0');
         });
     });
 
