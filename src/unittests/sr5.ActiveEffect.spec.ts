@@ -1908,4 +1908,17 @@ export const shadowrunSR5ActiveEffect = (context: QuenchBatchContext) => {
             assert.notExists(effect.start);
         });
     });
+
+    describe('Create targeted effects message', () => {
+        it('ignores a message missing any one property', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const send = async (data: object) =>
+                SuccessTestEffectsFlow._handleCreateTargetedEffectsSocketMessage({ data } as any);
+
+            await send({ actorUuid: actor.uuid });
+            await send({ effectsData: [{ name: 'Nobody to receive it' }] });
+
+            assert.lengthOf(actor.effects.contents, 0);
+        });
+    });
 };
