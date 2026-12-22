@@ -1,6 +1,7 @@
 
 import { SR5TestFactory } from './utils';
 import { SR5Item } from '../module/item/SR5Item';
+import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 export const shadowrunInventoryFlow = (context: QuenchBatchContext) => {
@@ -132,6 +133,40 @@ export const shadowrunInventoryFlow = (context: QuenchBatchContext) => {
             assert.exists(actor.system.inventories['Van']);
 
             assert.strictEqual(await actor.inventory.rename('Car', 'CAR'), 'CAR');
+        });
+    });
+
+    describe('Inventory rename dialog', () => {
+        const submit = async (actor: any, inventory: string, mode: 'edit' | 'create', name: string) => {
+            const app = new InventoryRenameApp(actor, inventory, mode);
+            await app.render({ force: true });
+            const input = app.element.querySelector<HTMLInputElement>('[name="inventory-name"]')!;
+            input.value = name;
+            input.dispatchEvent(new Event('change'));
+            await (app.options.actions.submitChanges as (this: InventoryRenameApp) => Promise<void>).call(app);
+            return app;
+        };
+        const selected = (actor: any) => (actor.sheet as { selectedInventory?: string }).selectedInventory;
+
+        it('selects the inventory under its saved name', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+
+            await submit(actor, '', 'create', 'St. John Jr.');
+
+            assert.strictEqual(selected(actor), 'St John Jr');
+        });
+
+        it('stays open when the saved name is taken', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.inventory.create('Van');
+            await actor.inventory.create('Car');
+            const before = selected(actor);
+
+            const app = await submit(actor, 'Car', 'edit', 'V.an');
+
+            assert.isTrue(app.rendered);
+            assert.strictEqual(selected(actor), before);
+            await app.close();
         });
     });
 };

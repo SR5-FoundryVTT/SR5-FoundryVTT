@@ -36,13 +36,14 @@ export class InventoryRenameApp extends HandlebarsApplicationMixin(ApplicationV2
             ui.notifications.warn("Inventory with that name already exists");
             return;
         }
-        if (this.actionMode === 'create') {
-            await this.actor.inventory.create(this.newName);
-        } else if (this.actionMode === 'edit') {
-            await this.actor.inventory.rename(this.inventory, this.newName);
-        }
+        // The saved name can differ from the typed one, and is missing when nothing was saved.
+        const name = this.actionMode === 'create'
+            ? await this.actor.inventory.create(this.newName)
+            : await this.actor.inventory.rename(this.inventory, this.newName);
+        if (!name) return;
+
         if (this.actor.sheet) {
-            (this.actor.sheet as { selectedInventory?: string }).selectedInventory = this.newName;
+            (this.actor.sheet as { selectedInventory?: string }).selectedInventory = name;
             await this.actor.sheet.render();
         }
         void this.close();
