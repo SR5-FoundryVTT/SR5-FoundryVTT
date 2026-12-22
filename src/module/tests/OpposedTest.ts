@@ -6,6 +6,7 @@ import { SR5Item } from "../item/SR5Item";
 import { ModifiableValue } from "../mods/ModifiableValue";
 import { ValueFieldType } from "../types/template/Base";
 import { SR5Actor } from "../actor/SR5Actor";
+import { MinimalActionType, OpposedTestType } from "../types/item/Action";
 
 export interface OpposedTestValues extends SuccessTestValues {
     // The calculated overall netHits of the active vs opposed test pair.
@@ -81,6 +82,18 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
     }
 
     /**
+     * Get the action values the original action configures for this opposed test.
+     *
+     * Subclasses can use this to ignore values that aren't meant for them.
+     *
+     * @param opposed The opposed configuration of the original action.
+     * @param _item The item the original action was taken from.
+     */
+    static _getConfiguredOpposedAction(opposed: OpposedTestType, _item?: SR5Item): DeepPartial<MinimalActionType> {
+        return opposed;
+    }
+
+    /**
      * Prepare any OpposedTest from given test data. This test data should origin from a original success test, that is to be opposed.
      * 
      * Typically this would be as part of a test => message => oppose flow
@@ -133,21 +146,18 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
         // Therefore we must create an empty dummy action.
         let action = DataDefaults.createData('action_roll');
 
-        // Allow the OpposedTest to overwrite action data using its class default action.
-        action = TestCreator._mergeMinimalActionDataInOrder(action,
-            // Use action data from the original action at first.
-            againstData.opposed,
-            // Overwrite with the OpposedTest class default action, if any.
-            this._getDefaultTestAction()
-        );
+        const item = againstData.sourceItemUuid ? await fromUuid(againstData.sourceItemUuid) as SR5Item | null : null;
+
+        // Use the opposed values configured on the original action at first.
+        action = TestCreator._mergeMinimalActionDataInOrder(action, this._getConfiguredOpposedAction(againstData.opposed, item ?? undefined));
+
+        // Merge the class default action separately, as it must only fill what isn't configured.
+        action = TestCreator._mergeMinimalActionDataInOrder(action, this._getDefaultTestAction());
 
         // Allow the OpposedTest to overwrite action data dynamically based on item data.
-        if (againstData.sourceItemUuid) {
-            const item = await fromUuid(againstData.sourceItemUuid) as SR5Item;
-            if (item && document instanceof SR5Actor) {
-                const itemAction = this._getDocumentTestAction(item, document);
-                action = TestCreator._mergeMinimalActionDataInOrder(action, itemAction);
-            }
+        if (item && document instanceof SR5Actor) {
+            const itemAction = this._getDocumentTestAction(item, document);
+            action = TestCreator._mergeMinimalActionDataInOrder(action, itemAction);
         }
 
         return this._prepareActionTestData(action, document, data, againstData) as OpposedTestData;

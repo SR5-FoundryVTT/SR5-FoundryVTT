@@ -1140,6 +1140,57 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Version0_38_2 IC defense migration', () => {
+        const createIC = (name: string, opposed: object, data: object = {}): any => ({
+            type: 'action', name, ...data,
+            system: { action: { attribute: 'rating', attribute2: 'rating', opposed: { test: 'MatrixDefenseTest', attribute: '', attribute2: '', ...opposed } } },
+        });
+        const migrate = (item: any) => {
+            const migrator = new Version0_38_2();
+            if (migrator.handlesItem(item)) migrator.migrateItem(item);
+            const { test, attribute, attribute2 } = item.system.action.opposed;
+            return [test, attribute, attribute2];
+        };
+        const outdated = () => [
+            [createIC('Acid', { test: '' }), 'willpower'],
+            [createIC('Blaster', { attribute: 'intuition', attribute2: 'firewall' }), 'logic'],
+            [createIC('Blue Goo', {}), 'logic'],
+            [createIC('Crash', { attribute: 'logic', attribute2: 'firewall' }), 'intuition'],
+            [createIC('Shocker', { attribute: 'initiation', attribute2: 'firewall' }), 'intuition'],
+            // Imported with the name Chummer uses, or renamed after it was taken from the compendium.
+            [createIC('Crash IC', { attribute: 'logic', attribute2: 'firewall' }), 'intuition'],
+            [createIC('Absturz', { attribute: 'logic', attribute2: 'firewall' }, {
+                _stats: { compendiumSource: 'Compendium.shadowrun5e.sr5e-ic-actions.Item.4mbZk7QT5X9irZK9' },
+            }), 'intuition'],
+        ] as const;
+
+        it('corrects the defense of IC attacks taken from the compendium', () => {
+            for (const [item, attribute] of outdated())
+                assert.deepEqual(migrate(item), ['MatrixDefenseTest', attribute, 'firewall'], item.name);
+        });
+
+        it('gives the same IC attack when it runs twice', () => {
+            for (const [item] of outdated()) {
+                migrate(item);
+                const once = foundry.utils.deepClone(item);
+                migrate(item);
+                assert.deepEqual(item, once, item.name);
+            }
+        });
+
+        it('leaves other actions and changed defenses alone', () => {
+            const changed = createIC('Crash', { attribute: 'willpower', attribute2: 'firewall' });
+            assert.deepEqual(migrate(changed), ['MatrixDefenseTest', 'willpower', 'firewall']);
+
+            const flicker = createIC('Flicker', { attribute: 'logic', attribute2: 'firewall' });
+            assert.deepEqual(migrate(flicker), ['MatrixDefenseTest', 'logic', 'firewall']);
+
+            const crash = createIC('Crash', { attribute: 'logic', attribute2: 'firewall' });
+            crash.system.action.attribute = 'reaction';
+            assert.deepEqual(migrate(crash), ['MatrixDefenseTest', 'logic', 'firewall']);
+        });
+    });
+
     describe('Version0_38_2 spirit essence migration', () => {
         it('lets an imported Essence of 0 follow Force', () => {
             const migrator = new Version0_38_2();

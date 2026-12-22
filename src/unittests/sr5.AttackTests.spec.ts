@@ -7,10 +7,14 @@ import { CombatRules } from '../module/rules/CombatRules';
 import { DataDefaults } from '../module/data/DataDefaults';
 import { FireModeRules } from '../module/rules/FireModeRules';
 import { TestCreator } from '../module/tests/TestCreator';
+import { MatrixDefenseTest } from '../module/tests/MatrixDefenseTest';
+import { OpposedTest } from '../module/tests/OpposedTest';
 import { PhysicalDefenseTest } from '../module/tests/PhysicalDefenseTest';
+import { SuppressionDefenseTest } from '../module/tests/SuppressionDefenseTest';
 import { MeleeAttackTest } from '../module/tests/MeleeAttackTest';
 import { RangedAttackTest } from '../module/tests/RangedAttackTest';
 import { ThrownAttackTest } from '../module/tests/ThrownAttackTest';
+import { SuccessTestData } from '../module/tests/SuccessTest';
 import { DamageType, DamageTypeType } from 'src/module/types/item/Action';
 type DamageElementType = DamageType['element']['base'];
 
@@ -20,6 +24,133 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
     const assert: Chai.AssertStatic = context.assert;
 
     after(async () => { await factory.destroy(); });
+
+    const silent = { showDialog: false, showMessage: false };
+
+    const createDefender = async () => factory.createActor({
+        type: 'character',
+        system: {
+            attributes: {
+                reaction: { base: 2 }, intuition: { base: 3 }, willpower: { base: 4 }, logic: { base: 6 }, edge: { base: 5 },
+            },
+        },
+    });
+
+    const prepareAttack = async (item: SR5Item, attacker: SR5Actor) => {
+        const attack = await TestCreator.fromItem(item, attacker, silent);
+        if (!attack) throw new Error('Failed to create the attack test');
+        await attack._prepareExecution();
+        return attack;
+    };
+
+    interface DefenseTestClass<T> {
+        new (...args: any[]): T;
+        _getOpposedActionTestData: typeof OpposedTest._getOpposedActionTestData;
+    }
+
+    const prepareDefense = async <T extends { _prepareExecution: () => Promise<void> }>(
+        cls: DefenseTestClass<T>, againstData: SuccessTestData, defender: SR5Actor
+    ): Promise<T> => {
+        const data = await cls._getOpposedActionTestData(againstData, defender, '');
+        if (!data) throw new Error('Failed to create the defense test data');
+        const defense = new cls(data, { actor: defender, source: defender }, silent);
+        await defense._prepareExecution();
+        return defense;
+    };
+
+    describe('Configured defense', () => {
+        const attributePool = (actor: SR5Actor, ...names: string[]) =>
+            names.reduce((pool, name) => pool + actor.getAttribute(name)!.value, 0);
+
+        const attackWith = async (opposed: object) => {
+            const attacker = await factory.createActor({ type: 'character' });
+            const action = await factory.createItem({
+                type: 'action', system: { action: { test: 'SuccessTest', attribute: 'body', opposed } },
+            });
+            return prepareAttack(action, attacker);
+        };
+
+        for (const cls of [MatrixDefenseTest, PhysicalDefenseTest]) {
+            it(`${cls.name} rolls the attributes configured on the action`, async () => {
+                const defender = await createDefender();
+                const attack = await attackWith({ test: cls.name, attribute: 'willpower', attribute2: 'logic' });
+                const defense = await prepareDefense<OpposedTest<any>>(cls, attack.data, defender);
+
+                assert.strictEqual(defense.pool.value, attributePool(defender, 'willpower', 'logic'));
+            });
+        }
+
+        it('falls back to the default of the test when nothing is configured', async () => {
+            const defender = await createDefender();
+            const attack = await attackWith({ test: 'PhysicalDefenseTest' });
+            const defense = await prepareDefense(PhysicalDefenseTest, attack.data, defender);
+
+            assert.strictEqual(defense.pool.value, attributePool(defender, 'reaction', 'intuition'));
+        });
+
+        it('defends against suppressive fire with Reaction + Edge whatever the weapon configures', async () => {
+            const defender = await createDefender();
+            const attack = await attackWith({ test: 'PhysicalDefenseTest', attribute: 'willpower', attribute2: 'logic' });
+            const defense = await prepareDefense(SuppressionDefenseTest, attack.data, defender);
+
+            // SR5 p. 179
+            assert.strictEqual(defense.pool.value, attributePool(defender, 'reaction', 'edge'));
+        });
+
+        it('defends against an indirect combat spell with Reaction + Intuition after it was a direct one', async () => {
+            const caster = await factory.createActor({ type: 'character', system: { special: 'magic', attributes: { magic: { base: 4 } } } });
+            const defender = await createDefender();
+            const [spell] = await caster.createEmbeddedDocuments('Item', [{
+                type: 'spell', name: 'Former Direct Spell',
+                system: {
+                    category: 'combat', type: 'physical', combat: { type: 'indirect' },
+                    action: { opposed: { attribute: 'willpower' } },
+                },
+            }]);
+
+            const attack = await prepareAttack(spell, caster);
+            const defense = await prepareDefense(PhysicalDefenseTest, attack.data, defender);
+
+            // SR5 p. 283
+            assert.strictEqual(attack.data.opposed.attribute, 'willpower');
+            assert.strictEqual(defense.pool.value, attributePool(defender, 'reaction', 'intuition'));
+        });
+
+        it('gives each IC attack its defense', async () => {
+            const defenses = {
+                // SR5 p. 248-249
+                'Acid': ['willpower', 'firewall'],
+                'Binder': ['willpower', 'data_processing'],
+                'Black': ['intuition', 'firewall'],
+                'Blaster': ['logic', 'firewall'],
+                'Crash': ['intuition', 'firewall'],
+                'Jammer': ['willpower', 'attack'],
+                'Killer': ['intuition', 'firewall'],
+                'Marker': ['willpower', 'sleaze'],
+                'Probe': ['intuition', 'firewall'],
+                'Scramble': ['willpower', 'firewall'],
+                'Tar Baby': ['logic', 'firewall'],
+                'Track': ['willpower', 'sleaze'],
+                // DT p. 76
+                'Shocker': ['intuition', 'firewall'],
+                // KC p. 67-68
+                'Blue Goo': ['logic', 'firewall'],
+                'Flicker': ['logic', 'firewall'],
+                'Sleuther': ['logic', 'firewall'],
+            };
+
+            const pack = game.packs.get('shadowrun5e.sr5e-ic-actions');
+            const actions = await pack!.getDocuments() as SR5Item<'action'>[];
+
+            for (const [name, [attribute, attribute2]] of Object.entries(defenses)) {
+                const opposed = actions.find(action => action.name === name)?.system.action.opposed;
+                assert.deepEqual(
+                    [opposed?.test, opposed?.attribute, opposed?.attribute2],
+                    ['MatrixDefenseTest', attribute, attribute2], name
+                );
+            }
+        });
+    });
 
     describe('RangedAttackTest', () => {
         it('exposes blast templates for equipped explosive ammo', async () => {

@@ -9,7 +9,8 @@ import { Translation } from '../utils/strings';
 import { ActiveDefenseRules } from "../rules/ActiveDefenseRules";
 import { DeepPartial } from "fvtt-types/utils";
 import { TestOptions } from "./SuccessTest";
-import { MinimalActionType } from "../types/item/Action";
+import { SR5Item } from "../item/SR5Item";
+import { MinimalActionType, OpposedTestType } from "../types/item/Action";
 import { CombatSpellRules } from "../rules/CombatSpellRules";
 import { SpellCastingTestData } from "./SpellCastingTest";
 import { AlchemyRules } from "../rules/AlchemyRules";
@@ -75,6 +76,22 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
 
     static override _getDefaultTestAction(): DeepPartial<MinimalActionType> {
         return { attribute: 'reaction', attribute2: 'intuition' };
+    }
+
+    /**
+     * Should the attributes and skill configured on the attack be used to defend against it?
+     *
+     * Indirect combat spells are always dodged. Their configuration can still hold how to resist the spell
+     * from when it was a direct or non-combat spell.
+     */
+    static _usesConfiguredDefense(attackItem?: SR5Item): boolean {
+        const spell = attackItem?.asType('spell', 'preparation')?.system;
+        return !(spell?.category === 'combat' && spell.combat.type === 'indirect');
+    }
+
+    static override _getConfiguredOpposedAction(opposed: OpposedTestType, attackItem?: SR5Item): DeepPartial<MinimalActionType> {
+        if (this._usesConfiguredDefense(attackItem)) return opposed;
+        return { ...opposed, skill: '', attribute: '', attribute2: '', armor: false };
     }
 
     override get testCategories(): Shadowrun.ActionCategories[] {
