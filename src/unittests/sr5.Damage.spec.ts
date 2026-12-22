@@ -136,6 +136,44 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
         }));
     });
 
+    describe('Progressive recoil', () => {
+        const createWithRecoilEffect = async (value: number) => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Recoil',
+                system: { changes: [{ key: 'system.values.recoil', value: String(value), type: 'add' }] },
+            }]);
+            return actor;
+        };
+
+        it('counts an effect on recoil once, however many bursts are fired', async () => {
+            const actor = await createWithRecoilEffect(2);
+
+            for (let burst = 0; burst < 3; burst++) await actor.addRecoil(3);
+
+            assert.strictEqual(actor.recoil(), 11);
+        });
+
+        it('clears recoil when an effect brings the total to 0', async () => {
+            const actor = await createWithRecoilEffect(-3);
+            await actor.addRecoil(3);
+            assert.strictEqual(actor.recoil(), 0);
+
+            await actor.clearProgressiveRecoil();
+
+            assert.strictEqual(actor.system.values.recoil.base, 0);
+        });
+
+        it('does not bank negative recoil', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+
+            await actor.addRecoil(-2);
+            await actor.addRecoil(3);
+
+            assert.strictEqual(actor.recoil(), 3);
+        });
+    });
+
     describe('Matrix Damage', () => {
         it('Should apply damage to device', async () => {
             const device = await factory.createItem({ type: 'device' });
