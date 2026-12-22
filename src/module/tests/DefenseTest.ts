@@ -33,6 +33,9 @@ export class DefenseTest<T extends DefenseTestData = DefenseTestData> extends Op
     override _prepareData(data: DeepPartial<T>, options?: Partial<TestOptions>): T {
         const prepared = super._prepareData(data, options);
 
+        // The damage of a restored test already includes what was added to the attack, like the Force of a spell.
+        if (prepared.evaluated && prepared.incomingDamage) return prepared;
+
         const damage = prepared.against ? prepared.against.damage : DataDefaults.createData('damage');
 
         prepared.incomingDamage = foundry.utils.duplicate(damage) as DamageType;

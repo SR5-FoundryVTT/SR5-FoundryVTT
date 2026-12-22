@@ -1,0 +1,175 @@
+import { SR5TestFactory } from './utils';
+import { QuenchBatchContext } from '@ethaks/fvtt-quench';
+import { SR5 } from '@/module/config';
+import { SR5Item } from '@/module/item/SR5Item';
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { DataDefaults } from '@/module/data/DataDefaults';
+import { SuccessTest } from '@/module/tests/SuccessTest';
+import { TestCreator } from '@/module/tests/TestCreator';
+import { SpellCastingTest } from '@/module/tests/SpellCastingTest';
+import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
+import { CombatSpellDefenseTest } from '@/module/tests/CombatSpellDefenseTest';
+
+/**
+ * Edge used after a roll, see SR5#56. Every test is restored from its stored data before Edge is used,
+ * as that's what the chat message context menu does.
+ */
+export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
+    const factory = new SR5TestFactory();
+    const { describe, it, after, beforeEach, afterEach } = context;
+    const assert: Chai.AssertStatic = context.assert;
+
+    const silent = { showDialog: false, showMessage: false };
+
+    const randomUniform = CONFIG.Dice.randomUniform;
+    let faces: number[] = [];
+
+    const messageIds: string[] = [];
+    let messageHook = 0;
+
+    beforeEach(() => {
+        faces = [];
+        // Dice show the faces a test has set, and a 2 after that: neither a hit nor a glitch.
+        CONFIG.Dice.randomUniform = () => 1 - ((faces.shift() ?? 2) - 0.5) / 6;
+        messageHook = Hooks.on('createChatMessage', (message: ChatMessage) => { messageIds.push(message.id!); });
+    });
+
+    afterEach(async () => {
+        CONFIG.Dice.randomUniform = randomUniform;
+        Hooks.off('createChatMessage', messageHook);
+        await ChatMessage.deleteDocuments(messageIds.splice(0).filter(id => game.messages.has(id)));
+    });
+
+    after(async () => { await factory.destroy(); });
+
+    /** Change a world setting for the duration of one action. */
+    const withSetting = async (key: string, value: boolean, action: () => Promise<void>) => {
+        const before = game.settings.get(SYSTEM_NAME, key as any);
+        await game.settings.set(SYSTEM_NAME, key as any, value as any);
+        try {
+            await action();
+        } finally {
+            await game.settings.set(SYSTEM_NAME, key as any, before as any);
+        }
+    };
+
+    /** Put an actor into the viewed combat for the duration of one action. */
+    const withCombat = async (actor: SR5Actor, initiative: number | null, action: () => Promise<void>) => {
+        const combat = (await Combat.create({ scene: null, combatants: [{ actorId: actor.id, initiative }] } as any)) as unknown as Combat;
+        Object.defineProperty(game, 'combat', { get: () => combat, configurable: true });
+        try {
+            await action();
+        } finally {
+            delete (game as any).combat;
+            await combat.delete();
+        }
+    };
+
+    /** Results stored by hooks or the storage arrive after the test itself is done. */
+    const until = async (condition: () => boolean) => {
+        for (let i = 0; i < 40 && !condition(); i++)
+            await new Promise(resolve => setTimeout(resolve, 25));
+    };
+
+    const createActor = async (system: Record<string, any> = {}) => factory.createActor({
+        type: 'character',
+        system: foundry.utils.mergeObject({ attributes: { edge: { base: 3, uses: 3 } } }, system) as any,
+    });
+
+    const edgeLeft = (actor: SR5Actor) => actor.getEdge().uses;
+
+    /** Rebuild a test the way it's restored from its chat message. */
+    const restore = <T extends SuccessTest<any>>(test: T): T =>
+        TestCreator._fromMessageTestData(JSON.parse(JSON.stringify(test.toJSON()))) as unknown as T;
+
+    const execute = async <T extends SuccessTest<any>>(test: T, ...showing: number[]) => {
+        faces = showing;
+        await test.execute();
+        return test;
+    };
+    const secondChance = async <T extends SuccessTest<any>>(test: T, ...showing: number[]) => {
+        const restored = restore(test);
+        faces = showing;
+        await restored.executeWithSecondChance();
+        return restored;
+    };
+    const pushTheLimit = async <T extends SuccessTest<any>>(test: T, ...showing: number[]) => {
+        const restored = restore(test);
+        faces = showing;
+        await restored.executeWithPushTheLimit();
+        return restored;
+    };
+
+    const testData = (pool: number, data: object = {}): any => {
+        const prepared = TestCreator._minimalTestData();
+        prepared.pool.base = pool;
+        return Object.assign(prepared, data);
+    };
+    const createTest = (actor: SR5Actor, pool: number, options = silent) =>
+        new SuccessTest(testData(pool), { actor }, options);
+
+    const damage = (value: number) => DataDefaults.createData('damage', { base: value, value });
+
+    describe('damage of a restored test', () => {
+        /** A Force 6 indirect spell cast with 3 hits, as its message stores it. */
+        const castIndirectSpell = async () => {
+            const caster = await createActor({ attributes: { magic: { base: 6 } } });
+            const [spell] = await caster.createEmbeddedDocuments('Item', [{
+                type: 'spell', name: 'Fireball',
+                system: {
+                    category: 'combat', type: 'physical', combat: { type: 'indirect' },
+                    action: { test: 'SpellCastingTest', attribute: 'magic', opposed: { test: 'CombatSpellDefenseTest' } },
+                },
+            }] as any) as SR5Item<'spell'>[];
+
+            const cast = await TestCreator.fromItem(spell, caster, silent) as SpellCastingTest;
+            await cast._prepareExecution();
+            cast.data.force = 6;
+            cast.prepareBaseValues();
+            cast.calculateBaseValues();
+            faces = [5, 5, 5];
+            cast.createRoll();
+            await cast.evaluate();
+            return JSON.parse(JSON.stringify(cast.data));
+        };
+        const defend = async (cls: typeof CombatSpellDefenseTest | typeof PhysicalDefenseTest, defender: SR5Actor) => {
+            const data = await cls._getOpposedActionTestData(await castIndirectSpell(), defender, 'messageId');
+            return execute(new cls(data as any, { source: defender }, silent) as PhysicalDefenseTest);
+        };
+        const createToken = async (actor: SR5Actor) => {
+            const scene = await factory.createScene({});
+            const source = await actor.getTokenDocument({ x: 0, y: 0, actorLink: false } as any);
+            const [token] = await scene.createEmbeddedDocuments('Token', [source.toObject()] as any);
+            return token as TokenDocument;
+        };
+
+        for (const cls of [CombatSpellDefenseTest, PhysicalDefenseTest]) {
+            it(`keeps the Force of an indirect spell when Edge is used on a ${cls.name}`, async () => {
+                const defender = await createActor({ attributes: { reaction: { base: 3 }, intuition: { base: 3 } } });
+                const defense = await defend(cls, defender);
+                assert.strictEqual(defense.data.incomingDamage.value, 6);
+                assert.strictEqual(defense.data.incomingDamage.ap.value, -6);
+
+                for (const rerolled of [await secondChance(defense, 5), await pushTheLimit(defense, 5)]) {
+                    assert.strictEqual(rerolled.hits.value, 1);
+                    assert.strictEqual(rerolled.data.incomingDamage.value, 6);
+                    assert.strictEqual(rerolled.data.incomingDamage.ap.value, -6);
+                    // Two net hits of the caster are left.
+                    assert.strictEqual(rerolled.data.modifiedDamage.value, 8);
+                }
+            });
+        }
+
+        it('keeps the Force of an indirect spell for the actor of an unlinked token', async () => {
+            const token = await createToken(await createActor({ attributes: { reaction: { base: 3 }, intuition: { base: 3 } } }));
+            const defense = await defend(CombatSpellDefenseTest, token.actor as SR5Actor);
+            const rerolled = await secondChance(defense, 5);
+
+            assert.strictEqual(rerolled.actor?.uuid, token.actor!.uuid);
+            assert.strictEqual(rerolled.data.incomingDamage.value, 6);
+            assert.strictEqual(edgeLeft(token.actor as SR5Actor), 2);
+        });
+
+    });
+};

@@ -20,6 +20,7 @@ import { shadowrunDynamicValueEvaluator } from './sr5.DynamicValueEvaluator.spec
 import { shadowrunEffectDuration } from './sr5.EffectDuration.spec';
 import { shadowrunExtendedTests } from './sr5.ExtendedTest.spec';
 import { shadowrunTesting } from './sr5.Testing.spec';
+import { shadowrunEdgeReroll } from './sr5.EdgeReroll.spec';
 import { shadowrunInventoryFlow } from './sr5.Inventory.spec';
 import { weaponParserBaseTesting } from './sr5.WeaponParser.spec';
 import { spiritParserTesting } from './sr5.SpiritParser.spec';
@@ -147,6 +148,7 @@ export const quenchRegister = (quench: Quench) => {
         displayName: 'SHADOWRUN5e: Rigger Flow Testing',
     });
     registerBatch(quench, 'shadowrun5e.flow.tests', shadowrunTesting, { displayName: 'SHADOWRUN5e: SuccessTest Test' });
+    registerBatch(quench, 'shadowrun5e.flow.edge_reroll', shadowrunEdgeReroll, { displayName: 'SHADOWRUN5e: Edge after a roll' });
     registerBatch(quench, 'shadowrun5e.flow.tests_attack', shadowrunAttackTesting, {
         displayName: 'SHADOWRUN5e: Attack Test',
     });
