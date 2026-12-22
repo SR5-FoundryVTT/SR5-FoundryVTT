@@ -77,7 +77,7 @@ export function *allApplicableDocumentEffects(document: SR5Actor|SR5Item, option
 
 /**
  * Collect the active effects from a documents items and nested items.
- * Nested items that aren't equipped are skipped, unless unfitted items are included.
+ * For an item, nested items that aren't equipped are skipped, unless unfitted items are included.
  * 
  * @param document Either a actor or item document.
  * @param options.applyTo A iterable of apply-to target values
@@ -99,8 +99,6 @@ export function *allApplicableItemsEffects(document: SR5Actor|SR5Item, options: 
         if (document instanceof SR5Item) continue;
 
         for (const nestedItem of item.items) {
-            if (!options.includeInactive && !isFitted(nestedItem)) continue;
-
             for (const effect of nestedItem.effects) {
                 if (isCollected(effect, options)) yield effect;
             }

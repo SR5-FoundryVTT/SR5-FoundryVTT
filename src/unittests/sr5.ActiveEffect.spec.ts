@@ -1921,4 +1921,27 @@ export const shadowrunSR5ActiveEffect = (context: QuenchBatchContext) => {
             assert.lengthOf(actor.effects.contents, 0);
         });
     });
+
+    describe('Actor effects of nested items', () => {
+        it('follow their own equipped restriction, not the nested item state', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun', system: { category: 'range' },
+            }]) as SR5Item[];
+            await weapon.createNestedItem({
+                type: 'modification', name: 'Unmounted',
+                system: { type: 'weapon', technology: { equipped: false } },
+                effects: [{
+                    name: 'Always on',
+                    system: {
+                        targets: [{ id: 'actor', name: 'Actor', applyTo: 'actor' }],
+                        changes: [{ key: 'system.attributes.body', value: '3', type: 'add', target: 'actor' }],
+                    },
+                }],
+            } as unknown as Item.Source);
+            actor.reset();
+
+            assert.strictEqual(actor.system.attributes.body.value, 3);
+        });
+    });
 };
