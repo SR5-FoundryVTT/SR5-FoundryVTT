@@ -11,6 +11,8 @@ import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import { AccessoryParser } from '@/module/apps/actorImport/itemImporter/weaponImport/AccessoryParser';
 
 export const Migrators = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -96,6 +98,99 @@ export const Migrators = (context: QuenchBatchContext) => {
                     }
                 }
             }
+        });
+    });
+
+    describe('Nested items without a version', () => {
+        const effect = () => ({
+            _id: foundry.utils.randomID(),
+            name: 'Accuracy',
+            type: 'base',
+            system: {
+                targets: [{ id: 'target', applyTo: 'parent_item', conditions: [] }],
+                changes: [{ key: 'system.action.limit', type: 'add', value: '1', target: 'target' }],
+            },
+        });
+        const nestedItem = (type: 'modification' | 'ammo', wireless: string) => {
+            const system = DataDefaults.baseSystemData(type) as any;
+            system.technology.cost.base = 250;
+            Object.assign(system.technology.availability, { base: 4, value: 4, restriction: 'restricted', label: '4R' });
+            system.technology.wireless = wireless;
+            return { _id: foundry.utils.randomID(), name: `Imported ${type}`, type, effects: [effect()], flags: { shadowrun5e: {} }, system } as any;
+        };
+        const container = (type: 'weapon' | 'bioware', embeddedItems: any[], systemVersion = '0.38.0') => ({
+            _id: foundry.utils.randomID(),
+            _stats: { systemVersion },
+            name: `Imported ${type}`,
+            type,
+            effects: [],
+            flags: { shadowrun5e: { embeddedItems } },
+            system: DataDefaults.baseSystemData(type),
+        });
+        const pick = (nested: any) => ({
+            cost: nested.system.technology.cost.base,
+            availability: nested.system.technology.availability,
+            wireless: nested.system.technology.wireless,
+            targets: nested.effects[0].system.targets.map((target: any) => target.applyTo),
+            changes: nested.effects[0].system.changes.map((change: any) => [change.key, change.target]),
+        });
+
+        it('keeps an imported accessory, clip and ware mod of an older actor unchanged', () => {
+            const nested = [nestedItem('modification', 'offline'), nestedItem('ammo', 'offline'), nestedItem('modification', 'none')];
+            const expected = foundry.utils.deepClone(nested.map(pick));
+
+            const actor = SR5Actor.fromSource({
+                _id: foundry.utils.randomID(),
+                _stats: { systemVersion: '0.38.0' },
+                name: 'Imported Character',
+                type: 'character',
+                items: [container('weapon', nested.slice(0, 2)), container('bioware', nested.slice(2))],
+                effects: [],
+                system: DataDefaults.baseSystemData('character'),
+            } as any) as SR5Actor;
+
+            const migrated = [...actor.items].flatMap(item => item.getNestedItems());
+            assert.deepEqual(migrated.map(pick) as any, expected);
+        });
+
+        it('keeps an effect without a version unchanged in a nested item with one', () => {
+            const nested = { ...nestedItem('modification', 'offline'), _stats: { systemVersion: '0.38.0' } };
+            const expected = foundry.utils.deepClone(pick(nested));
+            const weapon = container('weapon', [nested]);
+
+            Migrator.migrate('Item', weapon);
+
+            assert.deepEqual(pick(weapon.flags.shadowrun5e.embeddedItems[0]), expected);
+        });
+
+        it('still converts nested data as old as its parent', () => {
+            const nested = {
+                _id: foundry.utils.randomID(),
+                name: 'Old mod',
+                type: 'modification',
+                effects: [{ _id: foundry.utils.randomID(), name: 'Old effect', system: { applyTo: 'test_all', selection_skills: ['pistols'], changes: [] } }],
+                system: { type: 'weapon', technology: { cost: 250, availability: '4R', wireless: 'offline' } },
+            };
+            const weapon = container('weapon', [nested], '0.36.3');
+
+            assert.isTrue(Migrator.migrate('Item', weapon));
+
+            const migrated = weapon.flags.shadowrun5e.embeddedItems[0];
+            assert.strictEqual(migrated.system.technology.cost.base, 250);
+            assert.strictEqual(migrated.system.technology.availability.base, 4);
+            assert.strictEqual(migrated.system.technology.wireless, 'offline');
+            assert.strictEqual(migrated.effects[0].system.targets[0].applyTo, 'test_all');
+            assert.strictEqual(migrated._stats.systemVersion, Migrator.migrationVersion);
+        });
+
+        it('gives imported nested items the current version', async () => {
+            const [accessory] = await new AccessoryParser().parseItems({
+                name: `Unknown accessory ${foundry.utils.randomID()}`,
+                mount: 'Barrel',
+                included: 'False',
+            } as any);
+
+            assert.strictEqual(foundry.utils.getProperty(accessory, '_stats.systemVersion'), Migrator.migrationVersion);
         });
     });
 

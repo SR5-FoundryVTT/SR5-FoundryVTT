@@ -144,27 +144,37 @@ export class Migrator {
      * 
      * Note: This method was previously called during `_initializeSource`,
      * but that caused migration of embedded items to be skipped in synthetic documents.
+     *
+     * @param parent The item containing nested data, with the version its data had before migration.
      */
-    public static migrate(type: MigratableDocumentName, data: any, nested = false, path: string[] = []): boolean {
+    public static migrate(
+        type: MigratableDocumentName,
+        data: any,
+        parent?: { path: string[]; version: string }
+    ): boolean {
+        const nested = !!parent;
+
         // Nested Items and AEs before V10 doesn't have _stats and also is not automatically added when loaded from server.
+        // Nested data without a version was last migrated together with its parent, so it is as old as the parent.
         if (nested || (type === "ActiveEffect" && data.label)) {
             data.type ??= "base";
             data._stats ??= {};
-            data._stats.systemVersion ??= "0.0.0";
+            data._stats.systemVersion ??= parent?.version ?? "0.0.0";
         }
 
         // If _stats is missing, or systemVersion is not present, or the document is already migrated, skip migration.
         if (!data._stats || !('systemVersion' in data._stats)) return false;
         if (this.compareVersion(data._stats.systemVersion, this.migrationVersion) >= 0) return false;
 
-        path = [...path, type, data._id ?? "unknown"];
+        const path = [...(parent?.path ?? []), type, data._id ?? "unknown"];
         const migrationKey = path.join(".");
+        const version: string = data._stats.systemVersion ?? "0.0.0";
 
         let migrated = false;
         if (type === "Item") {
             const items = this.normalizeArray(data.flags?.shadowrun5e?.embeddedItems);
             for (const nestedItems of items) {
-                const nestedMigrated = this.migrate("Item", nestedItems, true, path);
+                const nestedMigrated = this.migrate("Item", nestedItems, { path, version });
                 migrated = migrated || nestedMigrated;
             }
             setProperty(data, 'flags.shadowrun5e.embeddedItems', items);
@@ -172,7 +182,7 @@ export class Migrator {
             if (nested) {
                 const effects = this.normalizeArray(data.effects);
                 for (const nestedEffect of effects) {
-                    const nestedMigrated = this.migrate("ActiveEffect", nestedEffect, true, path);
+                    const nestedMigrated = this.migrate("ActiveEffect", nestedEffect, { path, version });
                     migrated = migrated || nestedMigrated;
                 }
                 setProperty(data, 'effects', effects);
@@ -182,7 +192,8 @@ export class Migrator {
         const migrators = this.getMigrators(data._stats.systemVersion, type, data);
 
         if (migrators.length === 0) {
-            if (migrated)
+            // Nested data keeps its own version, as saving the parent doesn't update it.
+            if (migrated || nested)
                 this.markMigrated(data, nested);
 
             return migrated;
