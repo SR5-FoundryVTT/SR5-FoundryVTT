@@ -2,6 +2,7 @@ import {ModifiableValue} from "../mods/ModifiableValue";
 import {CombatRules} from "../rules/CombatRules";
 import {MeleeRules} from "../rules/MeleeRules";
 import {MeleeAttackData} from "./MeleeAttackTest";
+import {RangedAttackTestData} from "./RangedAttackTest";
 import {TestCreator} from "./TestCreator";
 import {DefenseTest, DefenseTestData} from "./DefenseTest";
 import ModifierTypes = Shadowrun.ModifierTypes;
@@ -197,7 +198,9 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
         if (!this.against.item) return;
         if (!this.against.item.isRangedWeapon()) return;
 
-        const fireMode = this.against.item.getLastFireMode();
+        // The weapon can have been fired in another mode since. Only attacks saved without a mode depend on it.
+        const attackFireMode = (this.against.data as Partial<RangedAttackTestData>).fireMode;
+        const fireMode = attackFireMode?.label ? attackFireMode : this.against.item.getLastFireMode();
 
         if (!fireMode.defense) return;
 

@@ -364,6 +364,75 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(defenseTest.data.defenseReach, 1);
             assert.strictEqual(reachModifier?.value, 1);
         });
+
+        describe('fire mode', () => {
+            const fireModeModifier = (defense: PhysicalDefenseTest) =>
+                defense.pool.changes.find(change => change.name === 'SR5.Weapon.Mode.Full.FullAutoShort')?.value;
+
+            /** Fire full auto and then once in single shot, returning the first attack as stored on its message. */
+            const fireTwice = async (reroll?: (attack: RangedAttackTest) => Promise<unknown>) => {
+                const attacker = await factory.createActor({ type: 'character', system: { attributes: { edge: { base: 3 } } } });
+                const [weapon] = await attacker.createEmbeddedDocuments('Item', [{
+                    type: 'weapon', name: 'Machine Pistol',
+                    system: {
+                        category: 'range',
+                        range: { modes: { single_shot: true, full_auto: true } },
+                        ammo: { current: { value: 30, max: 30 } },
+                    },
+                }]) as SR5Item<'weapon'>[];
+
+                const fire = async (label: string) => {
+                    const attack = await prepareAttack(weapon, attacker) as RangedAttackTest;
+                    attack.data.fireModeSelected = attack.data.fireModes.findIndex(mode => mode.label === label);
+                    attack.prepareBaseValues();
+                    attack.calculateBaseValues();
+                    await attack.saveUserSelectionAfterDialog();
+                    return attack;
+                };
+                const store = (attack: RangedAttackTest) => foundry.utils.duplicate(attack.toJSON());
+
+                const attack = await fire('SR5.Weapon.Mode.Full.FullAutoShort');
+                attack.createRoll();
+                await attack.evaluate();
+                let stored = store(attack);
+
+                if (reroll) {
+                    const restored = TestCreator._fromMessageTestData(stored as any) as RangedAttackTest;
+                    await reroll(restored);
+                    stored = store(restored);
+                }
+
+                await fire('SR5.Weapon.Mode.Full.SingleShot');
+                return { attacker, weapon, data: stored.data as unknown as SuccessTestData };
+            };
+
+            it('uses the mode the attack was fired with for every defender', async () => {
+                const { data } = await fireTwice();
+                const first = await prepareDefense(PhysicalDefenseTest, data, await createDefender());
+                const second = await prepareDefense(PhysicalDefenseTest, data, await createDefender());
+
+                // SR5 p. 190
+                assert.strictEqual(fireModeModifier(first), -5);
+                assert.strictEqual(fireModeModifier(second), -5);
+            });
+
+            it('keeps the mode of an attack rerolled with Edge without firing again', async () => {
+                const { weapon, data } = await fireTwice(async attack => attack.executeWithPushTheLimit());
+                const defense = await prepareDefense(PhysicalDefenseTest, data, await createDefender());
+
+                assert.strictEqual(fireModeModifier(defense), -5);
+                assert.strictEqual(weapon.system.ammo.current.value, 30);
+            });
+
+            it('uses the last mode of the weapon when the attack was saved without one', async () => {
+                const { weapon, data } = await fireTwice();
+                (data as any).fireMode = { value: 0, defense: 0, label: '' };
+                await weapon.setLastFireMode({ ...weapon.getLastFireMode(), label: 'SR5.Weapon.Mode.Full.FullAutoShort', defense: -5 });
+                const defense = await prepareDefense(PhysicalDefenseTest, data, await createDefender());
+
+                assert.strictEqual(fireModeModifier(defense), -5);
+            });
+        });
     });
 
     describe('CombatRules', () => {
