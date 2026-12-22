@@ -24,6 +24,7 @@ export const spiritImporterTesting = (context: QuenchBatchContext) => {
         equipment: true,
         lifestyles: true,
         metamagics: true,
+        echoes: true,
         powers: true,
         qualities: true,
         rituals: true,

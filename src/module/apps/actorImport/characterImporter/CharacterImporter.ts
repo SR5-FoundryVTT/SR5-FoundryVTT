@@ -19,6 +19,7 @@ export type ImportOptionsType = Partial<{
     equipment: boolean;
     lifestyles: boolean;
     metamagics: boolean;
+    echoes: boolean;
     powers: boolean;
     qualities: boolean;
     rituals: boolean;

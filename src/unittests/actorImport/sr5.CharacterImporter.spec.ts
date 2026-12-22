@@ -9,6 +9,8 @@ import { ImportHelper as IH } from '@/module/apps/itemImport/helper/ImportHelper
 import { CharacterImporter as CI, ImportOptionsType } from '../../module/apps/actorImport/characterImporter/CharacterImporter';
 import { ClipParser } from '@/module/apps/actorImport/itemImporter/weaponImport/ClipParser';
 import { AmmoParser } from '@/module/apps/actorImport/itemImporter/weaponImport/AmmoParser';
+import { ActorImporter } from '@/module/apps/itemImport/apps/ActorImporter';
+import { ItemsParser } from '@/module/apps/actorImport/itemImporter/ItemsParser';
 import { ActorSchema } from '@/module/apps/actorImport/ActorSchema';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 
@@ -30,6 +32,7 @@ export const characterImporterTesting = (context: QuenchBatchContext) => {
         equipment: true,
         lifestyles: true,
         metamagics: true,
+        echoes: true,
         powers: true,
         qualities: true,
         rituals: true,
@@ -406,6 +409,57 @@ export const characterImporterTesting = (context: QuenchBatchContext) => {
             const imported = await importCharacter({ matrixarinitdice: '1', matrixcoldinitdice: '3' });
 
             assert.strictEqual(imported.system.initiative.matrix.dice.value, 3);
+        });
+    });
+
+    describe('Metamagic and echo options', () => {
+        const chummerChar = {
+            metamagics: {
+                metamagic: [
+                    { name: '#QUENCH Metamagic', improvementsource: 'Metamagic' },
+                    { name: '#QUENCH Echo', improvementsource: 'Echo' },
+                ],
+            },
+        };
+
+        for (const option of ['metamagics', 'echoes'] as const) {
+            it(`imports only ${option} when only that is selected`, async () => {
+                const items = await new ItemsParser().parse(
+                    foundry.utils.deepClone(chummerChar) as unknown as ActorSchema, { [option]: true });
+
+                assert.deepEqual(items.map(item => item.type), [option === 'echoes' ? 'echo' : 'metamagic']);
+            });
+        }
+    });
+
+    describe('Import window', () => {
+        it('imports metamagics and echoes as separate options', async () => {
+            const original = ActorImporter.importActorData;
+            let received: ImportOptionsType | undefined;
+            ActorImporter.importActorData = (async (_data: ActorSchema, options: ImportOptionsType) => {
+                received = options;
+            }) as unknown as typeof ActorImporter.importActorData;
+
+            const app = new ActorImporter();
+            try {
+                await app.render({ force: true });
+                const option = (field: string) => app.element.querySelector<HTMLInputElement>(`input[data-field="${field}"]`);
+                assert.isTrue(option('metamagics')?.checked, 'Metamagics option');
+                assert.isTrue(option('echoes')?.checked, 'Echoes option');
+                option('echoes')!.click();
+
+                app.element.querySelector<HTMLTextAreaElement>('#chummer-input')!.value =
+                    JSON.stringify({ characters: { character: { name: '#QUENCH' } } });
+                app.element.querySelector<HTMLButtonElement>('button[data-action="import"]')!.click();
+                for (let i = 0; i < 50 && !received; i++)
+                    await new Promise(resolve => setTimeout(resolve, 50));
+
+                assert.isTrue(received?.metamagics);
+                assert.isFalse(received?.echoes);
+            } finally {
+                ActorImporter.importActorData = original;
+                if (app.rendered) await app.close();
+            }
         });
     });
 };
