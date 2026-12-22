@@ -715,4 +715,21 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.equal(test?.data.pool.value, 10);
         });
     });
+
+    describe('Hits breakdown', () => {
+        const breakdown = (rolled: number, bonus: number) => {
+            const test = TestCreator.fromPool({ pool: 12, limit: 4 }, { showMessage: false, showDialog: false });
+            ModifiableValue.add(test.hits, 'SR5.Value', bonus);
+            test.rolls.push({ hits: rolled, glitches: 0 } as any);
+            test.calculateHits();
+            return test.hitsBreakdown;
+        };
+
+        it('counts only the rolled hits that fit under the limit', () => {
+            assert.strictEqual(breakdown(7, 2), '4');
+            assert.strictEqual(breakdown(3, 2), '3 + 1');
+            assert.strictEqual(breakdown(1, 2), '1 + 2');
+            assert.strictEqual(breakdown(5, -2), '5 + -2');
+        });
+    });
 };
