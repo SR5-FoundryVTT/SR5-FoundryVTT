@@ -3,6 +3,8 @@ import { DataDefaults } from '@/module/data/DataDefaults';
 import { DamageType } from '@/module/types/item/Action';
 import { ActorArmorFlow } from '@/module/actor/flows/ActorArmorFlow';
 import { ActorArmorType } from '@/module/types/template/Armor';
+import { CombatRules } from '@/module/rules/CombatRules';
+import { SR5TestFactory } from './utils';
 
 type DamageElementType = DamageType['element']['base'];
 type DamageTypeType = DamageType['type']['base'];
@@ -32,8 +34,28 @@ const getDamage = (
 const getArmor = (): ActorArmorType => DataDefaults.createData('armor');
 
 export const actorArmorFlowTesting = (context: QuenchBatchContext) => {
-    const { describe, it } = context;
+    const factory = new SR5TestFactory();
+    const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
+
+    after(async () => { await factory.destroy(); });
+
+    describe('Blocking damage with a rating of 8', () => {
+        const blocked = (actor: Parameters<typeof CombatRules.isBlockedByHardenedArmor>[3], value: number) =>
+            CombatRules.isBlockedByHardenedArmor(getDamage(value, { normal_weapon: true }), 0, 0, actor);
+
+        it('Immunity stops damage that does not exceed it (SR5 p. 398)', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { armor: { immunities: { normal_weapons: { base: 8 } } } } });
+
+            assert.deepEqual([7, 8, 9].map(value => blocked(actor, value)), [true, true, false]);
+        });
+
+        it('Hardened Armor stops only damage below it (SR5 p. 397)', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { armor: { hardened: { base: 8 } } } });
+
+            assert.deepEqual([7, 8, 9].map(value => blocked(actor, value)), [true, false, false]);
+        });
+    });
 
     describe('ActorArmorFlow', () => {
         it('adds elemental armor to rating', () => {
