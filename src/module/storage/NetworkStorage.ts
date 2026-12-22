@@ -28,25 +28,18 @@ export const NetworkStorage = {
         const masterUuid = Helpers.uuidForStorage(master.uuid);
         const slaveUuid = Helpers.uuidForStorage(slave.uuid);
 
-        if (!networks[masterUuid]) {
-            networks[masterUuid] = [];
-        }
-
         if (removeFromOthers) {
             for (const [uuid, slaves] of Object.entries(networks)) {
-                if (uuid === masterUuid) {
-                    continue;
-                }
-
-                networks[uuid] = slaves.filter(uuid => uuid !== slaveUuid);
+                if (uuid === masterUuid || !slaves.includes(slaveUuid)) continue;
+                await DataStorage.set(`${NetworkStorage.key}.${uuid}`, slaves.filter(uuid => uuid !== slaveUuid));
             }
         }
 
-        if (!networks[masterUuid].includes(slaveUuid)) {
-            networks[masterUuid].push(slaveUuid);
+        // Read again, as the writes above took time.
+        const slaves = NetworkStorage.getStorage()[masterUuid] ?? [];
+        if (!slaves.includes(slaveUuid)) {
+            await DataStorage.set(`${NetworkStorage.key}.${masterUuid}`, [...slaves, slaveUuid]);
         }
-
-        await DataStorage.set(NetworkStorage.key, networks);
     },
 
     /**
@@ -67,8 +60,8 @@ export const NetworkStorage = {
             return;
         }
 
-        networks[masterUuid] = networks[masterUuid].filter(uuid => uuid !== slaveUuid);
-        await DataStorage.set(NetworkStorage.key, networks);
+        const slaves = networks[masterUuid].filter(uuid => uuid !== slaveUuid);
+        await DataStorage.set(`${NetworkStorage.key}.${masterUuid}`, slaves);
     },
 
     /**
@@ -81,16 +74,9 @@ export const NetworkStorage = {
         const networks = NetworkStorage.getStorage();
         const slaveUuid = Helpers.uuidForStorage(slave.uuid);
 
-        let changed = false;
         for (const [uuid, slaves] of Object.entries(networks)) {
-            if (slaves.includes(slaveUuid)) {
-                changed = true;
-                networks[uuid] = slaves.filter(uuid => uuid !== slaveUuid);
-            }
-        }
-
-        if (changed) {
-            await DataStorage.set(NetworkStorage.key, networks);
+            if (!slaves.includes(slaveUuid)) continue;
+            await DataStorage.set(`${NetworkStorage.key}.${uuid}`, slaves.filter(uuid => uuid !== slaveUuid));
         }
     },
 
@@ -117,10 +103,7 @@ export const NetworkStorage = {
      */
     async removeSlaves(master: SR5Item) {
         if (!master.uuid) return;
-        const networks = NetworkStorage.getStorage();
-        const masterUuid = Helpers.uuidForStorage(master.uuid);
-        delete networks[masterUuid];
-        await DataStorage.set(NetworkStorage.key, networks);
+        await DataStorage.unset(`${NetworkStorage.key}.${Helpers.uuidForStorage(master.uuid)}`);
     },
 
     /**

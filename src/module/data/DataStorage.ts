@@ -114,6 +114,7 @@ export const DataStorage = {
      * Store a value in the global data storage.
      *
      * Players lack the permission to write world settings and hand it to an active GM.
+     * Write the most specific key possible: the GM replaces whatever is stored below it.
      *
      * @param key A object property string 'key1.key2'
      * @param value Any value to store. Take care to not overwrite complete objects, if unwanted.
@@ -121,7 +122,10 @@ export const DataStorage = {
     set: async function (key: string, value: unknown): Promise<void> {
         if (!game.user?.isGM) {
             console.debug('Shadowrun 5e | Requesting GM to set a value in global data storage.', key, value);
-            return SocketMessage.emitForGM(FLAGS.SetDataStorage, { key, value });
+            SocketMessage.emitForGM(FLAGS.SetDataStorage, { key, value });
+            // The setting only changes once the GM has saved, so update the local copy for the next read.
+            foundry.utils.setProperty(this.storage(), key, value);
+            return;
         }
 
         const storage = this.storage();
@@ -141,21 +145,32 @@ export const DataStorage = {
     unset: async function (key: string): Promise<void> {
         if (!game.user?.isGM) {
             console.debug('Shadowrun 5e | Requesting GM to unset a value in global data storage.', key);
-            return SocketMessage.emitForGM(FLAGS.UnsetDataStorage, { key });
+            SocketMessage.emitForGM(FLAGS.UnsetDataStorage, { key });
+            DataStorage._removeKey(this.storage(), key);
+            return;
         }
 
         const storage = this.storage();
 
+        console.debug('Shadowrun 5e | Unsetting a value in global data storage.', key, storage);
+        if (DataStorage._removeKey(storage, key)) await DataStorage.save(storage);
+    },
+
+    /**
+     * Delete a key from the given storage object.
+     *
+     * @returns false, when the key doesn't lead into an object.
+     */
+    _removeKey: function (storage: DataStorageContent, key: string): boolean {
         const path = key.split('.');
         const property = path.pop();
-        if (!property) return;
+        if (!property) return false;
 
         const parent = path.length ? foundry.utils.getProperty(storage, path.join('.')) : storage;
-        if (!parent || typeof parent !== 'object') return;
+        if (!parent || typeof parent !== 'object') return false;
 
-        console.debug('Shadowrun 5e | Unsetting a value in global data storage.', key, storage);
         delete (parent as Record<string, unknown>)[property];
-        await DataStorage.save(storage);
+        return true;
     },
 
     /**

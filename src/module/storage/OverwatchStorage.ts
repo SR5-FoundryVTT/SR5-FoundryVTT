@@ -16,9 +16,7 @@ export const OverwatchStorage = {
         if (isNaN(score)) return;
         if (!actor.uuid) return;
         const uuid = Helpers.uuidForStorage(actor.uuid);
-        const ow = OverwatchStorage.getStorage();
-        ow[uuid] = { score };
-        await DataStorage.set(OverwatchStorage.key, ow);
+        await DataStorage.set(`${OverwatchStorage.key}.${uuid}`, { score });
     },
 
     /**
@@ -37,9 +35,7 @@ export const OverwatchStorage = {
     async trackActor(actor: SR5Actor) {
         if (!actor.uuid) return;
         const uuid = Helpers.uuidForStorage(actor.uuid);
-        const ow = OverwatchStorage.getStorage();
-        ow[uuid] = { score: 0 };
-        return DataStorage.set(OverwatchStorage.key, ow);
+        return DataStorage.set(`${OverwatchStorage.key}.${uuid}`, { score: 0 });
     },
 
     /**
@@ -48,9 +44,7 @@ export const OverwatchStorage = {
     async untrackActor(actor: SR5Actor) {
         if (!actor.uuid) return;
         const uuid = Helpers.uuidForStorage(actor.uuid);
-        const ow = OverwatchStorage.getStorage();
-        delete ow[uuid];
-        return DataStorage.set(OverwatchStorage.key, ow);
+        return DataStorage.unset(`${OverwatchStorage.key}.${uuid}`);
     },
 
     /**

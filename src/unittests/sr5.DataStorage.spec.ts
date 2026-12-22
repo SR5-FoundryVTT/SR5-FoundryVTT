@@ -1,6 +1,15 @@
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { DataStorage, DataStorageContent } from "@/module/data/DataStorage";
 import { FLAGS } from "@/module/constants";
+import { SocketMessage } from "@/module/sockets";
+import { SocketMessageFlow } from "@/module/flows/SocketMessageFlow";
+import { OverwatchStorage } from "@/module/storage/OverwatchStorage";
+import { NetworkStorage } from "@/module/storage/NetworkStorage";
+import { MarksStorage } from "@/module/storage/MarksStorage";
+import { Helpers } from "@/module/helpers";
+import { SR5Item } from "@/module/item/SR5Item";
+import { SR5Actor } from "@/module/actor/SR5Actor";
+import { SR5TestFactory } from "src/unittests/utils";
 
 /**
  * Coverage for the global data storage backing everything without a FoundryVTT document.
@@ -9,9 +18,10 @@ import { FLAGS } from "@/module/constants";
  * level key and the whole storage is snapshotted and restored, so a failed run can't take
  * the worlds extended tests or marks with it.
  *
+ * Player writes are simulated by having the local user report a player's role and delivering
+ * the captured socket messages afterwards. The server still sees a GM.
+ *
  * Not covered, deliberately:
- * - The non GM branches of set / unset, which hand over to a GM by socket. Quench runs as a
- *   GM, so the branch can't be reached, and neither can the isGM guard in the handlers.
  * - validate(), whose only real behaviour is overwriting the setting with an empty object.
  *   That is exactly the destructive path that mustn't run against a live world.
  */
@@ -148,6 +158,91 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
                 message(FLAGS.UnsetDataStorage, { key: key('fromPlayer') }));
 
             assert.isUndefined(DataStorage.get(key('fromPlayer')));
+        });
+    });
+
+    /** Run an action as a player and return the socket messages it sent, as the GM receives them. */
+    const asPlayer = async (action: () => Promise<unknown>): Promise<Shadowrun.SocketMessageData[]> => {
+        const sent: Shadowrun.SocketMessageData[] = [];
+        const emit = SocketMessage.emitForGM;
+        const user = game.user!;
+        SocketMessage.emitForGM = (type, data) => { sent.push(JSON.parse(JSON.stringify({ type, data }))); };
+        // Shadows the prototype method that both isGM and the ownership checks go through.
+        user.hasRole = (role: keyof typeof CONST.USER_ROLES | CONST.USER_ROLES) =>
+            (typeof role === 'string' ? CONST.USER_ROLES[role] : role) <= CONST.USER_ROLES.PLAYER;
+
+        try {
+            await action();
+        } finally {
+            delete (user as any).hasRole;
+            SocketMessage.emitForGM = emit;
+        }
+        return sent;
+    };
+
+    const deliver = async (sent: Shadowrun.SocketMessageData[]) => {
+        for (const message of sent) {
+            if (message.type === FLAGS.SetDataStorage) await DataStorage._handleSetDataStorageSocketMessage(message);
+            if (message.type === FLAGS.UnsetDataStorage) await DataStorage._handleUnsetDataStorageSocketMessage(message);
+            if (message.type === FLAGS.UpdateDocumentsAsGM) await SocketMessageFlow.handleUpdateDocumentsAsGMMessage(message);
+        }
+    };
+
+    const storageKey = (uuid: string) => Helpers.uuidForStorage(uuid);
+
+    describe('Player writes keep what others wrote in the meantime', () => {
+        const factory = new SR5TestFactory();
+        after(async () => { await factory.destroy(); });
+
+        it('Overwatch scores', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const other = await factory.createActor({ type: 'character' });
+            const untracked = await factory.createActor({ type: 'character' });
+            await OverwatchStorage.setOverwatchScore(actor, 1);
+            await OverwatchStorage.trackActor(untracked);
+
+            const sent = await asPlayer(async () => {
+                await OverwatchStorage.setOverwatchScore(actor, 5);
+                // The player's own next read already sees the write.
+                assert.strictEqual(OverwatchStorage.getOverwatchScore(actor), 5);
+                await OverwatchStorage.untrackActor(untracked);
+            });
+            await OverwatchStorage.setOverwatchScore(other, 3);
+            await deliver(sent);
+
+            assert.strictEqual(OverwatchStorage.getOverwatchScore(actor), 5);
+            assert.strictEqual(OverwatchStorage.getOverwatchScore(other), 3);
+            assert.isFalse(OverwatchStorage.isTrackedActor(untracked));
+        });
+
+        it('networks', async () => {
+            const [master, oldMaster, otherMaster] = ['a', 'b', 'c'].map(id => ({ uuid: `Item.quench${id}` }) as SR5Item);
+            const [slave, otherSlave] = ['d', 'e'].map(id => ({ uuid: `Item.quench${id}` }) as SR5Item);
+            await NetworkStorage.addSlave(oldMaster, slave);
+
+            const sent = await asPlayer(async () => NetworkStorage.addSlave(master, slave, true));
+            await NetworkStorage.addSlave(otherMaster, otherSlave);
+            await deliver(sent);
+
+            const networks = NetworkStorage.getStorage();
+            assert.deepEqual(networks[storageKey(master.uuid!)!], [storageKey(slave.uuid!)]);
+            assert.deepEqual(networks[storageKey(oldMaster.uuid!)], []);
+            assert.deepEqual(networks[storageKey(otherMaster.uuid!)], [storageKey(otherSlave.uuid!)]);
+        });
+
+        it('mark relations', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const other = await factory.createActor({ type: 'character' });
+            const target = await factory.createActor({ type: 'character' });
+            const relations = (document: SR5Actor) => MarksStorage.getStorage()[storageKey(document.uuid!)];
+            await DataStorage.set(`${MarksStorage.key}.${storageKey(actor.uuid!)}`, [target.uuid]);
+
+            const sent = await asPlayer(async () => MarksStorage.storeRelations(actor.uuid!, []));
+            await DataStorage.set(`${MarksStorage.key}.${storageKey(other.uuid!)}`, [target.uuid]);
+            await deliver(sent);
+
+            assert.isUndefined(relations(actor));
+            assert.deepEqual(relations(other), [target.uuid!]);
         });
     });
 }
