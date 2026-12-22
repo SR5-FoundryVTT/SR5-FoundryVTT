@@ -9,6 +9,7 @@ import { SuccessTest } from "@/module/tests/SuccessTest";
 import { NaturalRecoveryStunTest } from "@/module/tests/NaturalRecoveryStunTest";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestDialog } from "../module/apps/dialogs/TestDialog";
+import type { SkillTest } from "@/module/tests/SkillTest";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -730,6 +731,32 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(breakdown(3, 2), '3 + 1');
             assert.strictEqual(breakdown(1, 2), '1 + 2');
             assert.strictEqual(breakdown(5, -2), '5 + -2');
+        });
+    });
+
+    describe('SkillTest dialog selections', () => {
+        it('takes a blank attribute and limit out of the roll, and back in', async () => {
+            const actor = await factory.createActor({
+                type: 'character', system: { attributes: { agility: { base: 3 }, logic: { base: 4 } } },
+            });
+            const action = DataDefaults.createData('action_roll', {
+                test: 'SkillTest', attribute: 'agility', limit: { attribute: 'physical' },
+            });
+            const test = await TestCreator.fromAction(action, actor, { showDialog: false, showMessage: false }) as SkillTest;
+            const names = (field: { changes: { name: string }[] }) => field.changes.map(change => change.name);
+            const select = (attribute: string, limit: string) => {
+                test.data.attribute = attribute as any;
+                test.data.limitSelection = limit;
+                test.prepareBaseValues();
+            };
+
+            select('', '');
+            assert.notInclude(names(test.data.pool), actor.getAttribute('agility')!.label);
+            assert.notInclude(names(test.limit), actor.getLimit('physical')!.label);
+
+            select('logic', 'mental');
+            assert.include(names(test.data.pool), actor.getAttribute('logic')!.label);
+            assert.include(names(test.limit), actor.getLimit('mental')!.label);
         });
     });
 };
