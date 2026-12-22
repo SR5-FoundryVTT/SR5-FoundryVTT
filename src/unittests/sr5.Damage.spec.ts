@@ -214,6 +214,16 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Wound tolerance', () => {
+        it('takes at least one box per wound modifier, however low the tolerance', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { modifiers: { wound_tolerance: -3 } } });
+            assert.strictEqual(actor.system.wounds.value, 0);
+
+            await actor.addDamage(createDamage('physical', 2));
+            assert.strictEqual(actor.system.wounds.value, 2);
+        });
+    });
+
     describe('Matrix Damage', () => {
         it('Should apply damage to device', async () => {
             const device = await factory.createItem({ type: 'device' });
