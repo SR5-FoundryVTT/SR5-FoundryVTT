@@ -131,6 +131,7 @@ export const ExtendedTestFlow = {
      */
     async handleTestComplete(test: SuccessTest) {
         try {
+            if (test.extended && test.data.replacesMessageUuid && await ExtendedTestFlow.recordEdgeResult(test)) return;
             if (test.data.extendedManagedId) return;
             if (test.extended && !test.data.extendedRoll) {
                 await ExtendedTestFlow.registerFromTest(test);
@@ -138,6 +139,18 @@ export const ExtendedTestFlow = {
         } catch (error) {
             console.error('Shadowrun 5e | Failed to process extended test result', error, test);
         }
+    },
+
+    /**
+     * The record a roll belongs to. Messages of older first rolls don't name their record,
+     * but the record knows the message.
+     */
+    managedId(test: SuccessTest, messageUuid: string | undefined): string | undefined {
+        if (test.data.extendedManagedId) return test.data.extendedManagedId;
+        if (!messageUuid) return undefined;
+
+        return Object.values(ExtendedTestStorage.getAll())
+            .find(record => record.rolls.some(roll => roll.messageUuid === messageUuid))?.id;
     },
 
     /**
@@ -193,6 +206,11 @@ export const ExtendedTestFlow = {
         ExtendedTestFlow._applyStatusTransitions(record);
 
         await ExtendedTestStorage.setRecord(record);
+
+        // Let the message continue this record, instead of an extended test of its own.
+        test.data.extendedManagedId = record.id;
+        await test.saveToMessage();
+
         ui.notifications?.info(game.i18n.format('SR5.ExtendedTestManager.Notifications.Registered', { name: record.name }));
         return record;
     },
@@ -332,6 +350,7 @@ export const ExtendedTestFlow = {
         // Edge can be used on every roll of an extended test.
         delete data.edgeSpent;
         delete data.keptGlitch;
+        delete data.replacesMessageUuid;
 
         if (!record.testData) {
             data.title = record.name;
@@ -430,6 +449,65 @@ export const ExtendedTestFlow = {
     },
 
     /**
+     * Store the result of using Edge on a roll that is already part of a record.
+     *
+     * @returns false when no record contains the roll.
+     */
+    async recordEdgeResult(test: SuccessTest): Promise<boolean> {
+        const replacedUuid = test.data.replacesMessageUuid;
+        const id = ExtendedTestFlow.managedId(test, replacedUuid);
+        if (!id || !replacedUuid) return false;
+
+        if (test.data.extendedManagedId !== id) {
+            test.data.extendedManagedId = id;
+            await test.saveToMessage();
+        }
+
+        if (game.user?.isGM) {
+            await ExtendedTestFlow._applyEdgeResult(id, ExtendedTestFlow._rollEntry(test), replacedUuid);
+        } else if (test.data.messageUuid) {
+            SocketMessage.emitForGM(FLAGS.ApplyExtendedTestRoll, { id, messageUuid: test.data.messageUuid });
+        }
+
+        return true;
+    },
+
+    /**
+     * Replace the result of a roll with the one after using Edge on it, as the GM.
+     *
+     * It's still the same roll: neither time nor the dice pool of the next roll change.
+     */
+    async _applyEdgeResult(id: string, rollEntry: ExtendedTestRollEntry, replacedUuid: string) {
+        const record = ExtendedTestStorage.get(id);
+        if (!record) return;
+
+        const rollingUser = game.users?.get(rollEntry.userId);
+        if (!rollingUser || !ExtendedTestRules.canRoll(record, rollingUser)) return;
+
+        const index = record.rolls.findIndex(roll => roll.messageUuid === replacedUuid);
+        const replaced = record.rolls[index];
+        if (!replaced) return;
+
+        record.rolls[index] = { ...rollEntry, timestamp: replaced.timestamp, worldTime: replaced.worldTime };
+        record.accumulatedHits += rollEntry.hits - replaced.hits;
+        record.log.push({ ...ExtendedTestFlow._logEntry('update', 'accumulatedHits'), userId: rollEntry.userId });
+
+        // A record brought back after it had ended only ends again when this result gives a reason to.
+        const previousStatus = record.status;
+        const changesOutcome = previousStatus === 'failed'
+            || rollEntry.criticalGlitch !== replaced.criticalGlitch
+            || ExtendedTestRules.isComplete(record);
+        if (changesOutcome) {
+            if (previousStatus === 'failed') record.status = 'active';
+            ExtendedTestFlow._applyStatusTransitions(record);
+        }
+
+        await ExtendedTestFlow._persist(record);
+
+        if (record.status !== previousStatus) ExtendedTestFlow._notifyStatus(record);
+    },
+
+    /**
      * Notify about a record having reached a terminal status.
      */
     _notifyStatus(record: ExtendedTestRecord) {
@@ -464,7 +542,7 @@ export const ExtendedTestFlow = {
         const test = await TestCreator.fromMessage(chatMessage.id!);
         if (!test?.evaluated || test.data.extendedManagedId !== id || test.data.messageUuid !== messageUuid) return;
 
-        await ExtendedTestFlow._applyRollResult(id, {
+        const rollEntry = {
             hits: test.hits.value,
             glitch: test.glitched,
             criticalGlitch: test.criticalGlitched,
@@ -473,7 +551,13 @@ export const ExtendedTestFlow = {
             worldTime: game.time.worldTime,
             messageUuid,
             userId: senderId,
-        }, foundry.utils.deepClone(test.data));
+        };
+
+        if (test.data.replacesMessageUuid) {
+            await ExtendedTestFlow._applyEdgeResult(id, rollEntry, test.data.replacesMessageUuid);
+        } else {
+            await ExtendedTestFlow._applyRollResult(id, rollEntry, foundry.utils.deepClone(test.data));
+        }
     },
 
     /**

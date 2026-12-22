@@ -96,6 +96,8 @@ export interface TestData {
     edgeSpent?: boolean
     // The glitch rolled before using second chance, which can't negate it. See SR5#56
     keptGlitch?: 'glitch' | 'critical'
+    // The message with the result this one replaces, after using Edge on it.
+    replacesMessageUuid?: string
 
     // When true this test is an extended test
     extended: boolean
@@ -1066,7 +1068,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!this.extended) return DataDefaults.createData('value_field', { label: 'SR5.ExtendedHits' });
 
         const extendedHits = this.extendedHits;
-        ModifiableValue.addBase(extendedHits, 'SR5.Hits', this.hits.value);
+        ModifiableValue.addBase(extendedHits, 'SR5.Hits', this.unappliedHits);
 
         ModifiableValue.calcTotal(extendedHits, { min: 0 });
 
@@ -1287,6 +1289,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      */
     async markEdgeSpent() {
         this.data.edgeSpent = true;
+        this.data.replacesMessageUuid = this.data.messageUuid;
 
         if (!this.data.messageUuid || !game.user) return;
         const message = await fromUuid(this.data.messageUuid) as ChatMessage | null;
@@ -1829,6 +1832,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         // Edge can be used on every roll of an extended test.
         delete data.edgeSpent;
         delete data.keptGlitch;
+        delete data.replacesMessageUuid;
         const test = new testCls(data as DeepPartial<T>, { actor: this.actor, item: this.item }, this.data.options);
 
         // Remove previous edge usage.
@@ -2355,10 +2359,11 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             }
 
             // Managed extended tests roll through their record, keeping its state current.
-            if (test.data.extendedManagedId) {
-                // Avoid a module cycle: ExtendedTestFlow already imports SuccessTest.
-                const { ExtendedTestFlow } = await import('../flows/ExtendedTestFlow');
-                await ExtendedTestFlow.roll(test.data.extendedManagedId);
+            // Avoid a module cycle: ExtendedTestFlow already imports SuccessTest.
+            const { ExtendedTestFlow } = await import('../flows/ExtendedTestFlow');
+            const managedId = ExtendedTestFlow.managedId(test, test.data.messageUuid);
+            if (managedId) {
+                await ExtendedTestFlow.roll(managedId);
                 return;
             }
 
