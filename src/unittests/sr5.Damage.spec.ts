@@ -3,6 +3,7 @@ import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { DataDefaults } from "../module/data/DataDefaults";
 import { DamageTypeType } from "@/module/types/item/Action";
 import { SR5Item } from "@/module/item/SR5Item";
+import { ConditionRules } from "@/module/rules/ConditionRules";
 
 export const shadowrunDamage = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -57,7 +58,21 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             const damageData = createDamage('physical', 12);
             await character.addDamage(damageData);
             assert.equal(character.system.track.physical.value, 9);
-            assert.equal(character.system.track.physical.overflow.value, 1);
+            assert.equal(character.system.track.physical.overflow.value, 2);
+        });
+    });
+
+    describe('Death by overflow', () => {
+        it('keeps a character alive until the overflow exceeds Body (SR5 p. 170)', async () => {
+            const troll = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 9 } } } });
+
+            await troll.addDamage(createDamage('physical', troll.system.track.physical.max + 9));
+            assert.equal(troll.system.track.physical.overflow.value, 9);
+            assert.isFalse(ConditionRules.determineDefeatedStatus(troll).dead);
+
+            await troll.addDamage(createDamage('physical', 1));
+            assert.equal(troll.system.track.physical.overflow.value, 10);
+            assert.isTrue(ConditionRules.determineDefeatedStatus(troll).dead);
         });
     });
 
