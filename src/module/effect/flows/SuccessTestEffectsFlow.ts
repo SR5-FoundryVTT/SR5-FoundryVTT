@@ -176,10 +176,9 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
      * @param replace Only replace the effects created by the result this test replaces.
      */
     async _applyTargetedEffects(actor: SR5Actor, effectsData: SR5ActiveEffect[], replace: boolean) {
-        const replacesMessageUuid = this.test.data.replacesMessageUuid;
-        // Without a message there is no telling which effects to replace.
-        if (replace && !replacesMessageUuid) return;
-        const replacedUuid = replace ? replacesMessageUuid : undefined;
+        const replacedUuid = replace ? this.test.data.replacesMessageUuid : undefined;
+        // Without any effects to replace, there is nothing to ask a GM for.
+        if (replace && !SuccessTestEffectsFlow._effectsAppliedBy(actor, replacedUuid).length) return;
 
         if (!game.user?.isGM) {
             this._sendCreateTargetedEffectsSocketMessage(actor, effectsData, replacedUuid);
@@ -239,6 +238,14 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
     }
 
     /**
+     * The effects on an actor that the test of this message has created.
+     */
+    static _effectsAppliedBy(actor: SR5Actor, messageUuid: string | undefined) {
+        if (!messageUuid) return [];
+        return actor.effects.filter(effect => effect.getFlag(SYSTEM_NAME, FLAGS.AppliedByMessage) === messageUuid);
+    }
+
+    /**
      * Create a set of effects on the targeted actor, user must have permissions.
      * @param actor The actor to create the effects on.
      * @param effectsData The effects data to be applied;
@@ -246,7 +253,7 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
      */
     static async _createTargetedEffectsAsGM(actor: SR5Actor, effectsData: SR5ActiveEffect[], replacedUuid?: string) {
         if (replacedUuid) {
-            const replaced = actor.effects.filter(effect => effect.getFlag(SYSTEM_NAME, FLAGS.AppliedByMessage) === replacedUuid);
+            const replaced = SuccessTestEffectsFlow._effectsAppliedBy(actor, replacedUuid);
             if (!replaced.length) return;
             await actor.deleteEmbeddedDocuments('ActiveEffect', replaced.map(effect => effect.id!));
         }

@@ -34,7 +34,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
     const { describe, it, after, beforeEach, afterEach } = context;
     const assert: Chai.AssertStatic = context.assert;
 
-    const silent = { showDialog: false, showMessage: false };
+    const chat = { showDialog: false, showMessage: true };
 
     const randomUniform = CONFIG.Dice.randomUniform;
     let faces: number[] = [];
@@ -95,9 +95,11 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
     const edgeLeft = (actor: SR5Actor) => actor.getEdge().uses;
 
-    /** Rebuild a test the way it's restored from its chat message. */
-    const restore = <T extends SuccessTest<any>>(test: T): T =>
-        TestCreator._fromMessageTestData(JSON.parse(JSON.stringify(test.toJSON()))) as unknown as T;
+    /** Restore a test from the chat message it was saved to. */
+    const restore = async <T extends SuccessTest<any>>(test: T): Promise<T> => {
+        const { id } = foundry.utils.parseUuid(test.data.messageUuid!)!;
+        return await TestCreator.fromMessage(id) as unknown as T;
+    };
 
     const execute = async <T extends SuccessTest<any>>(test: T, ...showing: number[]) => {
         faces = showing;
@@ -105,13 +107,13 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         return test;
     };
     const secondChance = async <T extends SuccessTest<any>>(test: T, ...showing: number[]) => {
-        const restored = restore(test);
+        const restored = await restore(test);
         faces = showing;
         await restored.executeWithSecondChance();
         return restored;
     };
     const pushTheLimit = async <T extends SuccessTest<any>>(test: T, ...showing: number[]) => {
-        const restored = restore(test);
+        const restored = await restore(test);
         faces = showing;
         await restored.executeWithPushTheLimit();
         return restored;
@@ -122,8 +124,8 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         prepared.pool.base = pool;
         return Object.assign(prepared, data);
     };
-    const createTest = (actor: SR5Actor, pool: number, options = silent) =>
-        new SuccessTest(testData(pool), { actor }, options);
+    const createTest = (actor: SR5Actor, pool: number) =>
+        new SuccessTest(testData(pool), { actor }, chat);
 
     const damage = (value: number) => DataDefaults.createData('damage', { base: value, value });
 
@@ -139,7 +141,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
                 },
             }] as any) as SR5Item<'spell'>[];
 
-            const cast = await TestCreator.fromItem(spell, caster, silent) as SpellCastingTest;
+            const cast = await TestCreator.fromItem(spell, caster, chat) as SpellCastingTest;
             await cast._prepareExecution();
             cast.data.force = 6;
             cast.prepareBaseValues();
@@ -151,7 +153,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         };
         const defend = async (cls: typeof CombatSpellDefenseTest | typeof PhysicalDefenseTest, defender: SR5Actor) => {
             const data = await cls._getOpposedActionTestData(await castIndirectSpell(), defender, 'messageId');
-            return execute(new cls(data as any, { source: defender }, silent) as PhysicalDefenseTest);
+            return execute(new cls(data as any, { source: defender }, chat) as PhysicalDefenseTest);
         };
         const createToken = async (actor: SR5Actor) => {
             const scene = await factory.createScene({});
@@ -163,11 +165,12 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         for (const cls of [CombatSpellDefenseTest, PhysicalDefenseTest]) {
             it(`keeps the Force of an indirect spell when Edge is used on a ${cls.name}`, async () => {
                 const defender = await createActor({ attributes: { reaction: { base: 3 }, intuition: { base: 3 } } });
-                const defense = await defend(cls, defender);
-                assert.strictEqual(defense.data.incomingDamage.value, 6);
-                assert.strictEqual(defense.data.incomingDamage.ap.value, -6);
+                for (const useEdge of [secondChance, pushTheLimit]) {
+                    const defense = await defend(cls, defender);
+                    assert.strictEqual(defense.data.incomingDamage.value, 6);
+                    assert.strictEqual(defense.data.incomingDamage.ap.value, -6);
 
-                for (const rerolled of [await secondChance(defense, 5), await pushTheLimit(defense, 5)]) {
+                    const rerolled = await useEdge(defense, 5);
                     assert.strictEqual(rerolled.hits.value, 1);
                     assert.strictEqual(rerolled.data.incomingDamage.value, 6);
                     assert.strictEqual(rerolled.data.incomingDamage.ap.value, -6);
@@ -189,7 +192,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
         it('keeps incoming drain entered by hand', async () => {
             const against = { type: 'SpellCastingTest', drainDamage: damage(6) };
-            const drain = new DrainTest(testData(10, { against }), { actor: await createActor() }, silent);
+            const drain = new DrainTest(testData(10, { against }), { actor: await createActor() }, chat);
             assert.strictEqual(drain.data.incomingDrain.value, 6);
             drain.data.incomingDrain.base = 8;
             await execute(drain, 5, 5, 5);
@@ -202,7 +205,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
         it('keeps incoming fade entered by hand', async () => {
             const against = { type: 'ComplexFormTest', fadeDamage: damage(6) };
-            const fade = new FadeTest(testData(10, { against }), { actor: await createActor() }, silent);
+            const fade = new FadeTest(testData(10, { against }), { actor: await createActor() }, chat);
             fade.data.incomingFade.base = 8;
             await execute(fade, 5, 5, 5);
             assert.strictEqual(fade.data.modifiedFade.value, 5);
@@ -216,7 +219,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             const following = { modifiedDamage: damage(6) };
             // The damage before the defense isn't the damage to resist.
             const data = testData(10, { following, incomingDamage: damage(4) });
-            const resist = new PhysicalResistTest(data, { actor: await createActor() }, silent);
+            const resist = new PhysicalResistTest(data, { actor: await createActor() }, chat);
             assert.strictEqual(resist.data.incomingDamage.value, 6);
             resist.data.incomingDamage.base = 8;
             await execute(resist, 5, 5, 5);
@@ -231,7 +234,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
     describe('natural recovery', () => {
         it('heals only the new hits of Second Chance', async () => {
             const actor = await createActor({ track: { stun: { value: 6 } } });
-            const recovery = await execute(new NaturalRecoveryStunTest(testData(12), { actor }, silent), 5, 5);
+            const recovery = await execute(new NaturalRecoveryStunTest(testData(12), { actor }, chat), 5, 5);
             assert.strictEqual(actor.getStunTrack()?.value, 4);
 
             await secondChance(recovery, 5);
@@ -240,7 +243,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
         it('heals only the new hits of Push the Limit', async () => {
             const actor = await createActor({ track: { physical: { value: 6 } } });
-            const recovery = await execute(new NaturalRecoveryPhysicalTest(testData(12), { actor }, silent), 5, 5);
+            const recovery = await execute(new NaturalRecoveryPhysicalTest(testData(12), { actor }, chat), 5, 5);
             assert.strictEqual(actor.getPhysicalTrack()?.value, 4);
 
             await pushTheLimit(recovery, 5);
@@ -255,7 +258,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
                 type: 'SuccessTest', categories: ['matrix'], sourceActorUuid: hacker.uuid,
                 action: DataDefaults.createData('action_roll', { limit: { attribute: 'sleaze' } } as any),
             });
-            const defense = new OpposedTest(testData(10, { against }), { actor: await createActor() }, silent);
+            const defense = new OpposedTest(testData(10, { against }), { actor: await createActor() }, chat);
 
             await execute(defense, 5, 5, 5);
             await until(() => hacker.getOverwatchScore() !== 0);
@@ -280,7 +283,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
                 await withSetting(FLAGS.AutomateMultiDefenseModifier, true, () => withCombat(defender, 10, async () => {
                     const data = { against: testData(5, { sourceItemUuid: spell.uuid, force: 1 }), sourceItemUuid: spell.uuid };
-                    const defend = () => new cls(testData(10, foundry.utils.deepClone(data)), { source: defender, actor: defender }, silent) as PhysicalDefenseTest;
+                    const defend = () => new cls(testData(10, foundry.utils.deepClone(data)), { source: defender, actor: defender }, chat) as PhysicalDefenseTest;
 
                     const defense = await execute(defend());
                     await until(() => penalty() !== 0);
@@ -314,7 +317,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
         it('is refused on the message Edge was already used on', async () => {
             const actor = await createActor();
-            const test = await execute(createTest(actor, 5, { showDialog: false, showMessage: true }));
+            const test = await execute(createTest(actor, 5));
             const fromMessage = async () => (await TestCreator.fromMessage(messageIds[0]))!;
 
             await (await fromMessage()).executeWithSecondChance();
@@ -333,7 +336,8 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         it('is refused on a rerolled test saved without a record of its Edge use', async () => {
             const actor = await createActor();
             const rerolled = await secondChance(await execute(createTest(actor, 5)));
-            delete (rerolled.data as any).edgeSpent;
+            rerolled.data.edgeSpent = false;
+            await rerolled.saveToMessage();
 
             await pushTheLimit(rerolled);
             assert.strictEqual(edgeLeft(actor), 2);
@@ -347,7 +351,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             first.data.extendedManagedId = 'quenchNoRecord00';
             const rerolled = await secondChance(await execute(first));
 
-            const next = (await restore(rerolled).executeAsExtended())!;
+            const next = (await (await restore(rerolled)).executeAsExtended())!;
             assert.lengthOf(next.rolls, 1);
             await secondChance(next);
             assert.strictEqual(edgeLeft(actor), 1);
@@ -402,7 +406,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             const rerolled = await secondChance(test, 5, 5, 5, 5, 5, 5, 5, 5, 5);
             assert.strictEqual(rerolled.hits.value, 10);
             assert.strictEqual(edgeLeft(actor), 2);
-            for (const result of [rerolled, restore(rerolled)]) {
+            for (const result of [rerolled, await restore(rerolled)]) {
                 assert.isTrue(result.glitched);
                 assert.isFalse(result.criticalGlitched);
             }
@@ -414,7 +418,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
             const rerolled = await secondChance(test, 5, 5, 5, 5, 5);
             assert.strictEqual(rerolled.hits.value, 5);
-            for (const result of [rerolled, restore(rerolled)])
+            for (const result of [rerolled, await restore(rerolled)])
                 assert.isTrue(result.criticalGlitched);
         });
 
@@ -424,7 +428,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             first.data.extendedManagedId = 'quenchNoRecord00';
             const rerolled = await secondChance(await execute(first, 1, 1, 1));
 
-            const next = (await restore(rerolled).executeAsExtended())!;
+            const next = (await (await restore(rerolled)).executeAsExtended())!;
             assert.isFalse(next.glitched);
         });
     });
@@ -440,7 +444,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             const weapon = await createWeapon(actor, {
                 category: 'melee', action: { test: 'MeleeAttackTest' }, ammo: { current: { value: 2, max: 2 } },
             });
-            const attack = await execute(await TestCreator.fromItem(weapon, actor, silent) as MeleeAttackTest);
+            const attack = await execute(await TestCreator.fromItem(weapon, actor, chat) as MeleeAttackTest);
             assert.strictEqual(weapon.system.ammo.current.value, 1);
 
             await pushTheLimit(attack);
@@ -454,7 +458,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
                 category: 'melee', action: { test: 'MeleeAttackTest' }, ammo: { current: { value: 1, max: 1 } },
             });
             await withSetting(FLAGS.MustHaveRessourcesOnTest, true, async () => {
-                const attack = await execute(await TestCreator.fromItem(weapon, actor, silent) as MeleeAttackTest);
+                const attack = await execute(await TestCreator.fromItem(weapon, actor, chat) as MeleeAttackTest);
                 assert.strictEqual(weapon.system.ammo.current.value, 0);
 
                 const rerolled = await pushTheLimit(attack, 5);
@@ -475,7 +479,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             await withSetting(FLAGS.MustHaveRessourcesOnTest, true, async () => {
                 for (const weapon of attacks) {
                     await actor.update({ system: { attributes: { edge: { uses: 1 } } } });
-                    const attack = await execute((await TestCreator.fromItem(weapon, actor, silent))!);
+                    const attack = await execute((await TestCreator.fromItem(weapon, actor, chat))!);
                     await actor.update({ system: { attributes: { edge: { uses: 0 } } } });
 
                     const rerolled = await pushTheLimit(attack, 5);
@@ -493,7 +497,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             const suppression = SR5.fireModes.find(mode => mode.suppression)!;
             await weapon.setLastFireMode(suppression);
 
-            const attack = await execute(await TestCreator.fromItem(weapon, actor, silent) as RangedAttackTest);
+            const attack = await execute(await TestCreator.fromItem(weapon, actor, chat) as RangedAttackTest);
             assert.strictEqual(attack.data.fireMode.label, suppression.label);
             assert.strictEqual(weapon.system.ammo.current.value, 30 - suppression.value);
 
@@ -508,7 +512,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
 
     describe('cost of an active defense', () => {
         const defend = (actor: SR5Actor, data: object = {}) =>
-            new PhysicalDefenseTest(testData(5, { against: testData(5), iniMod: -5, ...data }), { source: actor, actor }, silent);
+            new PhysicalDefenseTest(testData(5, { against: testData(5), iniMod: -5, ...data }), { source: actor, actor }, chat);
 
         it('is refused with an Initiative Score of 0', async () => {
             const actor = await createActor();
@@ -538,7 +542,6 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         });
     });
     describe('effects on the target', () => {
-        const chat = { showDialog: false, showMessage: true };
         const name = 'Targeted Effect';
 
         const createItem = async (actor: SR5Actor) => {
@@ -558,8 +561,10 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         /** A defense against an item with an effect on its target, which needs three hits to succeed. */
         const defend = async (...showing: number[]) => {
             const attacker = await createActor();
+            return defendAgainst(attacker, await createItem(attacker), ...showing);
+        };
+        const defendAgainst = async (attacker: SR5Actor, item: SR5Item, ...showing: number[]) => {
             const defender = await createActor();
-            const item = await createItem(attacker);
             const data = testData(10, {
                 against: testData(5, { type: 'SuccessTest', sourceItemUuid: item.uuid, sourceActorUuid: attacker.uuid }),
                 sourceItemUuid: item.uuid, sourceActorUuid: defender.uuid,
@@ -609,7 +614,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             await execute(test, 5);
             assert.deepEqual(values(target), [1]);
 
-            const restored = restore(test);
+            const restored = await restore(test);
             restored.targets = targets;
             faces = [5];
             await restored.executeWithSecondChance();
@@ -630,14 +635,22 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
                     delete (game.user as any).hasRole;
                     SocketMessage.emitForGM = emitForGM;
                 }
-                for (const message of sent.filter(message => message.type === FLAGS.CreateTargetedEffects))
-                    await SuccessTestEffectsFlow._handleCreateTargetedEffectsSocketMessage(message);
+                const messages = sent.filter(message => message.type === FLAGS.CreateTargetedEffects);
+                for (const message of messages) await SuccessTestEffectsFlow._handleCreateTargetedEffectsSocketMessage(message);
+                return messages;
             };
 
             it('are replaced by the GM', async () => {
                 const { defender, defense } = await defend(5);
                 await secondChanceAsPlayer(defense, 5);
                 assert.deepEqual(values(defender), [2]);
+            });
+
+            it('need no GM when there are none to remove', async () => {
+                const attacker = await createActor();
+                const [item] = await attacker.createEmbeddedDocuments('Item', [{ type: 'action', name: 'Test Action' }]);
+                const { defense } = await defendAgainst(attacker, item as SR5Item, 5);
+                assert.lengthOf(await secondChanceAsPlayer(defense, 5, 5), 0);
             });
 
             it('are removed by the GM', async () => {
@@ -663,52 +676,73 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             },
         ] as const;
 
+        const createdIds: string[] = [];
+        const existing = () => createdIds.filter(id => game.actors.has(id));
+        let actorHook = 0;
+
+        beforeEach(async () => {
+            createdIds.length = 0;
+            actorHook = Hooks.on('createActor', (actor: SR5Actor) => { if (!actor.pack) createdIds.push(actor.id!); });
+            await deletePack();
+        });
+
+        afterEach(async () => {
+            Hooks.off('createActor', actorHook);
+            await Actor.deleteDocuments(existing().filter(id => !factory.actors.some(actor => actor.id === id)));
+            await deletePack();
+        });
+
         for (const { cls, type, against, rating, prepared, created } of scenarios) {
-            it(`${cls.name} doesn't create a second actor`, async () => {
-                await deletePack();
+            /** A summoner's four hits against one hit of what is summoned from a compendium. */
+            const conjure = async () => {
                 const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
                     type: 'Actor', name: packName, label: 'Edge reroll test',
                 } as any) as any;
-                const createdIds: string[] = [];
-                const hook = Hooks.on('createActor', (actor: SR5Actor) => { if (!actor.pack) createdIds.push(actor.id!); });
-                const existing = () => createdIds.filter(id => game.actors.has(id));
+                const source = await SR5Actor.create({
+                    name: 'Quench conjured', type, system: { attributes: { edge: { base: 3, uses: 3 } } },
+                } as any, { pack: pack.collection }) as SR5Actor;
+                const summoner = await createActor();
+                createdIds.length = 0;
 
-                try {
-                    const summoner = await createActor();
-                    createdIds.length = 0;
-                    const source = await SR5Actor.create({
-                        name: 'Quench conjured', type, system: { attributes: { edge: { base: 3, uses: 3 } } },
-                    } as any, { pack: pack.collection }) as SR5Actor;
+                const summon = testData(10, { type: against, sourceActorUuid: summoner.uuid, [rating]: 6, [prepared]: source.uuid });
+                summon.values.hits = DataDefaults.createData('value_field', { base: 4, value: 4 });
+                summon.values.netHits = DataDefaults.createData('value_field', { base: 4, value: 4 });
+                const data = testData(0, { against: summon });
+                data.threshold.base = 4;
+                const test = await execute(new cls(data, { source: summoner }, chat) as any, 5) as any;
 
-                    const summon = testData(10, { type: against, sourceActorUuid: summoner.uuid, [rating]: 6, [prepared]: source.uuid });
-                    summon.values.hits = DataDefaults.createData('value_field', { base: 4, value: 4 });
-                    summon.values.netHits = DataDefaults.createData('value_field', { base: 4, value: 4 });
-                    const data = testData(0, { against: summon });
-                    data.threshold.base = 4;
-                    const test = await execute(new cls(data, { source: summoner }, silent) as any, 5) as any;
-                    assert.lengthOf(existing(), 1);
-                    const conjured = game.actors.get(existing()[0]) as SR5Actor;
-                    assert.strictEqual(test.data[created], conjured.uuid);
-                    await conjured.update({ system: { attributes: { edge: { base: 3, uses: 3 } } } } as any);
+                assert.lengthOf(existing(), 1);
+                const conjured = game.actors.get(existing()[0]) as SR5Actor;
+                assert.strictEqual(test.data[created], conjured.uuid);
+                await conjured.update({ system: { attributes: { edge: { base: 3, uses: 3 } } } } as any);
+                return { test, conjured, source };
+            };
 
-                    const failed = await secondChance(test, 5) as any;
-                    assert.strictEqual(failed.hits.value, 2);
-                    assert.deepEqual(existing(), [conjured.id]);
-                    assert.strictEqual(failed.data[created], conjured.uuid);
-                    if (type === 'spirit') assert.strictEqual((conjured.system as any).services, 2);
-                    assert.strictEqual(edgeLeft(conjured), 2);
-                    assert.strictEqual(edgeLeft(await fromUuid(source.uuid) as SR5Actor), 3);
+            it(`${cls.name} doesn't create a second actor`, async () => {
+                const { test, conjured, source } = await conjure();
 
-                    // The same roll with enough hits to resist removes what had been conjured.
-                    const succeeded = await secondChance(test, 5, 5, 5) as any;
-                    assert.isTrue(succeeded.success);
-                    assert.lengthOf(existing(), 0);
-                    assert.strictEqual(succeeded.data[created], '');
-                } finally {
-                    Hooks.off('createActor', hook);
-                    await Actor.deleteDocuments(existing());
-                    await deletePack();
-                }
+                const rerolled = await secondChance(test, 5) as any;
+                assert.strictEqual(rerolled.hits.value, 2);
+                assert.deepEqual(existing(), [conjured.id]);
+                assert.strictEqual(rerolled.data[created], conjured.uuid);
+                if (type === 'spirit') assert.strictEqual((conjured.system as any).services, 2);
+                assert.strictEqual(edgeLeft(conjured), 2);
+                assert.strictEqual(edgeLeft(await fromUuid(source.uuid) as SR5Actor), 3);
+            });
+
+            it(`${cls.name} removes the actor when it now resists`, async () => {
+                const { test } = await conjure();
+
+                const rerolled = await secondChance(test, 5, 5, 5) as any;
+                assert.isTrue(rerolled.success);
+                assert.lengthOf(existing(), 0);
+
+                // Its card is still shown, without the removed actor.
+                assert.notStrictEqual(rerolled.data.messageUuid, test.data.messageUuid);
+                const restored = await restore(rerolled);
+                assert.isTrue(restored.success);
+                assert.strictEqual(restored.data[created], '');
+                assert.isUndefined(restored.actor);
             });
         }
 
@@ -723,7 +757,7 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             data.threshold.base = 4;
             const preparations = () => alchemist.items.filter(item => item.type === 'preparation').map(item => (item.system as any).potency.value);
 
-            const test = await execute(new OpposedPreparationForceTest(data, { source: alchemist }, silent) as any, 5) as any;
+            const test = await execute(new OpposedPreparationForceTest(data, { source: alchemist }, chat) as any, 5) as any;
             assert.deepEqual(preparations(), [3]);
 
             await secondChance(test, 5);
