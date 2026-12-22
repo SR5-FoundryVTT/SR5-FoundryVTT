@@ -20,7 +20,7 @@ type DamageElementType = DamageType['element']['base'];
 
 export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
-    const { describe, it, after } = context;
+    const { describe, it, after, afterEach } = context;
     const assert: Chai.AssertStatic = context.assert;
 
     after(async () => { await factory.destroy(); });
@@ -59,6 +59,8 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
     };
 
     describe('Configured defense', () => {
+        afterEach(async () => { await factory.destroy(); });
+
         const attributePool = (actor: SR5Actor, ...names: string[]) =>
             names.reduce((pool, name) => pool + actor.getAttribute(name)!.value, 0);
 
@@ -326,6 +328,8 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
     })
 
     describe('PhysicalDefenseTest', () => {
+        afterEach(async () => { await factory.destroy(); });
+
         it('includes defender reach from Active Effects in melee defense reach modifiers', async () => {
             const attacker = await factory.createActor({ type: 'character' });
             const defender = await factory.createActor({ type: 'character' });
@@ -363,6 +367,77 @@ export const shadowrunAttackTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(defender.system.modifiers.reach, 1);
             assert.strictEqual(defenseTest.data.defenseReach, 1);
             assert.strictEqual(reachModifier?.value, 1);
+        });
+
+        describe('active defenses', () => {
+            const setSkills = async (actor: SR5Actor, skills: Record<string, number>) => {
+                for (const [name, rating] of Object.entries(skills)) {
+                    const skill = actor.items.find(item => item.isType('skill') && item.name === name);
+                    if (skill) await skill.update({ system: { skill: { rating } } });
+                    else await actor.createEmbeddedDocuments('Item', [{ type: 'skill', name, system: { type: 'skill', skill: { category: 'active', rating } } }]);
+                }
+            };
+
+            const createWeapon = async (actor: SR5Actor, name: string, skill: string, equipped = true) => {
+                const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                    type: 'weapon', name, system: { category: 'melee', action: { skill }, technology: { equipped } },
+                }]) as SR5Item<'weapon'>[];
+                return weapon;
+            };
+
+            /** Defend against someone attacking with a sword. */
+            const defendAgainstSword = async (defender: SR5Actor) => {
+                const attacker = await factory.createActor({ type: 'character' });
+                const attack = await prepareAttack(await createWeapon(attacker, 'Sword', 'blades'), attacker);
+                return prepareDefense(PhysicalDefenseTest, attack.data, defender);
+            };
+
+            const select = (defense: { data: { activeDefense: string }, prepareBaseValues(): void, calculateBaseValues(): void }, name: string) => {
+                defense.data.activeDefense = name;
+                defense.prepareBaseValues();
+                defense.calculateBaseValues();
+            };
+
+            describe('parry', () => {
+                it('uses the weapon and skill of the defender', async () => {
+                    const defender = await createDefender();
+                    await setSkills(defender, { 'Blades': 6, 'Clubs': 3 });
+                    await createWeapon(defender, 'Club', 'clubs');
+                    const defense = await defendAgainstSword(defender);
+
+                    assert.strictEqual(defense.data.activeDefenses.parry?.weapon, 'Club');
+                    assert.strictEqual(defense.data.activeDefenses.parry?.value, 3);
+
+                    const pool = defense.pool.value;
+                    select(defense, 'parry');
+                    assert.strictEqual(defense.pool.value, pool + 3);
+                });
+
+                it('uses the equipped weapon the defender is most skilled with', async () => {
+                    const defender = await createDefender();
+                    await setSkills(defender, { 'Blades': 4, 'Clubs': 3, 'Unarmed Combat': 6 });
+                    await createWeapon(defender, 'Club', 'clubs');
+                    await createWeapon(defender, 'Knife', 'blades');
+                    await createWeapon(defender, 'Unarmed Attack', 'unarmed_combat');
+                    const defense = await defendAgainstSword(defender);
+
+                    assert.strictEqual(defense.data.activeDefenses.parry?.weapon, 'Knife');
+                    assert.strictEqual(defense.data.activeDefenses.parry?.value, 4);
+                });
+
+                it('needs an equipped melee weapon and skill with it', async () => {
+                    // SR5 p. 191
+                    const defender = await createDefender();
+                    await setSkills(defender, { 'Blades': 6, 'Clubs': 0, 'Unarmed Combat': 4 });
+                    await createWeapon(defender, 'Packed Sword', 'blades', false);
+                    await createWeapon(defender, 'Club', 'clubs');
+                    await createWeapon(defender, 'Unarmed Attack', 'unarmed_combat');
+                    const defense = await defendAgainstSword(defender);
+
+                    assert.notProperty(defense.data.activeDefenses, 'parry');
+                    assert.strictEqual(defense.data.activeDefenses.block?.value, 4);
+                });
+            });
         });
 
         describe('fire mode', () => {

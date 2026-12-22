@@ -10,8 +10,8 @@ export type ActiveDefenseData = Record<string, { label: Translation, value: numb
 export const ActiveDefenseRules = {
     /**
      * What active defenses are available for the given item? Based on SR5#190 'Active Defenses'
-     * @param item The equipped item used for the attack.
-     * @param actor The actor performing the attack.
+     * @param item The item used for the attack.
+     * @param actor The actor defending against the attack.
      */
     availableActiveDefenses: (item: SR5Item, actor: SR5Actor): ActiveDefenseData => {
         // General purpose active defenses. ()
@@ -36,13 +36,29 @@ export const ActiveDefenseRules = {
             value: actor.findActiveSkill('unarmed_combat')?.value,
             initMod: -5,
         };
-        activeDefenses['parry'] = {
-            label: 'SR5.Parry',
-            weapon: item.name || '',
-            value: actor.findActiveSkill(item.system.action.skill)?.value,
-            initMod: -5,
-        };
+        const parry = ActiveDefenseRules.parryWeapon(actor);
+        if (parry) {
+            activeDefenses['parry'] = {
+                label: 'SR5.Parry',
+                weapon: parry.weapon.name || '',
+                value: parry.skill,
+                initMod: -5,
+            };
+        }
 
         return activeDefenses;
+    },
+
+    /**
+     * The equipped melee weapon an actor is most skilled with. Without skill there is no parry, see SR5#191.
+     *
+     * Weapons using Unarmed Combat are left out, as defending with that skill is a block.
+     */
+    parryWeapon: (actor: SR5Actor): { weapon: SR5Item, skill: number } | undefined => {
+        return actor.getEquippedWeapons()
+            .filter(weapon => weapon.isMeleeWeapon() && weapon.getAction()?.skill !== 'unarmed_combat')
+            .map(weapon => ({ weapon, skill: actor.getSkill(weapon.getAction()?.skill ?? '')?.value ?? 0 }))
+            .filter(({ skill }) => skill > 0)
+            .sort((a, b) => b.skill - a.skill)[0];
     }
 };
