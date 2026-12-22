@@ -258,4 +258,33 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             await hacker.setOverwatchScore(0);
         });
     });
+
+    describe('consecutive defenses', () => {
+        for (const cls of [PhysicalDefenseTest, CombatSpellDefenseTest]) {
+            it(`counts a rerolled ${cls.name} once`, async () => {
+                const [spell] = await (await createActor()).createEmbeddedDocuments('Item', [{
+                    type: 'spell', name: 'Fireball', system: { category: 'combat', type: 'physical', combat: { type: 'indirect' } },
+                }] as any) as SR5Item<'spell'>[];
+                const defender = await createActor();
+                const penalty = () => (defender.system.modifiers as any).multi_defense;
+
+                await withSetting(FLAGS.AutomateMultiDefenseModifier, true, () => withCombat(defender, 10, async () => {
+                    const data = { against: testData(5, { sourceItemUuid: spell.uuid, force: 1 }), sourceItemUuid: spell.uuid };
+                    const defend = () => new cls(testData(10, foundry.utils.deepClone(data)), { source: defender, actor: defender }, silent) as PhysicalDefenseTest;
+
+                    const defense = await execute(defend());
+                    await until(() => penalty() !== 0);
+                    assert.strictEqual(penalty(), -1);
+
+                    await secondChance(defense);
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    assert.strictEqual(penalty(), -1);
+
+                    await execute(defend());
+                    await until(() => penalty() !== -1);
+                    assert.strictEqual(penalty(), -2);
+                }));
+            });
+        }
+    });
 };
