@@ -343,4 +343,12 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             assert.strictEqual(edgeLeft(actor), 1);
         });
     });
+
+    it('refuses Second Chance without dice to reroll and keeps the Edge', async () => {
+        const actor = await createActor();
+        const rerolled = await secondChance(await execute(createTest(actor, 2), 5, 6));
+
+        assert.lengthOf(rerolled.rolls, 1);
+        assert.strictEqual(edgeLeft(actor), 3);
+    });
 };

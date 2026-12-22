@@ -1321,7 +1321,22 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return false;
         }
 
+        if (this.secondChanceDice <= 0) {
+            ui.notifications?.warn('SR5.Warnings.CantSecondChanceWithoutNoneHits', { localize: true });
+            return false;
+        }
+
         return true;
+    }
+
+    /**
+     * The dice of the last roll without a hit, which second chance would roll again.
+     *
+     * Since only ONE edge can be spent on a roll, the last roll is always the original one.
+     */
+    get secondChanceDice(): number {
+        const lastRoll = this.rolls[this.rolls.length - 1];
+        return lastRoll ? lastRoll.poolThrown - lastRoll.hits : 0;
     }
 
     /**
@@ -1396,15 +1411,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return;
         }
 
-        // Since only ONE edge can be spent on a test, last roll will either be a
-        // - the original dice pool
-        // - an extending dice pool
-        const lastRoll = this.rolls[this.rolls.length - 1];
-        const dice = lastRoll.poolThrown - lastRoll.hits;
-        if (dice <= 0) {
-            ui.notifications?.warn('SR5.Warnings.CantSecondChanceWithoutNoneHits', { localize: true });
-            return this;
-        }
+        const dice = this.secondChanceDice;
+        if (dice <= 0) return;
 
         // Apply second chance modifiers.
         // Overwrite existing, as only ONE edge per test is allowed, therefore stacking is not possible.
