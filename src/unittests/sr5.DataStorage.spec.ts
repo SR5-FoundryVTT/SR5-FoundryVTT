@@ -4,6 +4,7 @@ import { FLAGS } from "@/module/constants";
 import { SocketMessage } from "@/module/sockets";
 import { SocketMessageFlow } from "@/module/flows/SocketMessageFlow";
 import { OverwatchStorage } from "@/module/storage/OverwatchStorage";
+import { OverwatchScoreTracker } from "@/module/apps/gmtools/OverwatchScoreTracker";
 import { NetworkStorage } from "@/module/storage/NetworkStorage";
 import { MarksStorage } from "@/module/storage/MarksStorage";
 import { Helpers } from "@/module/helpers";
@@ -243,6 +244,32 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
 
             assert.isUndefined(relations(actor));
             assert.deepEqual(relations(other), [target.uuid!]);
+        });
+    });
+
+    describe('Deleted documents', () => {
+        const factory = new SR5TestFactory();
+        after(async () => { await factory.destroy(); });
+
+        it('are dropped from the Overwatch tracker', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await OverwatchStorage.trackActor(actor);
+            const deleted = ['Actor_quenchDeleted', 'Actor_quenchGone'];
+            for (const key of deleted)
+                await DataStorage.set(`${OverwatchStorage.key}.${key}`, { score: 2 });
+
+            const tracker = new OverwatchScoreTracker();
+            try {
+                await tracker.render({ force: true });
+
+                assert.isTrue(tracker.rendered);
+                assert.notInclude(tracker.actors, null);
+                assert.include(tracker.actors, actor);
+                for (const key of deleted)
+                    assert.isUndefined(OverwatchStorage.getStorage()[key]);
+            } finally {
+                if (tracker.rendered) await tracker.close();
+            }
         });
     });
 }

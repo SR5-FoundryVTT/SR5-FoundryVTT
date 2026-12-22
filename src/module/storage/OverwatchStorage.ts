@@ -55,18 +55,15 @@ export const OverwatchStorage = {
         const uuids = Object.keys(ow).map(uuid => Helpers.uuidFromStorage(uuid));
         const documents = uuids.map(uuid => ({uuid, document: fromUuidSync(uuid)}));
         
-        // Remove any deleted actors.
-        const deletedActors = documents.filter(({document}) => document === null);
-        if (deletedActors.length > 0) {
-            deletedActors.forEach(({uuid}) => {
-                const uuidStorage = Helpers.uuidForStorage(uuid);
-                delete ow[uuidStorage];
-            });
+        // Remove any deleted actors, in one write and only where no socket round trip is needed.
+        const deletedActors = documents.filter(({document}) => !document);
+        if (deletedActors.length > 0 && game.user?.isGM) {
+            for (const {uuid} of deletedActors) delete ow[Helpers.uuidForStorage(uuid)];
             // Ignore promise, as this can be handled in background.
             void DataStorage.set(OverwatchStorage.key, ow);
         }
 
-        return documents.filter(document => document !== null).map(({document}) => document) as SR5Actor[];
+        return documents.filter(({document}) => document).map(({document}) => document) as SR5Actor[];
     },
 
     /**
