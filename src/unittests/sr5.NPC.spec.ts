@@ -70,4 +70,24 @@ export const shadowrunNPC = (context: QuenchBatchContext) => {
             assert.isTrue(ConditionRules.determineDefeatedStatus(grunt).dead);
         });
     });
+
+    describe('NPC metatype armor', () => {
+        const createTroll = (is_npc: boolean) => factory.createActor({ type: 'character', system: { is_npc, metatype: 'troll' } });
+
+        it('gives a troll NPC +1 armor, on top of worn armor (SR5 p. 380)', async () => {
+            const troll = await createTroll(true);
+            assert.strictEqual(troll.system.armor.rating.value, 1);
+
+            await troll.createEmbeddedDocuments('Item', [{ type: 'armor', name: 'Jacket', system: { armor: { base: 12 }, technology: { equipped: true } } }]);
+            assert.strictEqual(troll.system.armor.rating.value, 13);
+
+            troll.prepareData();
+            assert.strictEqual(troll.system.armor.rating.value, 13);
+        });
+
+        it('gives a troll player character no extra armor', async () => {
+            const troll = await createTroll(false);
+            assert.strictEqual(troll.system.armor.rating.value, 0);
+        });
+    });
 };
