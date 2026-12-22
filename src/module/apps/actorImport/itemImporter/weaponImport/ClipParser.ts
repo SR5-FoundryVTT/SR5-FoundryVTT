@@ -25,7 +25,7 @@ export class ClipParser extends Parser<'ammo'> {
         system.accuracy = Number(ammobonus.weaponbonusacc) || 0;
 
         if (ammobonus.weaponbonusdamage != null) {
-            system.damage = Number(/(\d+)/.exec(ammobonus.weaponbonusdamage_english)?.pop()) || 0;
+            system.damage = Number(/^\s*([+-]?\d+)/.exec(ammobonus.weaponbonusdamage_english)?.[1]) || 0;
             system.damageType = /S/.exec(ammobonus.weaponbonusdamage_english)?.pop() === 'S' ? 'stun' : 'physical';
             system.element = /\(e\)/.exec(ammobonus.weaponbonusdamage_english || '')?.pop() === '(e)' ? 'electricity' : '';
         }

@@ -7,6 +7,8 @@ import { SR5TestFactory } from 'src/unittests/utils';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { ImportHelper as IH } from '@/module/apps/itemImport/helper/ImportHelper';
 import { CharacterImporter as CI, ImportOptionsType } from '../../module/apps/actorImport/characterImporter/CharacterImporter';
+import { ClipParser } from '@/module/apps/actorImport/itemImporter/weaponImport/ClipParser';
+import { AmmoParser } from '@/module/apps/actorImport/itemImporter/weaponImport/AmmoParser';
 import { ActorSchema } from '@/module/apps/actorImport/ActorSchema';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 
@@ -267,6 +269,35 @@ export const characterImporterTesting = (context: QuenchBatchContext) => {
             const nonSkillItems = vehicle.items.filter(item => !item.isType('skill'));
             assert.strictEqual(nonSkillItems.length, 2, 'Non-skill item count');
         });
+    });
+
+    describe('Imported ammunition damage', () => {
+        // Chummer's export strings, with the sign of the DV modifier. SR5 p. 433
+        const cases = [
+            { text: '-2S(e)', damage: -2, type: 'stun', element: 'electricity' },
+            { text: '+2P(f)', damage: 2, type: 'physical', element: '' },
+            { text: '-1', damage: -1, type: 'physical', element: '' },
+            { text: '+0', damage: 0, type: 'physical', element: '' },
+        ];
+
+        for (const { text, damage, type, element } of cases) {
+            it(`reads ${text} from gear ammo and from a weapon clip`, async () => {
+                const [gear] = await new AmmoParser().parseItems([{
+                    name: '#QUENCH Ammo', name_english: '#QUENCH Ammo',
+                    weaponbonusdamage_english: text,
+                }] as any);
+                const [clip] = await new ClipParser({ currentammo: '' } as any).parseItems([{
+                    name: '#QUENCH Clip', english_name: '#QUENCH Clip', count: '10',
+                    ammotype: { weaponbonusdamage: text, weaponbonusdamage_english: text },
+                }] as any);
+
+                for (const item of [gear, clip]) {
+                    assert.strictEqual(item.system.damage, damage);
+                    assert.strictEqual(item.system.damageType, type);
+                    assert.strictEqual(item.system.element, element);
+                }
+            });
+        }
     });
 
     describe('Imported initiative', () => {
