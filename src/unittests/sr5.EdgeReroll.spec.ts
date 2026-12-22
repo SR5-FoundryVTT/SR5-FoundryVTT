@@ -476,5 +476,25 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             });
         });
 
+        it('is not used again by a ranged attack, which keeps its fire mode', async () => {
+            const actor = await createActor();
+            const weapon = await createWeapon(actor, {
+                category: 'range', action: { test: 'RangedAttackTest', opposed: { test: 'PhysicalDefenseTest' } },
+                range: { modes: { full_auto: true } }, ammo: { current: { value: 30, max: 30 } },
+            });
+            const suppression = SR5.fireModes.find(mode => mode.suppression)!;
+            await weapon.setLastFireMode(suppression);
+
+            const attack = await execute(await TestCreator.fromItem(weapon, actor, silent) as RangedAttackTest);
+            assert.strictEqual(attack.data.fireMode.label, suppression.label);
+            assert.strictEqual(weapon.system.ammo.current.value, 30 - suppression.value);
+
+            // The weapon being fired in another mode doesn't change what happened.
+            await weapon.setLastFireMode(SR5.fireModes[0]);
+            const rerolled = await pushTheLimit(attack);
+            assert.strictEqual(rerolled.data.fireMode.label, suppression.label);
+            assert.strictEqual(rerolled._opposedTestClass?.name, 'SuppressionDefenseTest');
+            assert.strictEqual(weapon.system.ammo.current.value, 30 - suppression.value);
+        });
     });
 };
