@@ -165,17 +165,19 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
     _collectTargetActorEffectsData(targetActor: SR5Actor) {
         if (this.test.actor === undefined || this.test.item === undefined) return;
 
+        // Expiry is left out: the copy runs its own clock.
+        const options = { applyTo: ['targeted_actor'], ignoreExpiry: true };
         const effectsData: SR5ActiveEffect[] = [];
         const collect = (effect: SR5ActiveEffect) => {
             const trimmed = this._trimToTargetedActorEffectData(effect, targetActor);
             if (trimmed) effectsData.push(trimmed);
         };
 
-        for (const effect of allApplicableDocumentEffects(this.test.item, { applyTo: ['targeted_actor'] })) {
+        for (const effect of allApplicableDocumentEffects(this.test.item, options)) {
             collect(effect);
         }
 
-        for (const effect of allApplicableItemsEffects(this.test.item, { applyTo: ['targeted_actor'], nestedItems: false })) {
+        for (const effect of allApplicableItemsEffects(this.test.item, { ...options, nestedItems: false })) {
             collect(effect);
         }
 
@@ -200,6 +202,10 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
         if (targetedIds.size === 0) return undefined;
 
         const effectData = effect.toObject() as unknown as SR5ActiveEffect;
+
+        // The duration starts when the copy is created on the target.
+        delete (effectData as { start?: unknown }).start;
+        effectData.duration.expired = false;
 
         effectData.system.targets = effectData.system.targets.filter(target => targetedIds.has(target.id));
         effectData.system.changes = effectData.system.changes

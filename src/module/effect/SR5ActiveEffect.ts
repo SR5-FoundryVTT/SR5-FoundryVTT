@@ -93,6 +93,15 @@ export class SR5ActiveEffect extends ActiveEffect {
     }
 
     /**
+     * An effect on an item that only describes what targeted actors receive. Its duration starts
+     * with the copy made for a target, not on the item itself.
+     */
+    get isTargetTemplate(): boolean {
+        return this.parent instanceof SR5Item && !this.system.appliedByTest
+            && this.effectiveTargets.every(target => target.applyTo === 'targeted_actor');
+    }
+
+    /**
      * Resolve the target a change belongs to or undefined if its target no longer exists.
      *
      * Changes created outside of _preCreate and the config sheet (updates, macros, imports) can carry
@@ -145,7 +154,7 @@ export class SR5ActiveEffect extends ActiveEffect {
 
         // Core only anchors `start` for Actor-owned effects. Item-owned temporary effects need an
         // anchor too, otherwise isExpiryTrackable (requires !!start) will never be true for them.
-        if (this.parent instanceof SR5Item && this.isTemporary && !this.start) {
+        if (this.parent instanceof SR5Item && this.isTemporary && !this.start && !this.isTargetTemplate) {
             const combat = this.actor?.inCombat ? (game.combat ?? null) : null;
             this.updateSource({ start: SR5ActiveEffect.getEffectStart(combat) });
         }
@@ -249,8 +258,11 @@ export class SR5ActiveEffect extends ActiveEffect {
     override get isSuppressed(): boolean {
         // Native registry sets duration.expired when the span+boundary are reached. Mirror that suppression
         // here so expired effects are greyed out and not applied, regardless of parent type.
-        if (this.duration.expired) return true;
+        return this.duration.expired || this.isRestricted;
+    }
 
+    /** Whether the state of the parent item currently holds this effect back. */
+    get isRestricted(): boolean {
         if (!(this.parent instanceof SR5Item)) return false;
 
         if (this.restrictsToEquipped && !this.parent.isEquipped()) return true;

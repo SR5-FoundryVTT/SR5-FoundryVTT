@@ -39,6 +39,8 @@ interface ApplicableDocumentEffectOptions {
     applyTo?: string[]
     /** Also yield effects that currently change nothing, for listing them on sheets. */
     includeInactive?: boolean
+    /** Also yield effects whose duration ran out, unless something else holds them back. */
+    ignoreExpiry?: boolean
 }
 
 interface ApplicableItemEffectOptions extends ApplicableDocumentEffectOptions {
@@ -49,7 +51,9 @@ interface ApplicableItemEffectOptions extends ApplicableDocumentEffectOptions {
 
 function isCollected(effect: SR5ActiveEffect, options: ApplicableDocumentEffectOptions) {
     if (options.applyTo?.length && !effect.appliesToAnyOf(options.applyTo)) return false;
-    return !!options.includeInactive || effect.active;
+    if (options.includeInactive) return true;
+    if (options.ignoreExpiry) return !effect.disabled && !effect.isRestricted;
+    return effect.active;
 }
 
 /** A nested item, like ammo or a modification, only takes part while equipped. */

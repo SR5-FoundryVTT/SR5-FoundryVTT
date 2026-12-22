@@ -1866,4 +1866,46 @@ export const shadowrunSR5ActiveEffect = (context: QuenchBatchContext) => {
             assert.isUndefined(test!.data.pool.changes.find(change => change.name === 'Spare'));
         });
     });
+
+    describe('Effects copied to a target', () => {
+        const templateOnWeapon = async (itemData: Record<string, unknown>) => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun', system: { category: 'range' },
+            }]) as SR5Item[];
+            const [effect] = await weapon.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Lingering',
+                ...itemData,
+                system: {
+                    targets: [{ id: 'target', name: 'Target', applyTo: 'targeted_actor' }],
+                    changes: [{ key: 'system.modifiers.global', value: '-1', type: 'add', target: 'target' }],
+                },
+            }] as any) as SR5ActiveEffect[];
+            return { actor, weapon, effect };
+        };
+
+        const copyToTarget = async (weapon: SR5Item, actor: any) => {
+            const target = await factory.createActor({ type: 'character' });
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false });
+            const data = new SuccessTestEffectsFlow(test!)._collectTargetActorEffectsData(target)!;
+            return await target.createEmbeddedDocuments('ActiveEffect', data as any) as SR5ActiveEffect[];
+        };
+
+        it('starts now, even when the original ran out', async () => {
+            const { actor, weapon, effect } = await templateOnWeapon({ duration: { value: 60, units: 'seconds' } });
+            await effect.update({ start: { time: game.time.worldTime - 3600 }, duration: { expired: true } } as any);
+
+            const [copy] = await copyToTarget(weapon, actor);
+
+            assert.exists(copy);
+            assert.isFalse(copy.duration.expired);
+            assert.strictEqual(copy.start?.time, game.time.worldTime);
+        });
+
+        it('has no running clock on the item it is copied from', async () => {
+            const { effect } = await templateOnWeapon({ duration: { value: 60, units: 'seconds' } });
+
+            assert.notExists(effect.start);
+        });
+    });
 };
