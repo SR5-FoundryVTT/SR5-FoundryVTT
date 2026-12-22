@@ -3395,7 +3395,7 @@
             "CantReloadWithoutSpareClip": "남은 탄창이 없습니다!",
             "CantSecondChanceWithoutNoneHits": "해당 판정에는 두 번째 기회가 없습니다.  성공 주사위만 남았습니다.",
             "CantSpendMulitplePointsOfEdge": "한 번의 판정 또는 행동에 엣지를 여러 번 소비할 수 없습니다.",
-            "CantCombineBuyHitsWithEdge": "성공 구매는 두 번째 기회와 함께 사용할 수 없습니다.",
+            "CantCombineBuyHitsWithEdge": "성공 구매는 엣지와 함께 사용할 수 없습니다.",
             "CompilationNotConcluded": "컴파일이 완료되지 않았습니다. 페이드 결정을 위해 스프라이트가 컴파일 경쟁 판정을 완료하길 기다려야 합니다.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "액터 없이 판정에서 엣지 점수를 소비할 수 없습니다.",
             "HostItemOnlyAcceptIC": "호스트에는 IC 액터만 추가할 수 있음",

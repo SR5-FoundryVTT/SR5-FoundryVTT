@@ -2293,7 +2293,7 @@
             "CantReloadWithoutSpareClip": "Você está sem carregadores extras!",
             "CantSecondChanceWithoutNoneHits": "Não pode ter uma segunda chance neste teste. Só restam dados de acerto.",
             "CantSpendMulitplePointsOfEdge": "Não pode gastar vários pontos de trunfo em um teste ou ação",
-            "CantCombineBuyHitsWithEdge": "Comprar Acertos não pode ser combinado com Segunda Chance.",
+            "CantCombineBuyHitsWithEdge": "Comprar Acertos não pode ser combinado com Trunfo.",
             "CompilationNotConcluded": "Compilação incompleta. Aguarde o sprite se opor à compilação para determinar o enfraquecimento.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Pontos de trunfo não podem ser gastos em testes sem atores",
             "HostItemOnlyAcceptIC": "Apenas atores GELOs podem ser adicionados aos hosts",

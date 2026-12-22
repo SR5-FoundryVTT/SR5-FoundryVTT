@@ -3513,7 +3513,7 @@
             "CantReloadWithoutSpareClip": "You're out of spare clips!",
             "CantSecondChanceWithoutNoneHits": "Can't second chance this test. Only hit-dice left.",
             "CantSpendMulitplePointsOfEdge": "Can't spend multiple points of edge on one test or action",
-            "CantCombineBuyHitsWithEdge": "Buy Hits can't be combined with Second Chance.",
+            "CantCombineBuyHitsWithEdge": "Buy Hits can't be combined with Edge.",
             "CompilationNotConcluded": "Compilation incomplete. Wait for sprite to oppose compilation to determine fade.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Edge points can't be spent on tests without actors",
             "HostItemOnlyAcceptIC": "Only IC actors can be added to hosts",
