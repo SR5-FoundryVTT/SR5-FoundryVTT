@@ -5,9 +5,12 @@ import { SR5Item } from '@/module/item/SR5Item';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
+import { DrainTest } from '@/module/tests/DrainTest';
+import { FadeTest } from '@/module/tests/FadeTest';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import { SpellCastingTest } from '@/module/tests/SpellCastingTest';
+import { PhysicalResistTest } from '@/module/tests/PhysicalResistTest';
 import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
 import { CombatSpellDefenseTest } from '@/module/tests/CombatSpellDefenseTest';
 
@@ -171,5 +174,44 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             assert.strictEqual(edgeLeft(token.actor as SR5Actor), 2);
         });
 
+        it('keeps incoming drain entered by hand', async () => {
+            const against = { type: 'SpellCastingTest', drainDamage: damage(6) };
+            const drain = new DrainTest(testData(10, { against }), { actor: await createActor() }, silent);
+            assert.strictEqual(drain.data.incomingDrain.value, 6);
+            drain.data.incomingDrain.base = 8;
+            await execute(drain, 5, 5, 5);
+            assert.strictEqual(drain.data.modifiedDrain.value, 5);
+
+            const rerolled = await secondChance(drain, 5);
+            assert.strictEqual(rerolled.data.incomingDrain.value, 8);
+            assert.strictEqual(rerolled.data.modifiedDrain.value, 4);
+        });
+
+        it('keeps incoming fade entered by hand', async () => {
+            const against = { type: 'ComplexFormTest', fadeDamage: damage(6) };
+            const fade = new FadeTest(testData(10, { against }), { actor: await createActor() }, silent);
+            fade.data.incomingFade.base = 8;
+            await execute(fade, 5, 5, 5);
+            assert.strictEqual(fade.data.modifiedFade.value, 5);
+
+            const rerolled = await secondChance(fade, 5);
+            assert.strictEqual(rerolled.data.incomingFade.value, 8);
+            assert.strictEqual(rerolled.data.modifiedFade.value, 4);
+        });
+
+        it('keeps incoming damage of a resist test entered by hand', async () => {
+            const following = { modifiedDamage: damage(6) };
+            // The damage before the defense isn't the damage to resist.
+            const data = testData(10, { following, incomingDamage: damage(4) });
+            const resist = new PhysicalResistTest(data, { actor: await createActor() }, silent);
+            assert.strictEqual(resist.data.incomingDamage.value, 6);
+            resist.data.incomingDamage.base = 8;
+            await execute(resist, 5, 5, 5);
+            assert.strictEqual(resist.data.modifiedDamage.value, 5);
+
+            const rerolled = await secondChance(resist, 5);
+            assert.strictEqual(rerolled.data.incomingDamage.value, 8);
+            assert.strictEqual(rerolled.data.modifiedDamage.value, 4);
+        });
     });
 };
