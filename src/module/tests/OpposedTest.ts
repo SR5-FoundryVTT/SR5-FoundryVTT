@@ -164,6 +164,22 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
     }
 
     /**
+     * The active side needs net hits to win, so a tie goes to the opposing side even without any hits.
+     *
+     * The threshold holds the net hits of the active test.
+     */
+    override get success(): boolean {
+        return this.hits.value >= this.threshold.value;
+    }
+
+    /**
+     * The original test is over, therefore a success without a threshold is certain.
+     */
+    override get showSuccessLabel(): boolean {
+        return this.success;
+    }
+
+    /**
      * Overwrite SuccessTest#opposed behavior as an OpposedTest can't have another opposed test.
      */
     override get opposed() {

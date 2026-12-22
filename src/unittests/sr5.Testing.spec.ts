@@ -6,6 +6,7 @@ import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { FLAGS, SYSTEM_NAME } from "../module/constants";
 import { SpellCastingTest } from "@/module/tests/SpellCastingTest";
 import { SuccessTest } from "@/module/tests/SuccessTest";
+import { OpposedTest } from "@/module/tests/OpposedTest";
 import { NaturalRecoveryStunTest } from "@/module/tests/NaturalRecoveryStunTest";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestDialog } from "../module/apps/dialogs/TestDialog";
@@ -687,6 +688,62 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             if (test) {
                 await test.toMessage();
             }
+        });
+
+        describe('opposed test ties', () => {
+            const oppose = async (hits: number, opposedHits: number) => {
+                const attacker = await factory.createActor({ type: 'character' });
+                const defender = await factory.createActor({ type: 'character' });
+                const action = await factory.createItem({
+                    type: 'action',
+                    system: { action: { test: 'SuccessTest', attribute: 'body', opposed: { test: 'OpposedTest', attribute: 'reaction' } } },
+                    effects: [{ name: 'Target Effect', system: { targets: [{ id: 't', applyTo: 'targeted_actor' }] } }],
+                } as any);
+
+                const setHits = (test: SuccessTest, value: number) => {
+                    test.rolls = [{ hits: value, glitches: 0, evaluated: () => true, toJSON: () => ({}) } as any];
+                    test.data.evaluated = true;
+                    test.calculateDerivedValues();
+                };
+
+                const options = { showMessage: false, showDialog: false };
+                const test = await TestCreator.fromItem(action, attacker, options);
+                await test!._prepareExecution();
+                setHits(test!, hits);
+
+                const data = await OpposedTest._getOpposedActionTestData(test!.data, defender, '');
+                const opposed = new OpposedTest(data!, { actor: defender, source: defender }, options);
+                await opposed._prepareExecution();
+                setHits(opposed, opposedHits);
+                await opposed.processResults();
+                await opposed.afterTestComplete();
+
+                return { opposed, defender };
+            };
+
+            it('is won by the defender when neither side has a hit', async () => {
+                const { opposed, defender } = await oppose(0, 0);
+
+                assert.isTrue(opposed.success);
+                assert.isFalse(opposed.failure);
+                assert.strictEqual(opposed.outcomeLabel, opposed.successLabel);
+                assert.strictEqual(defender.effects.size, 0);
+            });
+
+            it('is won by the defender when both sides have the same hits', async () => {
+                const { opposed, defender } = await oppose(2, 2);
+
+                assert.isTrue(opposed.success);
+                assert.strictEqual(defender.effects.size, 0);
+            });
+
+            it('is lost by the defender with fewer hits', async () => {
+                const { opposed, defender } = await oppose(1, 0);
+
+                assert.isFalse(opposed.success);
+                assert.isTrue(opposed.failure);
+                assert.strictEqual(defender.effects.size, 1);
+            });
         });
     });
 
