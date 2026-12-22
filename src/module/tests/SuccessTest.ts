@@ -92,6 +92,8 @@ export interface TestData {
     // Edge related triggers
     pushTheLimit: boolean
     secondChance: boolean
+    // Edge has been used on this roll, which rules out using it again. See SR5#56
+    edgeSpent?: boolean
 
     // When true this test is an extended test
     extended: boolean
@@ -1270,6 +1272,28 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Has Edge been used on this roll, before or after rolling?
+     *
+     * A second roll only comes from Edge, and is all that shows its use on older messages.
+     */
+    get hasSpentEdge(): boolean {
+        return this.hasPushTheLimit || this.hasSecondChance || !!this.data.edgeSpent || this.rolls.length > 1;
+    }
+
+    /**
+     * Rule out using Edge again, both for this test and the message it has been restored from.
+     */
+    async markEdgeSpent() {
+        this.data.edgeSpent = true;
+
+        if (!this.data.messageUuid || !game.user) return;
+        const message = await fromUuid(this.data.messageUuid) as ChatMessage | null;
+        if (!message?.canUserModify(game.user, 'update')) return;
+
+        await message.update({ [`flags.${SYSTEM_NAME}.${FLAGS.Test}.data.edgeSpent`]: true });
+    }
+
+    /**
      * Determine if this test can use second chance rules.
      * 
      * Use this property to check if a existing test can use this edge rule.
@@ -1292,7 +1316,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return false;
         }
 
-        if (this.hasPushTheLimit || this.hasSecondChance) {
+        if (this.hasSpentEdge) {
             ui.notifications?.warn('SR5.Warnings.CantSpendMulitplePointsOfEdge', { localize: true });
             return false;
         }
@@ -1308,7 +1332,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * SR5#56.
      */
     get canPushTheLimit(): boolean {
-        if (this.hasPushTheLimit || this.hasSecondChance) {
+        if (this.hasSpentEdge) {
             ui.notifications?.warn('SR5.Warnings.CantSpendMulitplePointsOfEdge', { localize: true });
             return false;
         }
@@ -1569,6 +1593,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         const actorConsumedResources = await this.consumeDocumentRessoucesWhenNeeded();
         if (!actorConsumedResources) return this;
 
+        await this.markEdgeSpent();
+
         // Remove second chance to avoid edge consumption on any kind of re-rolls.
         this.data.secondChance = false;
 
@@ -1620,6 +1646,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         const actorConsumedResources = await this.consumeDocumentRessoucesWhenNeeded();
         if (!actorConsumedResources) return this;
+
+        await this.markEdgeSpent();
 
         // Keep push the limit active, to have remove limit during derived value calculation.
         await this.evaluate();
@@ -1779,6 +1807,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!testCls) return;
         // The new test will be incomplete.
         data.evaluated = false;
+        // Edge can be used on every roll of an extended test.
+        delete data.edgeSpent;
         const test = new testCls(data as DeepPartial<T>, { actor: this.actor, item: this.item }, this.data.options);
 
         // Remove previous edge usage.

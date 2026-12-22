@@ -287,4 +287,60 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             });
         }
     });
+
+    describe('one point of Edge per roll', () => {
+        for (const [name, useEdge] of [['Second Chance', secondChance], ['Push the Limit', pushTheLimit]] as const) {
+            it(`is refused on the result of ${name}`, async () => {
+                const actor = await createActor();
+                const rerolled = await useEdge(await execute(createTest(actor, 5)));
+                assert.lengthOf(rerolled.rolls, 2);
+                assert.strictEqual(edgeLeft(actor), 2);
+
+                for (const again of [await secondChance(rerolled), await pushTheLimit(rerolled)])
+                    assert.lengthOf(again.rolls, 2);
+                assert.strictEqual(edgeLeft(actor), 2);
+            });
+        }
+
+        it('is refused on the message Edge was already used on', async () => {
+            const actor = await createActor();
+            const test = await execute(createTest(actor, 5, { showDialog: false, showMessage: true }));
+            const fromMessage = async () => (await TestCreator.fromMessage(messageIds[0]))!;
+
+            await (await fromMessage()).executeWithSecondChance();
+            assert.strictEqual(edgeLeft(actor), 2);
+            assert.lengthOf(messageIds, 2);
+
+            await (await fromMessage()).executeWithSecondChance();
+            await (await fromMessage()).executeWithPushTheLimit();
+            assert.strictEqual(edgeLeft(actor), 2);
+            assert.lengthOf(messageIds, 2);
+            // The message still shows its own result.
+            assert.lengthOf((await fromMessage()).rolls, 1);
+            assert.strictEqual((await fromMessage()).data.messageUuid, test.data.messageUuid);
+        });
+
+        it('is refused on a rerolled test saved without a record of its Edge use', async () => {
+            const actor = await createActor();
+            const rerolled = await secondChance(await execute(createTest(actor, 5)));
+            delete (rerolled.data as any).edgeSpent;
+
+            await pushTheLimit(rerolled);
+            assert.strictEqual(edgeLeft(actor), 2);
+        });
+
+        it('is available again on the next roll of an extended test', async () => {
+            const actor = await createActor();
+            const first = createTest(actor, 5);
+            first.data.extendedInterval = { value: 1, unit: 'hours' };
+            // Marks the roll as part of a record, so it doesn't register one of its own.
+            first.data.extendedManagedId = 'quenchNoRecord00';
+            const rerolled = await secondChance(await execute(first));
+
+            const next = (await restore(rerolled).executeAsExtended())!;
+            assert.lengthOf(next.rolls, 1);
+            await secondChance(next);
+            assert.strictEqual(edgeLeft(actor), 1);
+        });
+    });
 };

@@ -329,6 +329,8 @@ export const ExtendedTestFlow = {
         data.extendedManagedId = record.id;
         // Managed rolls have their own record, don't inherit the message of previous rolls.
         data.messageUuid = undefined;
+        // Edge can be used on every roll of an extended test.
+        delete data.edgeSpent;
 
         if (!record.testData) {
             data.title = record.name;
