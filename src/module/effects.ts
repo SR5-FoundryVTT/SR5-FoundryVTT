@@ -18,7 +18,7 @@ export function prepareSortedEffects(effects: SR5ActiveEffect[], byKey = "name")
 }
 
 /**
- * Collect all enabled Active Effects which are present on any owned or nested Item.
+ * Collect all Active Effects which are present on any owned or nested Item.
  * 
  * TODO: Move into data preparation phase, similar to how actor.effects works.
  * @param document The document to collect item effects from.
@@ -28,24 +28,37 @@ export function prepareSortedEffects(effects: SR5ActiveEffect[], byKey = "name")
 export function prepareSortedItemEffects(document: SR5Actor|SR5Item, options: ApplicableItemEffectOptions = {}): Shadowrun.AllEnabledEffectsSheetData {
     const enabledEffects: Shadowrun.AllEnabledEffectsSheetData = [];
 
-    for (const effect of allApplicableItemsEffects(document, options)) {
+    for (const effect of allApplicableItemsEffects(document, { ...options, includeInactive: true, includeUnfitted: true })) {
         enabledEffects.push(effect);
     }
 
     return prepareSortedEffects(enabledEffects, 'sheetName');
 }
 
-interface ApplicableItemEffectOptions {
-    applyTo?: string[]
-    nestedItems?: boolean
-}
-
 interface ApplicableDocumentEffectOptions {
     applyTo?: string[]
+    /** Also yield effects that currently change nothing, for listing them on sheets. */
+    includeInactive?: boolean
+}
+
+interface ApplicableItemEffectOptions extends ApplicableDocumentEffectOptions {
+    nestedItems?: boolean
+    /** For an item, also yield effects of nested items that aren't equipped, for listing them on sheets. */
+    includeUnfitted?: boolean
+}
+
+function isCollected(effect: SR5ActiveEffect, options: ApplicableDocumentEffectOptions) {
+    if (options.applyTo?.length && !effect.appliesToAnyOf(options.applyTo)) return false;
+    return !!options.includeInactive || effect.active;
+}
+
+/** A nested item, like ammo or a modification, only takes part while equipped. */
+function isFitted(nestedItem: SR5Item) {
+    return !nestedItem.canBeEquipped() || nestedItem.isEquipped();
 }
 
 /**
- * Collect all local effects from a given document.
+ * Collect the active local effects from a given document.
  * 
  * To collect effects of embedded items, use allApplicableItemEffects.
  * 
@@ -53,16 +66,14 @@ interface ApplicableDocumentEffectOptions {
  * @param options.applyTo A iterable of apply-to target values
  */
 export function *allApplicableDocumentEffects(document: SR5Actor|SR5Item, options: ApplicableDocumentEffectOptions = {}) {
-    const applyTo = options.applyTo ?? [];
-
     for (const effect of document.effects) {
-        if (applyTo.length > 0 && !effect.appliesToAnyOf(applyTo)) continue;
-        yield effect;
+        if (isCollected(effect, options)) yield effect;
     }
 }
 
 /**
- * Collect all effects from a documents items and nested items.
+ * Collect the active effects from a documents items and nested items.
+ * Nested items that aren't equipped are skipped, unless unfitted items are included.
  * 
  * @param document Either a actor or item document.
  * @param options.applyTo A iterable of apply-to target values
@@ -70,22 +81,24 @@ export function *allApplicableDocumentEffects(document: SR5Actor|SR5Item, option
  * @returns An iterator effect
  */
 export function *allApplicableItemsEffects(document: SR5Actor|SR5Item, options: ApplicableItemEffectOptions = {}) {
-    const applyTo = options.applyTo ?? [];
     const nestedItems = options.nestedItems ?? true;
 
     for (const item of document.items) {
+        // The items of an item are its nested items.
+        if (document instanceof SR5Item && !options.includeUnfitted && !isFitted(item)) continue;
+
         for (const effect of item.effects) {
-            if (applyTo.length > 0 && !effect.appliesToAnyOf(applyTo)) continue ;
-            yield effect;
+            if (isCollected(effect, options)) yield effect;
         }
 
         if (!nestedItems) continue;
         if (document instanceof SR5Item) continue;
 
         for (const nestedItem of item.items) {
+            if (!options.includeInactive && !isFitted(nestedItem)) continue;
+
             for (const effect of nestedItem.effects) {
-                if (applyTo.length > 0 && !effect.appliesToAnyOf(applyTo)) continue;
-                yield effect;
+                if (isCollected(effect, options)) yield effect;
             }
         }
     }

@@ -269,11 +269,11 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
      * Nested items only change their parent while equipped.
      */
     private applyItemActiveEffects() {
-        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['item'] }))
+        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['item'], includeInactive: true }))
             this.applyEffectChanges(effect, effect.changesForApplyTo('item'));
 
         for (const item of this.items) {
-            for (const effect of allApplicableDocumentEffects(item, { applyTo: ['parent_item'] }))
+            for (const effect of allApplicableDocumentEffects(item, { applyTo: ['parent_item'], includeInactive: true }))
                 this.applyEffectChanges(effect, effect.changesForApplyTo('parent_item'), item.isEquipped());
         }
     }

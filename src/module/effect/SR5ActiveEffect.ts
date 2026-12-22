@@ -429,6 +429,9 @@ export class SR5ActiveEffect extends ActiveEffect {
             return {};
         }
 
+        // Only modifiable values can record a change without applying it.
+        if (change.effect && !change.effect.active) return {};
+
         // In case of non-existent change.key targets, catch errors and log it, but still allow the overall process to continue.
         // An example could be applying test effect changes, and a single misconfigured effect change shouldn't stop the test dialog 
         // from showing up.

@@ -275,17 +275,19 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
      * Reduce effects on test actor and item to those applicable to this test.
      *      
      * Since Foundry Core uses a generator, keep this pattern for consistency.
+     *
+     * Inactive effects are included, so their modifiers can be ticked in the test dialog.
      * 
      */
     *allApplicableEffects(): Generator<{ effect: SR5ActiveEffect, applyTo: string }> {
         // Pool only tests will don't have actors attached.
         if (!this.test.actor) return;
 
-        for (const effect of allApplicableDocumentEffects(this.test.actor, { applyTo: ['test_all'] })) {
+        for (const effect of allApplicableDocumentEffects(this.test.actor, { applyTo: ['test_all'], includeInactive: true })) {
             yield { effect, applyTo: 'test_all' };
         }
 
-        for (const effect of allApplicableItemsEffects(this.test.actor, { applyTo: ['test_all'] })) {
+        for (const effect of allApplicableItemsEffects(this.test.actor, { applyTo: ['test_all'], includeInactive: true })) {
             yield { effect, applyTo: 'test_all' };
         }
 
@@ -306,11 +308,11 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
         }
 
         for (const actor of targetActors.values()) {
-            for (const effect of allApplicableDocumentEffects(actor, { applyTo: ['test_target'] })) {
+            for (const effect of allApplicableDocumentEffects(actor, { applyTo: ['test_target'], includeInactive: true })) {
                 yield { effect, applyTo: 'test_target' };
             }
 
-            for (const effect of allApplicableItemsEffects(actor, { applyTo: ['test_target'] })) {
+            for (const effect of allApplicableItemsEffects(actor, { applyTo: ['test_target'], includeInactive: true })) {
                 yield { effect, applyTo: 'test_target' };
             }
         }
@@ -318,11 +320,11 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
         // Skip tests without an item for apply-to test_item effects.
         if (!this.test.item) return;
 
-        for (const effect of allApplicableDocumentEffects(this.test.item, { applyTo: ['test_item'] })) {
+        for (const effect of allApplicableDocumentEffects(this.test.item, { applyTo: ['test_item'], includeInactive: true })) {
             yield { effect, applyTo: 'test_item' };
         }
 
-        for (const effect of allApplicableItemsEffects(this.test.item, { applyTo: ['test_item'] })) {
+        for (const effect of allApplicableItemsEffects(this.test.item, { applyTo: ['test_item'], includeInactive: true })) {
             yield { effect, applyTo: 'test_item' };
         }
     }
