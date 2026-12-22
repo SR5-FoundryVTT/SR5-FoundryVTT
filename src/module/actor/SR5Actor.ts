@@ -1418,6 +1418,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         update.value = Math.max(trackField.value - healing, 0);
 
         await this.update({ system: { track: { [track]: update } } });
+        await this.applyDefeatedStatus();
     }
 
     async healStunDamage(healing: number) {

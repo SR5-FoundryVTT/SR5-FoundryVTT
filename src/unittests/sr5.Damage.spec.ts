@@ -3,6 +3,8 @@ import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { DataDefaults } from "../module/data/DataDefaults";
 import { DamageTypeType } from "@/module/types/item/Action";
 import { SR5Item } from "@/module/item/SR5Item";
+import { SR5Actor } from "@/module/actor/SR5Actor";
+import { FLAGS, SYSTEM_NAME } from "@/module/constants";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestCreator } from "@/module/tests/TestCreator";
 
@@ -92,6 +94,46 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
 
             assert.strictEqual(test.threshold.value, 13);
         });
+    });
+
+    describe('Defeated status after healing', () => {
+        // An unlinked token's actor knows its token without a canvas.
+        const createTokenActor = async () => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 3 } } } });
+            const scene = await factory.createScene({});
+            const [token] = await scene.createEmbeddedDocuments('Token', [{ name: '#QUENCH', actorId: actor.id, actorLink: false }]) as TokenDocument[];
+            return token.actor as SR5Actor;
+        };
+
+        const withDamageConditions = async (run: () => Promise<void>) => {
+            const previous = game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition);
+            await game.settings.set(SYSTEM_NAME, FLAGS.UseDamageCondition, true);
+            try {
+                await run();
+            } finally {
+                await game.settings.set(SYSTEM_NAME, FLAGS.UseDamageCondition, previous);
+            }
+        };
+
+        const isUnconscious = (actor: SR5Actor) => actor.getStatusEffectsId().has('unconscious');
+
+        it('removes the unconscious status once the Stun track has room', async () => withDamageConditions(async () => {
+            const actor = await createTokenActor();
+            await actor.addDamage(createDamage('stun', actor.getStunTrack()!.max));
+            assert.isTrue(isUnconscious(actor));
+
+            await actor.healStunDamage(1);
+            assert.isFalse(isUnconscious(actor));
+        }));
+
+        it('keeps the unconscious status while the Physical track is still full', async () => withDamageConditions(async () => {
+            const actor = await createTokenActor();
+            await actor.addDamage(createDamage('stun', actor.getStunTrack()!.max));
+            await actor.addDamage(createDamage('physical', actor.getPhysicalTrack()!.max));
+
+            await actor.healStunDamage(1);
+            assert.isTrue(isUnconscious(actor));
+        }));
     });
 
     describe('Matrix Damage', () => {
