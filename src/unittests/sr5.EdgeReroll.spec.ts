@@ -351,4 +351,15 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
         assert.lengthOf(rerolled.rolls, 1);
         assert.strictEqual(edgeLeft(actor), 3);
     });
+
+    it('refuses Push the Limit after buying hits and keeps the Edge', async () => {
+        const actor = await createActor();
+        const test = createTest(actor, 8);
+        test.data.buyHits = true;
+        const pushed = await pushTheLimit(await execute(test));
+
+        assert.strictEqual(pushed.hits.value, 2);
+        assert.lengthOf(pushed.rolls, 1);
+        assert.strictEqual(edgeLeft(actor), 3);
+    });
 };

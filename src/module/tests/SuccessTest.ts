@@ -1347,6 +1347,12 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * SR5#56.
      */
     get canPushTheLimit(): boolean {
+        // Before rolling, the dialog can still turn off buying hits.
+        if (this.evaluated && this.hasBuyHits) {
+            ui.notifications?.warn('SR5.Warnings.CantCombineBuyHitsWithEdge', { localize: true });
+            return false;
+        }
+
         if (this.hasSpentEdge) {
             ui.notifications?.warn('SR5.Warnings.CantSpendMulitplePointsOfEdge', { localize: true });
             return false;
