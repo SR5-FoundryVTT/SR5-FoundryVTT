@@ -1557,6 +1557,42 @@
             },
             "FIELDS": {
                 "thrown": {
+                    "blast": {
+                        "dropoff": {
+                            "hint": "Réduction des dommages par mètre à partir du point d'explosion",
+                            "label": "Chute de l'explosion (par m)"
+                        },
+                        "radius": {
+                            "hint": "Rayon de l'attaque de l'arme, en mètres",
+                            "label": "Rayon d'explosion (m)"
+                        }
+                    },
+                    "ranges": {
+                        "attribute": {
+                            "hint": "Attribut de l'acteur qui multiplie les portées ci-dessus",
+                            "label": "Attribut de portée"
+                        },
+                        "category": {
+                            "hint": "Détermine les portées de l'arme selon sa catégorie. Choisissez « Manuel » si l'arme utilise des valeurs personnalisées",
+                            "label": "Catégorie de portée"
+                        },
+                        "extreme": {
+                            "hint": "Distance de la portée extrême de l'arme, en mètres",
+                            "label": "Portée extrême"
+                        },
+                        "long": {
+                            "hint": "Distance de la portée longue de l'arme, en mètres",
+                            "label": "Portée longue"
+                        },
+                        "medium": {
+                            "hint": "Distance de la portée moyenne de l'arme, en mètres",
+                            "label": "Portée moyenne"
+                        },
+                        "short": {
+                            "hint": "Distance de la portée courte de l'arme, en mètres",
+                            "label": "Portée courte"
+                        }
+                    },
                     "thrown_type": {
                         "hint": "Type d'arme lancée utilisé pour la distance de dispersion. Laissez vide pour les armes lancées sans explosion.",
                         "label": "Type d'arme lancée"

@@ -2335,6 +2335,42 @@
             },
             "FIELDS": {
                 "thrown": {
+                    "blast": {
+                        "dropoff": {
+                            "hint": "A redução de dano por metro a partir da explosão",
+                            "label": "Redução da Explosão (por m)"
+                        },
+                        "radius": {
+                            "hint": "Raio do ataque da arma, em metros",
+                            "label": "Raio da Explosão (m)"
+                        }
+                    },
+                    "ranges": {
+                        "attribute": {
+                            "hint": "Atributo do ator pelo qual multiplicar os alcances acima",
+                            "label": "Atributo de Alcance"
+                        },
+                        "category": {
+                            "hint": "Determina os alcances da arma com base na sua categoria. Selecione 'Manual' se a arma usar valores personalizados",
+                            "label": "Categoria de Alcance"
+                        },
+                        "extreme": {
+                            "hint": "Distância do alcance extremo da arma, em metros",
+                            "label": "Alcance Extremo"
+                        },
+                        "long": {
+                            "hint": "Distância do alcance longo da arma, em metros",
+                            "label": "Alcance Longo"
+                        },
+                        "medium": {
+                            "hint": "Distância do alcance médio da arma, em metros",
+                            "label": "Alcance Médio"
+                        },
+                        "short": {
+                            "hint": "Distância do alcance curto da arma, em metros",
+                            "label": "Alcance Curto"
+                        }
+                    },
                     "thrown_type": {
                         "hint": "Tipo de arma arremessada usado para a distância de dispersão. Deixe vazio para armas arremessadas sem explosão.",
                         "label": "Tipo de Arma Arremessada"

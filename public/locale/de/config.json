@@ -1778,6 +1778,10 @@
                         "hint": "Master zu dem dieses Gerät als Teil eines PAN/WAN geslaved ist.",
                         "label": "Master"
                     },
+                    "max_rating": {
+                        "hint": "Die höchste Stufe, zu der dieses Item gekauft werden kann. Null bedeutet, dass das Item keine Stufenobergrenze hat.",
+                        "label": "Max. Stufe"
+                    },
                     "quantity": {
                         "hint": "Welche Anzahl dieses Gegenstands ist im Inventar?",
                         "label": "Anzahl"
