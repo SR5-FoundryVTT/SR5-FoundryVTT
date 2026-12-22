@@ -383,5 +383,39 @@ export const shadowrunEdgeReroll = (context: QuenchBatchContext) => {
             assert.strictEqual(rerolled.rolls[1].pool, 8);
         });
 
+        it('is allowed on a glitch, which stays', async () => {
+            const actor = await createActor();
+            const test = await execute(createTest(actor, 10), 1, 1, 1, 1, 1, 1, 5);
+            assert.isTrue(test.glitched);
+            assert.isFalse(test.criticalGlitched);
+
+            const rerolled = await secondChance(test, 5, 5, 5, 5, 5, 5, 5, 5, 5);
+            assert.strictEqual(rerolled.hits.value, 10);
+            assert.strictEqual(edgeLeft(actor), 2);
+            for (const result of [rerolled, restore(rerolled)]) {
+                assert.isTrue(result.glitched);
+                assert.isFalse(result.criticalGlitched);
+            }
+        });
+
+        it('is allowed on a critical glitch, which stays critical', async () => {
+            const test = await execute(createTest(await createActor(), 5), 1, 1, 1);
+            assert.isTrue(test.criticalGlitched);
+
+            const rerolled = await secondChance(test, 5, 5, 5, 5, 5);
+            assert.strictEqual(rerolled.hits.value, 5);
+            for (const result of [rerolled, restore(rerolled)])
+                assert.isTrue(result.criticalGlitched);
+        });
+
+        it('leaves the glitch behind on the next roll of an extended test', async () => {
+            const first = createTest(await createActor(), 5);
+            first.data.extendedInterval = { value: 1, unit: 'hours' };
+            first.data.extendedManagedId = 'quenchNoRecord00';
+            const rerolled = await secondChance(await execute(first, 1, 1, 1));
+
+            const next = (await restore(rerolled).executeAsExtended())!;
+            assert.isFalse(next.glitched);
+        });
     });
 };

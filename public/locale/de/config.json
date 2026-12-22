@@ -3434,7 +3434,6 @@
             "CantReloadFullyDueToAmmo": "Nicht genug Munition um vollständig nachzuladen!",
             "CantReloadPartialDueToAmmo": "Du hast nicht genügend Munition für eine komplexe Nachlade-Handlung",
             "CantReloadWithoutSpareClip": "Dir sind die Ersatzmagazine ausgegangen!",
-            "CantSecondChanceAGlitch": "Kann zweite Chance nicht anwenden. Testergebnis ist ein Patzer.",
             "CantSecondChanceWithoutNoneHits": "Kann zweite Chance nicht anwenden. Keine Würfel ohne Erfolg übrig.",
             "CantSpendMulitplePointsOfEdge": "Es kann nur ein Punkt Edge für eine Probe oder Handlung gleichzeitig ausgegeben werden.",
             "CantCombineBuyHitsWithEdge": "Erfolge kaufen kann nicht mit zweiter Chance kombiniert werden.",

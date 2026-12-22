@@ -2291,7 +2291,6 @@
             "CantReloadFullyDueToAmmo": "Você não tinha munição suficiente para recarregar completamente!",
             "CantReloadPartialDueToAmmo": "Você não tinha munição suficiente para uma ação de recarga complexa!",
             "CantReloadWithoutSpareClip": "Você está sem carregadores extras!",
-            "CantSecondChanceAGlitch": "Não pode ter uma segunda chance neste teste. O resultado do teste é falho.",
             "CantSecondChanceWithoutNoneHits": "Não pode ter uma segunda chance neste teste. Só restam dados de acerto.",
             "CantSpendMulitplePointsOfEdge": "Não pode gastar vários pontos de trunfo em um teste ou ação",
             "CantCombineBuyHitsWithEdge": "Comprar Acertos não pode ser combinado com Segunda Chance.",

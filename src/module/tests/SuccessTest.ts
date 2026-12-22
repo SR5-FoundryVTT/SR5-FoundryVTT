@@ -94,6 +94,8 @@ export interface TestData {
     secondChance: boolean
     // Edge has been used on this roll, which rules out using it again. See SR5#56
     edgeSpent?: boolean
+    // The glitch rolled before using second chance, which can't negate it. See SR5#56
+    keptGlitch?: 'glitch' | 'critical'
 
     // When true this test is an extended test
     extended: boolean
@@ -1106,14 +1108,14 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * Helper to check if the current test state is glitched.
      */
     get glitched(): boolean {
-        return TestRules.glitched(this.glitches.value, this.pool.value);
+        return !!this.data.keptGlitch || TestRules.glitched(this.glitches.value, this.pool.value);
     }
 
     /**
      * Helper to check if the current test state is critically glitched.
      */
     get criticalGlitched(): boolean {
-        return TestRules.criticalGlitched(this.hits.value, this.glitched);
+        return this.data.keptGlitch === 'critical' || TestRules.criticalGlitched(this.hits.value, this.glitched);
     }
 
     /**
@@ -1310,12 +1312,6 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             console.error('Shadowrun5e | Second chance edge rules should not be applicable on initial cast');
             return false;
         }
-        // According to rules, second chance can't be used on glitched tests.
-        if (this.glitched) {
-            ui.notifications?.warn('SR5.Warnings.CantSecondChanceAGlitch', { localize: true });
-            return false;
-        }
-
         if (this.hasSpentEdge) {
             ui.notifications?.warn('SR5.Warnings.CantSpendMulitplePointsOfEdge', { localize: true });
             return false;
@@ -1430,6 +1426,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         const dice = this.secondChanceDice;
         if (dice <= 0) return;
 
+        if (this.glitched) this.data.keptGlitch = this.criticalGlitched ? 'critical' : 'glitch';
         this.markRerolledDice();
 
         // Add new dice as fully separate Roll.
@@ -1831,6 +1828,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         data.evaluated = false;
         // Edge can be used on every roll of an extended test.
         delete data.edgeSpent;
+        delete data.keptGlitch;
         const test = new testCls(data as DeepPartial<T>, { actor: this.actor, item: this.item }, this.data.options);
 
         // Remove previous edge usage.

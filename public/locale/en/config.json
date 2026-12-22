@@ -3511,7 +3511,6 @@
             "CantReloadFullyDueToAmmo": "You didn't have enough ammo to fully reload!",
             "CantReloadPartialDueToAmmo": "You didn't have enough ammo for a complex reload action!",
             "CantReloadWithoutSpareClip": "You're out of spare clips!",
-            "CantSecondChanceAGlitch": "Can't second chance this test. Test result is glitched.",
             "CantSecondChanceWithoutNoneHits": "Can't second chance this test. Only hit-dice left.",
             "CantSpendMulitplePointsOfEdge": "Can't spend multiple points of edge on one test or action",
             "CantCombineBuyHitsWithEdge": "Buy Hits can't be combined with Second Chance.",

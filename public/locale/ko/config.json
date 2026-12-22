@@ -3393,7 +3393,6 @@
             "CantReloadFullyDueToAmmo": "탄약이 부족하여 완전히 재장전할 수 없습니다!",
             "CantReloadPartialDueToAmmo": "복잡한 재장전 행동에 필요한 탄약이 부족합니다!",
             "CantReloadWithoutSpareClip": "남은 탄창이 없습니다!",
-            "CantSecondChanceAGlitch": "해당 판정에는 두 번째 기회가 없습니다. 판정 결과는 글리치입니다.",
             "CantSecondChanceWithoutNoneHits": "해당 판정에는 두 번째 기회가 없습니다.  성공 주사위만 남았습니다.",
             "CantSpendMulitplePointsOfEdge": "한 번의 판정 또는 행동에 엣지를 여러 번 소비할 수 없습니다.",
             "CantCombineBuyHitsWithEdge": "성공 구매는 두 번째 기회와 함께 사용할 수 없습니다.",

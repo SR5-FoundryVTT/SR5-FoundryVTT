@@ -331,6 +331,7 @@ export const ExtendedTestFlow = {
         data.messageUuid = undefined;
         // Edge can be used on every roll of an extended test.
         delete data.edgeSpent;
+        delete data.keptGlitch;
 
         if (!record.testData) {
             data.title = record.name;
