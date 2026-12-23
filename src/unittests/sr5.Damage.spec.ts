@@ -93,6 +93,7 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
                 return `${cell?.dataset.id} ${cell?.dataset.value}`;
             });
             assert.deepEqual(marked, ['overflow 4']);
+            assert.deepEqual(Array.from(monitor.querySelectorAll<HTMLElement>('.death-box'), cell => cell.dataset.value), ['4']);
         });
 
         it('counts only the survivable boxes in the overflow tooltips', async () => {

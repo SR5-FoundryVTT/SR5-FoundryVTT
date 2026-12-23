@@ -55,7 +55,7 @@
     {{else}}
     <div class="cell-container">
         {{#for 1 (sum max 1)}}
-            <div class="cell {{#iflte this ../value}}filled{{/iflte}}"
+            <div class="cell {{#iflte this ../value}}filled{{/iflte}} {{#if (and ../deathBox (eq this ../max))}}death-box{{/if}}"
                  data-action="modifyConditionMonitor"
                  data-id="{{../id}}"
                  {{#if (and ../deathBox (eq this ../max))}}
