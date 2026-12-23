@@ -2,6 +2,7 @@ import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
+import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
 import { ImportHelper } from '../module/apps/itemImport/helper/ImportHelper';
 
 const text = (value: string) => ({ _TEXT: value });
@@ -15,6 +16,12 @@ class TestSpiritParser extends SpiritParser {
     }
     public override getItems(jsonData: any) {
         return super.getItems(jsonData);
+    }
+}
+
+class TestSkillParser extends SkillParser {
+    public override getSystem(jsonData: any) {
+        return super.getSystem(jsonData);
     }
 }
 
@@ -98,6 +105,21 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
 
             assert.deepEqual(result.map(i => i.name), ['Enhanced Senses (Smell)', 'Enhanced Senses (Hearing)']);
             assert.notEqual(result[0]._id, result[1]._id);
+        });
+    });
+
+    describe('Knowledge skill categories', () => {
+        const parser = new TestSkillParser([]);
+        const skill = (category: string) => ({
+            name: text('Gaming'), category: text(category), attribute: text('LOG'), default: text('False'),
+        });
+
+        it('imports Interest knowledge skills as Interests', () => {
+            assert.strictEqual(parser.getSystem(skill('Interest')).skill.knowledgeType, 'interests');
+        });
+
+        it('imports the other knowledge categories under their own name', () => {
+            assert.strictEqual(parser.getSystem(skill('Street')).skill.knowledgeType, 'street');
         });
     });
 };
