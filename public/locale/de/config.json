@@ -3112,6 +3112,7 @@
             "RangedAttackTest": "Fernkampfangriff",
             "RitualSpellcastingTest": "Ritualzauber",
             "SkillTest": "Fertigkeitenprobe",
+            "SpellResistTest": "Zauberwiderstand",
             "SpellCastingTest": "Spruchzauberei",
             "SuccessTest": "Erfolgsprobe",
             "SummonSpiritTest": "Geist Herbeirufen",

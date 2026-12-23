@@ -1,6 +1,7 @@
 import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
 import { OpposedRitualTest } from './tests/OpposedRitualTest';
+import { SpellResistTest } from './tests/SpellResistTest';
 import { RitualSpellcastingTest } from './tests/RitualSpellcastingTest';
 import { PreparationCreationTest } from './tests/PreparationCreationTest';
 import { OpposedPreparationForceTest } from './tests/OpposedPreparationForceTest';
@@ -277,6 +278,7 @@ ___________________
                 OpposedPreparationForceTest,
                 PreparationTriggerTest,
                 CombatSpellDefenseTest,
+                SpellResistTest,
                 DrainTest,
                 FadeTest,
                 ComplexFormTest,
@@ -347,6 +349,7 @@ ___________________
                 MatrixDefenseTest,
                 SuppressionDefenseTest,
                 CombatSpellDefenseTest,
+                SpellResistTest,
                 OpposedSummonSpiritTest,
                 OpposedCompileSpriteTest,
                 OpposedRitualTest,

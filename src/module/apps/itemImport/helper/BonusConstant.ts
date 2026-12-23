@@ -326,7 +326,7 @@ export class BonusConstant {
             name: "Add Spell Resistance",
             system: {
                 changes: [{ key: "data.pool", target: 'spell_resist' }],
-                targets: [{ id: 'spell_resist', applyTo: 'test_all', conditions: [{ type: 'tests', values: ["CombatSpellDefenseTest"] }] }],
+                targets: [{ id: 'spell_resist', applyTo: 'test_all', conditions: [{ type: 'tests', values: ["CombatSpellDefenseTest", "SpellResistTest"] }] }],
             },
         },
         stuncmrecovery: {

@@ -2006,6 +2006,7 @@
             "RangedAttackTest": "Ataque de Arma à Distância",
             "RitualSpellcastingTest": "Rolagem de Feitiço Ritual",
             "SkillTest": "Teste de Pericia",
+            "SpellResistTest": "Resistência a Feitiço",
             "SpellCastingTest": "Rolagem de Feitiço",
             "SuccessTest": "Teste de Sucesso",
             "SummonSpiritTest": "Invocar Espírito",

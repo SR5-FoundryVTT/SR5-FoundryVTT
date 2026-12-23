@@ -924,7 +924,11 @@ export const SR5 = {
             'combat': {
                 'direct': 'CombatSpellDefenseTest',
                 'indirect': 'PhysicalDefenseTest'
-            }
+            },
+            'detection': 'SpellResistTest',
+            'health': 'SpellResistTest',
+            'illusion': 'SpellResistTest',
+            'manipulation': 'SpellResistTest'
         }
     },
 

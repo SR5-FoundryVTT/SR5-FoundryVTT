@@ -101,7 +101,7 @@ export const shadowrunSR5Item = (context: QuenchBatchContext) => {
                 await item.update({ system: { category: 'detection' } });
                 assert.equal(item.system.action.test, 'SpellCastingTest');
                 assert.equal(item.system.action.followed.test, 'DrainTest');
-                assert.equal(item.system.action.opposed.test, 'OpposedTest');
+                assert.equal(item.system.action.opposed.test, 'SpellResistTest');
                 assert.equal(item.system.action.opposed.resist.test, '');
             });
             it('Correctly keeps resist tests for indirect combat spells', async () => {

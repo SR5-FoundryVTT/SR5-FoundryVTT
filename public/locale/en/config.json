@@ -3227,6 +3227,7 @@
             "RangedAttackTest": "Ranged Weapon Attack",
             "RitualSpellcastingTest": "Ritual Spellcasting",
             "SkillTest": "Skill Test",
+            "SpellResistTest": "Spell Resistance",
             "SpellCastingTest": "Spellcasting",
             "SuccessTest": "Success Test",
             "SummonSpiritTest": "Summon Spirit",

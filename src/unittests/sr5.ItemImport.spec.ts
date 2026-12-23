@@ -12,6 +12,9 @@ import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
 import { WareParser } from '../module/apps/itemImport/parser/ware/WareParser';
 import { CritterPowerParser } from '../module/apps/itemImport/parser/powers/CritterPowerParser';
 import { ImportHelper } from '../module/apps/itemImport/helper/ImportHelper';
+import { BonusConstant } from '../module/apps/itemImport/helper/BonusConstant';
+import { SuccessTestEffectsFlow } from '../module/effect/flows/SuccessTestEffectsFlow';
+import { UpdateActionFlow } from '../module/item/flows/UpdateActionFlow';
 import { SYSTEM_NAME, FLAGS } from '../module/constants';
 
 const text = (value: string) => ({ _TEXT: value });
@@ -227,6 +230,35 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
 
         it('keeps other software as equipment', () => {
             assert.instanceOf(wrap.parserFor(otherSoftware as any), EquipmentParser);
+        });
+    });
+
+    describe('Spell resistance bonuses', () => {
+        const targets = () => BonusConstant.simpleEffects.spellresistance.system.targets as any[];
+        const evaluate = (test: object) => {
+            const flow = new SuccessTestEffectsFlow(test as any);
+            return targets().some(target => flow._evaluateTarget(target));
+        };
+        const opposing = (type: string) => ({ type, opposing: true, data: { categories: [] } });
+        const resisted = ['manipulation', 'illusion', 'detection', 'health'];
+
+        it('applies when resisting a manipulation, illusion, detection or health spell', () => {
+            assert.isTrue(evaluate(opposing('SpellResistTest')));
+        });
+
+        it('still applies against a direct combat spell', () => {
+            assert.isTrue(evaluate(opposing('CombatSpellDefenseTest')));
+        });
+
+        it('adds nothing against an indirect combat spell or another opposed test', () => {
+            assert.isFalse(evaluate(opposing('PhysicalDefenseTest')));
+            assert.isFalse(evaluate(opposing('OpposedTest')));
+        });
+
+        it('resists those spells with a spell resistance test', () => {
+            for (const category of resisted)
+                assert.strictEqual(UpdateActionFlow.spellOpposedTests(category).opposed, 'SpellResistTest', category);
+            assert.property(game.shadowrun5e.opposedTests, 'SpellResistTest');
         });
     });
 };

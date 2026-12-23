@@ -48,6 +48,9 @@
         "TokenRulerColorPhaseMarkerDescription": "La couleur du point de passage qui marque la fin d'une phase d'action."
     },
     "SR5": {
+        "Tests": {
+            "SpellResistTest": "Résistance aux sorts"
+        },
         "AP": "PA",
         "Scatter": {
             "Title": "Dispersion",

@@ -3115,6 +3115,7 @@
             "RangedAttackTest": "원거리 무기 공격",
             "RitualSpellcastingTest": "의식 주문 시전",
             "SkillTest": "기술 판정",
+            "SpellResistTest": "주문 저항",
             "SpellCastingTest": "주문 시전",
             "SuccessTest": "성공 판정",
             "SummonSpiritTest": "영혼 소환",
