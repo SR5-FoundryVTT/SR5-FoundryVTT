@@ -3,6 +3,7 @@ import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
 import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
+import { WareParser } from '../module/apps/itemImport/parser/ware/WareParser';
 import { ImportHelper } from '../module/apps/itemImport/helper/ImportHelper';
 
 const text = (value: string) => ({ _TEXT: value });
@@ -20,6 +21,12 @@ class TestSpiritParser extends SpiritParser {
 }
 
 class TestSkillParser extends SkillParser {
+    public override getSystem(jsonData: any) {
+        return super.getSystem(jsonData);
+    }
+}
+
+class TestWareParser extends WareParser {
     public override getSystem(jsonData: any) {
         return super.getSystem(jsonData);
     }
@@ -120,6 +127,20 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
 
         it('imports the other knowledge categories under their own name', () => {
             assert.strictEqual(parser.getSystem(skill('Street')).skill.knowledgeType, 'street');
+        });
+    });
+
+    describe('Capacity of imported ware', () => {
+        const parser = new TestWareParser('cyberware', []);
+        const ware = (capacity: string) => ({ ess: text('0.1'), capacity: text(capacity) });
+
+        it('does not take the capacity a piece of ware uses in its parent as its own', () => {
+            assert.strictEqual(parser.getSystem(ware('[2]')).capacity.total, 0);
+        });
+
+        it('keeps the capacity a piece of ware provides', () => {
+            assert.strictEqual(parser.getSystem(ware('10')).capacity.total, 10);
+            assert.strictEqual(parser.getSystem(ware('10/[2]')).capacity.total, 10);
         });
     });
 };
