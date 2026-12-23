@@ -10,6 +10,7 @@ import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
 import { MatrixTargetingFlow } from "@/module/flows/MatrixTargetingFlow";
 import { OverwatchFlow } from "@/module/flows/OverwatchFlow";
 import { ActionResultFlow } from "@/module/item/flows/ActionResultFlow";
+import { SocketMessage } from "@/module/sockets";
 import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
@@ -177,13 +178,13 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
     };
 
     /** Run an action as a player, who owns nothing and isn't a GM. */
-    const asPlayer = <T>(action: () => T): T => {
+    const asPlayer = async <T>(action: () => T | Promise<T>): Promise<T> => {
         const user = game.user!;
         // Shadows the prototype method that isGM goes through.
         user.hasRole = (role: keyof typeof CONST.USER_ROLES | CONST.USER_ROLES) =>
             (typeof role === 'string' ? CONST.USER_ROLES[role] : role) <= CONST.USER_ROLES.PLAYER;
         try {
-            return action();
+            return await action();
         } finally {
             delete (user as any).hasRole;
         }
@@ -242,7 +243,7 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             const listed = () => MatrixTargetingFlow.prepareHostTargets(decker).map(target => target.document.uuid);
 
-            assert.sameMembers(asPlayer(listed), [visible.uuid, shownIC.uuid]);
+            assert.sameMembers(await asPlayer(listed), [visible.uuid, shownIC.uuid]);
             // The GM sees hidden tokens, but no more icons running silent than a player.
             assert.sameMembers(listed(), [visible.uuid, shownIC.uuid, hiddenIC.uuid]);
         });
@@ -260,7 +261,7 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
                 { name: '#QUENCH', actorId: ic.id, actorLink: false, hidden: true }
             ]);
             try {
-                const listed = asPlayer(() => MatrixTargetingFlow.prepareHostTargets(decker));
+                const listed = await asPlayer(() => MatrixTargetingFlow.prepareHostTargets(decker));
                 assert.isEmpty(listed);
             } finally {
                 await canvas.scene.deleteEmbeddedDocuments('Token', tokens.map(token => token.id!));
@@ -424,6 +425,27 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             assert.strictEqual(token.actor!.getOverwatchScore(), 0);
             assert.strictEqual(decker.getOverwatchScore(), 10);
+            await decker.setOverwatchScore(0);
+        });
+
+        it('lets no player reboot an actor they do not own', async () => {
+            const decker = await createDecker();
+            await decker.setOverwatchScore(40);
+            // Creating the actor made this user its owner.
+            await decker.update({ ownership: { [game.user!.id!]: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE } });
+
+            // A player's storage writes are forwarded to the GM.
+            const emit = SocketMessage.emitForGM;
+            const forwarded: string[] = [];
+            SocketMessage.emitForGM = (type) => { forwarded.push(type); };
+            try {
+                await withoutNewMessages(async () => asPlayer(async () => forceReboot(decker)));
+            } finally {
+                SocketMessage.emitForGM = emit;
+            }
+
+            assert.isEmpty(forwarded);
+            assert.strictEqual(decker.getOverwatchScore(), 40);
             await decker.setOverwatchScore(0);
         });
 

@@ -80,7 +80,7 @@ export class ActionResultFlow {
         const actors = Helpers.getControlledTokenActors();
         if (!actors.length) {
             const actor = ChatMessage.getSpeakerActor(message.speaker) as SR5Actor | null;
-            if (!actor) {
+            if (!actor?.isOwner) {
                 ui.notifications?.warn('SR5.Errors.NoAvailableActorFound', { localize: true });
                 return;
             }
