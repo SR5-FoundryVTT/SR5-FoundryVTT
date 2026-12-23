@@ -300,6 +300,24 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             assert.isEmpty(applied(defense));
         });
+
+        it('offers no Intervene defense, and still rolls a defense saved with it', async () => {
+            const decker = await createDecker();
+            const target = await createDecker();
+            const master = await factory.createItem({ type: 'device', system: { category: 'commlink' } });
+            const slave = await factory.createItem({ type: 'device' });
+            await master.addSlave(slave);
+
+            const attack = await runAction('data_spike', decker, target);
+            const defense = await opposeWithHits(MatrixDefenseTest, attack, target, 2, 0);
+            defense.against.item = slave;
+            defense.prepareActiveDefense();
+            assert.deepEqual(Object.keys(defense.data.activeDefenses), ['full_defense']);
+
+            const saved = new MatrixDefenseTest({ ...defense.data, activeDefense: 'intervene' }, { source: target }, testOptions);
+            await withoutNewMessages(async () => { await saved.execute(); });
+            assert.isUndefined(saved.data.iniMod);
+        });
     });
 
     describe('IC damage for marks', () => {
