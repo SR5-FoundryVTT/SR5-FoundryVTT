@@ -87,8 +87,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // Reaction + pilot + hot sim + control rig.
-            assert.equal(test!.pool.value, 13);
+            // Reaction + pilot + 1 for hot-sim while jumped in (SR5 p. 266) + control rig.
+            assert.equal(test!.pool.value, 12);
             // handling limit + control rig
             assert.equal(test!.limit.value, 6);
         });
@@ -121,7 +121,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
             // dicepool should be Reaction + Pilot + Hot Sim + Control Rig
-            assert.equal(test!.pool.value, 13);
+            assert.equal(test!.pool.value, 12);
             // limit should be Control Rig + Handling/Speed
             assert.equal(test!.limit.value, 6);
         });
@@ -135,8 +135,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
             // dicepool should be Intuition + Pilot + Hot Sim + Control Rig
-            // SR5 266 VR and Rigging -- I'm interpreting that to mean Sensor tests are Vehicle Tests
-            assert.equal(test!.pool.value, 14);
+            // SR5 p. 266: Sensor Tests are Vehicle actions, which get +1 in hot-sim.
+            assert.equal(test!.pool.value, 13);
             // limit should be Sensor + Control Rig
             assert.equal(test!.limit.value, 7);
         });
@@ -161,7 +161,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await test!.execute();
 
             // pool should not receive vehicle hurt directly
-            assert.equal(test!.pool.value, 13);
+            assert.equal(test!.pool.value, 12);
             // handling limit (3) + control rig (3) + hurt (-1)
             assert.equal(test!.limit.value, 5);
         });
@@ -218,7 +218,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         it('Keeps Reaction for a driver in remote or rigger control', async function () {
             this.timeout(20000);
             // Vehicle Tests use Reaction (SR5 p. 199), as does the driver's defense (SR5 p. 205).
-            for (const [controlMode, pilotPool] of [['remote', 8], ['rigger', 13]] as const) {
+            for (const [controlMode, pilotPool] of [['remote', 8], ['rigger', 12]] as const) {
                 const vehicle = await createDrivenVehicle(controlMode);
 
                 const pilot = await runAction(vehicle, vehicle.vehiclePilotActionData('handling')!);
@@ -236,6 +236,12 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const vehicle = await createDrivenVehicle('remote');
             const test = await runAction(vehicle, { test: 'SuccessTest', attribute: 'agility', skill: 'gunnery' });
             assert.equal(test.data.action.attribute, 'logic');
+        });
+
+        it('Gives no hot-sim die to a jumped-in rigger in cold-sim', async () => {
+            const vehicle = await createDrivenVehicle('rigger', false);
+            const test = await runAction(vehicle, vehicle.vehiclePilotActionData('handling')!);
+            assert.equal(test.pool.value, 11);
         });
 
         it('Rolls Stealth for drone infiltration in manual, remote and rigger control', async function () {

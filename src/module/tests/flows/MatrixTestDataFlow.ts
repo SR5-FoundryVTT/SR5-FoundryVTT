@@ -67,13 +67,13 @@ export const MatrixTestDataFlow = {
      *
      * Will add modifiers based on actor data to test pool
      */
-    addMatrixModifiersToPool(actor: SR5Actor, pool: ModifiableValue, atts: any, directConnection = false) {
+    addMatrixModifiersToPool(actor: SR5Actor, pool: ModifiableValue, atts: any, directConnection = false, hotSimModifier = 2) {
         if (Helpers.isMatrix(atts)) {
             if (!("matrix" in actor.system)) return;
 
             // Apply general matrix modifiers based on commlink/cyberdeck status.
             const matrix = actor.system.matrix!;
-            if (matrix.hot_sim) pool.addUnique('SR5.HotSim', 2);
+            if (matrix.hot_sim) pool.addUnique('SR5.HotSim', hotSimModifier);
             if (matrix.running_silent) pool.addUnique('SR5.RunningSilent', -2);
 
             if (!directConnection && actor.network?.isPublicGrid()) {
