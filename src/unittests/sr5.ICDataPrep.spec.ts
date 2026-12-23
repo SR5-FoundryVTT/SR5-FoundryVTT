@@ -1,5 +1,8 @@
 import { SR5TestFactory } from './utils';
 import { SR5Actor } from '@/module/actor/SR5Actor';
+import { MatrixICFlow } from '@/module/actor/flows/MatrixICFlow';
+import { SocketMessage } from '@/module/sockets';
+import { FLAGS } from '@/module/constants';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 export const shadowrunSR5ICDataPrep = (context: QuenchBatchContext) => {
@@ -150,6 +153,77 @@ export const shadowrunSR5ICDataPrep = (context: QuenchBatchContext) => {
 
             assert.isTrue(token.actor?.isToken);
             assertHostValues(token.actor as SR5Actor<'ic'>, host);
+        });
+    });
+
+    describe('IC when a host changes', () => {
+        async function createConnectedIC(rating: number) {
+            const host = await factory.createItem({ type: 'host', system: { rating } });
+            const ic = await factory.createActor({ type: 'ic' });
+            await ic.connectNetwork(host);
+            return { host, ic };
+        }
+
+        it('updates only the IC of the changed host', async () => {
+            const a = await createConnectedIC(2);
+            const b = await createConnectedIC(8);
+
+            await a.host.update({ system: { rating: 4 } });
+            await MatrixICFlow.handleUpdateItemHost(a.host, game.user!.id);
+
+            assert.strictEqual(a.ic.system.host.rating, 4);
+            assert.strictEqual(a.ic.system.matrix.firewall.value, 4);
+            assert.strictEqual(b.ic.system.host.rating, 8);
+            assert.strictEqual(b.ic.system.matrix.firewall.value, 8);
+        });
+
+        it('updates IC on an unlinked token of a scene not in view', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 2 } });
+            const ic = await factory.createActor({ type: 'ic' });
+            const scene = await factory.createScene({});
+            const tokenData = (await ic.getTokenDocument({ actorLink: false, x: 0, y: 0 })).toObject();
+            const [token] = await scene.createEmbeddedDocuments('Token', [tokenData]);
+            const tokenIC = token.actor as SR5Actor<'ic'>;
+            await tokenIC.connectNetwork(host);
+
+            await host.update({ system: { rating: 4 } });
+            await MatrixICFlow.handleUpdateItemHost(host, game.user!.id);
+
+            assert.strictEqual(tokenIC.system.host.rating, 4);
+            assert.strictEqual(ic.system.host.rating, 0);
+        });
+
+        it('leaves the update to the user who changed the host', async () => {
+            const { host, ic } = await createConnectedIC(4);
+            await ic.update({ system: { host: { rating: 1 } } });
+
+            await MatrixICFlow.handleUpdateItemHost(host, foundry.utils.randomID());
+            assert.strictEqual(ic.system.host.rating, 1);
+
+            await MatrixICFlow.handleUpdateItemHost(host, game.user!.id);
+            assert.strictEqual(ic.system.host.rating, 4);
+        });
+
+        it('asks a GM to update IC the user does not own', async () => {
+            const { host, ic } = await createConnectedIC(4);
+            await ic.update({ system: { host: { rating: 1 } } });
+
+            const requests: { type: string; data: { uuid: string; updateData: any }[] }[] = [];
+            const emitForGM = SocketMessage.emitForGM;
+            SocketMessage.emitForGM = (type: string, data: any) => { requests.push({ type, data }); };
+            Object.defineProperty(ic, 'isOwner', { value: false, configurable: true });
+            try {
+                await MatrixICFlow.handleUpdateItemHost(host, game.user!.id);
+            } finally {
+                SocketMessage.emitForGM = emitForGM;
+                delete (ic as any).isOwner;
+            }
+
+            assert.strictEqual(ic.system.host.rating, 1);
+            assert.lengthOf(requests, 1);
+            assert.strictEqual(requests[0].type, FLAGS.UpdateDocumentsAsGM);
+            assert.strictEqual(requests[0].data[0].uuid, ic.uuid);
+            assert.strictEqual(requests[0].data[0].updateData.system.host.rating, 4);
         });
     });
 };
