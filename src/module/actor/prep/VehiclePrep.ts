@@ -114,9 +114,17 @@ export class VehiclePrep {
         limits.mental.base = ModifiableValue.calcTotal(vehicle_stats.sensor);
 
         // add sensor, handling, and speed as limits
-        limits.sensor = { ...vehicle_stats.sensor, hidden: true, attribute: 'sensor' };
-        limits.handling = { ...(isOffRoad ? vehicle_stats.off_road_handling : vehicle_stats.handling), hidden: true, attribute: 'handling' };
-        limits.speed = { ...(isOffRoad ? vehicle_stats.off_road_speed : vehicle_stats.speed), hidden: true, attribute: 'speed' };
+        const statLimits = {
+            sensor: vehicle_stats.sensor,
+            handling: isOffRoad ? vehicle_stats.off_road_handling : vehicle_stats.handling,
+            speed: isOffRoad ? vehicle_stats.off_road_speed : vehicle_stats.speed,
+        };
+        for (const name of ['sensor', 'handling', 'speed'] as const) {
+            const stat = statLimits[name];
+            // Keep the changes made to the limit itself.
+            const changes = foundry.utils.deepClone([...stat.changes, ...limits[name].changes]);
+            limits[name] = { ...stat, changes, hidden: true, attribute: name };
+        }
     }
 
     /**

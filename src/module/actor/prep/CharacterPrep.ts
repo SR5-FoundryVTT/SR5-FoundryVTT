@@ -44,12 +44,12 @@ export class CharacterPrep {
         ItemPrep.prepareArmor(system, items);
 
         MatrixPrep.prepareMatrix(system, items);
-        MatrixPrep.prepareMatrixToLimitsAndAttributes(system);
 
         // Limits depend on attributes and active effects.
         LimitsPrep.prepareLimitBaseFromAttributes(system);
         LimitsPrep.prepareLimits(system);
         LimitsPrep.prepareDerivedLimits(system);
+        MatrixPrep.prepareMatrixToLimitsAndAttributes(system);
 
         GruntPrep.prepareConditionMonitors(system);
 

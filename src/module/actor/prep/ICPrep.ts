@@ -101,6 +101,8 @@ export class ICPrep {
             attribute.base = 0;
 
             ModifiableValue.add(attribute, 'SR5.Host.Rating', MatrixRules.getICMeatAttributeBase(host.rating));
+            // Matrix attributes are derived from matrix data.
+            if (Object.hasOwn(SR5.matrixAttributes, id)) continue;
 
             AttributesPrep.prepareAttribute(id, attribute);
         }
