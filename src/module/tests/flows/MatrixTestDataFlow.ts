@@ -93,9 +93,10 @@ export const MatrixTestDataFlow = {
 
         const icon = (test as MatrixTest).icon;
 
-        // IC places its marks through its host, which keeps them.
-        const host = actor.isType('ic') && actor.hasHost() ? actor.network : undefined;
-        const marksOn = (uuid: string) => host ? host.getMarksPlaced(uuid) : actor.getMarksPlaced(uuid);
+        // IC places its marks through its host, which keeps them. A token of IC connected from the sidebar
+        // isn't part of the network itself, and keeps the marks it placed on its own.
+        const host = actor.isType('ic') ? (actor.hasHost() ? actor : game.actors.get(actor.id!))?.network : undefined;
+        const marksOn = (uuid: string) => Math.max(actor.getMarksPlaced(uuid), host?.getMarksPlaced(uuid) ?? 0);
 
         if (icon) {
             // get the target's persona if the target itself is not an item
@@ -105,9 +106,11 @@ export const MatrixTestDataFlow = {
             if (targetItem) {
                 if (!targetItem.uuid) return;
                 // A host keeps a mark on whatever was picked: the persona or its device.
+                const persona = icon instanceof SR5Actor ? icon : targetItem.persona;
+                const isPersonaDevice = persona?.getMatrixDevice()?.uuid === targetItem.uuid;
                 const marks = Math.max(
                     marksOn(targetItem.uuid),
-                    host && icon instanceof SR5Actor && icon.uuid ? marksOn(icon.uuid) : 0
+                    host && isPersonaDevice && persona?.uuid ? marksOn(persona.uuid) : 0
                 );
                 if (marks > 0) {
                     // add damage per mark on the target item

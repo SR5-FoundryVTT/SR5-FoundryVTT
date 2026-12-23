@@ -465,5 +465,33 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             const token = await createToken(await factory.createActor({ type: 'ic' }));
             assert.strictEqual(await markDamage(token.actor!, 'persona'), 4);
         });
+
+        /** A host, a decker it marked twice and an unlinked token of IC connected to it from the sidebar. */
+        const createMarkedHost = async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 3 } });
+            const ic = await factory.createActor({ type: 'ic' });
+            await ic.connectNetwork(host);
+            const decker = await createDecker();
+            await host.setMarks(decker, 2);
+            return { decker, ic: (await createToken(ic)).actor! };
+        };
+
+        const damageForMarks = async (ic: SR5Actor, target: SR5Actor | SR5Item) => {
+            const attack = await runAction('killer', ic, target, SR5.packNames.ICActionsPack);
+            return attack.data.damage.changes.find(change => change.name === 'SR5.Marks')?.value;
+        };
+
+        it('adds it for an unlinked token of IC connected from the sidebar', async () => {
+            const { decker, ic } = await createMarkedHost();
+            assert.strictEqual(await damageForMarks(ic, decker), 4);
+        });
+
+        it('counts the marks on a persona for its device, but no other device', async () => {
+            const { decker, ic } = await createMarkedHost();
+            const [other] = await decker.createEmbeddedDocuments('Item', [{ name: '#QUENCH Other', type: 'device' }]) as SR5Item[];
+
+            assert.strictEqual(await damageForMarks(ic, decker.getMatrixDevice()!), 4);
+            assert.isUndefined(await damageForMarks(ic, other));
+        });
     });
 };
