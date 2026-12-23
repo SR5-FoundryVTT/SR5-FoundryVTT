@@ -2,6 +2,7 @@ import { TestCreator } from "@/module/tests/TestCreator";
 import { SR5TestFactory } from "./utils";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { SR5 } from '@/module/config';
+import { DataDefaults } from '@/module/data/DataDefaults';
 
 export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -86,8 +87,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // Pool should include mental substitution + pilot + hot sim + control rig.
-            assert.equal(test!.pool.value, 15);
+            // Reaction + pilot + hot sim + control rig.
+            assert.equal(test!.pool.value, 13);
             // handling limit + control rig
             assert.equal(test!.limit.value, 6);
         });
@@ -119,8 +120,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_pilot_vehicle', vehicle, testOptions);
             assert.notEqual(test, undefined);
             await test!.execute();
-            // dicepool should be Intuition + Pilot + Hot Sim + Control Rig
-            assert.equal(test!.pool.value, 15);
+            // dicepool should be Reaction + Pilot + Hot Sim + Control Rig
+            assert.equal(test!.pool.value, 13);
             // limit should be Control Rig + Handling/Speed
             assert.equal(test!.limit.value, 6);
         });
@@ -160,7 +161,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await test!.execute();
 
             // pool should not receive vehicle hurt directly
-            assert.equal(test!.pool.value, 15);
+            assert.equal(test!.pool.value, 13);
             // handling limit (3) + control rig (3) + hurt (-1)
             assert.equal(test!.limit.value, 5);
         });
@@ -207,6 +208,35 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await vehicle.update({ system: { controlMode } });
             return vehicle;
         };
+
+        const runAction = async (vehicle: Awaited<ReturnType<typeof createVehicle>>, data: Record<string, unknown>) => {
+            const test = await TestCreator.fromAction(DataDefaults.createData('action_roll', data), vehicle, testOptions);
+            await test!.execute();
+            return test!;
+        };
+
+        it('Keeps Reaction for a driver in remote or rigger control', async function () {
+            this.timeout(20000);
+            // Vehicle Tests use Reaction (SR5 p. 199), as does the driver's defense (SR5 p. 205).
+            for (const [controlMode, pilotPool] of [['remote', 8], ['rigger', 13]] as const) {
+                const vehicle = await createDrivenVehicle(controlMode);
+
+                const pilot = await runAction(vehicle, vehicle.vehiclePilotActionData('handling')!);
+                assert.equal(pilot.data.action.attribute, 'reaction', controlMode);
+                assert.equal(pilot.pool.value, pilotPool, controlMode);
+
+                const defense = await runAction(vehicle, { test: 'SuccessTest', attribute: 'reaction', attribute2: 'intuition' });
+                assert.equal(defense.data.action.attribute, 'reaction', controlMode);
+                assert.equal(defense.pool.value, 8, controlMode);
+            }
+        });
+
+        it('Uses Logic instead of Agility for a driver in remote control', async () => {
+            // Remote operated weapons are fired using Gunnery + Logic (SR5 p. 183).
+            const vehicle = await createDrivenVehicle('remote');
+            const test = await runAction(vehicle, { test: 'SuccessTest', attribute: 'agility', skill: 'gunnery' });
+            assert.equal(test.data.action.attribute, 'logic');
+        });
 
         it('Rolls Stealth for drone infiltration in manual, remote and rigger control', async function () {
             this.timeout(20000);
