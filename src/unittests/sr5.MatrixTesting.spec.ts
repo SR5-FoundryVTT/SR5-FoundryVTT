@@ -5,6 +5,11 @@ import { BruteForceTest } from "@/module/tests/BruteForceTest";
 import { OpposedBruteForceTest } from "@/module/tests/OpposedBruteForceTest";
 import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
+import { SR5Item } from "@/module/item/SR5Item";
+import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
+import { MatrixResistTest } from "@/module/tests/MatrixResistTest";
+import { MatrixTest } from "@/module/tests/MatrixTest";
+import { OpposedHackOnTheFlyTest } from "@/module/tests/OpposedHackOnTheFlyTest";
 
 export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -139,6 +144,43 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
         return token;
     };
 
+    /** Run an action of the source against the target icon. */
+    const runAction = async (action: string, source: SR5Actor, target: SR5Actor | SR5Item, pack: string = SR5.packNames.MatrixActionsPack) => {
+        const test = await TestCreator.fromPackAction(pack, action, source, testOptions) as MatrixTest;
+        test.data.iconUuid = target.uuid!;
+        await test.execute();
+        return test;
+    };
+
+    /** Oppose an action with fixed hits on both sides, without processing the opposed result. */
+    const opposeWithHits = async <T extends typeof OpposedBruteForceTest | typeof OpposedHackOnTheFlyTest | typeof MatrixDefenseTest>(
+        testCls: T, attack: MatrixTest, target: SR5Actor | SR5Item, attackerHits: number, defenderHits: number
+    ) => {
+        attack.data.values.hits.value = attackerHits;
+        attack.data.values.netHits.value = attackerHits;
+
+        const data = await testCls._getOpposedActionTestData(attack.data, target as SR5Actor, 'testMessageId');
+        const opposed = new testCls(data as never, { source: target }, testOptions) as InstanceType<T>;
+        await opposed.populateTests();
+        await opposed.populateDocuments();
+
+        opposed.data.values.hits.value = defenderHits;
+        opposed.data.values.netHits = opposed.calculateNetHits();
+        opposed.data.values.againstNetHits = opposed.calculateAgainstNetHits();
+        return opposed;
+    };
+
+    /** Run an action and delete the chat messages it created. */
+    const withoutNewMessages = async (action: () => Promise<void>) => {
+        const before = new Set(game.messages!.map(message => message.id));
+        try {
+            await action();
+        } finally {
+            const created = game.messages!.map(message => message.id!).filter(id => !before.has(id));
+            await ChatMessage.deleteDocuments(created);
+        }
+    };
+
     describe('Matrix icon targeting', () => {
         it('keeps a picked host when a token is targeted', async () => {
             const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
@@ -168,6 +210,38 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             assert.strictEqual(test.persona?.uuid, token.actor!.uuid);
             assert.strictEqual(test.data.iconUuid, test.icon?.uuid);
+        });
+    });
+
+    describe('Matrix opposed tests', () => {
+        it('prompts the target of Brute Force to resist damage for two net hits', async () => {
+            const decker = await createDecker();
+            const target = await createDecker();
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+
+            const original = TestCreator.fromOpposedTestResistTest;
+            const prompted: [string, number][] = [];
+            TestCreator.fromOpposedTestResistTest = async (opposed, options) => {
+                const resist = await original.call(TestCreator, opposed, options) as MatrixResistTest;
+                prompted.push([(opposed as OpposedBruteForceTest).icon.uuid!, resist.data.incomingDamage.value]);
+                return resist;
+            };
+
+            try {
+                await withoutNewMessages(async () => {
+                    for (const [icon, netHits] of [[target, 1], [host, 4], [target, 2]] as const) {
+                        const attack = await runAction('brute_force', decker, icon);
+                        const opposed = await opposeWithHits(OpposedBruteForceTest, attack, icon, netHits, 0);
+                        await opposed.processFailure();
+                        await opposed.afterFailure();
+                    }
+                });
+            } finally {
+                TestCreator.fromOpposedTestResistTest = original;
+            }
+
+            // Not for 1 net hit (0 DV), and not for a host, which takes no Matrix damage (SR5 p. 229).
+            assert.deepEqual(prompted, [[target.uuid!, 1]]);
         });
     });
 };
