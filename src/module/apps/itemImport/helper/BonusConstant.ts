@@ -325,8 +325,11 @@ export class BonusConstant {
         spellresistance: {
             name: "Add Spell Resistance",
             system: {
-                changes: [{ key: "data.pool", target: 'spell_resist' }],
-                targets: [{ id: 'spell_resist', applyTo: 'test_all', conditions: [{ type: 'tests', values: ["CombatSpellDefenseTest", "SpellResistTest"] }] }],
+                changes: [{ key: "data.pool", target: 'spell_resist' }, { key: "data.pool", target: 'spell_damage_resist' }],
+                targets: [
+                    { id: 'spell_resist', applyTo: 'test_all', conditions: [{ type: 'tests', values: ["CombatSpellDefenseTest", "SpellResistTest"] }] },
+                    { id: 'spell_damage_resist', applyTo: 'test_all', conditions: [{ type: 'tests', values: ["PhysicalResistTest"] }, { type: 'categories', values: ["resist_indirect_spell"] }] },
+                ],
             },
         },
         stuncmrecovery: {

@@ -785,6 +785,7 @@ export const SR5 = {
         'recovery': "SR5.ActionCategory.Recovery",
         'resist_biofeedback': "SR5.ActionCategory.ResistBiofeedback",
         'resist_disease': "SR5.ActionCategory.ResistDisease",
+        'resist_indirect_spell': "SR5.ActionCategory.ResistIndirectSpell",
         'resist_toxin': "SR5.ActionCategory.ResistToxin",
         'resist_matrix': "SR5.ActionCategory.ResistMatrix",
         'resist': "SR5.ActionCategory.Resist",

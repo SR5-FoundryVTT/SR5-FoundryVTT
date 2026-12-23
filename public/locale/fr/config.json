@@ -64,6 +64,9 @@
         "Accessory": "Accessoire",
         "Accuracy": "Précision",
         "Action": "Action",
+        "ActionCategory": {
+            "ResistIndirectSpell": "Résistance aux dégâts de sort indirect"
+        },
         "ActionType": {
             "Label": "Type",
             "Complex": "Complexe",

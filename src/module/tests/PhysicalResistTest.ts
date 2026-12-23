@@ -60,7 +60,12 @@ export class PhysicalResistTest extends SuccessTest<PhysicalResistTestData> {
     }
 
     override get testCategories(): Shadowrun.ActionCategories[] {
-        return ['resist']
+        const spell = this.item?.asType('spell', 'preparation')?.system;
+        if (spell?.category === 'combat' && spell.combat.type === 'indirect') {
+            return ['resist', 'resist_indirect_spell'];
+        }
+
+        return ['resist'];
     }
 
     override get testModifiers(): ModifierTypes[] {

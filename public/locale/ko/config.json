@@ -123,6 +123,7 @@
             "ResistBiofeedback": "생체반응 저항",
             "ResistDisease": "질병 저항",
             "ResistMatrix": "매트릭스 저항",
+            "ResistIndirectSpell": "간접 주문 피해 저항",
             "ResistToxin": "독소 저항",
             "Resonance": "공명 행동",
             "Rigging": "리깅 행동",

@@ -16,6 +16,12 @@ import { BonusConstant } from '../module/apps/itemImport/helper/BonusConstant';
 import { SuccessTestEffectsFlow } from '../module/effect/flows/SuccessTestEffectsFlow';
 import { UpdateActionFlow } from '../module/item/flows/UpdateActionFlow';
 import { SYSTEM_NAME, FLAGS } from '../module/constants';
+import { BonusHelper } from '../module/apps/itemImport/helper/BonusHelper';
+import { TestCreator } from '../module/tests/TestCreator';
+import { PhysicalDefenseTest } from '../module/tests/PhysicalDefenseTest';
+import { PhysicalResistTest } from '../module/tests/PhysicalResistTest';
+import { SR5Item } from '../module/item/SR5Item';
+import { SR5TestFactory } from './utils';
 
 const text = (value: string) => ({ _TEXT: value });
 
@@ -250,7 +256,7 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
             assert.isTrue(evaluate(opposing('CombatSpellDefenseTest')));
         });
 
-        it('adds nothing against an indirect combat spell or another opposed test', () => {
+        it('adds nothing to the dodge roll against an indirect combat spell, or to another opposed test', () => {
             assert.isFalse(evaluate(opposing('PhysicalDefenseTest')));
             assert.isFalse(evaluate(opposing('OpposedTest')));
         });
@@ -259,6 +265,74 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
             for (const category of resisted)
                 assert.strictEqual(UpdateActionFlow.spellOpposedTests(category).opposed, 'SpellResistTest', category);
             assert.property(game.shadowrun5e.opposedTests, 'SpellResistTest');
+        });
+    });
+
+    describe('Spell resistance bonuses against indirect combat spells', () => {
+        const factory = new SR5TestFactory();
+        const options = { showDialog: false, showMessage: false };
+        after(async () => { await factory.destroy(); });
+
+        const spell = {
+            name: 'Fireball', type: 'spell',
+            system: { category: 'combat', type: 'physical', combat: { type: 'indirect' } },
+        };
+        const preparation = {
+            name: 'Prepared Fireball', type: 'preparation',
+            system: {
+                category: 'combat', type: 'physical', combat: { type: 'indirect' },
+                force: 4, trigger: 'command', potency: { base: 3 },
+            },
+        };
+        const weapon = { name: 'Club', type: 'weapon', system: { category: 'melee' } };
+
+        /** Attack a defender holding that many dice of imported spell resistance. */
+        const attack = async (itemData: object, dice: number) => {
+            const attacker = await factory.createActor({ type: 'character' });
+            const [item] = await attacker.createEmbeddedDocuments('Item', [itemData as any]) as SR5Item[];
+
+            const defender = await factory.createActor({ type: 'character' });
+            if (dice) {
+                const quality = { name: 'Magic Resistance', type: 'quality' } as any;
+                BonusHelper.addBonus(quality, { spellresistance: text(String(dice)) } as any);
+                await defender.createEmbeddedDocuments('Item', [quality]);
+            }
+
+            const attackTest = await TestCreator.fromItem(item, attacker, options);
+            await attackTest!._prepareExecution();
+
+            const defenseData = await PhysicalDefenseTest._getOpposedActionTestData(attackTest!.data, defender, '');
+            const dodge = new PhysicalDefenseTest(defenseData!, { source: defender }, options);
+            await dodge._prepareExecution();
+
+            const resistData = await PhysicalResistTest._getResistActionTestData(dodge.data, defender, '');
+            const damage = new PhysicalResistTest(resistData! as any, { source: defender }, options);
+            await damage._prepareExecution();
+
+            return { dodge: dodge.pool.value, damage: damage.pool.value };
+        };
+
+        /** The dice that 2 dice of spell resistance add to each roll. */
+        const added = async (itemData: object) => {
+            const without = await attack(itemData, 0);
+            const resisting = await attack(itemData, 2);
+            return { dodge: resisting.dodge - without.dodge, damage: resisting.damage - without.damage };
+        };
+
+        it('adds the dice to the damage roll against an indirect combat spell', async () => {
+            assert.strictEqual((await added(spell)).damage, 2);
+        });
+
+        it('adds the dice to the damage roll against an indirect combat preparation', async () => {
+            assert.strictEqual((await added(preparation)).damage, 2);
+        });
+
+        it('adds nothing to the dodge roll against that spell', async () => {
+            assert.strictEqual((await added(spell)).dodge, 0);
+        });
+
+        it('adds nothing to the damage roll against a weapon', async () => {
+            assert.strictEqual((await added(weapon)).damage, 0);
         });
     });
 };

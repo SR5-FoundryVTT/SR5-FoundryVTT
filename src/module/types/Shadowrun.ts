@@ -101,6 +101,7 @@ declare namespace Shadowrun {
         'resist' | // resisting damage after getting hit
         'resist_biofeedback' | // resisting against biofeedback damage
         'resist_disease' | // resisting against diseases
+        'resist_indirect_spell' | // resisting damage from an indirect spell
         'resist_toxin' | // resisting against toxins
         'resist_matrix' | // resisting against matrix damage
         'resonance' | // all resonance actions in general
