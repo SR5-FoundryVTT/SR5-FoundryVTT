@@ -19,13 +19,16 @@ export class ICPrep {
         ICPrep.addHostAttributes(system);
     }
 
-    static prepareDerivedData(system: Actor.SystemOfType<'ic'>, _items: SR5Item[]) {
+    /**
+     * @param isOnHost Whether this IC, or the actor its token was made from, is connected to a host.
+     */
+    static prepareDerivedData(system: Actor.SystemOfType<'ic'>, _items: SR5Item[], isOnHost: boolean) {
         ICPrep.prepareMatrixAttributes(system);
 
         ICSkillPrep.prepareSkills(system);
         SkillsPrep.prepareSkills(system);
 
-        ICPrep.prepareHostAttributes(system);
+        ICPrep.prepareHostAttributes(system, isOnHost);
         ICPrep.prepareMeatAttributes(system);
 
         MatrixPrep.prepareMatrixToLimitsAndAttributes(system);
@@ -55,12 +58,17 @@ export class ICPrep {
     }
 
     /**
-     * For connected hosts overwrite matrix attributes with the hosts attributes, otherwise leave as is.
+     * On a host, overwrite matrix attributes with those of the host. Without a host, use the values entered for
+     * this IC. If there are none, the values of its last host stay in use.
      */
-    static prepareHostAttributes(system: Actor.SystemOfType<'ic'>) {
-        if (!system.host.atts) return;
+    static prepareHostAttributes(system: Actor.SystemOfType<'ic'>, isOnHost: boolean) {
+        const hostAttributes = Object.entries(system.host.atts);
+        if (!hostAttributes.some(([, attribute]) => attribute.value > 0)) return;
 
-        Object.entries(system.host.atts).forEach(([deviceAttribute, attribute]) => {
+        const hasOwnValues = Object.keys(SR5.matrixAttributes).some(name => system.matrix[name].base > 0);
+        if (!isOnHost && hasOwnValues) return;
+
+        hostAttributes.forEach(([deviceAttribute, attribute]) => {
             system.matrix[attribute.att].base = attribute.value;
             system.matrix[attribute.att].device_att = deviceAttribute;
         });
@@ -93,6 +101,8 @@ export class ICPrep {
             if (!Object.hasOwn(attributes, id)) continue;
             // Exclude invalid attributes for IC
             if (['magic', 'edge', 'essence', 'resonance'].includes(id)) continue
+            // Matrix attributes are derived from matrix data.
+            if (Object.hasOwn(SR5.matrixAttributes, id)) continue;
 
             const attribute = attributes[id];
 
@@ -101,8 +111,6 @@ export class ICPrep {
             attribute.base = 0;
 
             ModifiableValue.add(attribute, 'SR5.Host.Rating', MatrixRules.getICMeatAttributeBase(host.rating));
-            // Matrix attributes are derived from matrix data.
-            if (Object.hasOwn(SR5.matrixAttributes, id)) continue;
 
             AttributesPrep.prepareAttribute(id, attribute);
         }

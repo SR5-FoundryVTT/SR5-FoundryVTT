@@ -1,4 +1,5 @@
 import { SR5TestFactory } from './utils';
+import { SR5Actor } from '@/module/actor/SR5Actor';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 export const shadowrunSR5ICDataPrep = (context: QuenchBatchContext) => {
@@ -75,6 +76,80 @@ export const shadowrunSR5ICDataPrep = (context: QuenchBatchContext) => {
 
             assert.strictEqual(ic.system.initiative.matrix.constant.value, 6);
             assert.strictEqual(ic.system.initiative.matrix.dice.value, 2);
+        });
+    });
+
+    describe('IC matrix attributes', () => {
+        const entered = { attack: { base: 7 }, firewall: { base: 6 } };
+        const matrixAttributes = ['attack', 'sleaze', 'data_processing', 'firewall'] as const;
+
+        /** The rating of each matrix attribute of a host. */
+        function hostValues(host: Item.Stored<'host'>) {
+            return Object.fromEntries(Object.values(host.system.atts).map(({ att, value }) => [att, value]));
+        }
+
+        function assertHostValues(ic: SR5Actor<'ic'>, host: Item.Stored<'host'>) {
+            const values = hostValues(host);
+            for (const name of matrixAttributes) {
+                assert.strictEqual(ic.system.matrix[name].value, values[name], `matrix ${name}`);
+                assert.strictEqual(ic.system.attributes[name].value, values[name], `attribute ${name}`);
+                assert.strictEqual(ic.system.limits[name].value, values[name], `limit ${name}`);
+            }
+        }
+
+        it('keeps the entered values without a host', async () => {
+            const ic = await factory.createActor({ type: 'ic', system: { matrix: entered } });
+
+            assert.strictEqual(ic.system.matrix.attack.value, 7);
+            assert.strictEqual(ic.system.matrix.firewall.value, 6);
+            assert.strictEqual(ic.system.attributes.firewall.value, 6);
+            assert.strictEqual(ic.system.limits.attack.value, 7);
+        });
+
+        it('uses the values of its host and the entered ones again after leaving it', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 3 } });
+            const ic = await factory.createActor({ type: 'ic', system: { matrix: entered } });
+
+            await ic.connectNetwork(host);
+            assertHostValues(ic, host);
+
+            await ic.disconnectNetwork();
+            assert.strictEqual(ic.system.matrix.attack.value, 7);
+            assert.strictEqual(ic.system.matrix.firewall.value, 6);
+        });
+
+        it('uses the entered values after the host removed it', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 3 } });
+            const ic = await factory.createActor({ type: 'ic', system: { matrix: entered } });
+
+            await ic.connectNetwork(host);
+            await host.removeIC(ic);
+
+            assert.strictEqual(ic.system.matrix.attack.value, 7);
+            assert.strictEqual(ic.system.matrix.firewall.value, 6);
+        });
+
+        it('keeps the last host values when nothing was entered', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 3 } });
+            const ic = await factory.createActor({ type: 'ic' });
+
+            await ic.connectNetwork(host);
+            await host.removeIC(ic);
+
+            assertHostValues(ic, host);
+        });
+
+        it('uses the values of the host on an unlinked token of connected IC', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 3 } });
+            const ic = await factory.createActor({ type: 'ic', system: { matrix: entered } });
+            await ic.connectNetwork(host);
+
+            const scene = await factory.createScene({});
+            const tokenData = (await ic.getTokenDocument({ actorLink: false, x: 0, y: 0 })).toObject();
+            const [token] = await scene.createEmbeddedDocuments('Token', [tokenData]);
+
+            assert.isTrue(token.actor?.isToken);
+            assertHostValues(token.actor as SR5Actor<'ic'>, host);
         });
     });
 };

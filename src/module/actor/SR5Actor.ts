@@ -312,7 +312,8 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         else if (this.isType('vehicle'))
             VehiclePrep.prepareDerivedData(this.system, items);
         else if (this.isType('ic'))
-            ICPrep.prepareDerivedData(this.system, items);
+            // The network only knows the actor an unlinked token was made from.
+            ICPrep.prepareDerivedData(this.system, items, this.hasHost() || !!this.token?.baseActor?.hasHost());
     }
 
     /**
