@@ -347,8 +347,8 @@ export const MatrixTestDataFlow = {
      * Prepare a icon based on token targeting.
      */
     _prepareTokenTargetIcon(test: MatrixTest) {
-        // If a persona has been loaded via uuid already, don't determine it anymore via token targeting.
-        if (test.persona || !test.hasTargets) return;
+        // An icon that has been picked or loaded via uuid wins over token targeting.
+        if (test.persona || test.data.iconUuid || !test.hasTargets) return;
         if (test.targets.length !== 1) {
             console.error('Shadowrun 5e | Multiple targets for mark placement', test.targets);
             return;

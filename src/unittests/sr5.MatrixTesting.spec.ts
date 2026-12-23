@@ -4,13 +4,18 @@ import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { BruteForceTest } from "@/module/tests/BruteForceTest";
 import { OpposedBruteForceTest } from "@/module/tests/OpposedBruteForceTest";
 import { SR5 } from '@/module/config';
+import { SR5Actor } from "@/module/actor/SR5Actor";
 
 export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
-    after(async () => { await factory.destroy(); });
+    after(async function () {
+        // Deleting the scenes, actors and items of this batch takes longer than a single test.
+        this.timeout(30000);
+        await factory.destroy();
+    });
 
     const testOptions = { showDialog: false, showMessage: false };
 
@@ -112,6 +117,57 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
                 assert.equal(marks, 1);
                 assert.include(markUuids, uuid);
             }
+        });
+    });
+
+    /** A character with a persona device. */
+    const createDecker = async ({ hotSim = false, silent = false } = {}) => factory.createActor({
+        type: 'character',
+        system: { matrix: { hot_sim: hotSim } },
+        items: [{
+            name: '#QUENCH Deck',
+            type: 'device',
+            system: { category: 'cyberdeck', technology: { rating: 4, equipped: true, wireless: silent ? 'silent' : 'online' } }
+        }]
+    });
+
+    const createToken = async (actor: SR5Actor, data: Record<string, unknown> = {}) => {
+        const scene = await factory.createScene({});
+        const [token] = await scene.createEmbeddedDocuments('Token', [
+            { name: '#QUENCH', actorId: actor.id, actorLink: false, ...data }
+        ]) as TokenDocument[];
+        return token;
+    };
+
+    describe('Matrix icon targeting', () => {
+        it('keeps a picked host when a token is targeted', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+            const decker = await createDecker();
+            const token = await createToken(await createDecker());
+
+            const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, 'brute_force', decker, testOptions) as BruteForceTest;
+            test.data.targetUuids = [token.actor!.uuid!];
+            // The same order as picking an icon in the sheet list and then rolling.
+            await test.addTarget(host);
+            await test.execute();
+
+            assert.strictEqual(test.data.iconUuid, host.uuid);
+            assert.strictEqual(test.icon?.uuid, host.uuid);
+            assert.isUndefined(test.persona);
+        });
+
+        it('targets the token when no icon was picked', async () => {
+            const decker = await createDecker();
+            const token = await createToken(await createDecker());
+
+            const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, 'brute_force', decker, testOptions) as BruteForceTest;
+            test.data.targetUuids = [token.actor!.uuid!];
+            test.data.iconUuid = undefined;
+            await test.populateDocuments();
+            await test.populateDocuments();
+
+            assert.strictEqual(test.persona?.uuid, token.actor!.uuid);
+            assert.strictEqual(test.data.iconUuid, test.icon?.uuid);
         });
     });
 };
