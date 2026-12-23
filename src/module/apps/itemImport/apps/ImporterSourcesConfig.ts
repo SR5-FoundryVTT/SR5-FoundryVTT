@@ -25,7 +25,7 @@ export class ImporterSourcesConfig extends BaseClass {
     constructor(...args: ConstructorParameters<typeof BaseClass>) {
         super(...args);
         // Load the saved setting into our instance state
-        this.selectedIds = game.settings.get(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder);
+        this.selectedIds = [...game.settings.get(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder)];
     }
 
     /**

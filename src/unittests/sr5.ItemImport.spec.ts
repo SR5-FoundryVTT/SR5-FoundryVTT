@@ -1,6 +1,7 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
 import { BulkImporter } from '../module/apps/itemImport/apps/BulkImporter';
+import { ImporterSourcesConfig } from '../module/apps/itemImport/apps/ImporterSourcesConfig';
 import { AdeptPowerImporter } from '../module/apps/itemImport/importer/AdeptPowerImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
@@ -8,6 +9,7 @@ import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
 import { WareParser } from '../module/apps/itemImport/parser/ware/WareParser';
 import { CritterPowerParser } from '../module/apps/itemImport/parser/powers/CritterPowerParser';
 import { ImportHelper } from '../module/apps/itemImport/helper/ImportHelper';
+import { SYSTEM_NAME, FLAGS } from '../module/constants';
 
 const text = (value: string) => ({ _TEXT: value });
 
@@ -192,6 +194,14 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
                 (AdeptPowerImporter as any).ParseItems = parseItems;
             }
             assert.strictEqual(documentType, 'Adept Power');
+        });
+
+        it('keeps the importer sources window from editing the saved order before Save', () => {
+            const saved = [...game.settings.get(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder)];
+            const app = new ImporterSourcesConfig() as any;
+            app.selectedIds.push('world.not-a-real-pack');
+
+            assert.deepEqual(game.settings.get(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder), saved);
         });
     });
 };
