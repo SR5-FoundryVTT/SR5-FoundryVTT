@@ -1,5 +1,6 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
+import { BulkImporter } from '../module/apps/itemImport/apps/BulkImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
 import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
@@ -169,6 +170,13 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
 
         it('keeps a duration the system knows', () => {
             assert.strictEqual(parser.getSystem(power({ duration: 'Sustained' })).duration, 'sustained');
+        });
+    });
+
+    describe('Import windows', () => {
+        it('counts the files of every importer in the progress total', () => {
+            const files = BulkImporter.Importers.reduce((sum, importer) => sum + importer.files.length, 0);
+            assert.strictEqual(BulkImporter.totalFiles, files);
         });
     });
 };
