@@ -74,6 +74,48 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             assert.equal(troll.system.track.physical.overflow.value, 10);
             assert.isTrue(ConditionRules.determineDefeatedStatus(troll).dead);
         });
+
+        // A full Physical track. The default overflow maximum is that of a Body 3 character.
+        const renderMonitor = async (overflowMax = 4) => {
+            const track = { value: 10, max: 10, overflow: { value: 0, max: overflowMax } };
+            const monitor = document.createElement('div');
+            monitor.innerHTML = await foundry.applications.handlebars.renderTemplate(
+                'systems/shadowrun5e/dist/templates/v2/actor/parts/condition-monitor.hbs',
+                { id: 'physical', tooltip: 'SR5.Labels.ActorSheet.PhysicalTrack', track });
+            return monitor;
+        };
+
+        it('marks only the last overflow box with a skull', async () => {
+            const monitor = await renderMonitor();
+
+            const marked = Array.from(monitor.querySelectorAll('.fa-skull'), skull => {
+                const cell = skull.closest<HTMLElement>('.cell');
+                return `${cell?.dataset.id} ${cell?.dataset.value}`;
+            });
+            assert.deepEqual(marked, ['overflow 4']);
+        });
+
+        it('counts only the survivable boxes in the overflow tooltips', async () => {
+            const monitor = await renderMonitor();
+            const tooltips = (selector: string) => Array.from(monitor.querySelectorAll<HTMLElement>(selector), element => element.dataset.tooltip);
+            const overflow = game.i18n.localize('SR5.Overflow');
+
+            assert.deepEqual(tooltips('.overflow .cell'), [
+                `${overflow}:\u00a01/3`,
+                `${overflow}:\u00a02/3`,
+                `${overflow}:\u00a03/3`,
+                game.i18n.localize('EFFECT.StatusDead'),
+            ]);
+            assert.deepEqual(tooltips('.overflow .clear-container a'), [`${overflow}:\u00a00/3`]);
+        });
+
+        it('has no death box without an overflow, as on vehicles', async () => {
+            const monitor = await renderMonitor(0);
+            const clear = monitor.querySelector<HTMLElement>('.overflow .clear-container a');
+
+            assert.strictEqual(clear?.dataset.tooltip, `${game.i18n.localize('SR5.Overflow')}:\u00a00/0`);
+            assert.isNull(monitor.querySelector('.fa-skull'));
+        });
     });
 
     describe('Matrix Damage', () => {
