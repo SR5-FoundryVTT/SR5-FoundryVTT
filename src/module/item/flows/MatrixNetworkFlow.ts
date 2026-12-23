@@ -94,6 +94,12 @@ export class MatrixNetworkFlow {
             return false;
         }
 
+        // Disallow circular relationships over several masters.
+        if (slave instanceof SR5Item && MatrixNetworkFlow.getMasterChain(master).some(({ uuid }) => uuid === slave.uuid)) {
+            ui.notifications?.error(game.i18n.localize('SR5.Errors.CantConnectToPAN'));
+            return false;
+        }
+
         // Validate PAN relationsships.
         if (master.isType('device') && !slave.canBeSlave) {
             ui.notifications?.error(game.i18n.localize('SR5.Errors.CantConnectToPAN'));

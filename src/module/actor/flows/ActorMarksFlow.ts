@@ -67,12 +67,11 @@ export const ActorMarksFlow = {
 
         // CASES - TARGET IS AN ITEM
 
-        // If the targeted devices is within a WAN, place mark on the host as well.
+        // If the targeted device is within a PAN or WAN, place marks on the master as well.
         // See SR5#233 'PANS and WANS'
-        if (target instanceof SR5Item && target.isSlave && !target.master?.isType('grid')) {
-            const host = target.master;
-            // taM Check this
-            await persona.setMarks(host!, marks, options);
+        if (target instanceof SR5Item && !options.skipMasters) {
+            for (const master of MatrixNetworkFlow.getMasterChain(target))
+                await persona.setMarks(master, marks, { ...options, skipMasters: true });
         }
 
 

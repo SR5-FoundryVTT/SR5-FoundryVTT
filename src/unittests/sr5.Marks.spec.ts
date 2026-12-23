@@ -2,6 +2,7 @@ import { SR5TestFactory } from "./utils";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { Helpers } from "@/module/helpers";
 import { MarksStorage } from "@/module/storage/MarksStorage";
+import { NetworkStorage } from "@/module/storage/NetworkStorage";
 
 export const shadowrunMarks = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -165,6 +166,67 @@ export const shadowrunMarks = (context: QuenchBatchContext) => {
 
             assert.equal(host.getMarksPlaced(target.uuid), 1);
             assert.equal(host.getMarksPlaced(host.uuid), 0);
+        });
+    });
+
+    describe('PAN loops', () => {
+        async function createCommlinks(count: number) {
+            const commlinks: Item.Stored<'device'>[] = [];
+            for (let i = 0; i < count; i++)
+                commlinks.push(await factory.createItem({ type: 'device', system: { category: 'commlink' } }));
+            return commlinks;
+        }
+
+        /** Stop after too many lookups, as marking a loop without end would block the client. */
+        async function withLookupLimit(callback: () => Promise<void>) {
+            const getMaster = NetworkStorage.getMaster;
+            let lookups = 0;
+            NetworkStorage.getMaster = (slave) => {
+                if (++lookups > 100) throw new Error('Marks are passed between masters without end');
+                return getMaster(slave);
+            };
+            try {
+                await callback();
+            } finally {
+                NetworkStorage.getMaster = getMaster;
+            }
+        }
+
+        it('Should NOT slave two commlinks to each other', async () => {
+            const [a, b] = await createCommlinks(2);
+            await a.addSlave(b);
+            await b.addSlave(a);
+
+            assert.equal(b.master?.uuid, a.uuid);
+            assert.isNull(a.master);
+        });
+
+        it('Should NOT close a loop over several commlinks', async () => {
+            const [a, b, c] = await createCommlinks(3);
+            await a.addSlave(b);
+            await b.addSlave(c);
+            await c.addSlave(a);
+
+            assert.isNull(a.master);
+            assert.equal(c.master?.uuid, b.uuid);
+        });
+
+        it('Should place marks once on commlinks already slaved to each other', async () => {
+            const [a, b] = await createCommlinks(2);
+            await NetworkStorage.addSlave(a, b);
+            await NetworkStorage.addSlave(b, a);
+
+            const decker = await factory.createActor({ type: 'character' });
+            const host = await factory.createItem({ type: 'host' });
+            await withLookupLimit(async () => {
+                await decker.setMarks(a, 1);
+                await host.setMarks(b, 1);
+            });
+
+            for (const commlink of [a, b]) {
+                assert.equal(decker.getMarksPlaced(commlink.uuid), 1);
+                assert.equal(host.getMarksPlaced(commlink.uuid), 1);
+            }
         });
     });
 };
