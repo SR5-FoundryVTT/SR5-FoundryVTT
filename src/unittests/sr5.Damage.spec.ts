@@ -4,6 +4,7 @@ import { DataDefaults } from "../module/data/DataDefaults";
 import { DamageTypeType } from "@/module/types/item/Action";
 import { SR5Item } from "@/module/item/SR5Item";
 import { ConditionRules } from "@/module/rules/ConditionRules";
+import type { SR5BaseActorSheet } from "@/module/actor/sheets/SR5BaseActorSheet";
 
 export const shadowrunDamage = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -116,6 +117,31 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
 
             assert.strictEqual(clear?.dataset.tooltip, `${game.i18n.localize('SR5.Overflow')}:\u00a00/0`);
             assert.isNull(monitor.querySelector('.fa-skull'));
+        });
+    });
+
+    describe('Overflow monitor clicks', () => {
+        it('empties the overflow when its last marked box is clicked again', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 3 } } } });
+            const physical = actor.system.track.physical.max;
+            await actor.update({ system: { track: { physical: { value: physical, overflow: { value: 2 } } } } });
+            const sheet = actor.sheet as SR5BaseActorSheet;
+            const wait = async (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
+            try {
+                await sheet.render({ force: true });
+                sheet.element.querySelector<HTMLElement>('.overflow .cell[data-value="2"]')!.click();
+                // The click has nothing to await, so wait for the sheet to show the emptied row.
+                const started = Date.now();
+                while (sheet.element.querySelector('.overflow .cell.filled') && Date.now() - started < 3000)
+                    await wait(25);
+
+                assert.strictEqual(actor.system.track.physical.overflow.value, 0);
+                assert.strictEqual(actor.system.track.physical.value, physical);
+            } finally {
+                // The sheet filters its skill list shortly after each render and has to still be open then.
+                await wait(500);
+                await sheet.close();
+            }
         });
     });
 

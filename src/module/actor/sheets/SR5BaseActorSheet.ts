@@ -1203,6 +1203,8 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             value = 0;
         } else if (track === 'matrix' && this.actor.getMatrixTrack()?.value === value) {
             value = 0;
+        } else if (track === 'overflow' && this.actor.getPhysicalTrack()?.overflow.value === value) {
+            value = 0;
         }
 
         if (track === 'stun' || track === 'physical') {
