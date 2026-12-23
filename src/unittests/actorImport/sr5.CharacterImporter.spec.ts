@@ -369,5 +369,12 @@ export const characterImporterTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(constant.base, 0);
             assert.strictEqual(constant.value, reaction.value + intuition.value + 2);
         });
+
+        // SR5 p. 159
+        it('takes the Matrix initiative dice from the cold-sim value', async () => {
+            const imported = await importCharacter({ matrixarinitdice: '1', matrixcoldinitdice: '3' });
+
+            assert.strictEqual(imported.system.initiative.matrix.dice.value, 3);
+        });
     });
 };

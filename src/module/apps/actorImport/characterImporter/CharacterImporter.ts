@@ -227,7 +227,8 @@ export class CharacterImporter {
         // Meatspace initiative keeps its base values, as the imported items add their own bonuses.
         // See fixInitiative for what no item provides.
         system.initiative.astral.dice.base = Number(chummerChar.astralinitdice) || 2;
-        system.initiative.matrix.dice.base = Number(chummerChar.matrixarinitdice) || 3;
+        // Chummer's cold-sim dice don't include augmentations of the physical initiative.
+        system.initiative.matrix.dice.base = Number(chummerChar.matrixcoldinitdice) || 3;
     }
 
     /**
