@@ -202,6 +202,34 @@ export const shadowrunTestValueResolution = (context: QuenchBatchContext) => {
             assert.equal(rollData.attributes.firewall.value, 2);
         });
 
+        it('Slaved device keeping its own ratings after defending with those of its master', async () => {
+            const gun = await createOwnedGun(2, 2);
+            const commlink = await createOwnedDevice(5, { category: 'commlink', technology: { rating: 4 } });
+            await commlink.addSlave(gun);
+
+            const pool = async (test: Awaited<ReturnType<typeof TestCreator.fromAction>>) => {
+                test!.prepareBaseValues();
+                test!.calculateBaseValues();
+                return test!.data.pool.value;
+            };
+            const options = { showDialog: false, showMessage: false };
+            const action = DataDefaults.createData('action_roll', { attribute: 'willpower', attribute2: 'firewall', categories: ['matrix'] });
+            assert.equal(await pool(await TestCreator.fromAction(action, gun, options)), 9);
+
+            assert.equal(gun.system.attributes.willpower.value, 2);
+            assert.equal(gun.system.attributes.firewall.value, 2);
+            assert.equal(gun.system.attributes.rating.value, 2);
+
+            // Matrix damage is resisted with Device Rating + Firewall of the device itself.
+            const resistAction = DataDefaults.createData('action_roll', {
+                test: 'MatrixResistTest', attribute: 'rating', attribute2: 'firewall', categories: ['resist_matrix'],
+            });
+            assert.equal(await pool(await TestCreator.fromAction(resistAction, gun, options)), 4);
+
+            const direct = defenseRollData(gun, true);
+            assert.equal(direct.attributes.firewall.value, 2);
+        });
+
         it('Device on a grid using owner attributes', async () => {
             const grid = await factory.createItem({ type: 'grid' });
             const gun = await createOwnedGun(3, 5);
