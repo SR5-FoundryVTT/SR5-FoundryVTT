@@ -8,6 +8,7 @@ import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
 import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
 import { OverwatchFlow } from "@/module/flows/OverwatchFlow";
+import { ActionResultFlow } from "@/module/item/flows/ActionResultFlow";
 import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
@@ -345,6 +346,51 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             assert.strictEqual(decker.getOverwatchScore(), 3);
             await decker.setOverwatchScore(0);
+        });
+
+        /** Converge on an actor and use the button on its message with no token selected. */
+        const forceReboot = async (actor: SR5Actor) => {
+            await OverwatchFlow.executeOverwatchConvergence(actor);
+            const message = game.messages!.contents.at(-1)!;
+            await ActionResultFlow.executeResult('forceReboot', { messageId: message.id!, event: new Event('click'), element: $('<span>') });
+        };
+
+        it('reboots the actor named in the convergence message when no token is selected', async () => {
+            const decker = await createDecker();
+            await decker.setOverwatchScore(40);
+
+            await withoutNewMessages(async () => forceReboot(decker));
+
+            assert.strictEqual(decker.getOverwatchScore(), 0);
+        });
+
+        it('reboots an unlinked token actor, not the actor it was made from', async () => {
+            const decker = await createDecker();
+            const token = await createToken(decker);
+            await decker.setOverwatchScore(10);
+            await token.actor!.setOverwatchScore(40);
+
+            await withoutNewMessages(async () => forceReboot(token.actor!));
+
+            assert.strictEqual(token.actor!.getOverwatchScore(), 0);
+            assert.strictEqual(decker.getOverwatchScore(), 10);
+            await decker.setOverwatchScore(0);
+        });
+
+        it('warns when the actor to reboot is gone', async () => {
+            const original = ui.notifications!.warn;
+            const warnings: string[] = [];
+            ui.notifications!.warn = (message: string) => { warnings.push(message); return 0 as never; };
+            try {
+                await withoutNewMessages(async () => {
+                    const message = await ChatMessage.create({ content: '#QUENCH', speaker: { alias: '#QUENCH' } });
+                    await ActionResultFlow.executeResult('forceReboot', { messageId: message!.id!, event: new Event('click'), element: $('<span>') });
+                });
+            } finally {
+                ui.notifications!.warn = original;
+            }
+
+            assert.deepEqual(warnings, ['SR5.Errors.NoAvailableActorFound']);
         });
     });
 

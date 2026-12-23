@@ -2,6 +2,7 @@ import { ResultActionType } from "src/module/types/item/Action";
 import { PhysicalDefenseTestData } from "../../tests/PhysicalDefenseTest";
 import { TestCreator } from "@/module/tests/TestCreator";
 import { Helpers } from "@/module/helpers";
+import type { SR5Actor } from "@/module/actor/SR5Actor";
 
 type ResultActions = ResultActionType['action'];
 
@@ -77,11 +78,13 @@ export class ActionResultFlow {
         if (!message) return;
 
         const actors = Helpers.getControlledTokenActors();
-        if (!actors) {
-            const speakerId = message.speaker.actor;
-            if (!speakerId) return;
-            const actor = game.actors?.get(speakerId);
-            if (!actor) return;
+        if (!actors.length) {
+            const actor = ChatMessage.getSpeakerActor(message.speaker) as SR5Actor | null;
+            if (!actor) {
+                ui.notifications?.warn('SR5.Errors.NoAvailableActorFound', { localize: true });
+                return;
+            }
+            actors.push(actor);
         }
 
         for (const actor of actors) {
