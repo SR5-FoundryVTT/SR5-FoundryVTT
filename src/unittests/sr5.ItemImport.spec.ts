@@ -4,6 +4,7 @@ import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
 import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
 import { WareParser } from '../module/apps/itemImport/parser/ware/WareParser';
+import { CritterPowerParser } from '../module/apps/itemImport/parser/powers/CritterPowerParser';
 import { ImportHelper } from '../module/apps/itemImport/helper/ImportHelper';
 
 const text = (value: string) => ({ _TEXT: value });
@@ -27,6 +28,12 @@ class TestSkillParser extends SkillParser {
 }
 
 class TestWareParser extends WareParser {
+    public override getSystem(jsonData: any) {
+        return super.getSystem(jsonData);
+    }
+}
+
+class TestCritterPowerParser extends CritterPowerParser {
     public override getSystem(jsonData: any) {
         return super.getSystem(jsonData);
     }
@@ -141,6 +148,27 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
         it('keeps the capacity a piece of ware provides', () => {
             assert.strictEqual(parser.getSystem(ware('10')).capacity.total, 10);
             assert.strictEqual(parser.getSystem(ware('10/[2]')).capacity.total, 10);
+        });
+    });
+
+    describe('Critter power fields', () => {
+        const parser = new TestCritterPowerParser();
+        const power = (fields: Record<string, string>) => ({
+            category: text('Paranormal'), type: text('P'), range: text('LOS'), duration: text('Always'),
+            ...Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, text(value)])),
+        });
+
+        it('imports a range written as Touch', () => {
+            assert.strictEqual(parser.getSystem(power({ range: 'Touch' })).range, 'touch');
+        });
+
+        it('imports a duration written as text as Special', () => {
+            assert.strictEqual(parser.getSystem(power({ duration: 'Per Spell' })).duration, 'special');
+            assert.strictEqual(parser.getSystem(power({ duration: 'As ritual' })).duration, 'special');
+        });
+
+        it('keeps a duration the system knows', () => {
+            assert.strictEqual(parser.getSystem(power({ duration: 'Sustained' })).duration, 'sustained');
         });
     });
 };
