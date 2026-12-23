@@ -34,8 +34,9 @@ export class VehiclePrep {
         LimitsPrep.prepareLimits(system);
         VehiclePrep.prepareConditionMonitor(system);
 
-        MatrixPrep.prepareMatrixToLimitsAndAttributes(system);
         MatrixPrep.prepareMatrixAttributesForDevice(system);
+        MatrixPrep.prepareRatingAttribute(system);
+        MatrixPrep.prepareMatrixToLimitsAndAttributes(system);
 
         VehiclePrep.prepareMovement(system);
 
