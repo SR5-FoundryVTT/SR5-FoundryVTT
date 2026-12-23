@@ -7,6 +7,7 @@ import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
 import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
+import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
 import { MatrixResistTest } from "@/module/tests/MatrixResistTest";
@@ -277,6 +278,27 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             } finally {
                 MatrixAttackFlow.sendFailedAttackActionMessage = original;
             }
+        });
+
+        it('leaves hot-sim, running silent and the public grid out of defense tests', async () => {
+            const grid = await factory.createItem({ type: 'grid', system: { category: 'public' } });
+            const decker = await createDecker({ hotSim: true, silent: true });
+            const target = await createDecker({ hotSim: true, silent: true });
+            await decker.connectNetwork(grid);
+            await target.connectNetwork(grid);
+            const parts = ['SR5.HotSim', 'SR5.RunningSilent', 'SR5.PublicGrid'];
+            const applied = (test: MatrixTest | MatrixDefenseTest) =>
+                test.data.pool.changes.map(change => change.name).filter(name => parts.includes(name));
+
+            const attack = await runAction('data_spike', decker, target);
+            assert.sameMembers(applied(attack), parts);
+
+            const defense = await opposeWithHits(MatrixDefenseTest, attack, target, 2, 0);
+            // A defense saved in a chat message before this may still carry one.
+            ModifiableValue.addUnique(defense.data.pool, 'SR5.HotSim', 2);
+            await defense._prepareExecution();
+
+            assert.isEmpty(applied(defense));
         });
     });
 

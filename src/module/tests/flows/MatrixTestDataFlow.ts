@@ -24,6 +24,9 @@ export const MatrixTestDataFlow = {
 
         MatrixTestDataFlow.removeMatrixModifiers(test);
 
+        // Hot-sim, running silent and the public grid affect your own Matrix actions, not your defense (SR5#230, #234, #235).
+        if (test.opposing) return;
+
         const pool = new ModifiableValue(test.data.pool);
         const action = test.data.action;
         const actor = test.source;
