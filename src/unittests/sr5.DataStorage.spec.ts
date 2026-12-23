@@ -7,6 +7,7 @@ import { OverwatchStorage } from "@/module/storage/OverwatchStorage";
 import { OverwatchScoreTracker } from "@/module/apps/gmtools/OverwatchScoreTracker";
 import { NetworkStorage } from "@/module/storage/NetworkStorage";
 import { MarksStorage } from "@/module/storage/MarksStorage";
+import { MatrixNetworkFlow } from "@/module/item/flows/MatrixNetworkFlow";
 import { Helpers } from "@/module/helpers";
 import { SR5Item } from "@/module/item/SR5Item";
 import { SR5Actor } from "@/module/actor/SR5Actor";
@@ -315,6 +316,30 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
                 assert.strictEqual(placer.getMarksPlaced(uuid), 0, placer.uuid!);
                 assert.notInclude(MarksStorage.getStorage()[storageKey(placer.uuid!)!] ?? [], uuid);
             }
+        });
+
+        it('can be deleted by a player while they are the master of a foreign device', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [master] = await actor.createEmbeddedDocuments('Item',
+                [{ type: 'device', name: '#QUENCH Commlink', system: { category: 'commlink' } }]) as SR5Item[];
+            const foreign = await createForeignActor();
+            const [slave] = await foreign.createEmbeddedDocuments('Item', [{ type: 'device', name: '#QUENCH Device' }]) as SR5Item[];
+            await MatrixNetworkFlow.addSlave(master, slave);
+            assert.lengthOf(NetworkStorage.getSlaves(master), 1, 'Network set up');
+            const masterKey = storageKey(master.uuid!)!;
+
+            const restore = refuseUpdates(slave);
+            let sent: Shadowrun.SocketMessageData[] = [];
+            try {
+                sent = await asPlayer(async () => master.delete());
+            } finally {
+                restore();
+            }
+            await deliver(sent);
+
+            assert.isUndefined(actor.items.get(master.id!));
+            assert.isUndefined(NetworkStorage.getStorage()[masterKey]);
+            assert.include(sent.map(message => message.type), FLAGS.UpdateDocumentsAsGM);
         });
     });
 }

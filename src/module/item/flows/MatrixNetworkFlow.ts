@@ -170,9 +170,14 @@ export class MatrixNetworkFlow {
         await NetworkStorage.removeSlaves(master);
 
         // Since no document update occured, we have to trigger a update for cross session sheet re-render.
-        await master.update({system: {matrix: {updatedConnections: Date.now()}}});
-        for (const slave of slaves)
-            await slave.update({system: {matrix: {updatedConnections: Date.now()}}});
+        const updateData = { system: { matrix: { updatedConnections: Date.now() } } };
+        const documentsAsGM: {uuid: string, updateData: typeof updateData}[] = [];
+        for (const document of [master, ...slaves]) {
+            // Players can't update a device of someone else.
+            if (document.isOwner) await document.update(updateData);
+            else if (document.uuid) documentsAsGM.push({ uuid: document.uuid, updateData });
+        }
+        if (documentsAsGM.length) MatrixNetworkFlow._triggerUpdatesAsGM(documentsAsGM);
     }
 
     /**
