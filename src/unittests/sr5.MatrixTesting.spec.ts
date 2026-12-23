@@ -6,6 +6,7 @@ import { OpposedBruteForceTest } from "@/module/tests/OpposedBruteForceTest";
 import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
+import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
 import { MatrixResistTest } from "@/module/tests/MatrixResistTest";
 import { MatrixTest } from "@/module/tests/MatrixTest";
@@ -242,6 +243,18 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             // Not for 1 net hit (0 DV), and not for a host, which takes no Matrix damage (SR5 p. 229).
             assert.deepEqual(prompted, [[target.uuid!, 1]]);
+        });
+
+        it('gives the hacker one mark after a failed Hack on the Fly for three marks', async () => {
+            const decker = await createDecker();
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+
+            const attack = await runAction('hack_on_the_fly', decker, host);
+            (attack as HackOnTheFlyTest).data.marks = 3;
+            const opposed = await opposeWithHits(OpposedHackOnTheFlyTest, attack, host, 0, 2);
+            await opposed.processSuccess();
+
+            assert.strictEqual(host.getMarksPlaced(decker.uuid!), 1);
         });
     });
 };
