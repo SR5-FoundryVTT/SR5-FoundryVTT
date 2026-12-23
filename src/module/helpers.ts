@@ -542,10 +542,8 @@ export class Helpers {
 
         if (sourceItem?.actor) {
             damage.source = {
-                actorId: sourceItem.actor.id as string,
-                itemType: sourceItem.type,
-                itemId: sourceItem.id as string,
-                itemName: sourceItem.name
+                itemUuid: sourceItem.uuid ?? '',
+                ammoUuid: undefined
             };
         }
 
@@ -554,40 +552,12 @@ export class Helpers {
 
     /**
      * Retrieves the item causing the damage, if there is any.
-     * This only works for embedded items at the moment
      */
     static findDamageSource(damageData: DamageType): SR5Item | undefined {
-        if (!game.actors) return undefined;
+        const uuid = damageData.source?.itemUuid;
+        if (!uuid) return undefined;
 
-        if (!damageData.source) return undefined;
-
-        const actorId = damageData.source.actorId;
-        const actorSource = game.actors.get(actorId)
-
-        if (!actorSource) return undefined;
-
-        // First search the actor itself for the item
-        const itemId = damageData.source.itemId;
-        const actorItem = actorSource.items.get(itemId);
-        if (actorItem) {
-            return actorItem;
-        }
-
-        // If we did not find anything on the actor, search the active tokens (the item might only exist on a non linked token)
-        // This will not work if we are on a different scene or the token got deleted, which is expected when you put an
-        // item on a token without linking it.
-        const tokens = actorSource.getActiveTokens();
-        let tokenItem: SR5Item | undefined;
-        tokens.forEach(token => {
-            if (!token.actor) return;
-
-            const foundItem = token.actor.items.get(itemId);
-            if (foundItem) {
-                tokenItem = foundItem;
-            }
-        });
-
-        return tokenItem;
+        return (fromUuidSync(uuid) as SR5Item | null) ?? undefined;
     }
 
     /** Modifies given damage value and returns both original and modified damage

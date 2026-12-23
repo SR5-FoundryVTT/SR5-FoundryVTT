@@ -87,10 +87,8 @@ export const DamageData = ({ normal_weapon = false } = {}) => ({
         choices: SR5.attributes
     }),
     source: new SchemaField({
-        actorId: new StringField({ required: true }),
-        itemId: new StringField({ required: true }),
-        itemName: new StringField({ required: true }),
-        itemType: new StringField({ required: true }),
+        itemUuid: new StringField({ required: true }),
+        ammoUuid: new StringField(),
     }, { required: false }),
     normal_weapon: new BooleanField({ initial: normal_weapon }),
 });
