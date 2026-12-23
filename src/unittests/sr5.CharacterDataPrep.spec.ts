@@ -580,4 +580,29 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(character.system.attributes.essence.value, SR.attributes.defaults['essence'] - 0.75);
         });
     });
+
+    describe('Character matrix attributes', () => {
+        async function addEffect(actor: Actor.Stored, changes: { key: string; value: string; type?: string }[]) {
+            await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Test Effect',
+                system: { changes: changes.map(change => ({ type: 'add', ...change })) },
+            }]);
+        }
+
+        it('keeps the minimum of attributes used by a living persona', async () => {
+            const technomancer = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', attributes: { willpower: { base: 2 }, resonance: { base: 3 } } },
+            });
+            await addEffect(technomancer, [
+                { key: 'system.attributes.willpower', value: '-5' },
+                { key: 'system.attributes.resonance', value: '-5' },
+            ]);
+
+            assert.strictEqual(technomancer.system.attributes.willpower.value, 0);
+            assert.strictEqual(technomancer.system.matrix.firewall.value, 0);
+            assert.strictEqual(technomancer.system.attributes.resonance.value, 0);
+            assert.strictEqual(technomancer.system.matrix.rating, 0);
+        });
+    });
 };

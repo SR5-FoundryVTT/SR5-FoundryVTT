@@ -54,11 +54,11 @@ export class MatrixPrep {
             }
         } // if we don't have a device, use living persona
         else if (system.special === 'resonance') {
-            matrix.firewall.base = ModifiableValue.calcTotal(attributes.willpower);
-            matrix.data_processing.base = ModifiableValue.calcTotal(attributes.logic);
-            matrix.rating = ModifiableValue.calcTotal(attributes.resonance);
-            matrix.attack.base = ModifiableValue.calcTotal(attributes.charisma);
-            matrix.sleaze.base = ModifiableValue.calcTotal(attributes.intuition);
+            matrix.firewall.base = attributes.willpower.value;
+            matrix.data_processing.base = attributes.logic.value;
+            matrix.rating = attributes.resonance.value;
+            matrix.attack.base = attributes.charisma.value;
+            matrix.sleaze.base = attributes.intuition.value;
             // if we have a Living Persona device, we want to use some of its data to make the sheet sync up best
             if (device?.isLivingPersona()) {
                 matrix.device = device._id!;
