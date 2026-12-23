@@ -7,6 +7,7 @@ import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
 import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
+import { MatrixTargetingFlow } from "@/module/flows/MatrixTargetingFlow";
 import { OverwatchFlow } from "@/module/flows/OverwatchFlow";
 import { ActionResultFlow } from "@/module/item/flows/ActionResultFlow";
 import { ModifiableValue } from "@/module/mods/ModifiableValue";
@@ -175,6 +176,19 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
         return opposed;
     };
 
+    /** Run an action as a player, who owns nothing and isn't a GM. */
+    const asPlayer = <T>(action: () => T): T => {
+        const user = game.user!;
+        // Shadows the prototype method that isGM goes through.
+        user.hasRole = (role: keyof typeof CONST.USER_ROLES | CONST.USER_ROLES) =>
+            (typeof role === 'string' ? CONST.USER_ROLES[role] : role) <= CONST.USER_ROLES.PLAYER;
+        try {
+            return action();
+        } finally {
+            delete (user as any).hasRole;
+        }
+    };
+
     /** Run an action and delete the chat messages it created. */
     const withoutNewMessages = async (action: () => Promise<void>) => {
         const before = new Set(game.messages!.map(message => message.id));
@@ -215,6 +229,42 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             assert.strictEqual(test.persona?.uuid, token.actor!.uuid);
             assert.strictEqual(test.data.iconUuid, test.icon?.uuid);
+        });
+
+        it('leaves hidden tokens and icons running silent out of the host list', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+            const decker = await createDecker();
+            const visible = await createDecker();
+            const silent = await createDecker({ silent: true });
+            const hiddenIC = (await createToken(await factory.createActor({ type: 'ic' }), { hidden: true })).actor!;
+            const shownIC = (await createToken(await factory.createActor({ type: 'ic' }))).actor!;
+            for (const actor of [decker, visible, silent, hiddenIC, shownIC]) await actor.connectNetwork(host);
+
+            const listed = () => MatrixTargetingFlow.prepareHostTargets(decker).map(target => target.document.uuid);
+
+            assert.sameMembers(asPlayer(listed), [visible.uuid, shownIC.uuid]);
+            // The GM sees hidden tokens, but no more icons running silent than a player.
+            assert.sameMembers(listed(), [visible.uuid, shownIC.uuid, hiddenIC.uuid]);
+        });
+
+        it('leaves out connected IC whose tokens on the scene are all hidden', async function () {
+            if (!canvas.scene) return this.skip();
+
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+            const decker = await createDecker();
+            const ic = await factory.createActor({ type: 'ic' });
+            await decker.connectNetwork(host);
+            await ic.connectNetwork(host);
+
+            const tokens = await canvas.scene.createEmbeddedDocuments('Token', [
+                { name: '#QUENCH', actorId: ic.id, actorLink: false, hidden: true }
+            ]);
+            try {
+                const listed = asPlayer(() => MatrixTargetingFlow.prepareHostTargets(decker));
+                assert.isEmpty(listed);
+            } finally {
+                await canvas.scene.deleteEmbeddedDocuments('Token', tokens.map(token => token.id!));
+            }
         });
     });
 
