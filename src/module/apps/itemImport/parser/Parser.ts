@@ -155,6 +155,11 @@ export abstract class Parser<SubType extends SystemEntityType> {
             : 'maxrating' in jsonData ? jsonData.maxrating?._TEXT : undefined;
         technology.max_rating = Number(maxRating) || 0;
         technology.rating = technology.max_rating > 0 || /\{\w+\}/.test(maxRating ?? '') ? 1 : 0;
+        // Chummer keeps the rating of a device in <devicerating>, and writes 0 for <rating>.
+        if (this.parseType === 'device' && 'devicerating' in jsonData) {
+            const deviceRating = Number(jsonData.devicerating?._TEXT);
+            if (Number.isInteger(deviceRating) && deviceRating > 0) technology.rating = deviceRating;
+        }
         technology.conceal.base = 'conceal' in jsonData && jsonData.conceal ? Number(jsonData.conceal._TEXT) || 0 : 0;
     }
 
