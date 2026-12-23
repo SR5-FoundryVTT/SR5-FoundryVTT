@@ -8,7 +8,11 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
-    after(async () => { await factory.destroy(); });
+    after(async function () {
+        // Deleting the actors of this batch takes longer than a single test.
+        this.timeout(30000);
+        await factory.destroy();
+    });
 
     const testOptions = { showDialog: false, showMessage: false };
 
@@ -25,7 +29,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                     active: {
                         gunnery: { base: 5, attribute: 'agility' },
                         pilot_ground_craft: { base: 5, attribute: 'reaction' },
-                        perception: { base: 4, attribute: 'intuition' }
+                        perception: { base: 4, attribute: 'intuition' },
+                        sneaking: { base: 4, attribute: 'agility' }
                     }
                 },
                 matrix: {
@@ -45,6 +50,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         await pilot_ground_craft?.update({ system: { skill: { rating: 5 }} });
         const perception = actor.items.get(actor.system.skills.active.perception?.id);
         await perception?.update({ system: { skill: { rating: 4 }} });
+        const sneaking = actor.items.get(actor.system.skills.active.sneaking?.id);
+        await sneaking?.update({ system: { skill: { rating: 4 }} });
         
         return actor;
     }
@@ -189,6 +196,26 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             // speed limit + control rig, unaffected by vehicle damaged handling penalty
             assert.equal(test!.limit.value, 6);
+        });
+
+        /** A vehicle with its driver, in the given control mode. */
+        const createDrivenVehicle = async (controlMode: 'manual' | 'remote' | 'rigger', hotSim = true) => {
+            const vehicle = await createVehicle();
+            const driver = await createDriver();
+            await driver.update({ system: { matrix: { hot_sim: hotSim } } });
+            await vehicle.addVehicleDriver(driver.uuid);
+            await vehicle.update({ system: { controlMode } });
+            return vehicle;
+        };
+
+        it('Rolls Stealth for drone infiltration in manual, remote and rigger control', async function () {
+            this.timeout(20000);
+            for (const controlMode of ['manual', 'remote', 'rigger'] as const) {
+                const vehicle = await createDrivenVehicle(controlMode);
+                const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_infiltration', vehicle, testOptions);
+                await test!.execute();
+                assert.equal(test!.data.action.skill, 'sneaking', controlMode);
+            }
         });
     });
 };
