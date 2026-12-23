@@ -1,6 +1,7 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
 import { BulkImporter } from '../module/apps/itemImport/apps/BulkImporter';
+import { AdeptPowerImporter } from '../module/apps/itemImport/importer/AdeptPowerImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
 import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
@@ -177,6 +178,20 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
         it('counts the files of every importer in the progress total', () => {
             const files = BulkImporter.Importers.reduce((sum, importer) => sum + importer.files.length, 0);
             assert.strictEqual(BulkImporter.totalFiles, files);
+        });
+
+        it('reports adept powers as adept powers', async () => {
+            const parseItems = (AdeptPowerImporter as any).ParseItems;
+            let documentType = '';
+            (AdeptPowerImporter as any).ParseItems = async (_inputs: unknown, options: { documentType: string }) => {
+                documentType = options.documentType;
+            };
+            try {
+                await new AdeptPowerImporter()._parse({ powers: { power: [] } } as any);
+            } finally {
+                (AdeptPowerImporter as any).ParseItems = parseItems;
+            }
+            assert.strictEqual(documentType, 'Adept Power');
         });
     });
 };
