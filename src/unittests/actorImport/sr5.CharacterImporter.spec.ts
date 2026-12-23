@@ -7,6 +7,8 @@ import { SR5TestFactory } from 'src/unittests/utils';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { ImportHelper as IH } from '@/module/apps/itemImport/helper/ImportHelper';
 import { CharacterImporter as CI, ImportOptionsType } from '../../module/apps/actorImport/characterImporter/CharacterImporter';
+import { ActorSchema } from '@/module/apps/actorImport/ActorSchema';
+import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 
 export const characterImporterTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -264,6 +266,108 @@ export const characterImporterTesting = (context: QuenchBatchContext) => {
 
             const nonSkillItems = vehicle.items.filter(item => !item.isType('skill'));
             assert.strictEqual(nonSkillItems.length, 2, 'Non-skill item count');
+        });
+    });
+
+    describe('Imported initiative', () => {
+        const importCharacter = async (changes: Record<string, unknown>, options: ImportOptionsType = {}) => {
+            const data = {
+                ...foundry.utils.deepClone(character),
+                critter: 'False',
+                ...changes,
+            } as unknown as ActorSchema;
+            const [imported] = await CI.import(data, { ...options, folderId: await factory.getOrCreateFolderId('Actor') });
+            factory.actors.push(imported as Actor.Stored<'character'>);
+            return imported;
+        };
+
+        /** Import a character owning one rating 2 ware, found in a temporary compendium. */
+        const importWithWare = async (
+            effect: { key: string, value: string }[],
+            changes: Record<string, unknown>,
+        ) => {
+            const pack = await foundry.documents.collections.CompendiumCollection.createCompendium(
+                { type: 'Item', label: 'Quench Initiative', name: 'quench-initiative' });
+            const order = game.settings.get(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder);
+
+            try {
+                // The shape the item importer gives its compendium entries.
+                await SR5Item.create({
+                    name: '#QUENCH Ware',
+                    type: 'cyberware',
+                    flags: { shadowrun5e: { embeddedItems: [] } },
+                    effects: [{
+                        name: '#QUENCH Ware',
+                        system: {
+                            targets: [{ id: 'actor', name: 'Actor', applyTo: 'actor' }],
+                            changes: effect.map(change => ({ ...change, type: 'add', target: 'actor' })),
+                        },
+                    }],
+                } as any, { pack: pack.collection });
+                await game.settings.set(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder, [pack.collection]);
+
+                const ware = {
+                    ...foundry.utils.deepClone(IH.getArray(character.cyberwares!.cyberware)[0]),
+                    name: '#QUENCH Ware', name_english: '#QUENCH Ware', fullname: '#QUENCH Ware',
+                    sourceid: '', suid: undefined, improvementsource: 'Cyberware', rating: '2', children: null,
+                };
+
+                return await importCharacter({ ...changes, cyberwares: { cyberware: [ware] } }, { cyberware: true });
+            } finally {
+                await game.settings.set(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder, order);
+                await pack.deleteCompendium();
+            }
+        };
+
+        const initiativeFix = (imported: SR5Actor) =>
+            imported.effects.find(effect => effect.name === 'Initiative Fixes on Import');
+
+        it('leaves augmentation dice to the imported ware', async function () {
+            this.timeout(20000);
+
+            // Wired Reflexes 2, which also raises Reaction.
+            const attributes = foundry.utils.deepClone(character.attributes);
+            const reaction = attributes[1].attribute.find(att => att.name_english === 'REA')! as { base: string, total: string };
+            reaction.total = String(Number(reaction.base) + 2);
+
+            const imported = await importWithWare(
+                ['system.initiative.meatspace.dice', 'system.attributes.reaction']
+                    .map(key => ({ key, value: '@system.technology.rating' })),
+                { attributes, initdice: '3', initbonus: '0' },
+            );
+            const { dice, constant } = imported.system.initiative.meatspace!;
+
+            assert.strictEqual(dice.base, 1);
+            assert.strictEqual(constant.base, 0);
+            assert.strictEqual(dice.value, 3);
+            assert.isUndefined(initiativeFix(imported));
+        });
+
+        // Chummer exports no initiative bonus below zero.
+        it('keeps the initiative penalty of an imported item', async function () {
+            this.timeout(20000);
+
+            const imported = await importWithWare(
+                [{ key: 'system.initiative.meatspace.constant', value: '-1' }],
+                { initdice: '1', initbonus: '0' },
+            );
+            const { constant } = imported.system.initiative.meatspace!;
+            const { reaction, intuition } = imported.system.attributes;
+
+            assert.strictEqual(constant.value, reaction.value + intuition.value - 1);
+            assert.isUndefined(initiativeFix(imported));
+        });
+
+        // Critter metatypes and items without a compendium entry bring no effect of their own.
+        it('keeps the Chummer totals that no imported item provides', async () => {
+            const imported = await importCharacter({ critter: 'True', initdice: '3', initbonus: '2' });
+            const { dice, constant } = imported.system.initiative.meatspace!;
+            const { reaction, intuition } = imported.system.attributes;
+
+            assert.strictEqual(dice.base, 1);
+            assert.strictEqual(dice.value, 3);
+            assert.strictEqual(constant.base, 0);
+            assert.strictEqual(constant.value, reaction.value + intuition.value + 2);
         });
     });
 };
