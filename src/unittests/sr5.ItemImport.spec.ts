@@ -1,8 +1,22 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
+import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
+import { ImportHelper } from '../module/apps/itemImport/helper/ImportHelper';
 
 const text = (value: string) => ({ _TEXT: value });
+
+/** Expose the protected parser hooks the specs below call. */
+class TestSpiritParser extends SpiritParser {
+    public calls: string[] = [];
+    public override getMetatypeItems(items: any, itemsData: any, msg: { type: string; critter: string }) {
+        this.calls.push(msg.type);
+        return super.getMetatypeItems(items, itemsData, msg);
+    }
+    public override getItems(jsonData: any) {
+        return super.getItems(jsonData);
+    }
+}
 
 export const itemImportTesting = (context: QuenchBatchContext) => {
     const { describe, it, before, after } = context;
@@ -49,6 +63,27 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
         it('keeps the rating of a device Chummer lists without a Device Rating', () => {
             const technology = technologyFor({ rating: text('0') });
             assert.strictEqual(technology.rating, 0);
+        });
+    });
+
+    describe('Spirits import every listed item once', () => {
+        const findItems = ImportHelper.findItems;
+        before(() => { ImportHelper.findItems = async () => []; });
+        after(() => { ImportHelper.findItems = findItems; });
+
+        it('resolves qualities, skill groups and optional powers once each', async () => {
+            const parser = new TestSpiritParser();
+            await parser.getItems({
+                name: text('Spirit of Air'),
+                powers: { power: [text('Engulf')] },
+                skills: { skill: [text('Assensing')], group: [text('Athletics')] },
+                qualities: { positive: { quality: [text('Toughness')] } },
+                optionalpowers: { optionalpower: [text('Fear')] },
+            });
+
+            const counts = new Map<string, number>();
+            for (const type of parser.calls) counts.set(type, (counts.get(type) ?? 0) + 1);
+            for (const [type, count] of counts) assert.strictEqual(count, 1, `${type} resolved ${count} times`);
         });
     });
 };
