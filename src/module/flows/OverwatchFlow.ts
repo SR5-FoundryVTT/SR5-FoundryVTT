@@ -26,7 +26,8 @@ export const OverwatchFlow = {
         }
 
         const actor = against.actor;
-        if (!actor) return;
+        // IC never gains an Overwatch Score (SR5#232).
+        if (!actor || actor.isType('ic')) return;
 
         // Raise overwatch score.
         let overwatchScore = actor.getOverwatchScore();

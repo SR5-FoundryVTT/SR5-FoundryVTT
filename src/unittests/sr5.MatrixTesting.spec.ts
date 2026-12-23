@@ -7,6 +7,7 @@ import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
 import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
+import { OverwatchFlow } from "@/module/flows/OverwatchFlow";
 import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
@@ -317,6 +318,33 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             const saved = new MatrixDefenseTest({ ...defense.data, activeDefense: 'intervene' }, { source: target }, testOptions);
             await withoutNewMessages(async () => { await saved.execute(); });
             assert.isUndefined(saved.data.iniMod);
+        });
+    });
+
+    describe('Overwatch', () => {
+        it('gives IC no Overwatch Score', async () => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 1 } });
+            const ic = await factory.createActor({ type: 'ic' });
+            await ic.connectNetwork(host);
+            const target = await createDecker();
+            const attack = await runAction('killer', ic, target, SR5.packNames.ICActionsPack);
+
+            const defense = await opposeWithHits(MatrixDefenseTest, attack, target, 2, 3);
+            await OverwatchFlow.addOverwatchScoreFromIllegalMatrixAction(defense);
+
+            assert.strictEqual(ic.getOverwatchScore(), 0);
+        });
+
+        it('still gives a decker Overwatch Score for an illegal action', async () => {
+            const decker = await createDecker();
+            const target = await createDecker();
+            const attack = await runAction('data_spike', decker, target);
+
+            const defense = await opposeWithHits(MatrixDefenseTest, attack, target, 2, 3);
+            await OverwatchFlow.addOverwatchScoreFromIllegalMatrixAction(defense);
+
+            assert.strictEqual(decker.getOverwatchScore(), 3);
+            await decker.setOverwatchScore(0);
         });
     });
 
