@@ -1,8 +1,10 @@
 import { SR5Actor } from '../actor/SR5Actor';
+import { FLAGS } from '../constants';
 import { DataStorage } from '../data/DataStorage';
 import { SR5Item } from '../item/SR5Item';
 import { MatrixRules } from '../rules/MatrixRules';
 import { MatrixMarksType } from '../types/template/Matrix';
+import { SocketMessage } from '../sockets';
 import { Helpers } from '@/module/helpers';
 
 /**
@@ -149,11 +151,23 @@ export const MarksStorage = {
             else await DataStorage.set(key, updatedRelations);
 
             // Update lokal marks placed on the main uuid.
-            const document = fromUuidSync(Helpers.uuidFromStorage(placer)) as SR5Actor | SR5Item;
-            if (!document) continue;
+            const actor = fromUuidSync(Helpers.uuidFromStorage(placer)) as SR5Actor;
+            if (!actor) continue;
 
-            await document.clearMark(uuid);
+            if (actor.isOwner) await actor.clearMark(uuid);
+            else MarksStorage._clearMarkAsGM(actor, uuid);
         }
+    },
+
+    /**
+     * Have a GM remove a mark from a document the current user can't update.
+     */
+    _clearMarkAsGM(actor: SR5Actor, uuid: string) {
+        const marks = actor.marksData?.filter(mark => mark.uuid !== uuid);
+        if (!actor.uuid || !marks) return;
+
+        const updateData = { system: { matrix: { marks } } };
+        SocketMessage.emitForGM(FLAGS.UpdateDocumentsAsGM, [{ uuid: actor.uuid, updateData }]);
     },
 
     /**

@@ -251,6 +251,20 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
         const factory = new SR5TestFactory();
         after(async () => { await factory.destroy(); });
 
+        /** An actor the simulated player has no ownership of. */
+        const createForeignActor = async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            // Creation makes the creating user an owner, so take that away afterwards.
+            await actor.update({ ownership: { [game.user!.id!]: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE } });
+            return actor;
+        };
+
+        /** Foundry refuses a player's update of a document they don't own. */
+        const refuseUpdates = (document: SR5Actor | SR5Item) => {
+            document.update = (async () => { throw new Error('User lacks permission to update'); }) as any;
+            return () => { delete (document as any).update; };
+        };
+
         it('are dropped from the Overwatch tracker', async () => {
             const actor = await factory.createActor({ type: 'character' });
             await OverwatchStorage.trackActor(actor);
@@ -269,6 +283,37 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
                     assert.isUndefined(OverwatchStorage.getStorage()[key]);
             } finally {
                 if (tracker.rendered) await tracker.close();
+            }
+        });
+
+        it('can be deleted by a player while other icons have marks on them', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [device] = await actor.createEmbeddedDocuments('Item', [{ type: 'device', name: '#QUENCH Commlink' }]) as SR5Item[];
+            const foreign = await createForeignActor();
+            const scene = await factory.createScene({});
+            const [token] = await scene.createEmbeddedDocuments('Token', [{ name: '#QUENCH', actorId: foreign.id, actorLink: false }]);
+            const tokenActor = token.actor as SR5Actor;
+            const uuid = device.uuid!;
+
+            for (const placer of [foreign, tokenActor])
+                await placer.setMarks(device, 1);
+
+            const restore = [foreign, tokenActor].map(refuseUpdates);
+            let sent: Shadowrun.SocketMessageData[] = [];
+            try {
+                sent = await asPlayer(async () => {
+                    assert.isFalse(foreign.isOwner);
+                    await device.delete();
+                });
+            } finally {
+                restore.forEach(undo => undo());
+            }
+            await deliver(sent);
+
+            assert.isUndefined(actor.items.get(device.id!));
+            for (const placer of [foreign, tokenActor]) {
+                assert.strictEqual(placer.getMarksPlaced(uuid), 0, placer.uuid!);
+                assert.notInclude(MarksStorage.getStorage()[storageKey(placer.uuid!)!] ?? [], uuid);
             }
         });
     });
