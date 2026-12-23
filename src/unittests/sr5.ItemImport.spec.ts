@@ -86,4 +86,18 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
             for (const [type, count] of counts) assert.strictEqual(count, 1, `${type} resolved ${count} times`);
         });
     });
+
+    describe('Critters that list an entry more than once', () => {
+        it('imports each entry as its own item', () => {
+            const parser = new TestSpiritParser();
+            const items = [{ name: 'Enhanced Senses', name_english: 'Enhanced Senses', type: 'critter_power', system: {} }];
+            const result = parser.getMetatypeItems(items, [
+                { _TEXT: 'Enhanced Senses', $: { select: 'Smell' } },
+                { _TEXT: 'Enhanced Senses', $: { select: 'Hearing' } },
+            ], { type: 'Power', critter: 'Dog' });
+
+            assert.deepEqual(result.map(i => i.name), ['Enhanced Senses (Smell)', 'Enhanced Senses (Hearing)']);
+            assert.notEqual(result[0]._id, result[1]._id);
+        });
+    });
 };
