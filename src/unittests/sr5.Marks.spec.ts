@@ -137,5 +137,34 @@ export const shadowrunMarks = (context: QuenchBatchContext) => {
             assert.equal(decker.getMarksPlaced(target.uuid), 0);
             assert.notProperty(MarksStorage.getStorage(), Helpers.uuidForStorage(decker.uuid));
         });
+
+        it('Should mark the master when a host or its IC marks a slaved device', async () => {
+            const commlink = await factory.createItem({ type: 'device', system: { category: 'commlink' } });
+            const target = await factory.createItem({ type: 'equipment' });
+            await commlink.addSlave(target);
+
+            const host = await factory.createItem({ type: 'host' });
+            await host.setMarks(target, 2);
+            assert.equal(host.getMarksPlaced(target.uuid), 2);
+            assert.equal(host.getMarksPlaced(commlink.uuid), 2);
+
+            const icHost = await factory.createItem({ type: 'host' });
+            const ic = await factory.createActor({ type: 'ic' });
+            await ic.connectNetwork(icHost);
+            await ic.setMarks(target, 1);
+            assert.equal(icHost.getMarksPlaced(target.uuid), 1);
+            assert.equal(icHost.getMarksPlaced(commlink.uuid), 1);
+        });
+
+        it('Should NOT mark a host with its own marks on a device in its WAN', async () => {
+            const host = await factory.createItem({ type: 'host' });
+            const target = await factory.createItem({ type: 'equipment' });
+            await host.addSlave(target);
+
+            await host.setMarks(target, 1);
+
+            assert.equal(host.getMarksPlaced(target.uuid), 1);
+            assert.equal(host.getMarksPlaced(host.uuid), 0);
+        });
     });
 };
