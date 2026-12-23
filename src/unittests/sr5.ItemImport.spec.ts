@@ -3,7 +3,10 @@ import { DataImporter } from '../module/apps/itemImport/importer/DataImporter';
 import { BulkImporter } from '../module/apps/itemImport/apps/BulkImporter';
 import { ImporterSourcesConfig } from '../module/apps/itemImport/apps/ImporterSourcesConfig';
 import { AdeptPowerImporter } from '../module/apps/itemImport/importer/AdeptPowerImporter';
+import { GearImporter } from '../module/apps/itemImport/importer/GearImporter';
 import { DeviceParser } from '../module/apps/itemImport/parser/gear/DeviceParser';
+import { ProgramParser } from '../module/apps/itemImport/parser/gear/ProgramParser';
+import { EquipmentParser } from '../module/apps/itemImport/parser/gear/EquipmentParser';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
 import { SkillParser } from '../module/apps/itemImport/parser/misc/SkillParser';
 import { WareParser } from '../module/apps/itemImport/parser/ware/WareParser';
@@ -38,6 +41,12 @@ class TestWareParser extends WareParser {
 }
 
 class TestCritterPowerParser extends CritterPowerParser {
+    public override getSystem(jsonData: any) {
+        return super.getSystem(jsonData);
+    }
+}
+
+class TestProgramParser extends ProgramParser {
     public override getSystem(jsonData: any) {
         return super.getSystem(jsonData);
     }
@@ -202,6 +211,22 @@ export const itemImportTesting = (context: QuenchBatchContext) => {
             app.selectedIds.push('world.not-a-real-pack');
 
             assert.deepEqual(game.settings.get(SYSTEM_NAME, FLAGS.ImporterCompendiumOrder), saved);
+        });
+    });
+
+    describe('Agent import', () => {
+        const categories: any = [];
+        const wrap = new GearImporter.parserWrap(categories);
+        const agent = { id: text('2d8396ff-a4a9-4382-ab69-70d198856e7f'), name: text('Agent'), category: text('Software') };
+        const otherSoftware = { id: text('c4da5448-0069-447c-b3e4-4147e6bf4ca7'), name: text('Activesoft'), category: text('Skillsofts') };
+
+        it('imports Agent as a program', () => {
+            assert.instanceOf(wrap.parserFor(agent as any), ProgramParser);
+            assert.strictEqual(new TestProgramParser(categories).getSystem(agent).type, 'agent');
+        });
+
+        it('keeps other software as equipment', () => {
+            assert.instanceOf(wrap.parserFor(otherSoftware as any), EquipmentParser);
         });
     });
 };
