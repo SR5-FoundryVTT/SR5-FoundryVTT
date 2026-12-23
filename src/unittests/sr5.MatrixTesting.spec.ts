@@ -279,4 +279,27 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             }
         });
     });
+
+    describe('IC damage for marks', () => {
+        /** The damage Killer IC adds for marks on a decker, after its host marked the given icon twice. */
+        const markDamage = async (ic: SR5Actor, markOn: 'persona' | 'device') => {
+            const host = await factory.createItem({ type: 'host', system: { rating: 3 } });
+            await ic.connectNetwork(host);
+            const decker = await createDecker();
+            await ic.setMarks(markOn === 'persona' ? decker : decker.getMatrixDevice(), 2);
+
+            const attack = await runAction('killer', ic, decker, SR5.packNames.ICActionsPack);
+            return attack.data.damage.changes.find(change => change.name === 'SR5.Marks')?.value;
+        };
+
+        it('adds 2 DV per mark its host has on the persona or its device', async () => {
+            assert.strictEqual(await markDamage(await factory.createActor({ type: 'ic' }), 'persona'), 4);
+            assert.strictEqual(await markDamage(await factory.createActor({ type: 'ic' }), 'device'), 4);
+        });
+
+        it('adds it for IC on an unlinked token', async () => {
+            const token = await createToken(await factory.createActor({ type: 'ic' }));
+            assert.strictEqual(await markDamage(token.actor!, 'persona'), 4);
+        });
+    });
 };

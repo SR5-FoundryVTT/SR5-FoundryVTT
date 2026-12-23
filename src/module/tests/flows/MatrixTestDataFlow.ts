@@ -90,6 +90,10 @@ export const MatrixTestDataFlow = {
 
         const icon = (test as MatrixTest).icon;
 
+        // IC places its marks through its host, which keeps them.
+        const host = actor.isType('ic') && actor.hasHost() ? actor.network : undefined;
+        const marksOn = (uuid: string) => host ? host.getMarksPlaced(uuid) : actor.getMarksPlaced(uuid);
+
         if (icon) {
             // get the target's persona if the target itself is not an item
             const targetItem = (icon instanceof SR5Item)
@@ -97,7 +101,11 @@ export const MatrixTestDataFlow = {
                     ? icon.getMatrixDevice() : undefined : undefined;
             if (targetItem) {
                 if (!targetItem.uuid) return;
-                const marks = actor.getMarksPlaced(targetItem.uuid);
+                // A host keeps a mark on whatever was picked: the persona or its device.
+                const marks = Math.max(
+                    marksOn(targetItem.uuid),
+                    host && icon instanceof SR5Actor && icon.uuid ? marksOn(icon.uuid) : 0
+                );
                 if (marks > 0) {
                     // add damage per mark on the target item
                     ModifiableValue.addUnique(
@@ -109,7 +117,7 @@ export const MatrixTestDataFlow = {
                 // if there wasn't a matrix device, see if we have marks placed on the actor itself
             } else if (icon instanceof SR5Actor) {
                 if (!icon.uuid) return;
-                const marks = actor.getMarksPlaced(icon.uuid);
+                const marks = marksOn(icon.uuid);
                 if (marks > 0) {
                     // add damage per mark on the target item
                     ModifiableValue.addUnique(
