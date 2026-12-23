@@ -6,6 +6,7 @@ import { OpposedBruteForceTest } from "@/module/tests/OpposedBruteForceTest";
 import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
+import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
 import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
 import { MatrixResistTest } from "@/module/tests/MatrixResistTest";
@@ -255,6 +256,27 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             await opposed.processSuccess();
 
             assert.strictEqual(host.getMarksPlaced(decker.uuid!), 1);
+        });
+
+        it('posts no damage card for a tied Matrix attack', async () => {
+            const decker = await createDecker();
+            const target = await createDecker();
+            const attack = await runAction('data_spike', decker, target);
+
+            const original = MatrixAttackFlow.sendFailedAttackActionMessage;
+            const damage: number[] = [];
+            MatrixAttackFlow.sendFailedAttackActionMessage = async (templateData) => { damage.push(templateData.damage.value); };
+            try {
+                const tied = await opposeWithHits(MatrixDefenseTest, attack, target, 2, 2);
+                await MatrixAttackFlow.determineMatrixFailedAttack(tied);
+                assert.isEmpty(damage);
+
+                const won = await opposeWithHits(MatrixDefenseTest, attack, target, 2, 3);
+                await MatrixAttackFlow.determineMatrixFailedAttack(won);
+                assert.deepEqual(damage, [1]);
+            } finally {
+                MatrixAttackFlow.sendFailedAttackActionMessage = original;
+            }
         });
     });
 };
