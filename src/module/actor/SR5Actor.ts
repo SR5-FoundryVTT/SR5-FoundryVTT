@@ -1164,10 +1164,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
             ModifiableValue.addBase(action.limit, 'Teamwork', teamworkData.additionalLimit);
         }
 
+        // Assistants add at most as many dice as the leader's skill rating, see SR5#49.
+        const rating = this.getSkill(skillId, { byLabel: options.byLabel })?.value ?? 0;
         action.dice_pool_mod.push(
             DataDefaults.createData('change_entry', {
                 name: "Teamwork",
-                value: teamworkData.additionalDice,
+                value: Math.min(teamworkData.additionalDice ?? 0, rating),
             })
         );
 
