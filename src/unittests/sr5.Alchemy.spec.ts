@@ -433,6 +433,30 @@ export const shadowrunAlchemy = (context: QuenchBatchContext) => {
             assert.isAbove(opposed.against.data.drain, 0);
         });
 
+        it('prepares a health spell with the command trigger only', async () => {
+            const alchemist = await createAlchemist();
+            const [spell] = await alchemist.createEmbeddedDocuments('Item', [{
+                name: 'Heal', type: 'spell',
+                system: { alchemical: true, category: 'health', type: 'mana', range: 'touch', duration: 'permanent', drain: -4 }
+            }]) as SR5Item[];
+
+            const healing = await TestCreator.fromItem(
+                spell, alchemist, { showDialog: false, showMessage: false }) as PreparationCreationTest;
+            healing.data.trigger = 'time';
+            await healing._prepareExecution();
+
+            assert.sameMembers(Object.keys(healing.triggerChoices), ['command']);
+            assert.strictEqual(healing.data.trigger, 'command');
+
+            const fireball = await TestCreator.fromItem(
+                await createAlchemicalSpell(alchemist), alchemist, { showDialog: false, showMessage: false }) as PreparationCreationTest;
+            fireball.data.trigger = 'time';
+            await fireball._prepareExecution();
+
+            assert.sameMembers(Object.keys(fireball.triggerChoices), ['command', 'contact', 'time']);
+            assert.strictEqual(fireball.data.trigger, 'time');
+        });
+
         it('owes its full drain before the force roll resolves', async () => {
             const alchemist = await createAlchemist();
             const spell = await createAlchemicalSpell(alchemist);
