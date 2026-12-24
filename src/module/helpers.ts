@@ -886,12 +886,12 @@ export class Helpers {
     }
 
     /**
-     * Translates a skill name
+     * Translates a skill id or name, like unarmed_combat
      * @param skill
-     * @returns translation
+     * @returns the translation or the given skill when it is unknown
      */
     static getSkillTranslation(skill: string): string {
-        return game.i18n.localize(`SR5.Skill.${this.capitalizeFirstLetter(skill)}` as Translation)
+        return Helpers.localizeName(skill, 'SR5.Skill');
     }
 
     /**

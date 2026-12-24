@@ -21,6 +21,12 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
         return app;
     };
 
+    const parse = (html: string) => {
+        const element = document.createElement('div');
+        element.innerHTML = html;
+        return element;
+    };
+
     const click = (app: foundry.applications.api.ApplicationV2.Any, selector: string) => {
         const element = app.element.querySelector<HTMLElement>(selector);
         assert.exists(element, selector);
@@ -73,6 +79,28 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
 
             assert.strictEqual(actor.system.karma.value, 8);
             assert.strictEqual(actor.system.karma.max, 15);
+        });
+    });
+
+    describe('Roll requests in texts', () => {
+        it('link skills with more than one word', async () => {
+            const html = parse(await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+                '@RollSkill[unarmed_combat 2] @Teamwork[first_aid] @RollSkill[perception 3] @RollAttribute[body]',
+            ));
+            const links = Array.from(html.querySelectorAll<HTMLElement>('.sr5-roll-request'));
+
+            assert.deepEqual(links.map(({ dataset }) => [dataset.request, dataset.skill, dataset.threshold]), [
+                ['RollSkill', 'unarmed_combat', '2'],
+                ['Teamwork', 'first_aid', ''],
+                ['RollSkill', 'perception', '3'],
+                ['RollAttribute', 'body', ''],
+            ]);
+            assert.deepEqual(links.map(link => link.textContent!.trim()), [
+                `${game.i18n.localize('SR5.Skill.UnarmedCombat')} 2`,
+                game.i18n.localize('SR5.Skill.FirstAid'),
+                `${game.i18n.localize('SR5.Skill.Perception')} 3`,
+                game.i18n.localize('SR5.AttrBody'),
+            ]);
         });
     });
 
