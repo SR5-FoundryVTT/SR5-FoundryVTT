@@ -66,10 +66,11 @@ export class SR5Combat extends Combat<"base"> {
         // the initiative order (so the turn index moves), but combat.combatant may be unchanged from
         // Foundry's perspective. Drive the registry on turn/round changes after the acting combatant
         // has been selected; pass-only updates still point at the previous combatant.
+        // Going back doesn't start an action phase.
         if (!game.user?.isActiveGM) return;
-        const [changed] = args;
+        const [changed, options] = args;
         const advanced = ('turn' in changed) || ('round' in changed);
-        if (advanced) {
+        if (advanced && options.direction !== -1) {
             void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseStart', { combat: this });
         }
     }
@@ -206,6 +207,7 @@ export class SR5Combat extends Combat<"base"> {
         }
 
         await this._recordCurrentMovementPhase();
+        this._endActionPhase();
 
         // Foundry nextRound mainly advances round/turn; SR5 also persists state, clears pass padding, and resets initiative pass.
         await this.createHistorySnapshot();
@@ -253,6 +255,7 @@ export class SR5Combat extends Combat<"base"> {
         }
 
         await this._recordCurrentMovementPhase();
+        this._endActionPhase();
 
         // Foundry has no initiative pass concept; SR5 creates a pass transition and reduces initiatives for all combatants.
         // Determine if any combatant has enough initiative for another pass
@@ -295,10 +298,9 @@ export class SR5Combat extends Combat<"base"> {
             return this;
         }
 
-        if (!passedPass) await this._recordCurrentMovementPhase();
-
-        if (!passedPass && this.combatant?.actor) {
-            void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseEnd', { combat: this });
+        if (!passedPass) {
+            await this._recordCurrentMovementPhase();
+            this._endActionPhase();
         }
 
         const nextTurn = this.turns.findIndex(combatant => {
@@ -338,6 +340,12 @@ export class SR5Combat extends Combat<"base"> {
     private async _recordCurrentMovementPhase(): Promise<void> {
         if (!this.combatant?.token || this.combatant.system.pad || !this.id) return;
         await this.combatant.token.recordMovementPhaseMarker(this.id, this.round, this.pass);
+    }
+
+    /** Expire effects that last until the end of the current action phase. */
+    private _endActionPhase(): void {
+        if (!this.combatant?.actor) return;
+        void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseEnd', { combat: this });
     }
 
     override async previousRound(): Promise<this> {

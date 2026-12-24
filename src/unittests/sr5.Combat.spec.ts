@@ -208,4 +208,35 @@ export const shadowrunCombat = (context: QuenchBatchContext) => {
             assert.strictEqual(pads(), 2);
         });
     });
+
+    describe('Events that end effects', () => {
+        /** The events sent to the effect registry while a callback runs. */
+        const recordEvents = async (callback: () => Promise<unknown>) => {
+            const { registry } = foundry.documents.ActiveEffect;
+            const refresh = registry.refresh.bind(registry);
+            const events: string[] = [];
+            registry.refresh = async (event: string, eventContext: any) => { events.push(event); return refresh(event, eventContext); };
+            try {
+                await callback();
+            } finally {
+                registry.refresh = refresh;
+            }
+            return events;
+        };
+
+        it('starts an action phase when moving forward, not when going back', async function () {
+            if (!game.user?.isActiveGM) { this.skip(); return; }
+            const { combat } = await startCombat(20, 15);
+
+            assert.include(await recordEvents(() => combat.nextTurn()), 'sr5ActionPhaseStart');
+            assert.notInclude(await recordEvents(() => combat.previousTurn()), 'sr5ActionPhaseStart');
+        });
+
+        it('ends the action phase when the GM skips to the next pass or Combat Turn', async () => {
+            const { combat } = await startCombat(20, 15);
+
+            assert.include(await recordEvents(() => combat.nextPass()), 'sr5ActionPhaseEnd');
+            assert.include(await recordEvents(() => combat.nextRound()), 'sr5ActionPhaseEnd');
+        });
+    });
 };
