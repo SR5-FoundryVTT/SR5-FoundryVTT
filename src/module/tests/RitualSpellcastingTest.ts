@@ -108,6 +108,7 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
     override async executeFollowUpTest() {
         if (!this.data.drainReady) {
             ui.notifications?.warn('SR5.Warnings.RitualNotConcluded', {localize: true});
+            return;
         }
         await super.executeFollowUpTest();
     }

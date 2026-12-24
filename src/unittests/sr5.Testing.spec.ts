@@ -12,6 +12,7 @@ import { TestDialog } from "../module/apps/dialogs/TestDialog";
 import { DrainTest } from "@/module/tests/DrainTest";
 import { FadeTest } from "@/module/tests/FadeTest";
 import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
+import { CompileSpriteTest } from "@/module/tests/CompileSpriteTest";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -813,6 +814,31 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             ritual.calcDrain(7);
             assert.strictEqual(ritual.data.drainDamage.type.value, 'stun');
             assert.strictEqual(ritual.data.drainDamage.value, 14);
+        });
+
+        it('waits for the opposing test before resisting Drain or Fade', async () => {
+            const original = TestCreator.fromFollowupTest;
+            const followed: string[] = [];
+            TestCreator.fromFollowupTest = async (test) => { followed.push(test.type); return undefined; };
+
+            try {
+                const ritual = await createRitual({ force: 4 });
+                const ritualWarnings = await collectWarnings(() => ritual.executeFollowUpTest());
+                assert.deepEqual(ritualWarnings, ['SR5.Warnings.RitualNotConcluded']);
+
+                const compilation = new CompileSpriteTest(TestCreator._minimalTestData(), {}, { showMessage: false, showDialog: false });
+                const compilationWarnings = await collectWarnings(() => compilation.executeFollowUpTest());
+                assert.deepEqual(compilationWarnings, ['SR5.Warnings.CompilationNotConcluded']);
+                assert.deepEqual(followed, []);
+
+                ritual.data.drainReady = true;
+                await ritual.executeFollowUpTest();
+                compilation.data.fadeReady = true;
+                await compilation.executeFollowUpTest();
+                assert.deepEqual(followed, ['RitualSpellcastingTest', 'CompileSpriteTest']);
+            } finally {
+                TestCreator.fromFollowupTest = original;
+            }
         });
 
     });
