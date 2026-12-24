@@ -54,6 +54,15 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
     }
 
     /**
+     * Rituals are magic actions and get their modifiers.
+     */
+    override get testModifiers(): Shadowrun.ModifierTypes[] {
+        const modifiers = super.testModifiers;
+        modifiers.push('background_count');
+        return modifiers;
+    }
+
+    /**
      * A ritual test can't be extended.
      */
     override get canBeExtended() {

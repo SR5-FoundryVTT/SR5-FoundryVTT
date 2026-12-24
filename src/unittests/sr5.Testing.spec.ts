@@ -13,6 +13,7 @@ import { DrainTest } from "@/module/tests/DrainTest";
 import { FadeTest } from "@/module/tests/FadeTest";
 import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
 import { CompileSpriteTest } from "@/module/tests/CompileSpriteTest";
+import { SkillTest } from "@/module/tests/SkillTest";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -912,6 +913,38 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             dialog._updateData({ 'test.data.force': 6, 'test.data.reagents': 13 });
             dialog._updateData({ 'test.data.force': 5, 'test.data.reagents': 13 });
             assert.strictEqual(ritual.data.reagents, 13);
+        });
+    });
+
+    describe('Background count', () => {
+        const backgroundCount = (test: SuccessTest) =>
+            test.pool.changes.find(change => change.name === 'SR5.ModifierTypes.BackgroundCount')?.value;
+
+        it('applies to rituals and to skills that need magic', async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: {
+                    special: 'magic',
+                    attributes: { magic: { base: 6 } },
+                    situation_modifiers: { background_count: { active: { value: -3 } } }
+                }
+            });
+            await actor.createEmbeddedDocuments('Item', [
+                { name: 'Assensing', type: 'skill', system: { type: 'skill', skill: { category: 'active', rating: 5, attribute: 'intuition', requirement: 'magic' } } },
+                { name: 'Perception', type: 'skill', system: { type: 'skill', skill: { category: 'active', rating: 5, attribute: 'intuition' } } },
+            ]);
+            const options = { showMessage: false, showDialog: false };
+
+            const ritual = new RitualSpellcastingTest(TestCreator._minimalTestData(), { actor }, options);
+            ritual.prepareBaseValues();
+            assert.strictEqual(backgroundCount(ritual), -3);
+
+            for (const [skill, expected] of [['assensing', -3], ['perception', undefined]] as const) {
+                const action = DataDefaults.createData('action_roll', { test: 'SkillTest', skill, attribute: 'intuition' });
+                const test = await TestCreator.fromAction(action, actor, options) as SkillTest;
+                test.prepareBaseValues();
+                assert.strictEqual(backgroundCount(test), expected, skill);
+            }
         });
     });
 
