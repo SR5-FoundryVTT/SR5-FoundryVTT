@@ -55,6 +55,7 @@ import { importedGearTesting } from './sr5.ImportedGear.spec';
 import { shadowrunAutosofts } from './sr5.Autosofts.spec';
 import { shadowrunJumpIn } from './sr5.JumpIn.spec';
 import { shadowrunVehicleActions } from './sr5.VehicleActions.spec';
+import { shadowrunVehicleTests } from './sr5.VehicleTests.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -184,6 +185,7 @@ export const quenchRegister = (quench: Quench) => {
         displayName: 'SHADOWRUN5e: Autosofts and RCC',
     });
     registerBatch(quench, 'shadowrun5e.flow.jump_in', shadowrunJumpIn, { displayName: 'SHADOWRUN5e: Jumping In' });
+    registerBatch(quench, 'shadowrun5e.flow.vehicle_tests', shadowrunVehicleTests, { displayName: 'SHADOWRUN5e: Vehicle Tests' });
     registerBatch(quench, 'shadowrun5e.flow.vehicle_actions', shadowrunVehicleActions, {
         displayName: 'SHADOWRUN5e: Vehicle Actions',
     });
