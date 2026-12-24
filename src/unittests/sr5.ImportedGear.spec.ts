@@ -276,4 +276,22 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
             assert.deepEqual(await attack(killingHands, strike), { type: 'stun', value: 3 });
         });
     });
+
+    describe('Pain Resistance', () => {
+        it('moves the wound modifiers of both condition monitors', async () => {
+            const painResistance = (level: number) =>
+                withBonus('adept_power', { conditionmonitor: { thresholdoffset: text('Rating') } }, { level });
+            const wounds = async (items: Item.CreateData[]) => {
+                const actor = await createCharacter(items, {
+                    attributes: { body: { base: 4 }, willpower: { base: 4 } },
+                    track: { stun: { value: 4 }, physical: { value: 4 } },
+                });
+                return [actor.system.track.physical.wounds, actor.system.track.stun.wounds];
+            };
+
+            assert.deepEqual(await wounds([]), [1, 1]);
+            assert.deepEqual(await wounds([painResistance(1)]), [1, 1], 'level 1 takes effect after 4 boxes');
+            assert.deepEqual(await wounds([painResistance(2)]), [0, 0], 'level 2 takes effect after 5 boxes');
+        });
+    });
 };

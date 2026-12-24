@@ -234,7 +234,10 @@ export class BonusHelper {
                 this.createEffect(
                     sheet, {
                         system: {
-                            changes: [{ key: "system.modifiers.pain_tolerance_physical", value: cm.thresholdoffset._TEXT }],
+                            changes: [
+                                { key: "system.modifiers.pain_tolerance_physical", value: cm.thresholdoffset._TEXT },
+                                { key: "system.modifiers.pain_tolerance_stun", value: cm.thresholdoffset._TEXT },
+                            ],
                         },
                     }
                 );
