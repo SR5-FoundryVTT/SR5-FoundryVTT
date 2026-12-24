@@ -84,14 +84,23 @@ export const FLAGS = {
 export const CORE_NAME = 'core';
 export const METATYPEMODIFIER = 'SR5.Character.Modifiers.NPCMetatypeAttribute';
 
-export const LENGTH_UNIT_TO_METERS_MULTIPLIERS = {
+export const LENGTH_UNIT_TO_METERS_MULTIPLIERS: Record<string, number> = {
     'm': 1,
     'meter': 1,
     'meters': 1,
     'km': 1000,
     'kilometers': 1000,
     'kilometer': 1000,
-} as const;
+    'ft': 0.3048,
+    'foot': 0.3048,
+    'feet': 0.3048,
+    'yd': 0.9144,
+    'yard': 0.9144,
+    'yards': 0.9144,
+    'mi': 1609.344,
+    'mile': 1609.344,
+    'miles': 1609.344,
+};
 
 export const DEFAULT_ROLL_NAME = 'Roll';
 export const LENGTH_UNIT = 'm';

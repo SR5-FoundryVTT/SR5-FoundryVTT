@@ -45,6 +45,17 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
             assert.strictEqual(measure({ distance: 1, units: 'm' }, { x: 1000 }), 10);
             assert.strictEqual(measure({ distance: 1, units: 'm' }, { x: 1000, y: -200, width: 5, height: 5 }), 12);
         });
+
+        it('is in meters on maps in feet and kilometers', () => {
+            assert.strictEqual(measure({ distance: 5, units: 'ft' }, { x: 1000 }), 15);
+            assert.strictEqual(measure({ distance: 0.1, units: 'km' }, { x: 200 }), 200);
+            assert.strictEqual(measure({ distance: 0.1, units: 'KM' }, { x: 2300 }), 2300);
+        });
+
+        it('reads a missing or unknown unit as meters', () => {
+            assert.strictEqual(measure({ distance: 2, units: '' }, { x: 1000 }), 20);
+            assert.strictEqual(measure({ distance: 2, units: 'squares' }, { x: 1000 }), 20);
+        });
     });
 
     describe('Handle recoil, recoil compensation and recoil modifier', () => {
