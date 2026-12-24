@@ -52,7 +52,106 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
         },
     } as Item.CreateData<'action'> & { type: 'action' }, { parent: owner } as Item.ConstructionContext);
 
+    describe('A control rig while jumped in', () => {
+        it('adds its rating to the dice of piloting and gunnery', async () => {
+            const vehicle = await createDriven('rigger');
+            const weapon = await factory.createItem({
+                type: 'weapon',
+                name: 'Machine Gun',
+                system: { category: 'range', action: { skill: 'gunnery', attribute: 'agility' } },
+            } as Item.CreateData<'weapon'> & { type: 'weapon' }, { parent: vehicle } as Item.ConstructionContext);
+
+            const piloting = await roll(vehicle, 'drone_pilot_vehicle');
+            const gunnery = (await TestCreator.fromItem(weapon, vehicle, testOptions))!;
+            await gunnery._prepareExecution();
+
+            assert.include(piloting.pool.changes.map(change => change.value), 2);
+            // Gunnery 4, Logic 5 and the rating.
+            assert.equal(gunnery.pool.value, 11);
+        });
+
+        it('adds no dice to perception and sneaking', async () => {
+            const vehicle = await createDriven('rigger');
+
+            const perception = await roll(vehicle, 'drone_perception');
+            const infiltration = await roll(vehicle, 'drone_infiltration');
+
+            // Both roll the skill of 4 and Intuition 5.
+            assert.equal(perception.pool.value, 9);
+            assert.equal(infiltration.pool.value, 9);
+        });
+
+        it('adds its rating to the Sensor limit', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_perception');
+
+            assert.equal(test.limit.value, 5);
+        });
+
+        it('lowers the threshold of a vehicle test by its rating', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_pilot_vehicle', { threshold: 4 });
+
+            assert.equal(test.threshold.value, 2);
+        });
+
+        it('leaves at least a threshold of 1', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_pilot_vehicle', { threshold: 2 });
+
+            assert.equal(test.threshold.value, 1);
+        });
+
+        it('gives no threshold to a vehicle test without one', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_pilot_vehicle');
+
+            assert.equal(test.threshold.value, 0);
+        });
+
+        it('leaves the threshold of a perception test alone', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_perception', { threshold: 4 });
+
+            assert.equal(test.threshold.value, 4);
+        });
+
+        it('leaves the hits of an opponent alone', async () => {
+            const attacker = await factory.createDrone();
+            const defense = await rollAgainst(await vehicleAction('Cut Off'), attacker, await createDriven('rigger'));
+
+            assert.equal(defense.threshold.value, 3);
+        });
+
+        it('does nothing for a vehicle under remote control', async () => {
+            const test = await roll(await createDriven('remote'), 'drone_pilot_vehicle', { threshold: 4 });
+
+            assert.equal(test.threshold.value, 4);
+        });
+    });
+
     describe('The Handling limit', () => {
+        it('is 2 higher in virtual reality, on top of the control rig', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_pilot_vehicle');
+
+            assert.equal(test.limit.value, 7);
+        });
+
+        it('is 2 higher for remote control in virtual reality', async () => {
+            const test = await roll(await createDriven('remote', { vr: true }), 'drone_pilot_vehicle');
+
+            assert.equal(test.limit.value, 5);
+        });
+
+        it('is 1 higher for remote control in augmented reality', async () => {
+            const test = await roll(await createDriven('remote', { vr: false }), 'drone_pilot_vehicle');
+
+            assert.equal(test.limit.value, 4);
+        });
+
+        it('stays the same at the wheel and on autopilot', async () => {
+            const manual = await roll(await createDriven('manual'), 'drone_pilot_vehicle');
+            const autopilot = await roll(await factory.createDrone(), 'drone_pilot_vehicle');
+
+            assert.equal(manual.limit.value, 3);
+            assert.equal(autopilot.limit.value, 3);
+        });
+
         it('is lowered by the damage of the vehicle, however often the test is recalculated', async () => {
             const drone = await factory.createDrone({ system: { track: { physical: { value: 6 } } } });
             const test = await roll(drone, 'drone_pilot_vehicle');

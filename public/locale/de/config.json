@@ -2580,6 +2580,7 @@
             "ActiveSensorLock": "Aktive Zielerfassung",
             "ActiveSensorLockSuccess": "{attacker} hat Sensoren auf {target} aufgeschaltet (+{netHits} Ziel-Verteidigungsmalus)",
             "AlreadyRigged": "{rigger} ist bereits in {vehicle} hineingesprungen.",
+            "AugmentedReality": "Erweiterte Realität",
             "ChooseSimMode": "Wie springt {rigger} in {vehicle} hinein? Heißes Sim gibt Bonuswürfel, aber Biofeedback verursacht dann körperlichen statt geistigen Schaden.",
             "Disoriented": "Orientierungslos",
             "DumpShockConnectionSevered": "Verbindung getrennt",
@@ -2597,7 +2598,8 @@
             "MissingRiggerInterface": "Fahrzeug {vehicle} besitzt kein installiertes Rigger-Interface!",
             "RammingBothDamaged": "{attacker} hat {target} gerammt ({damage} körperlicher Schaden)! {attacker} widersteht {selfDamage} Rückstoßschaden.",
             "ResistDumpShock": "Auswurfschock widerstehen",
-            "VehicleUncontrolled": "Niemand steuert {vehicle}, bis der Autopilot zu Beginn der nächsten Kampfrunde übernimmt."
+            "VehicleUncontrolled": "Niemand steuert {vehicle}, bis der Autopilot zu Beginn der nächsten Kampfrunde übernimmt.",
+            "VirtualReality": "Virtuelle Realität"
         },
         "RightClickToClear": "Rechtsklick zum Leeren",
         "Ritual": {

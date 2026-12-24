@@ -60,8 +60,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             // Reaction + pilot + 1 for hot-sim while jumped in (SR5 p. 266) + control rig.
             assert.equal(test!.pool.value, 12);
-            // handling limit + control rig
-            assert.equal(test!.limit.value, 6);
+            // handling limit + control rig + virtual reality
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Builds speed click-roll action as Reaction + related Pilot with speed limit', async () => {
@@ -79,8 +79,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // speed limit + control rig
-            assert.equal(test!.limit.value, 6);
+            // speed limit + control rig + virtual reality
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Jump into a Vehicle and Perform Driving Test', async () => {
@@ -93,8 +93,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await test!.execute();
             // dicepool should be Reaction + Pilot + Hot Sim + Control Rig
             assert.equal(test!.pool.value, 12);
-            // limit should be Control Rig + Handling/Speed
-            assert.equal(test!.limit.value, 6);
+            // limit should be Handling/Speed + Control Rig + Virtual Reality
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Jump into a Vehicle and Perform Drone Perception', async () => {
@@ -105,9 +105,9 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_perception', vehicle, testOptions);
             assert.notEqual(test, undefined);
             await test!.execute();
-            // dicepool should be Intuition + Pilot + Hot Sim + Control Rig
-            // SR5 p. 266: Sensor Tests are Vehicle actions, which get +1 in hot-sim.
-            assert.equal(test!.pool.value, 13);
+            // dicepool should be Intuition + Perception + Hot Sim
+            // SR5 266 VR and Rigging -- Sensor Tests get the Matrix bonus, but the Control Rig only helps vehicle skills
+            assert.equal(test!.pool.value, 10);
             // limit should be Sensor + Control Rig
             assert.equal(test!.limit.value, 7);
         });
@@ -133,8 +133,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             // pool should not receive vehicle hurt directly
             assert.equal(test!.pool.value, 12);
-            // handling limit (3) + control rig (3) + hurt (-1)
-            assert.equal(test!.limit.value, 5);
+            // handling limit (3) + control rig (3) + virtual reality (2) + hurt (-1)
+            assert.equal(test!.limit.value, 7);
         });
 
         it('Does not apply vehicle hurt penalty to non-handling limits', async () => {
@@ -166,8 +166,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // speed limit + control rig, unaffected by vehicle damaged handling penalty
-            assert.equal(test!.limit.value, 6);
+            // speed limit + control rig + virtual reality, unaffected by vehicle damaged handling penalty
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Resets previously jumped-in rigger vehicle to autopilot on jump-in while preserving remote and manual modes', async () => {
@@ -277,7 +277,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const rollTest = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_pilot_vehicle', vehicle, testOptions);
             assert.notEqual(rollTest, undefined);
             await rollTest!.execute();
-            assert.equal(rollTest!.limit.value, 6);
+            assert.equal(rollTest!.limit.value, 8);
 
             // Driver rigging attributes and skills injected via getRollData / getAttribute / getSkill
             const rollData = vehicle.getRollData();

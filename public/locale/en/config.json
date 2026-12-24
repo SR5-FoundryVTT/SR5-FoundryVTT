@@ -2580,6 +2580,7 @@
             "ActiveSensorLock": "Active Sensor Lock",
             "ActiveSensorLockSuccess": "{attacker} locked sensors onto {target} (+{netHits} target defense penalty)",
             "AlreadyRigged": "{rigger} is already jumped into {vehicle}.",
+            "AugmentedReality": "Augmented Reality",
             "ChooseSimMode": "How does {rigger} jump into {vehicle}? Hot sim gives bonus dice, but biofeedback then deals Physical instead of Stun damage.",
             "Disoriented": "Disoriented",
             "DumpShockConnectionSevered": "Connection Severed",
@@ -2597,7 +2598,8 @@
             "MissingRiggerInterface": "Vehicle {vehicle} does not have an installed Rigger Interface!",
             "RammingBothDamaged": "{attacker} rammed {target} for {damage} physical damage! {attacker} resists {selfDamage} recoil damage.",
             "ResistDumpShock": "Resist Dump Shock",
-            "VehicleUncontrolled": "Nobody controls {vehicle} until its autopilot takes over at the start of the next Combat Turn."
+            "VehicleUncontrolled": "Nobody controls {vehicle} until its autopilot takes over at the start of the next Combat Turn.",
+            "VirtualReality": "Virtual Reality"
         },
         "RightClickToClear": "Right Click to Clear",
         "Ritual": {

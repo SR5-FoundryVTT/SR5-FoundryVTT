@@ -64,6 +64,20 @@ export class RiggingRules {
     }
 
     /**
+     * Is this the skill of a Vehicle Test? See SR5#199 'Vehicle Tests'
+     */
+    static isPilotSkill(skill: string): boolean {
+        return (this.PilotSkills as readonly string[]).includes(skill);
+    }
+
+    /**
+     * Is this one of the skills in the Vehicle Skills category? See SR5#146 'Vehicle Skills'
+     */
+    static isVehicleSkill(skill: string): boolean {
+        return skill === 'gunnery' || this.isPilotSkill(skill);
+    }
+
+    /**
      * Determine if the provided testData should be considered a matrix action when a Rigger is jumped in
      * Defined in SR5 pg #266 "VR AND RIGGING"
      * @param testData
@@ -71,8 +85,7 @@ export class RiggingRules {
     static isConsideredMatrixAction(testData: SuccessTestData): boolean {
         if (testData.categories.includes('rigging')) return true;
         if (['sensor', 'handling', 'speed'].includes(testData.action.limit.attribute)) return true;
-        if (['gunnery', ...this.PilotSkills].includes(testData.action.skill)) return true;
-        return false;
+        return this.isVehicleSkill(testData.action.skill);
     }
 
     /**

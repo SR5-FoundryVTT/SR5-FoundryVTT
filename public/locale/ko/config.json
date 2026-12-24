@@ -2580,6 +2580,7 @@
             "ActiveSensorLock": "능동 센서 조준 (Active Sensor Lock)",
             "ActiveSensorLockSuccess": "{attacker}님이 {target}에 센서 조준을 완료했습니다 (+{netHits} 방어 페널티)",
             "AlreadyRigged": "{rigger}이(가) 이미 {vehicle}에 점프인해 있습니다.",
+            "AugmentedReality": "증강 현실",
             "ChooseSimMode": "{rigger}이(가) {vehicle}에 어떤 방식으로 점프인합니까? 핫 심은 추가 주사위를 주지만, 생체반응이 기절 피해 대신 물리 피해를 입힙니다.",
             "Disoriented": "방향 감각 상실",
             "DumpShockConnectionSevered": "연결 끊김",
@@ -2597,7 +2598,8 @@
             "MissingRiggerInterface": "차량 {vehicle}에 리거 인터페이스가 설치되어 있지 않습니다!",
             "RammingBothDamaged": "{attacker}이(가) {target}을(를) 들이받아 {damage} 물리 피해를 입혔습니다! {attacker}은(는) {selfDamage} 반동 피해를 저항합니다.",
             "ResistDumpShock": "덤프 쇼크 저항",
-            "VehicleUncontrolled": "다음 전투 턴이 시작되어 자율 주행이 이어받을 때까지 아무도 {vehicle}을(를) 조종하지 않습니다."
+            "VehicleUncontrolled": "다음 전투 턴이 시작되어 자율 주행이 이어받을 때까지 아무도 {vehicle}을(를) 조종하지 않습니다.",
+            "VirtualReality": "가상 현실"
         },
         "RightClickToClear": "비우려면 우클릭",
         "Ritual": {

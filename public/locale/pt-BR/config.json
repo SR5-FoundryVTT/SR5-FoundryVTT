@@ -2580,6 +2580,7 @@
             "ActiveSensorLock": "Trava de Sensor Ativo",
             "ActiveSensorLockSuccess": "{attacker} travou sensores em {target} (+{netHits} penalidade de defesa do alvo)",
             "AlreadyRigged": "{rigger} já está em imersão em {vehicle}.",
+            "AugmentedReality": "Realidade Aumentada",
             "ChooseSimMode": "Como {rigger} vai entrar em imersão em {vehicle}? O Sim Aberto concede dados extras, mas a biorretroalimentação passa a causar dano Físico em vez de Atordoamento.",
             "Disoriented": "Desorientado",
             "DumpShockConnectionSevered": "Conexão Cortada",
@@ -2597,7 +2598,8 @@
             "MissingRiggerInterface": "O veículo {vehicle} não possui uma Interface Rigger instalada!",
             "RammingBothDamaged": "{attacker} colidiu com {target} causando {damage} de dano físico! {attacker} resiste a {selfDamage} de dano de recuo.",
             "ResistDumpShock": "Resistir ao Choque de Desconexão",
-            "VehicleUncontrolled": "Ninguém controla {vehicle} até o piloto automático assumir no início do próximo Turno de Combate."
+            "VehicleUncontrolled": "Ninguém controla {vehicle} até o piloto automático assumir no início do próximo Turno de Combate.",
+            "VirtualReality": "Realidade Virtual"
         },
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {

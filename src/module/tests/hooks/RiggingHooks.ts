@@ -9,6 +9,7 @@ import { SR5Item } from '@/module/item/SR5Item';
 export const RiggingHooks = {
     registerHooks: () => {
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddControlRigModifier.bind(this));
+        Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddRealityModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddEvasionAutosoft.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddMatrixModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddVehicleHandlingDamageModifier.bind(this));
@@ -19,6 +20,10 @@ export const RiggingHooks = {
 
     onTestPrepareBaseValues_AddControlRigModifier: (test: SuccessTest) => {
         RiggingTestDataFlow.addControlRigModifier(test);
+    },
+
+    onTestPrepareBaseValues_AddRealityModifier: (test: SuccessTest) => {
+        RiggingTestDataFlow.addRealityModifier(test);
     },
 
     onTestPrepareBaseValues_AddEvasionAutosoft: (test: SuccessTest) => {

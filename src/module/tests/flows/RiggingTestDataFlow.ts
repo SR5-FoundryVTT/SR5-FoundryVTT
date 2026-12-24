@@ -49,25 +49,51 @@ export const RiggingTestDataFlow = {
     },
 
     /**
-     * Add modifiers to test for having a control rig
-     * - mainly defined on SR5 pg266, more explained on SR5 pg 452
-     * @param test
+     * Apply the control rig of a rigger who is jumped in. SR5#452 'Control Rig'
      */
     addControlRigModifier: (test: SuccessTest) => {
         const vehicle = test.actor?.asType('vehicle');
         if (!vehicle?.isControlledByDriver('rigger')) return;
-        const driver = vehicle.getVehicleDriver();
-        if (!driver) return;
-        const rating = driver.getControlRigRating();
-        // if the rating is greater than 0 and a limit is already in place, add the control rig
-        if (rating > 0 && test.data.limit.value > 0) {
-            // add the control rig rating as a limit bonus to tests
-            ModifiableValue.addUnique(test.data.limit, game.i18n.localize('SR5.ControlRig'), rating);
-            ModifiableValue.calcTotal(test.data.limit);
-            // SR5 pg 452 says you add the control rig rating to vehicle tests
-            ModifiableValue.addUnique(test.data.pool, game.i18n.localize('SR5.ControlRig'), rating);
-            ModifiableValue.calcTotal(test.data.pool);
+        const rating = vehicle.getVehicleDriver()?.getControlRigRating() ?? 0;
+        if (rating <= 0) return;
+
+        const { action, limit, pool, threshold } = test.data;
+
+        // Every limit of the vehicle is higher, SR5#266 'Rigging and Limits'.
+        if (limit.value > 0) {
+            ModifiableValue.addUnique(limit, 'SR5.ControlRig', rating);
+            ModifiableValue.calcTotal(limit);
         }
+
+        // Only vehicle skills get more dice.
+        if (RiggingRules.isVehicleSkill(action.skill)) {
+            ModifiableValue.addUnique(pool, 'SR5.ControlRig', rating);
+            ModifiableValue.calcTotal(pool);
+        }
+
+        // Vehicle Tests have a lower threshold, with a minimum of 1. The threshold of an opposing test are hits.
+        if (RiggingRules.isPilotSkill(action.skill) && !test.opposing) {
+            const reduction = Math.min(rating, totalWithout(threshold, 'SR5.ControlRig') - 1);
+            ModifiableValue.setUnique(threshold, 'SR5.ControlRig', -Math.max(reduction, 0));
+            ModifiableValue.calcTotal(threshold, { min: 0 });
+        }
+    },
+
+    /**
+     * Driving with the help of augmented or virtual reality raises the limit. SR5#201 'Piloting using AR/VR'
+     */
+    addRealityModifier: (test: SuccessTest) => {
+        const vehicle = test.actor?.asType('vehicle');
+        if (!vehicle?.isControlledByDriver('remote', 'rigger')) return;
+
+        const { action, limit } = test.data;
+        if (!['handling', 'speed'].includes(action.limit.attribute) || limit.value <= 0) return;
+
+        // Riggers who are jumped in are always in virtual reality.
+        const isInVR = vehicle.isControlledByDriver('rigger') || vehicle.getVehicleDriver()?.isUsingVR;
+        ModifiableValue.setUnique(limit, 'SR5.Rigger.VirtualReality', isInVR ? 2 : 0);
+        ModifiableValue.setUnique(limit, 'SR5.Rigger.AugmentedReality', isInVR ? 0 : 1);
+        ModifiableValue.calcTotal(limit);
     },
 
     /**
