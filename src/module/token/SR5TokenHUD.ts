@@ -19,18 +19,15 @@ export class SR5TokenHUD extends TokenHUD {
         const actor = token.actor as SR5Actor | null;
         if (!actor || !actor.isType('vehicle')) return;
 
-        // Determine driver candidate
-        const driver = RiggerFlow.resolveDriverCandidate(actor);
-
-        // Hide Jump In button for GM if no rigger/driver is assigned or selected
-        if (game.user.isGM && !driver) return;
+        const isJumpedIn = actor.system.controlMode === 'rigger';
+        const rigger = RiggerFlow.getJumpedInRigger(actor) ?? RiggerFlow.findRigger(actor);
+        if (!rigger?.isOwner) return;
 
         const rightColumn = this.element.querySelector('.col.right');
         if (!rightColumn) return;
 
         rightColumn.querySelectorAll('.rigger-jump-btn').forEach(el => el.remove());
 
-        const isJumpedIn = actor.system.controlMode === 'rigger';
         const iconClass = isJumpedIn ? 'fas fa-sign-out-alt' : 'fas fa-steering-wheel';
         const tooltip = game.i18n.localize(isJumpedIn ? 'SR5.Rigger.JumpOut' : 'SR5.Rigger.JumpIn');
 
@@ -50,7 +47,8 @@ export class SR5TokenHUD extends TokenHUD {
             event.preventDefault();
             event.stopPropagation();
 
-            await RiggerFlow.toggleJumpIn(driver, actor);
+            if (isJumpedIn) await RiggerFlow.jumpOut(actor);
+            else await RiggerFlow.jumpIn(rigger, actor);
             this.render();
         });
 

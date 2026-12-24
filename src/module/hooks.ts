@@ -250,10 +250,10 @@ ___________________
             CompendiumBrowser,
 
             /**
-             * Rigger & Vehicle workflow API (jumpIn, jumpOut, ejectDriver, toggleJumpIn).
+             * You want to move riggers into and out of vehicles?
+             * Use its methods jumpIn, jumpOut and ejectDriver.
              */
             rigger: RiggerFlow,
-            RiggerFlow,
 
             /**
              * You want to create a test from whatever source?

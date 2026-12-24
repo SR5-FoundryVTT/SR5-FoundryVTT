@@ -1,15 +1,39 @@
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
-import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import { Helpers } from '@/module/helpers';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import type { InitiativeModeOptions } from '@/module/combat/SR5Combatant';
-import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
-import { DataDefaults } from '@/module/data/DataDefaults';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
+import type { RiggerTargetMutationData } from '@/module/flows/SocketMessageFlow';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
-import { ResistTestData } from '@/module/tests/flows/ResistTestDataFlow';
-import { TestCreator } from '@/module/tests/TestCreator';
+import { SocketMessage } from '@/module/sockets';
+import type { TrackType } from '@/module/types/template/ConditionMonitors';
+import type { ConditionType } from '@/module/types/template/Condition';
+
+const { fromUuidSync } = foundry.utils;
+
+type FreeControlMode = Exclude<Actor.SystemOfType<'vehicle'>['controlMode'], 'rigger'>;
+export type SimMode = Extract<InitiativeModeOptions, 'cold_sim' | 'hot_sim'>;
+
+/**
+ * What throws a rigger out of their vehicle, see SR5#269.
+ * - vehicle: the vehicle has been destroyed or bricked
+ * - device: the commlink or RCC of the rigger has been destroyed or bricked
+ * - connection: somebody pulled the cable
+ */
+export type EjectReason = 'vehicle' | 'device' | 'connection';
+
+const ejectReasonLabels = {
+    vehicle: 'SR5.Rigger.DumpShockVehicleDestroyed',
+    device: 'SR5.Rigger.DumpShockDeviceDestroyed',
+    connection: 'SR5.Rigger.DumpShockConnectionSevered',
+} as const;
+
+const isFull = (track?: TrackType | ConditionType) => !!track && track.max > 0 && track.value >= track.max;
+
+/** Let a GM do what the user has no permission for. */
+const askGM = (data: RiggerTargetMutationData) => { SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, data); };
 
 export function isRiggerInterfaceItem(item: SR5Item): boolean {
     if (!item || !item.isType('modification')) return false;
@@ -23,273 +47,305 @@ export function hasRiggerInterface(vehicle: SR5Actor): boolean {
     return vehicle.items.some(isRiggerInterfaceItem);
 }
 
+/**
+ * Riggers who jump into vehicles, jump out of them or are thrown out, see SR5#265 to SR5#269.
+ */
 export const RiggerFlow = {
     isRiggerInterfaceItem,
     hasRiggerInterface,
 
     /**
-     * Jump a driver actor into a vehicle/drone actor.
+     * Get the rigger who is jumped into a vehicle.
      */
-    async jumpIn(driver: SR5Actor, vehicle: SR5Actor) {
-        if (!driver || !vehicle || !vehicle.isType('vehicle')) return;
+    getJumpedInRigger(vehicle: SR5Actor): SR5Actor | undefined {
+        if (!vehicle.isType('vehicle') || vehicle.system.controlMode !== 'rigger') return undefined;
+        return vehicle.getVehicleDriver();
+    },
 
-        // Check for installed Rigger Interface on non-drone vehicles
-        if (!hasRiggerInterface(vehicle)) {
-            const message = game.i18n.format('SR5.Rigger.MissingRiggerInterface', { vehicle: vehicle.name });
-            if (game.settings.get(SYSTEM_NAME, FLAGS.RequireRiggerInterface)) {
-                ui.notifications.error(message);
-                return;
-            }
-            ui.notifications.warn(message);
+    /**
+     * Get the vehicle a rigger is jumped into.
+     *
+     * The vehicle decides. It can be gone or controlled by someone else, while the rigger still points to it.
+     */
+    getJumpedInVehicle(rigger: SR5Actor): SR5Actor | undefined {
+        const uuid = rigger.getFlag(SYSTEM_NAME, 'jumpedInVehicleUuid');
+        const vehicle = uuid ? fromUuidSync(uuid) : undefined;
+        if (!(vehicle instanceof SR5Actor)) return undefined;
+        return this.getJumpedInRigger(vehicle)?.uuid === rigger.uuid ? vehicle : undefined;
+    },
+
+    /**
+     * Find the character the current user would jump into a vehicle with.
+     */
+    findRigger(vehicle: SR5Actor): SR5Actor | undefined {
+        const candidates = [vehicle.getVehicleDriver(), game.user.character, ...Helpers.getControlledTokenActors()];
+        return candidates.find((actor): actor is SR5Actor => !!actor?.isType('character') && actor.isOwner);
+    },
+
+    /**
+     * Let a rigger jump into a vehicle, straight from another one if they are jumped in already.
+     *
+     * @param options.simMode Overrules the sim mode the rigger uses or would be asked for.
+     */
+    async jumpIn(rigger: SR5Actor, vehicle: SR5Actor, options: { simMode?: SimMode } = {}) {
+        if (!this._canJumpIn(rigger, vehicle)) return;
+
+        const simMode = options.simMode ?? await this._chooseSimMode(rigger, vehicle);
+        if (!simMode) return;
+
+        // Jumping out leads back to this mode, also after going from vehicle to vehicle.
+        if (!rigger.getFlag(SYSTEM_NAME, 'previousInitiativeMode')) {
+            await rigger.setFlag(SYSTEM_NAME, 'previousInitiativeMode', rigger.initiativeMode);
+        }
+        for (const other of this._getVehiclesRiggedBy(rigger)) {
+            if (other.uuid !== vehicle.uuid) await this.releaseVehicle(other);
         }
 
-        // 1. If driver is currently jumped into another vehicle, jump out of that vehicle first
-        const currentJumpedVehicleUuid = driver.getFlag(SYSTEM_NAME, 'jumpedInVehicleUuid') as string | undefined;
-        if (currentJumpedVehicleUuid && currentJumpedVehicleUuid !== vehicle.uuid) {
-            const prevVehicle = (await fromUuid(currentJumpedVehicleUuid)) as SR5Actor | null;
-            if (prevVehicle && prevVehicle instanceof SR5Actor && prevVehicle.isType('vehicle')) {
-                await this.jumpOut(driver, prevVehicle);
-            }
+        await vehicle.update({ system: { driver: rigger.uuid, controlMode: 'rigger' } });
+        await vehicle.toggleStatusEffect('sr5riggedVehicle', { active: true });
+
+        await rigger.setFlag(SYSTEM_NAME, 'jumpedInVehicleUuid', vehicle.uuid!);
+        await rigger.toggleStatusEffect('sr5jumpedIn', { active: true });
+        await rigger.setInitiativeMode(simMode);
+
+        ui.notifications.info(game.i18n.format('SR5.Rigger.JumpedInSuccess', { rigger: rigger.name, vehicle: vehicle.name }));
+    },
+
+    /**
+     * Let the rigger of a vehicle return to where they jumped in from.
+     *
+     * Nobody can take a vehicle from a rigger who is jumped into it (SR5#265 'Control Override').
+     *
+     * @returns Is nobody jumped into the vehicle any more?
+     */
+    async jumpOut(vehicle: SR5Actor, options: { targetMode?: FreeControlMode } = {}): Promise<boolean> {
+        if (!vehicle.isType('vehicle') || vehicle.system.controlMode !== 'rigger') return true;
+
+        const rigger = this.getJumpedInRigger(vehicle);
+        if (rigger && !rigger.isOwner) {
+            ui.notifications.error(game.i18n.format('SR5.Rigger.AlreadyRigged', { rigger: rigger.name, vehicle: vehicle.name }));
+            return false;
         }
 
-        // 2. Check if player does not own the vehicle and is not GM
-        if (!vehicle.isOwner && !game.user?.isGM) {
-            ui.notifications?.error(game.i18n.localize('SR5.Errors.NoVehicleOwnership'));
+        await this.vacate(vehicle, options.targetMode);
+        ui.notifications.info(game.i18n.format('SR5.Rigger.JumpedOutSuccess', { vehicle: vehicle.name }));
+        return true;
+    },
+
+    /**
+     * Free a vehicle and the rigger who is jumped into it, whoever that is.
+     */
+    async vacate(vehicle: SR5Actor, controlMode?: FreeControlMode) {
+        if (!vehicle.isType('vehicle') || vehicle.system.controlMode !== 'rigger') return;
+
+        const rigger = this.getJumpedInRigger(vehicle);
+        if (rigger) await this.releaseRigger(rigger, vehicle.uuid!);
+        await this.releaseVehicle(vehicle, controlMode);
+    },
+
+    /**
+     * Throw the rigger out of a vehicle, with everything dumpshock does to them (SR5#229 'Dumpshock & Link-Locking').
+     */
+    async ejectDriver(vehicle: SR5Actor, reason: EjectReason = 'connection') {
+        const rigger = this.getJumpedInRigger(vehicle);
+        if (!rigger) return;
+        if (!rigger.isOwner || !vehicle.isOwner) {
+            return askGM({ action: 'ejectDriver', targetUuid: vehicle.uuid!, reason });
+        }
+
+        // The damage depends on the sim mode, which is gone after leaving VR.
+        const damage = MatrixRules.dumpshockDamage(rigger.isUsingHotSim);
+        await this.releaseRigger(rigger, vehicle.uuid!, 'meatspace');
+        await this.releaseVehicle(vehicle);
+
+        await this._createEjectMessage(rigger, vehicle, reason);
+        await this._disorient(rigger);
+        await MatrixDamageFlow.resistBiofeedback(rigger, damage, reason === 'device');
+    },
+
+    /**
+     * Throw out a rigger whose vehicle or own device stopped working.
+     *
+     * @param actor The vehicle or the rigger, whoever took the damage.
+     */
+    async ejectWhenDestroyed(actor: SR5Actor) {
+        if (this.getJumpedInRigger(actor)) {
+            const destroyed = isFull(actor.getPhysicalTrack()) || isFull(actor.getMatrixTrack());
+            if (destroyed) await this.ejectDriver(actor, 'vehicle');
             return;
         }
 
-        // 3. Attach driver to vehicle
-        if (driver.uuid) {
-            await vehicle.addVehicleDriver(driver.uuid);
-        }
-
-        // 4. Update vehicle controlMode to 'rigger'
-        await vehicle.update({ system: { controlMode: 'rigger' } });
-
-        // 5. Ensure all other vehicles owned/driven by the driver are set to 'autopilot'
-        await this.resetOtherDriverVehiclesToAutopilot(driver, vehicle);
-
-        // 6. Update driver matrix state to VR & preserve Cold Sim / Hot Sim via setInitiativeMode
-        if (driver.isType('character')) {
-            const currentPerception = driver.system.initiative?.perception;
-            const isHotSim = driver.isUsingHotSim || driver.system.matrix?.hot_sim === true;
-            const isVR = driver.isUsingVR || driver.system.matrix?.vr === true;
-            const prevMode: InitiativeModeOptions = currentPerception === 'astral' ? 'astral'
-                : (currentPerception === 'matrix' ? (isHotSim ? 'hot_sim' : 'cold_sim') : 'meatspace');
-            await driver.setFlag(SYSTEM_NAME, 'previousInitiativeMode', prevMode);
-            const targetSimMode: InitiativeModeOptions = isHotSim ? 'hot_sim' : (isVR ? 'cold_sim' : 'hot_sim');
-            await driver.setInitiativeMode(targetSimMode);
-        }
-
-        // 7. Lock driver token movement and set driver flags
-        await TokenLockHooks.setJumpedInState(driver, vehicle, true);
-        await driver.setFlag(SYSTEM_NAME, 'jumpedInVehicleUuid', vehicle.uuid ?? '');
-
-        ui.notifications?.info(game.i18n.format('SR5.Rigger.JumpedInSuccess', {
-            rigger: driver.name,
-            vehicle: vehicle.name
-        }));
+        const vehicle = this.getJumpedInVehicle(actor);
+        if (vehicle && isFull(actor.getMatrixDevice()?.getCondition())) await this.ejectDriver(vehicle, 'device');
     },
 
     /**
-     * Jump out of a vehicle/drone actor.
+     * Let a character control a vehicle remotely or leave it to its autopilot.
+     *
+     * A drone someone starts to control is connected to their RCC, as long as that has room for it (SR5#267).
      */
-    async jumpOut(
-        driver: SR5Actor | null,
-        vehicle: SR5Actor,
-        options: { targetMode?: Actor.SystemOfType<'vehicle'>['controlMode'] } = {}
-    ) {
-        if (!vehicle || !vehicle.isType('vehicle')) return;
-
-        const currentDriver = driver || vehicle.getVehicleDriver() || null;
-
-        // 1. Update vehicle controlMode to targetMode (defaults to 'autopilot')
-        const canUpdateVehicle = vehicle.isOwner || Boolean(game.user?.isGM);
-        if (canUpdateVehicle) {
-            await vehicle.update({ system: { controlMode: options.targetMode ?? 'autopilot' } });
+    async setDroneControlMode(actor: SR5Actor, vehicle: SR5Actor, controlMode: 'autopilot' | 'remote') {
+        if (!vehicle.isType('vehicle')) return;
+        if (!vehicle.isOwner) {
+            ui.notifications.error('SR5.Errors.NoVehicleOwnership', { localize: true });
+            return;
         }
+        if (!await this.jumpOut(vehicle, { targetMode: controlMode })) return;
 
-        // 2. Unlock driver token movement & unset flags & restore initiative mode
-        if (currentDriver) {
-            if (currentDriver.isOwner || game.user?.isGM) {
-                await TokenLockHooks.setJumpedInState(currentDriver, canUpdateVehicle ? vehicle : null, false);
-                await currentDriver.unsetFlag(SYSTEM_NAME, 'jumpedInVehicleUuid');
-
-                if (currentDriver.isType('character')) {
-                    const prevMode = currentDriver.getFlag(SYSTEM_NAME, 'previousInitiativeMode') as InitiativeModeOptions | undefined;
-                    if (prevMode) {
-                        await currentDriver.setInitiativeMode(prevMode);
-                        await currentDriver.unsetFlag(SYSTEM_NAME, 'previousInitiativeMode');
-                    } else {
-                        await currentDriver.setInitiativeMode('meatspace');
-                    }
-                }
-            }
-        } else {
-            await TokenLockHooks.setJumpedInState(null, canUpdateVehicle ? vehicle : null, false);
+        if (controlMode === 'autopilot') {
+            await vehicle.update({ system: { controlMode } });
+            return;
         }
+        await vehicle.update({ system: { controlMode, driver: actor.uuid } });
 
-        // Note: Driver is retained on vehicle/drone so rigger retains PAN ownership
+        const rcc = actor.items.find(item => item.isType('device') && item.system.category === 'rcc' && item.isEquipped());
+        if (!rcc || vehicle.hasMaster) return;
 
-        ui.notifications?.info(game.i18n.format('SR5.Rigger.JumpedOutSuccess', { vehicle: vehicle.name }));
+        const maxDevices = rcc.getRating() * 3;
+        if (rcc.slaves.length >= maxDevices) {
+            ui.notifications.warn(game.i18n.format('SR5.Warnings.RCCHasNoRoom', {
+                rcc: rcc.name, vehicle: vehicle.name, max: String(maxDevices)
+            }));
+            return;
+        }
+        await MatrixNetworkFlow.addSlave(rcc, vehicle);
     },
 
     /**
-     * Perform forced ejection of driver from vehicle/drone with Dump Shock.
+     * Check everything a jump needs, so that nothing changes when it isn't possible.
      */
-    async ejectDriver(vehicle: SR5Actor, isDeviceDestroyed = false) {
-        if (!vehicle || !vehicle.isType('vehicle')) return;
-        const driver = vehicle.getVehicleDriver();
-        if (!driver) return;
+    _canJumpIn(rigger: SR5Actor, vehicle: SR5Actor): boolean {
+        if (!vehicle.isType('vehicle') || this.getJumpedInVehicle(rigger)?.uuid === vehicle.uuid) return false;
 
-        const isHotSim = driver.isUsingHotSim || driver.system.matrix?.hot_sim === true;
+        if (!vehicle.isOwner) {
+            ui.notifications.error('SR5.Errors.NoVehicleOwnership', { localize: true });
+            return false;
+        }
+        if (!rigger.isOwner) {
+            ui.notifications.error(game.i18n.format('SR5.Errors.NoRiggerOwnership', { rigger: rigger.name }));
+            return false;
+        }
 
-        const escapedDriverName = Handlebars.escapeExpression(driver.name ?? '');
-        const escapedVehicleName = Handlebars.escapeExpression(vehicle.name ?? '');
-        const reasonText = isDeviceDestroyed
-            ? game.i18n.localize('SR5.Rigger.DumpShockDeviceDestroyed')
-            : game.i18n.localize('SR5.Rigger.DumpShockConnectionSevered');
+        const occupant = this.getJumpedInRigger(vehicle);
+        if (occupant && occupant.uuid !== rigger.uuid) {
+            ui.notifications.error(game.i18n.format('SR5.Rigger.AlreadyRigged', { rigger: occupant.name, vehicle: vehicle.name }));
+            return false;
+        }
 
+        const missing: string[] = [];
+        if (rigger.getControlRigRating() < 1) {
+            missing.push(game.i18n.format('SR5.Rigger.MissingControlRig', { rigger: rigger.name }));
+        }
+        if (!hasRiggerInterface(vehicle)) {
+            missing.push(game.i18n.format('SR5.Rigger.MissingRiggerInterface', { vehicle: vehicle.name }));
+        }
+
+        // Other actors than characters can't have an implant at all.
+        const isRequired = !rigger.isType('character') || game.settings.get(SYSTEM_NAME, FLAGS.RequireRiggerInterface);
+        for (const message of missing) {
+            if (isRequired) ui.notifications.error(message);
+            else ui.notifications.warn(message);
+        }
+        return !isRequired || missing.length === 0;
+    },
+
+    /**
+     * Riggers in VR keep their sim mode, everyone else has the choice (SR5#266 'VR and Rigging').
+     *
+     * @returns null when the user closes the dialog.
+     */
+    async _chooseSimMode(rigger: SR5Actor, vehicle: SR5Actor): Promise<SimMode | null> {
+        if (rigger.isUsingVR) return rigger.isUsingHotSim ? 'hot_sim' : 'cold_sim';
+        if (rigger.matrixData()?.hot_sim) return 'hot_sim';
+
+        const question = game.i18n.format('SR5.Rigger.ChooseSimMode', {
+            rigger: Handlebars.escapeExpression(rigger.name),
+            vehicle: Handlebars.escapeExpression(vehicle.name),
+        });
+        return foundry.applications.api.DialogV2.wait({
+            window: { title: 'SR5.Rigger.JumpIn' },
+            content: `<p>${question}</p>`,
+            buttons: [
+                { action: 'cold_sim', label: 'SR5.Labels.ActorSheet.ColdSim', default: true },
+                { action: 'hot_sim', label: 'SR5.HotSim' },
+            ],
+            rejectClose: false,
+        }) as Promise<SimMode | null>;
+    },
+
+    /**
+     * Get all vehicles a rigger is jumped into. This should be one at most, but control modes can also be set by hand.
+     */
+    _getVehiclesRiggedBy(rigger: SR5Actor): SR5Actor[] {
+        const actors = [
+            this.getJumpedInVehicle(rigger),
+            ...game.actors,
+            ...(canvas.scene?.tokens.map(token => token.actor) ?? []),
+        ];
+        const vehicles = actors.filter(actor => !!actor && this.getJumpedInRigger(actor)?.uuid === rigger.uuid) as SR5Actor[];
+        return [...new Map(vehicles.map(vehicle => [vehicle.uuid, vehicle])).values()];
+    },
+
+    /**
+     * Take a vehicle from its rigger, but leave the rigger as they are.
+     */
+    async releaseVehicle(vehicle: SR5Actor, controlMode: FreeControlMode = 'autopilot') {
+        if (!vehicle.isOwner) return askGM({ action: 'releaseVehicle', targetUuid: vehicle.uuid!, controlMode });
+
+        await vehicle.update({ system: { controlMode } });
+        await vehicle.toggleStatusEffect('sr5riggedVehicle', { active: false });
+    },
+
+    /**
+     * Free a rigger from a vehicle, unless they are jumped into another one by now. The vehicle can be gone already.
+     */
+    async releaseRigger(rigger: SR5Actor, vehicleUuid: string, initiativeMode?: InitiativeModeOptions) {
+        if (rigger.getFlag(SYSTEM_NAME, 'jumpedInVehicleUuid') !== vehicleUuid) return;
+        if (!rigger.isOwner) return askGM({ action: 'releaseRigger', targetUuid: rigger.uuid!, vehicleUuid });
+
+        const mode = initiativeMode ?? rigger.getFlag(SYSTEM_NAME, 'previousInitiativeMode') ?? 'meatspace';
+        await rigger.unsetFlag(SYSTEM_NAME, 'jumpedInVehicleUuid');
+        await rigger.unsetFlag(SYSTEM_NAME, 'previousInitiativeMode');
+        await rigger.toggleStatusEffect('sr5jumpedIn', { active: false });
+        await rigger.setInitiativeMode(mode);
+    },
+
+    async _createEjectMessage(rigger: SR5Actor, vehicle: SR5Actor, reason: EjectReason) {
         const content = await foundry.applications.handlebars.renderTemplate(
             'systems/shadowrun5e/dist/templates/chat/rigger-alert-card.hbs',
             {
-                title: `⚡ ${game.i18n.localize('SR5.Rigger.ResistDumpShock')}`,
+                title: 'SR5.Rigger.ResistDumpShock',
+                rigger,
+                vehicle,
                 message: game.i18n.format('SR5.Rigger.DumpShockSuffered', {
-                    driver: `<strong>${escapedDriverName}</strong>`,
-                    vehicle: escapedVehicleName,
-                    reason: reasonText
-                })
+                    driver: rigger.name,
+                    vehicle: vehicle.name,
+                    reason: game.i18n.localize(ejectReasonLabels[reason]),
+                }),
+                // The autopilot needs until the next Combat Turn to take over, see SR5#269.
+                note: reason === 'vehicle' ? '' : game.i18n.format('SR5.Rigger.VehicleUncontrolled', { vehicle: vehicle.name }),
             }
         );
 
         await ChatMessage.create({
-            speaker: ChatMessage.getSpeaker({ actor: driver as Actor.Stored }),
+            speaker: ChatMessage.getSpeaker({ actor: rigger as Actor.Stored }),
             content,
-            style: CONST.CHAT_MESSAGE_STYLES.OTHER
+            style: CONST.CHAT_MESSAGE_STYLES.OTHER,
         });
+    },
 
-        const dumpshockDamage = MatrixRules.dumpshockDamage(isHotSim);
-        const action = DataDefaults.createData('action_roll', {
-            ...MatrixRules.biofeedbackResistAction(isDeviceDestroyed),
-            test: 'BiofeedbackResistTest',
-        });
-        const data = TestCreator._prepareTestDataWithAction(action, driver, {
-            ...TestCreator._minimalTestData(),
-            action,
-            type: 'BiofeedbackResistTest',
-        }) as ResistTestData;
-        data.incomingDamage = dumpshockDamage;
-        data.modifiedDamage = data.incomingDamage;
+    /**
+     * Disorient a rigger for (10 - Willpower) minutes. Another dumpshock starts that time over.
+     */
+    async _disorient(rigger: SR5Actor) {
+        const minutes = 10 - (rigger.findAttribute('willpower')?.value ?? 0);
 
-        const test = TestCreator.fromTestData(data, { source: driver });
-        await test.execute();
+        await rigger.toggleStatusEffect('sr5disoriented', { active: false });
+        if (minutes <= 0) return;
 
-        const effect = await driver.toggleStatusEffect('sr5disoriented', { active: true });
+        const effect = await rigger.toggleStatusEffect('sr5disoriented', { active: true });
         if (effect instanceof ActiveEffect) {
-            const willpower = driver.findAttribute('willpower')?.value ?? driver.system.attributes?.willpower?.value ?? 0;
-            const durationSeconds = Math.max(1, 10 - willpower) * 60;
-            await effect.update({ duration: { value: durationSeconds, units: 'seconds' } });
-        }
-        await this.jumpOut(driver, vehicle);
-    },
-
-    /**
-     * Set control mode for a drone/vehicle ('autopilot' or 'remote'), jumping out first if currently jumped in.
-     */
-    async setDroneControlMode(driver: SR5Actor, vehicle: SR5Actor, targetMode: 'autopilot' | 'remote') {
-        if (!driver || !vehicle || !vehicle.isType('vehicle')) return;
-
-        if (vehicle.system.controlMode === 'rigger') {
-            await this.jumpOut(driver, vehicle, { targetMode });
-            return;
-        }
-
-        const systemUpdate: { controlMode: 'autopilot' | 'remote'; driver?: string } = { controlMode: targetMode };
-        if (targetMode === 'remote' && !vehicle.system.driver && driver.uuid) {
-            systemUpdate.driver = driver.uuid;
-        }
-        await vehicle.update({ system: systemUpdate });
-
-        if (targetMode === 'remote' && !vehicle.hasMaster) {
-            const rccItem = driver.items.find(i => i.isType('device') && i.system.category === 'rcc' && i.isEquipped());
-            if (rccItem) {
-                await MatrixNetworkFlow.addSlave(rccItem, vehicle);
-            }
+            await effect.update({ duration: { value: minutes * 60, units: 'seconds' } });
         }
     },
-
-    /**
-     * Resolve a driver candidate from explicit driver, vehicle driver, user character, or controlled tokens.
-     */
-    resolveDriverCandidate(vehicle: SR5Actor, explicitDriver?: SR5Actor | null): SR5Actor | null {
-        let driver: SR5Actor | null = explicitDriver || vehicle.getVehicleDriver() || null;
-        if (!driver && game.user?.character && (game.user.character as SR5Actor).isType('character')) {
-            driver = game.user.character as SR5Actor;
-        }
-        if (!driver) {
-            const controlled = Helpers.getControlledTokenActors();
-            const charActor = controlled.find(a => a.isType('character') && a.id !== vehicle.id);
-            if (charActor) driver = charActor;
-        }
-        return driver;
-    },
-
-    /**
-     * Toggle jump-in / jump-out state for a vehicle/drone.
-     */
-    async toggleJumpIn(driver: SR5Actor | null, vehicle: SR5Actor) {
-        if (!vehicle || !vehicle.isType('vehicle')) return;
-
-        const isJumpedIn = vehicle.system.controlMode === 'rigger';
-        const effectiveDriver = this.resolveDriverCandidate(vehicle, driver);
-
-        if (isJumpedIn) {
-            await this.jumpOut(effectiveDriver, vehicle);
-        } else {
-            if (!effectiveDriver) {
-                ui.notifications?.error(game.i18n.localize('SR5.Errors.NoDriverSelectedForJumpIn'));
-                return;
-            }
-            await this.jumpIn(effectiveDriver, vehicle);
-        }
-    },
-
-    /**
-     * Set all other vehicles/drones driven by or slaved to the driver to 'autopilot'.
-     */
-    async resetOtherDriverVehiclesToAutopilot(driver: SR5Actor, currentVehicle: SR5Actor) {
-        if (!driver || !currentVehicle) return;
-
-        const isOwnedByDriver = (candidate: SR5Actor): boolean => {
-            if (!candidate || !candidate.isType('vehicle') || candidate.uuid === currentVehicle.uuid) return false;
-            return candidate.system.driver === driver.uuid || ActorOwnershipFlow._isOwnerOfActor(driver, candidate);
-        };
-
-        const processedUuids = new Set<string>();
-        const toReset: SR5Actor[] = [];
-
-        for (const actor of (game.actors?.contents || [])) {
-            if (actor.isType('vehicle') && isOwnedByDriver(actor as SR5Actor)) {
-                toReset.push(actor as SR5Actor);
-                processedUuids.add(actor.uuid);
-            }
-        }
-
-        if (canvas?.scene?.tokens) {
-            for (const tokenDoc of canvas.scene.tokens) {
-                const tokenActor = tokenDoc.actor as SR5Actor | null;
-                if (tokenActor && tokenActor.isType('vehicle') && tokenActor.uuid && !processedUuids.has(tokenActor.uuid) && isOwnedByDriver(tokenActor)) {
-                    toReset.push(tokenActor);
-                    processedUuids.add(tokenActor.uuid);
-                }
-            }
-        }
-
-        for (const v of toReset) {
-            if (!v.isOwner && !game.user?.isGM) continue;
-            if (v.system.controlMode === 'rigger') {
-                await v.update({ system: { controlMode: 'autopilot' } });
-            }
-        }
-    }
 };

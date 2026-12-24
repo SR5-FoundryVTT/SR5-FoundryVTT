@@ -35,6 +35,7 @@ import { RollDataOptions } from './Types';
 import { SetMarksOptions } from '../storage/MarksStorage';
 import { MatrixDeviceFlow } from './flows/MatrixDeviceFlow';
 import { StorageFlow } from '@/module/flows/StorageFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { ModifiableValueType } from '../types/template/Base';
 import { IconAssign } from 'src/module/apps/iconAssigner/IconAssign';
 import { allApplicableDocumentEffects } from '../effects';
@@ -959,9 +960,7 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         const track = this.getConditionMonitor();
         if (!track) return;
 
-        const toApply = Math.min(track.value + damage.value, track.max);
-
-        await this.update({ system: { technology: { condition_monitor: { value: toApply } } } });
+        await this.setMatrixDamage(track.value + damage.value);
     }
 
     /**
@@ -976,6 +975,9 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         const toApply = Math.min(value, track.max);
 
         await this.update({ system: { technology: { condition_monitor: { value: toApply } } } });
+
+        // A rigger needs their commlink or RCC to stay jumped in.
+        if (this.actorOwner) await RiggerFlow.ejectWhenDestroyed(this.actorOwner);
     }
 
     getAction(this: SR5Item): ActionRollType | undefined {

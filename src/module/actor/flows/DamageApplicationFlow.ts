@@ -11,7 +11,6 @@ import { DataDefaults } from "@/module/data/DataDefaults";
 import { ResonsanceRules } from "@/module/rules/ResonanceRules";
 import { RiggerFlow } from "@/module/flows/RiggerFlow";
 import { MatrixDamageFlow } from "@/module/flows/MatrixDamageFlow";
-import { SYSTEM_NAME } from "@/module/constants";
 
 type DamageElement = Item.SystemOfType<'weapon'>['action']['damage']['element']['base'];
 
@@ -160,77 +159,39 @@ export class DamageApplicationFlow {
      * @param damage Damage to be applied
      */
     static async addDamage(actor: SR5Actor, damage: DamageType) {
-        const wasJumpedInVehicle = actor.isType('vehicle') && actor.system.controlMode === 'rigger';
-
         switch(damage.type.value) {
             case 'matrix':
-                await DamageApplicationFlow.addMatrixDamage(actor, damage, { skipEject: true });
+                await DamageApplicationFlow.addMatrixDamage(actor, damage);
                 break;
             case 'stun':
                 await DamageApplicationFlow.addStunDamage(actor, damage);
                 break;
             case 'physical':
-                await DamageApplicationFlow.addPhysicalDamage(actor, damage, { skipEject: true });
+                await DamageApplicationFlow.addPhysicalDamage(actor, damage);
                 break;
         }
         Hooks.call("sr5_afterDamageAppliedToActor", actor, damage);
 
-        if (wasJumpedInVehicle) {
-            const physTrack = actor.getPhysicalTrack();
-            const matTrack = actor.getMatrixTrack();
-            const deviceCond = actor.getMatrixDevice()?.getCondition();
-            const physicalMaxed = damage.type.value === 'physical' && Boolean(physTrack && physTrack.max > 0 && physTrack.value >= physTrack.max);
-            const matrixMaxed = damage.type.value === 'matrix' && (
-                Boolean(matTrack && matTrack.max > 0 && matTrack.value >= matTrack.max) ||
-                Boolean(deviceCond && deviceCond.max > 0 && deviceCond.value >= deviceCond.max)
-            );
-            if (physicalMaxed || matrixMaxed) {
-                await RiggerFlow.ejectDriver(actor, true);
-            }
-        } else if (damage.type.value === 'matrix') {
-            const deviceCond = actor.getMatrixDevice()?.getCondition();
-            if (deviceCond && deviceCond.max > 0 && deviceCond.value >= deviceCond.max) {
-                const jumpedUuid = actor.getFlag(SYSTEM_NAME, 'jumpedInVehicleUuid') as string | undefined;
-                if (jumpedUuid) {
-                    const vehicle = (await fromUuid(jumpedUuid)) as SR5Actor | null;
-                    if (vehicle && vehicle.isType('vehicle')) {
-                        await RiggerFlow.ejectDriver(vehicle, true);
-                    }
-                }
-            }
-        }
+        // Both ask the user to roll. Wait for the first before asking for the second.
+        await MatrixDamageFlow.determineBiofeedbackDamage(actor, damage);
+        await RiggerFlow.ejectWhenDestroyed(actor);
     }
 
     /**
-     * Trigger biofeedback and forced ejection when a jumped-in vehicle's condition monitor is manually edited.
+     * Let a rigger feel a change someone made directly on a condition monitor.
+     *
+     * @param actor The vehicle or rigger whose condition monitor has changed.
+     * @param physicalDamage Added boxes of physical damage, not positive when it has been healed.
      */
-    static async handleManualConditionMonitorChange(
-        actor: SR5Actor,
-        track: string | undefined,
-        prevPhysical: number,
-        newValue: number
-    ) {
-        if (!(actor.isType('vehicle') && actor.system.controlMode === 'rigger')) return;
-
-        if (track === 'physical' && newValue > prevPhysical) {
-            const delta = newValue - prevPhysical;
-            await MatrixDamageFlow.determineBiofeedbackDamage(
-                actor,
-                DataDefaults.createData('damage', {
-                    type: { base: 'physical', value: 'physical' },
-                    base: delta,
-                    value: delta
-                })
-            );
+    static async handleManualConditionMonitorChange(actor: SR5Actor, physicalDamage: number) {
+        if (physicalDamage > 0 && RiggerFlow.getJumpedInRigger(actor)) {
+            await MatrixDamageFlow.determineBiofeedbackDamage(actor, DataDefaults.createData('damage', {
+                type: { base: 'physical', value: 'physical' },
+                base: physicalDamage,
+                value: physicalDamage
+            }));
         }
-
-        const physTrack = actor.getPhysicalTrack();
-        const matTrack = actor.getMatrixTrack();
-        const physicalMaxed = track === 'physical' && Boolean(physTrack && physTrack.max > 0 && physTrack.value >= physTrack.max);
-        const matrixMaxed = track === 'matrix' && Boolean(matTrack && matTrack.max > 0 && matTrack.value >= matTrack.max);
-        if ((physicalMaxed || matrixMaxed) && actor.system.controlMode === 'rigger') {
-            await RiggerFlow.ejectDriver(actor, true);
-        }
+        await RiggerFlow.ejectWhenDestroyed(actor);
     }
 
     /**
@@ -265,12 +226,10 @@ export class DamageApplicationFlow {
      * @param actor The actor to add the damage to.
      * @param damage The damage to add.
      */
-    static async addPhysicalDamage(actor: SR5Actor, damage: DamageType, options: { skipEject?: boolean } = {}) {
-        const { skipEject = false } = options;
+    static async addPhysicalDamage(actor: SR5Actor, damage: DamageType) {
         if (damage.type.value !== 'physical') {
             return damage;
         }
-
 
         const track = actor.getPhysicalTrack();
         if (!track) {
@@ -282,13 +241,6 @@ export class DamageApplicationFlow {
         await DamageApplicationFlow._addDamageToTrack(actor, rest, track);
         await DamageApplicationFlow._addDamageToOverflow(actor, overflow, track);
 
-        if (!skipEject && actor.isType('vehicle') && actor.system.controlMode === 'rigger') {
-            const updatedTrack = actor.getPhysicalTrack();
-            if (updatedTrack && updatedTrack.value >= updatedTrack.max) {
-                await RiggerFlow.ejectDriver(actor, true);
-            }
-        }
-
         return undefined;
     }
 
@@ -297,8 +249,7 @@ export class DamageApplicationFlow {
      * @param actor The actor to add the damage to.
      * @param damage The damage to add.
      */
-    static async addMatrixDamage(actor: SR5Actor, damage: DamageType, options: { skipEject?: boolean } = {}) {
-        const { skipEject = false } = options;
+    static async addMatrixDamage(actor: SR5Actor, damage: DamageType) {
         if (damage.type.value !== 'matrix') return;
 
         // CASE - Technomancer with Living Persona.
@@ -315,31 +266,12 @@ export class DamageApplicationFlow {
 
         const { rest } = DamageApplicationFlow._calcDamageOverflow(damage, track);
 
-        if (device) {
+        if (device)
             await DamageApplicationFlow._addDamageToDeviceTrack(rest, device);
-            if (!skipEject) {
-                const condition = device.getCondition();
-                if (condition && condition.value >= condition.max) {
-                    const jumpedUuid = actor.getFlag(SYSTEM_NAME, 'jumpedInVehicleUuid') as string | undefined;
-                    if (jumpedUuid) {
-                        const vehicle = (await fromUuid(jumpedUuid)) as SR5Actor | null;
-                        if (vehicle && vehicle.isType('vehicle')) {
-                            await RiggerFlow.ejectDriver(vehicle, true);
-                        }
-                    }
-                }
-            }
-        }
 
-        if (actor.isType('ic', 'sprite', 'vehicle')) {
+        if (actor.isType('ic', 'sprite', 'vehicle'))
             await DamageApplicationFlow._addDamageToTrack(actor, rest, track);
-            if (!skipEject && actor.isType('vehicle') && actor.system.controlMode === 'rigger') {
-                const updatedTrack = actor.getMatrixTrack();
-                if (updatedTrack && updatedTrack.value >= updatedTrack.max) {
-                    await RiggerFlow.ejectDriver(actor, true);
-                }
-            }
-        }
+
         return undefined;
     }
 

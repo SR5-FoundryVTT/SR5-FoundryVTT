@@ -4,7 +4,7 @@ import { SR5Item } from "../item/SR5Item";
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5ChatMessage } from "../chatMessage/SR5ChatMessage";
 import { SR5Combat } from "../combat/SR5Combat";
-import { SR5Combatant } from "../combat/SR5Combatant";
+import { InitiativeModeOptions, SR5Combatant } from "../combat/SR5Combatant";
 import { SR5ActiveEffect } from "../effect/SR5ActiveEffect";
 import { SR5Roll } from "../rolls/SR5Roll";
 import { SR5Token } from "../token/SR5Token";
@@ -202,8 +202,7 @@ declare module "fvtt-types/configuration" {
             shadowrun5e: {
                 overwatchScore?: number;
                 jumpedInVehicleUuid?: string;
-                jumpedInVehicle?: string;
-                previousInitiativeMode?: string;
+                previousInitiativeMode?: InitiativeModeOptions;
             }
         };
         ActiveEffect: {

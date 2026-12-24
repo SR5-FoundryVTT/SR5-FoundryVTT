@@ -125,15 +125,13 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
             if (nextMode === 'rigger') {
                 const driver = this.actor.getVehicleDriver();
-                if (!driver) {
-                    ui.notifications?.error(game.i18n.localize('SR5.Errors.NoDriverSelectedForJumpIn'));
-                    void this.render();
-                } else {
-                    await RiggerFlow.jumpIn(driver, this.actor);
-                }
+                if (driver) await RiggerFlow.jumpIn(driver, this.actor);
+                else ui.notifications.error('SR5.Errors.NoDriverSelectedForJumpIn', { localize: true });
             } else {
-                await RiggerFlow.jumpOut(this.actor.getVehicleDriver() ?? null, this.actor, { targetMode: nextMode });
+                await RiggerFlow.jumpOut(this.actor, { targetMode: nextMode });
             }
+            // Neither has to work out, so show the mode the vehicle really is in.
+            void this.render();
             return result;
         }
 

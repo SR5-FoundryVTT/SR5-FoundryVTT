@@ -343,79 +343,65 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             const uuid = SheetFlow.closestUuid(target);
             return uuid ? fromUuidSync(uuid) : null;
         };
+        const resolveVehicle = (target: HTMLElement) => {
+            const doc = resolveDoc(target);
+            return doc instanceof SR5Actor && doc.isType('vehicle') ? doc : null;
+        };
+        const changeControl = async (target: HTMLElement, change: (vehicle: SR5Actor) => Promise<unknown>) => {
+            const vehicle = resolveVehicle(target);
+            if (!vehicle) return;
+            await change(vehicle);
+            void this.render();
+        };
+        // Remote control can't overrule a rigger who is jumped in, see SR5#265 'Control Override'.
+        const canTakeControl = (vehicle: SR5Actor) => {
+            const rigger = RiggerFlow.getJumpedInRigger(vehicle);
+            return !rigger || rigger.uuid === this.actor.uuid || game.user.isGM;
+        };
+        const hasOtherControlMode = (target: HTMLElement, controlMode: 'autopilot' | 'remote') => {
+            const vehicle = resolveVehicle(target)?.asType('vehicle');
+            return this.actor.isType('character')
+                && !!vehicle
+                && vehicle.system.controlMode !== controlMode
+                && canTakeControl(vehicle);
+        };
 
         return [
             {
                 label: 'SR5.Rigger.JumpIn',
                 icon: "<i class='fas fa-steering-wheel'></i>",
                 visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode !== 'rigger';
+                    const vehicle = resolveVehicle(target);
+                    return this.actor.isType('character') && !!vehicle && !RiggerFlow.getJumpedInRigger(vehicle);
                 },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await this.actor.toggleJumpIn(doc);
-                        void this.render();
-                    }
-                }
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.jumpIn(this.actor, vehicle)),
             },
             {
                 label: 'SR5.Rigger.JumpOut',
                 icon: "<i class='fas fa-sign-out-alt'></i>",
                 visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
+                    const vehicle = resolveVehicle(target)?.asType('vehicle');
                     return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode === 'rigger';
+                        && vehicle?.system.controlMode === 'rigger'
+                        && canTakeControl(vehicle);
                 },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await this.actor.toggleJumpIn(doc);
-                        void this.render();
-                    }
-                }
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.jumpOut(vehicle)),
             },
             {
                 label: 'SR5.ControlModes.Remote',
                 icon: "<i class='fas fa-tower-broadcast'></i>",
-                visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode !== 'remote';
-                },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'remote');
-                        void this.render();
-                    }
-                }
+                visible: (target: HTMLElement) => hasOtherControlMode(target, 'remote'),
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.setDroneControlMode(this.actor, vehicle, 'remote')),
             },
             {
                 label: 'SR5.ControlModes.Autopilot',
                 icon: "<i class='fas fa-robot'></i>",
-                visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode !== 'autopilot';
-                },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'autopilot');
-                        void this.render();
-                    }
-                }
+                visible: (target: HTMLElement) => hasOtherControlMode(target, 'autopilot'),
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.setDroneControlMode(this.actor, vehicle, 'autopilot')),
             },
             {
                 label: 'SR5.RepairMatrixDevice',

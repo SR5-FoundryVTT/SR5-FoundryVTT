@@ -7,7 +7,6 @@ import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { SocketMessageFlow } from '@/module/flows/SocketMessageFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VehiclePrep } from '@/module/actor/prep/VehiclePrep';
-import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import { DataDefaults } from '@/module/data/DataDefaults';
 
 export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
@@ -221,7 +220,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(carManual.system.controlMode, 'manual');
 
             // Jump out of Drone B
-            await RiggerFlow.jumpOut(driver, droneB);
+            await RiggerFlow.jumpOut(droneB);
             assert.equal(droneB.system.controlMode, 'autopilot');
         });
 
@@ -302,7 +301,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.isTrue(!vehicle.getSkill('spellcasting') || vehicle.getSkill('spellcasting')?.value === 0);
 
             // Jump out
-            await RiggerFlow.jumpOut(driver, vehicle);
+            await RiggerFlow.jumpOut(vehicle);
 
             assert.equal(vehicle.system.controlMode, 'autopilot');
             assert.equal(vehicle.system.vehicle_stats.handling.value, 3);
@@ -411,35 +410,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await RiggerFlow.jumpIn(driver, vehicle);
             assert.equal(vehicle.system.controlMode, 'rigger');
 
-            await RiggerFlow.jumpOut(driver, vehicle, { targetMode: 'remote' });
+            await RiggerFlow.jumpOut(vehicle, { targetMode: 'remote' });
             assert.equal(vehicle.system.controlMode, 'remote');
-        });
-
-        it('Blocks jumped-in rigger token movement via onPreMoveToken_LockJumpedInRigger without setting tokenDoc.locked', async () => {
-            const driver = await createDriver();
-            const vehicle = await createVehicle();
-
-            await RiggerFlow.jumpIn(driver, vehicle);
-
-            const mockTokenDoc = {
-                actor: driver,
-                locked: false
-            } as unknown as TokenDocument;
-
-            assert.isFalse(mockTokenDoc.locked);
-            const moveAllowed = TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
-                mockTokenDoc,
-                { constrainOptions: { ignoreWalls: false, ignoreCost: false } } as unknown as TokenDocument.MovementOperation
-            );
-            assert.strictEqual(moveAllowed, false);
-            assert.isFalse(mockTokenDoc.locked);
-
-            await RiggerFlow.jumpOut(driver, vehicle);
-            const moveAfterJumpOut = TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
-                mockTokenDoc,
-                { constrainOptions: { ignoreWalls: false, ignoreCost: false } } as unknown as TokenDocument.MovementOperation
-            );
-            assert.isUndefined(moveAfterJumpOut);
         });
 
         it('Identifies rigger interface modifications via source ID and canonical English names', () => {

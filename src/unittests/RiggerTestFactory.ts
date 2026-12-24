@@ -1,8 +1,11 @@
 import type { SR5Actor } from '@/module/actor/SR5Actor';
+import { TestDialog } from '@/module/apps/dialogs/TestDialog';
 import { SR5 } from '@/module/config';
+import { SocketMessageFlow } from '@/module/flows/SocketMessageFlow';
 import type { SR5Item } from '@/module/item/SR5Item';
 import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import { SocketMessage } from '@/module/sockets';
 import type { OpposedTest } from '@/module/tests/OpposedTest';
 import type { SuccessTest, SuccessTestData } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
@@ -40,6 +43,102 @@ export const setHits = (test: SuccessTest, hits: number) => {
     // Four dice buy one hit, and a limit of zero is no limit.
     ModifiableValue.addUnique(test.data.pool, 'Test', hits * 4, override);
     ModifiableValue.addUnique(test.data.limit, 'Test', 0, override);
+};
+
+const wait = (milliseconds: number) => new Promise(resolve => { setTimeout(resolve, milliseconds); });
+
+/** Click a button of a dialog as soon as that dialog is there. */
+export const clickInDialog = async (selector: string) => {
+    for (let tries = 0; tries < 100; tries++) {
+        const button = document.querySelector<HTMLElement>(`dialog ${selector}, .dialog ${selector}`);
+        if (button) return button.click();
+        await wait(20);
+    }
+    throw new Error(`No dialog has a button ${selector}`);
+};
+
+/**
+ * Roll every test dialog that opens while something runs.
+ *
+ * @returns The rolled tests in their order, and how many dialogs were open at the same time.
+ */
+export const rollDialogs = async (run: () => Promise<unknown>) => {
+    const tests: SuccessTest[] = [];
+    let open = 0;
+    let running = true;
+
+    // A dialog that is closing isn't rendered any more, even while it is still visible.
+    const openDialogs = () => [...foundry.applications.instances.values()]
+        .filter((app): app is TestDialog => app instanceof TestDialog && app.rendered);
+
+    const answer = async () => {
+        while (running) {
+            for (const dialog of openDialogs()) {
+                if (tests.includes(dialog.test)) continue;
+                // Leave time for another dialog to open next to this one.
+                await wait(150);
+                open = Math.max(open, openDialogs().length);
+                tests.push(dialog.test);
+                dialog.element.querySelector<HTMLElement>('[data-action="roll"]')!.click();
+            }
+            await wait(20);
+        }
+    };
+
+    const answers = answer();
+    try {
+        await run();
+    } finally {
+        running = false;
+        await answers;
+    }
+    return { tests, open };
+};
+
+const changingHooks = [
+    'preUpdateActor', 'preDeleteActor',
+    'preCreateItem', 'preUpdateItem', 'preDeleteItem',
+    'preCreateActiveEffect', 'preUpdateActiveEffect', 'preDeleteActiveEffect',
+] as const;
+
+/**
+ * Let the current user be a player while something runs.
+ *
+ * The server still knows them as the GM, so changes a player isn't allowed to make are stopped here.
+ */
+export const asPlayer = async (run: () => unknown) => {
+    // Foundry locks the role itself. Both isGM and the ownership of documents ask hasRole.
+    const asPlayerRole = foundry.documents.BaseUser.prototype.hasRole.bind({ role: CONST.USER_ROLES.PLAYER } as User);
+    Object.defineProperty(game.user, 'hasRole', { value: asPlayerRole, configurable: true });
+    const isAllowed = (document: { isOwner: boolean }) => document.isOwner;
+    for (const hook of changingHooks) Hooks.on(hook, isAllowed);
+    try {
+        await run();
+    } finally {
+        for (const hook of changingHooks) Hooks.off(hook, isAllowed);
+        delete (game.user as { hasRole?: unknown }).hasRole;
+    }
+};
+
+/**
+ * Let the current user act as a player, and then their GM do what this player asked for.
+ *
+ * There is only one client in a test run, so the current user takes both parts.
+ */
+export const asPlayerWithGM = async (player: User.Stored, run: () => unknown) => {
+    const requests: Shadowrun.SocketMessageData[] = [];
+    const { emitForGM } = SocketMessage;
+    SocketMessage.emitForGM = (type, data) => {
+        requests.push(foundry.utils.duplicate(SocketMessage._createMessage(type, data)) as Shadowrun.SocketMessageData);
+    };
+    try {
+        await asPlayer(run);
+    } finally {
+        SocketMessage.emitForGM = emitForGM;
+    }
+    for (const request of requests) {
+        await SocketMessageFlow.handleRiggerTargetMutationAsGM(request, player.id);
+    }
 };
 
 /** Create the opposing test the way a click on the chat card does. */

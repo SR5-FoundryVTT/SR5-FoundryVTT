@@ -1252,8 +1252,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             value = 0;
         }
 
-        const wasJumpedInVehicle = this.actor.isType('vehicle') && this.actor.system.controlMode === 'rigger';
-        const prevPhysical = this.actor.getPhysicalTrack()?.value ?? 0;
+        const physicalBefore = this.actor.getPhysicalTrack()?.value ?? 0;
 
         if (track === 'stun' || track === 'physical') {
             const property = `system.track.${track}.value`;
@@ -1272,9 +1271,8 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
         await this.document.applyDefeatedStatus();
 
-        if (wasJumpedInVehicle) {
-            await DamageApplicationFlow.handleManualConditionMonitorChange(this.actor, track, prevPhysical, value);
-        }
+        const physicalAfter = this.actor.getPhysicalTrack()?.value ?? 0;
+        await DamageApplicationFlow.handleManualConditionMonitorChange(this.actor, physicalAfter - physicalBefore);
     }
 
     /**
