@@ -5,6 +5,12 @@ import { SR5Item } from "../item/SR5Item";
 import { AmmunitionType } from "../types/item/Weapon";
 import { RangeTemplateType, RangesTemplateType } from "../types/template/Weapon";
 
+/** Subcategories of weapons that take double modifiers for uncompensated recoil, see SR5#430. */
+const DOUBLE_RECOIL_SUBCATEGORIES = [
+    'light machine guns', 'medium machine guns', 'heavy machine guns',
+    'assault cannons', 'grenade launchers', 'missile launchers',
+];
+
 /**
  * Shadowrun5e rules applying to ranged weapons in general.
  */
@@ -46,6 +52,20 @@ export const RangedWeaponRules = {
             compensation += item.actor.recoilCompensation();
         }
         return compensation;
+    },
+
+    /**
+     * How often uncompensated recoil counts for a weapon, see SR5#430 'Machine Guns' and 'Cannons & Launchers'.
+     *
+     * The type of weapon decides, as mounted weapons use the Gunnery skill. A weapon without
+     * a subcategory is judged by its skill.
+     */
+    uncompensatedRecoilMultiplier(item: SR5Item<'weapon'>): number {
+        const { subcategory, action } = item.system;
+        const isHeavy = subcategory
+            ? DOUBLE_RECOIL_SUBCATEGORIES.includes(subcategory.toLowerCase())
+            : action.skill === 'heavy_weapons';
+        return isHeavy ? 2 : 1;
     },
 
     /**

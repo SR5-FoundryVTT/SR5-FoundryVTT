@@ -1,6 +1,8 @@
 import { SR5TestFactory } from './utils';
 import { SR5Item } from '../module/item/SR5Item';
 import { Helpers } from '../module/helpers';
+import { TestCreator } from '../module/tests/TestCreator';
+import { RangedAttackTest } from '../module/tests/RangedAttackTest';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 /**
@@ -55,6 +57,38 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
         it('reads a missing or unknown unit as meters', () => {
             assert.strictEqual(measure({ distance: 2, units: '' }, { x: 1000 }), 20);
             assert.strictEqual(measure({ distance: 2, units: 'squares' }, { x: 1000 }), 20);
+        });
+    });
+
+    describe('Recoil of heavy weapons', () => {
+        /** The modifier for firing five rounds with 2 points of recoil compensation. */
+        const recoilModifier = async (subcategory: string, skill: string) => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { strength: { base: 1 } } } });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon',
+                name: '#QUENCH',
+                system: { category: 'range', subcategory, action: { skill, attribute: 'agility' }, ammo: { current: { value: 50, max: 50 } } },
+            }]);
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false }) as RangedAttackTest;
+            test.data.fireMode = { ...test.data.fireMode, value: 5, recoil: true };
+            return actor.getSituationModifiers().getTotalFor('recoil', { reapply: true, test });
+        };
+
+        it('doubles the uncompensated part, whatever skill fires them', async () => {
+            assert.strictEqual(await recoilModifier('heavy machine guns', 'heavy_weapons'), -6);
+            assert.strictEqual(await recoilModifier('light machine guns', 'gunnery'), -6);
+            assert.strictEqual(await recoilModifier('assault cannons', 'heavy_weapons'), -6);
+        });
+
+        it('leaves other weapons at a single modifier', async () => {
+            assert.strictEqual(await recoilModifier('assault rifles', 'automatics'), -3);
+            assert.strictEqual(await recoilModifier('assault rifles', 'gunnery'), -3);
+            assert.strictEqual(await recoilModifier('laser weapons', 'heavy_weapons'), -3);
+        });
+
+        it('goes by the skill for a weapon without a subcategory', async () => {
+            assert.strictEqual(await recoilModifier('', 'heavy_weapons'), -6);
+            assert.strictEqual(await recoilModifier('', 'automatics'), -3);
         });
     });
 
