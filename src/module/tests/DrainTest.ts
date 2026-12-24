@@ -93,9 +93,12 @@ export class DrainTest extends SuccessTest<DrainTestData> {
     override calculateBaseValues() {
         super.calculateBaseValues();
 
-        // Copy to get all values changed by user (override) but also remove all.
+        ModifiableValue.calcTotal(this.data.incomingDrain, { min: 0 });
+
+        // The total already includes a value entered by the user. Keeping that override would also undo the hits.
         this.data.modifiedDrain = foundry.utils.duplicate(this.data.incomingDrain) as DamageType;
-        this.data.modifiedDrain.base = ModifiableValue.calcTotal(this.data.incomingDrain, { min: 0 });
+        this.data.modifiedDrain.base = this.data.incomingDrain.value;
+        this.data.modifiedDrain.changes = [];
     }
 
     /**

@@ -9,6 +9,8 @@ import { SuccessTest } from "@/module/tests/SuccessTest";
 import { NaturalRecoveryStunTest } from "@/module/tests/NaturalRecoveryStunTest";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestDialog } from "../module/apps/dialogs/TestDialog";
+import { DrainTest } from "@/module/tests/DrainTest";
+import { FadeTest } from "@/module/tests/FadeTest";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -688,6 +690,51 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
                 await test.toMessage();
             }
         });
+    });
+
+    describe('Drain and Fade resistance', () => {
+        const options = { showMessage: false, showDialog: false };
+        const createDrain = () => new DrainTest(TestCreator._minimalTestData(), {}, options);
+        const createFade = () => new FadeTest(TestCreator._minimalTestData(), {}, options);
+
+        it('resists a value entered by hand', async () => {
+            const drain = createDrain();
+            new TestDialog(drain, [], {})._updateData({ 'test.data.incomingDrain': 8 });
+            drain.hits.value = 3;
+            await drain.processResults();
+
+            assert.strictEqual(drain.data.incomingDrain.value, 8);
+            assert.strictEqual(drain.data.modifiedDrain.value, 5);
+
+            const fade = createFade();
+            new TestDialog(fade, [], {})._updateData({ 'test.data.incomingFade': 8 });
+            fade.hits.value = 3;
+            await fade.processResults();
+
+            assert.strictEqual(fade.data.incomingFade.value, 8);
+            assert.strictEqual(fade.data.modifiedFade.value, 5);
+        });
+
+        it('resists a value entered by hand again after restoring the test', async () => {
+            const drain = createDrain();
+            new TestDialog(drain, [], {})._updateData({ 'test.data.incomingDrain': 8 });
+            const restoredDrain = new DrainTest(foundry.utils.deepClone(drain.data), {}, options);
+            restoredDrain.calculateBaseValues();
+            restoredDrain.hits.value = 3;
+            await restoredDrain.processResults();
+
+            assert.strictEqual(restoredDrain.data.modifiedDrain.value, 5);
+
+            const fade = createFade();
+            new TestDialog(fade, [], {})._updateData({ 'test.data.incomingFade': 8 });
+            const restoredFade = new FadeTest(foundry.utils.deepClone(fade.data), {}, options);
+            restoredFade.calculateBaseValues();
+            restoredFade.hits.value = 3;
+            await restoredFade.processResults();
+
+            assert.strictEqual(restoredFade.data.modifiedFade.value, 5);
+        });
+
     });
 
     

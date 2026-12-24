@@ -96,8 +96,11 @@ export class FadeTest extends SuccessTest<FadeTestData> {
     override calculateBaseValues() {
         super.calculateBaseValues();
 
-        // Avoid using a user defined value override.
-        this.data.modifiedFade.base = ModifiableValue.calcTotal(this.data.incomingFade, { min: 0 });
+        ModifiableValue.calcTotal(this.data.incomingFade, { min: 0 });
+
+        // The total already includes a value entered by the user. Keeping that override would also undo the hits.
+        this.data.modifiedFade.base = this.data.incomingFade.value;
+        this.data.modifiedFade.changes = [];
     }
 
     override async processResults() {
