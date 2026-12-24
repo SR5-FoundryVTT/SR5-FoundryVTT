@@ -10,9 +10,19 @@ export interface TeamworkMessageData {
     additionalLimit: number,
     criticalGlitch: boolean
 }
- 
+
+/** What one assistant adds to a teamwork test. */
+export interface TeamworkParticipant {
+    name: string,
+    hits: number,
+    glitched: boolean,
+    criticalGlitch: boolean
+}
+
 export class TeamworkTest {
-    
+    /** Results are added to messages one after another, each to what the one before saved. */
+    static readonly #updates = new foundry.utils.Semaphore(1);
+
     static chatMessageListeners(message: ChatMessage, html: HTMLElement | JQuery) {
         html = $(html);
         if( !html?.find('.sr5-teamwork-addparticipant') ) return;
@@ -40,53 +50,56 @@ export class TeamworkTest {
         const teamworkData = message.getFlag(SYSTEM_NAME, FLAGS.Test) as TeamworkMessageData
         const results = await actor?.rollSkill(teamworkData.skill) as SuccessTest;
         if(results.rolls.length > 0) {
-            this.addResultsToMessage(message, actor, results, teamworkData)
+            await this.addResultsToMessage(message, actor, results);
         }
     }
 
     /**
-     * This method analyses the roll result and adds the text and flag data to the original message
-     * @param message to add text too
+     * Add the result of an assistant to the original message, through a GM for other users.
+     * @param message to add the result to
      * @param actor that made the roll
      * @param results of the roll
-     * @param teamworkData flag data to add too
      */
-    static addResultsToMessage(message: ChatMessage, actor: SR5Actor, results: SuccessTest, teamworkData: TeamworkMessageData) {
-        //wrap the old content to presever it, this is necessary for pre-render hooks
-        const wrapper = document.createElement("dív");
-        wrapper.innerHTML = message.content;
-
-        const participantsRoot = wrapper.getElementsByClassName("sr5-teamwork-participants")[0];
-
+    static async addResultsToMessage(message: ChatMessage, actor: SR5Actor, results: SuccessTest) {
         const roll = results.rolls[0];
-        const netHits = results.data.values.netHits.value
-        console.log(results)
-        const participant = document.createElement('div');
-        participant.innerHTML += actor.name + ": " + netHits;
+        const participant: TeamworkParticipant = {
+            name: actor.name,
+            hits: results.data.values.netHits.value,
+            glitched: roll.glitched,
+            criticalGlitch: roll.total === 0 && roll.glitched,
+        };
 
-        if (roll.glitched) {
-            participant.innerHTML += " " + game.i18n.localize('SR5.Skill.Teamwork.Glitched')
+        if (game.user?.isGM) {
+            await this.#updates.add(this._addParticipantToMessage.bind(this), message, participant);
+        } else {
+            this._sendUpdateSocketMessage(message, participant);
         }
+    }
 
-        teamworkData.additionalDice = (teamworkData.additionalDice ?? 0) + netHits;
-        if(roll.total !== 0 && !roll.glitched) {
+    /**
+     * Add the text and flag data of an assistant to what the message holds now.
+     */
+    static async _addParticipantToMessage(message: ChatMessage, participant: TeamworkParticipant) {
+        const teamworkData = foundry.utils.deepClone(message.getFlag(SYSTEM_NAME, FLAGS.Test)) as TeamworkMessageData;
+        teamworkData.additionalDice = (teamworkData.additionalDice ?? 0) + participant.hits;
+        if (participant.hits > 0 && !participant.glitched) {
             teamworkData.additionalLimit = (teamworkData.additionalLimit ?? 0) + 1;
         }
-
-        if(roll.total === 0 && roll.glitched) {
+        if (participant.criticalGlitch) {
             teamworkData.criticalGlitch = true;
         }
 
-        participantsRoot.appendChild(participant)
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = message.content;
+        const entry = document.createElement('div');
+        entry.textContent = `${participant.name}: ${participant.hits}`;
+        if (participant.glitched) entry.textContent += ` ${game.i18n.localize('SR5.Skill.Teamwork.Glitched')}`;
+        wrapper.querySelector('.sr5-teamwork-participants')?.append(entry);
 
-        if(game.user?.isGM) {
-            void message.setFlag(SYSTEM_NAME, FLAGS.Test, teamworkData)
-            void message.update({content: wrapper.innerHTML})
-        }
-        else {
-            this._sendUpdateSocketMessage(message, wrapper.innerHTML, teamworkData)
-        }
-
+        await message.update({
+            content: wrapper.innerHTML,
+            flags: { [SYSTEM_NAME]: { [FLAGS.Test]: teamworkData } },
+        });
     }
 
     /**
@@ -101,24 +114,19 @@ export class TeamworkTest {
     }
 
     /**
-     * Send out a socket message to a connected GM to update the message.
-     * @param actor The actor to create the effects on.
-     * @param effectsData The effects data to be applied;
+     * Send out a socket message to a connected GM to add the result of an assistant.
      */
-    static _sendUpdateSocketMessage(message: ChatMessage, content: string, teamworkData: TeamworkMessageData) {
-        return SocketMessage.emitForGM(FLAGS.TeamworkTestFlow, { messageUuid: message.uuid, content, teamworkData });
+    static _sendUpdateSocketMessage(message: ChatMessage, participant: TeamworkParticipant) {
+        return SocketMessage.emitForGM(FLAGS.TeamworkTestFlow, { messageUuid: message.uuid, participant });
     }
 
     /**
-     * Handle a sent socket message to update the content and flags of a message.
-     * @param {string} message.actorUuid Must contain the uuid of the actor to create the effects on.
-     * @param {ActiveEffectData[]} message.effectsData Must contain a list of effects data to be applied.
-     * @returns 
+     * Handle a sent socket message to add the result of an assistant to a message.
      */
     static async _handleUpdateSocketMessage(socketMessage: Shadowrun.SocketMessageData) {
         if (!game.user?.isGM) return;
 
-        const requiredProps = ['messageUuid', 'content', 'teamworkData'] as const;
+        const requiredProps = ['messageUuid', 'participant'] as const;
         const missingProps = requiredProps.some(prop => !Object.hasOwn(socketMessage.data, prop));
         if (missingProps) {
             console.error(`Shadowrun 5e | Teamwork Socket Message is missing necessary properties`, socketMessage);
@@ -126,8 +134,8 @@ export class TeamworkTest {
         }
 
         const message = fromUuidSync(socketMessage.data.messageUuid) as ChatMessage | null;
+        if (!message) return;
 
-        await message?.setFlag(SYSTEM_NAME, FLAGS.Test, socketMessage.data.teamworkData);
-        await message?.update({content: socketMessage.data.content});
+        await this.#updates.add(this._addParticipantToMessage.bind(this), message, socketMessage.data.participant as TeamworkParticipant);
     }
 }

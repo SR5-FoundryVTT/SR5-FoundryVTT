@@ -105,5 +105,38 @@ export const shadowrunTeamwork = (context: QuenchBatchContext) => {
             assert.strictEqual(teamworkOf(message).additionalDice, 3);
             assert.strictEqual(teamworkOf(message).additionalLimit, 1);
         });
+
+        it('count for two players who rolled at the same time', async () => {
+            const message = await createMessage();
+            const [first, second] = [await createTracker('#QUENCH Lliane'), await createTracker('#QUENCH Sorsha')];
+            const requests: Shadowrun.SocketMessageData[] = [];
+            const emitForGM = SocketMessage.emitForGM;
+            SocketMessage.emitForGM = (type: string, data: any) => { requests.push({ type, data: foundry.utils.deepClone(data) }); };
+            Object.defineProperty(game.user, 'isGM', { value: false, configurable: true });
+
+            try {
+                // Each player has their own copy of the message, without the result of the other.
+                await assist(message.clone({}, { keepId: true }), first, 2);
+                await assist(message.clone({}, { keepId: true }), second, 3);
+            } finally {
+                delete (game.user as any).isGM;
+                SocketMessage.emitForGM = emitForGM;
+            }
+            assert.lengthOf(requests, 2);
+            await Promise.all(requests.map(request => TeamworkTest._handleUpdateSocketMessage(request)));
+
+            assert.strictEqual(teamworkOf(message).additionalDice, 5);
+            assert.strictEqual(teamworkOf(message).additionalLimit, 2);
+            assert.include(message.content, 'Lliane: 2');
+            assert.include(message.content, 'Sorsha: 3');
+        });
+
+        it('show the name of an assistant as plain text', async () => {
+            const message = await createMessage();
+            await assist(message, await createTracker('#QUENCH <b>Pete</b>'), 1);
+            await waitUntil(() => message.content.includes('Pete'));
+
+            assert.notInclude(message.content, '<b>');
+        });
     });
 };
