@@ -566,6 +566,7 @@ export class SR5Combat extends Combat<"base"> {
             await this.deleteEmbeddedDocuments("Combatant", padsToDelete);
 
         const advanceTime = this.getTimeDelta(this.round, this.turn, snapshot.round, snapshot.turn);
+        const seizeCosts = this._getSeizeCostsSince(this.system.history.slice(history.length));
 
         // Now restore the state safely
         await this.update(
@@ -578,7 +579,41 @@ export class SR5Combat extends Combat<"base"> {
             { diff: false, direction: -1, worldTime: { delta: advanceTime } }
         );
 
+        for (const [actor, cost] of seizeCosts) {
+            const { uses, value } = actor.getEdge();
+            await actor.update({ system: { attributes: { edge: { uses: Math.clamp(uses + cost, 0, value) } } } });
+        }
+
         return this;
+    }
+
+    /**
+     * The Edge each actor spent on Seize the Initiative since a snapshot. It is negative when undoing it
+     * returned a point that had been spent before the snapshot.
+     * @param snapshots - All snapshots from that moment until now, oldest first.
+     * @private
+     */
+    private _getSeizeCostsSince(snapshots: SR5Combat['system']['history']): Map<SR5Actor, number> {
+        const costs = new Map<SR5Actor, number>();
+
+        for (const { id, actor, system } of this.combatants) {
+            const states = snapshots.map(({ round, combatants }) => ({
+                round,
+                seize: combatants.find(({ _id }) => _id === id)?.system.seize,
+            }));
+            // A combatant who joined later isn't part of what is restored.
+            if (!actor || states[0]?.seize === undefined) continue;
+            states.push({ round: this.round, seize: system.seize });
+
+            for (const [index, { round, seize }] of states.slice(1).entries()) {
+                const previous = states[index];
+                // A new Combat Turn ends it without returning the Edge.
+                if (previous.seize === seize || (previous.seize && previous.round !== round)) continue;
+                costs.set(actor, (costs.get(actor) ?? 0) + (seize ? 1 : -1));
+            }
+        }
+
+        return costs;
     }
 
 

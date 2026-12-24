@@ -116,5 +116,52 @@ export const shadowrunCombat = (context: QuenchBatchContext) => {
             assert.isFalse(combatant.system.seize);
             assert.strictEqual(edgeUses(combatant), 1);
         });
+
+        it('gives the Edge back when the GM goes back past it', async () => {
+            const { combat, combatants: [combatant] } = await startCombat(10);
+            await combatant.toggleSeizeInitiative();
+
+            await combat.previousTurn();
+
+            assert.isFalse(combatant.system.seize);
+            assert.strictEqual(edgeUses(combatant), 3);
+        });
+
+        it('keeps the Edge spent when the GM goes back to a moment after it', async () => {
+            const { combat, combatants: [combatant] } = await startCombat(20, 10);
+            await combatant.toggleSeizeInitiative();
+            await combat.nextTurn();
+
+            await combat.previousTurn();
+
+            assert.isTrue(combatant.system.seize);
+            assert.strictEqual(edgeUses(combatant), 2);
+        });
+
+        it('gives back only the Edge spent since the moment the GM goes back to', async () => {
+            const { combat, combatants: [combatant] } = await startCombat(10);
+            await combatant.toggleSeizeInitiative();
+            await combat.nextRound();
+            assert.isFalse(combatant.system.seize);
+            await combatant.toggleSeizeInitiative();
+            assert.strictEqual(edgeUses(combatant), 1);
+
+            await combat.previousRound();
+
+            assert.isTrue(combatant.system.seize);
+            assert.strictEqual(edgeUses(combatant), 2);
+        });
+
+        it('takes the Edge again when the GM goes back past undoing it', async () => {
+            const { combat, combatants: [combatant] } = await startCombat(10);
+            await combatant.toggleSeizeInitiative();
+            await combatant.toggleSeizeInitiative();
+            assert.strictEqual(edgeUses(combatant), 3);
+
+            await combat.previousTurn();
+
+            assert.isTrue(combatant.system.seize);
+            assert.strictEqual(edgeUses(combatant), 2);
+        });
     });
 };
