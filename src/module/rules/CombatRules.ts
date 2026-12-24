@@ -228,8 +228,8 @@ export class CombatRules {
             updatedDamage.type.value = 'physical';
         }
 
-        const damageSourceItem = Helpers.findDamageSource(damage);
-        if (damageSourceItem?.isCombatSpell() && damageSourceItem.system.combat.type === 'direct') {
+        const spell = Helpers.findDamageSource(damage)?.asType('spell', 'preparation');
+        if (spell?.system.category === 'combat' && spell.system.combat.type === 'direct') {
             // Damage from direct combat spells is never converted
             return updatedDamage;
         }
