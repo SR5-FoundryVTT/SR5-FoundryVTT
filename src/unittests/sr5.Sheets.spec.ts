@@ -1,4 +1,5 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
+import { SR5BaseActorSheet } from '@/module/actor/sheets/SR5BaseActorSheet';
 import { KarmaManager } from '@/module/apps/actor/KarmaManager';
 import { SR5TestFactory } from './utils';
 
@@ -102,6 +103,25 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
                 game.i18n.localize('SR5.AttrBody'),
             ]);
         });
+    });
+
+    describe('Actor sheets', () => {
+        it('reorder favorites the actor owns', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('Item', ['A', 'B', 'C'].map(name => ({ type: 'action', name })));
+            const ids = ['A', 'B', 'C'].map(name => actor.items.getName(name)!.id!);
+            await actor.update({ system: { favorites: ids } });
+            const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+
+            const favorites = sheet.element.querySelectorAll<HTMLElement>('.favorite');
+            const dataTransfer = new DataTransfer();
+            favorites[0].dispatchEvent(new DragEvent('dragstart', { dataTransfer, bubbles: true }));
+            favorites[2].dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true }));
+            await until(() => actor.system.favorites[0] !== ids[0]);
+
+            assert.deepEqual(actor.system.favorites, [ids[2], ids[1], ids[0]]);
+        });
+
     });
 
 };
