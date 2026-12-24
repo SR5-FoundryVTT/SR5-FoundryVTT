@@ -102,6 +102,19 @@ export const shadowrunOpposedCompileSpriteTesting = (context: QuenchBatchContext
             assert.strictEqual(updatedSprite.system.technomancerUuid, technomancer.uuid);
         });
 
+        it('gives the compiled sprite one task per net hit', async () => {
+            const technomancer = await factory.createActor({ type: 'character' });
+            const preparedSprite = await factory.createActor({ type: 'sprite', system: { services: 5 } });
+
+            const opposed = createOpposedCompileSpriteTest(technomancer, preparedSprite.uuid);
+            opposed.against.hits.value = 5;
+            opposed.hits.value = 2;
+            await opposed.processFailure();
+
+            const sprite = game.actors?.get(preparedSprite.id) as SR5Actor<'sprite'>;
+            assert.strictEqual(sprite.system.services, 3);
+        });
+
         it('does not mutate non-editable prepared world sprite', async () => {
             const technomancer = await factory.createActor({ type: 'character' });
             const preparedSprite = await factory.createActor({
