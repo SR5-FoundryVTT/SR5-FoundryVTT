@@ -3635,6 +3635,7 @@
             "CantSecondChanceWithoutNoneHits": "Kann zweite Chance nicht anwenden. Keine Würfel ohne Erfolg übrig.",
             "CantSpendMulitplePointsOfEdge": "Es kann nur ein Punkt Edge für eine Probe oder Handlung gleichzeitig ausgegeben werden.",
             "CompilationNotConcluded": "Kompilieren unvollständig. Warte auf Gegenprobe des Sprites, um Schwund zu bestimmen",
+            "DroneNeedsTargetingAutosoft": "Diese Drohne hat keine Zielerfassungs-Autosoft für ihre Waffe. Nach den Regeln kann sie damit nicht selbstständig angreifen.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Edge-Punkte können nicht auf Proben ohne Akteur angewendet werden.",
             "HardwareSkillRequired": "Hardware-Fertigkeit > 0 ist für Matrix-Reparaturen erforderlich.",
             "HostItemOnlyAcceptIC": "Nur IC Akteure können einem Host zugefügt werden",

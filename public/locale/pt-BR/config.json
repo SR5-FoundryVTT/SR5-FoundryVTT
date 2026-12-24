@@ -3638,6 +3638,7 @@
             "CantSecondChanceWithoutNoneHits": "Não é possível usar Segunda Chance neste teste: só restam dados com sucesso.",
             "CantSpendMulitplePointsOfEdge": "Não é possível gastar vários pontos de Trunfo em um teste ou ação",
             "CompilationNotConcluded": "Compilação incompleta. Aguarde o sprite se opor à compilação para determinar o enfraquecimento.",
+            "DroneNeedsTargetingAutosoft": "Este drone não tem um Autosoft de Mira para esta arma. Pelas regras, ele não pode atacar com ela sozinho.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Pontos de trunfo não podem ser gastos em testes sem atores",
             "HardwareSkillRequired": "Perícia Hardware > 0 é necessária para reparos na Matriz.",
             "HostItemOnlyAcceptIC": "Apenas atores GELO podem ser adicionados às centrais",

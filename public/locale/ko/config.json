@@ -3635,6 +3635,7 @@
             "CantSecondChanceWithoutNoneHits": "해당 판정에는 두 번째 기회가 없습니다. 성공 주사위만 남았습니다.",
             "CantSpendMulitplePointsOfEdge": "한 번의 판정 또는 행동에 엣지를 여러 번 소비할 수 없습니다.",
             "CompilationNotConcluded": "컴파일이 완료되지 않았습니다. 페이드 결정을 위해 스프라이트가 컴파일 경쟁 판정을 완료하길 기다려야 합니다.",
+            "DroneNeedsTargetingAutosoft": "이 드론에는 사용 중인 무기에 맞는 조준 오토소프트가 없습니다. 규칙에 따르면 스스로 이 무기로 공격할 수 없습니다.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "액터 없이 판정에서 엣지 점수를 소비할 수 없습니다.",
             "HardwareSkillRequired": "매트릭스 수리를 위해서는 하드웨어 기능 > 0이 필요합니다.",
             "HostItemOnlyAcceptIC": "호스트에는 IC 액터만 추가할 수 있음",

@@ -29,6 +29,20 @@ export const RiggingTestDataFlow = {
     },
 
     /**
+     * Drones can't attack untrained, they need a Targeting autosoft for their weapon. SR5#183 'Gunnery'
+     */
+    warnAboutMissingTargetingAutosoft: (data: SuccessTestData, action: ActionRollType, document?: SR5Actor | SR5Item) => {
+        if (!['RangedAttackTest', 'ThrownAttackTest', 'MeleeAttackTest'].includes(action.test)) return;
+        const drone = document instanceof SR5Actor ? document.asType('vehicle') : undefined;
+        if (drone?.system.controlMode !== 'autopilot') return;
+
+        const rollData = drone.getRollData({ action, testData: data, copySystem: true });
+        if (drone.getSkill(action.skill, { rollData })?.value) return;
+
+        ui.notifications?.warn('SR5.Warnings.DroneNeedsTargetingAutosoft', { localize: true });
+    },
+
+    /**
      * Let a vehicle on autopilot defend itself with Pilot instead of Reaction + Intuition.
      */
     replaceDefenseForAutopilot: (action: ActionRollType, document?: SR5Actor | SR5Item, againstData?: SuccessTestData) => {

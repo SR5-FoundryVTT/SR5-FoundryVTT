@@ -3635,6 +3635,7 @@
             "CantSecondChanceWithoutNoneHits": "Can't second chance this test. Only hit-dice left.",
             "CantSpendMulitplePointsOfEdge": "Can't spend multiple points of edge on one test or action",
             "CompilationNotConcluded": "Compilation incomplete. Wait for sprite to oppose compilation to determine fade.",
+            "DroneNeedsTargetingAutosoft": "This drone has no Targeting autosoft for its weapon. By the rules, it can't attack with it on its own.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Edge points can't be spent on tests without actors",
             "HardwareSkillRequired": "Hardware skill > 0 is required for matrix repairs.",
             "HostItemOnlyAcceptIC": "Only IC actors can be added to hosts",

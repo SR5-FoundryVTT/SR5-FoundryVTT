@@ -91,6 +91,25 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             // Automatics 2 + Agility 3
             assert.equal((await attackWith(rifle, rigger)).pool.value, 5);
         });
+
+        it('warns when a drone fires it without an autosoft for it', async () => {
+            const drone = await factory.createDrone();
+            const rifle = await factory.createWeapon(drone);
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'Ares Alpha' });
+
+            assert.deepEqual(await collectWarnings(() => attackWith(rifle, drone)), ['SR5.Warnings.DroneNeedsTargetingAutosoft']);
+
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'FN HAR' });
+            assert.isEmpty(await collectWarnings(() => attackWith(rifle, drone)));
+        });
+
+        it("doesn't warn when a rigger fires it", async () => {
+            const rigger = await factory.createRigger({ skills: { gunnery: 4 } });
+            const drone = await factory.createDrone({ system: { controlMode: 'remote', driver: rigger.uuid } });
+            const rifle = await factory.createWeapon(drone);
+
+            assert.isEmpty(await collectWarnings(() => attackWith(rifle, drone)));
+        });
     });
 
     describe('An autosoft', () => {
