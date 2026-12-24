@@ -48,7 +48,8 @@ export class SR5TestFactory {
     ) {
         const folder = await this.getOrCreateFolderId('Item');
         const item = await SR5Item.create({ name: `#QUENCH`, folder: folder, ...data }, context) as Item.Stored<T>;
-        this.items.push(item);
+        // Embedded items are deleted together with their parent.
+        if (!item.parent) this.items.push(item);
         return item;
     }
 

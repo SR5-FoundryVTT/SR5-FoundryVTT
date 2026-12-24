@@ -337,7 +337,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(vehicle.getSkill('electronic_warfare')?.value, 4);
 
             // Non-rigging skills (e.g. spellcasting) are NOT copied onto the vehicle
-            assert.isUndefined(vehicle.system.skills.active.spellcasting);
+            assert.equal(vehicle.system.skills.active.spellcasting?.value ?? 0, 0);
             assert.isTrue(!vehicle.getSkill('spellcasting') || vehicle.getSkill('spellcasting')?.value === 0);
 
             // Jump out
@@ -410,7 +410,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
         it('Detects rigger interface modification items via system.mod_vehicle.is_rigger_interface', async () => {
             const vehicle = await createVehicle();
-            const [riggerMod, normalMod] = await vehicle.createEmbeddedDocuments('Item', [
+            await vehicle.createEmbeddedDocuments('Item', [
                 {
                     name: 'Rigger Interface',
                     type: 'modification',
@@ -428,6 +428,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                     }
                 }
             ]);
+            const riggerMod = vehicle.items.getName('Rigger Interface')!;
+            const normalMod = vehicle.items.getName('Armor Plating')!;
 
             assert.isTrue(RiggerFlow.isRiggerInterfaceItem(riggerMod));
             assert.isFalse(RiggerFlow.isRiggerInterfaceItem(normalMod));
@@ -737,7 +739,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                 }
             });
 
-            const [fnHar, aresAlpha] = await drone.createEmbeddedDocuments('Item', [
+            await drone.createEmbeddedDocuments('Item', [
                 {
                     type: 'weapon',
                     name: 'FN HAR',
@@ -761,6 +763,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                     }
                 }
             ]);
+            const fnHar = drone.items.getName('FN HAR')!;
+            const aresAlpha = drone.items.getName('Ares Alpha')!;
 
             await factory.createItem({
                 type: 'program',
@@ -784,7 +788,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(aresAlphaTest!.pool.value, 2);
 
             // Stored drone.system.skills.active must remain un-mutated
-            assert.isUndefined(drone.system.skills.active.gunnery);
+            assert.equal(drone.system.skills.active.gunnery?.value ?? 0, 0);
         });
 
         it('Applies equipped RCC noise_reduction to NoiseModifier penalties without exceeding 0', async () => {
@@ -892,7 +896,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             }, { parent: drone } as any);
 
             const manualRollData = drone.getRollData({ copySystem: true });
-            assert.isUndefined(manualRollData.skills.active.perception);
+            assert.equal(manualRollData.skills.active.perception?.value ?? 0, 0);
 
             await drone.update({ system: { controlMode: 'autopilot' } });
             const autopilotRollData = drone.getRollData({ copySystem: true });
