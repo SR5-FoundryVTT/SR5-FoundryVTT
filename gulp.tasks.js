@@ -96,8 +96,9 @@ async function copyAssets() {
  * @param {string} env - 'prod' or 'dev' to set the environment variable for the build
  */
 async function watch(env) {
-    function watchCopy(pattern, sourceRoot, outputRoot) {
-        const watcher = gulp.watch(pattern);
+    // Absolute folders only: chokidar doesn't throttle globs and never releases deleted relative folders.
+    function watchCopy(sourceRoot, outputRoot) {
+        const watcher = gulp.watch(path.resolve(sourceRoot));
         const copy = async (sourcePath) => {
             const relativePath = path.relative(path.resolve(sourceRoot), path.resolve(sourcePath));
             if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
@@ -120,11 +121,11 @@ async function watch(env) {
         return watcher;
     }
 
-    watchCopy('public/**/*', 'public', '');
-    watchCopy('src/templates/**/*', 'src/templates', 'templates');
-    watchCopy('src/module/tours/jsons/**/*', 'src/module/tours/jsons', 'tours');
+    watchCopy('public', '');
+    watchCopy('src/templates', 'templates');
+    watchCopy('src/module/tours/jsons', 'tours');
 
-    const sassWatcher = gulp.watch('src/**/*.scss');
+    const sassWatcher = gulp.watch(path.resolve('src/css'));
     const rebuildSass = () => buildSass().catch((error) => console.error(error));
     sassWatcher.on('add', rebuildSass);
     sassWatcher.on('change', rebuildSass);
