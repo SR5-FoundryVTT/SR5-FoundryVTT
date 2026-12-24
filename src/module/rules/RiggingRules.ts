@@ -27,7 +27,9 @@ export class RiggingRules {
         const injectAttributes = ['intuition', 'reaction', 'logic', 'agility'];
         AttributeRules.injectAttributes(injectAttributes, driver, rollData, { bigger: false });
 
-        const injectSkills = ['perception', 'sneaking', 'gunnery', 'electronic_warfare', ...this.PilotSkills];
+        const injectSkills = [
+            'perception', 'sneaking', 'gunnery', 'electronic_warfare', ...this.PilotSkills, ...this.MeleeSkills
+        ];
         SkillRules.injectSkills(injectSkills, driver, rollData, { bigger: false });
     }
     /**
@@ -70,6 +72,16 @@ export class RiggingRules {
     static hotSimModifier(): number {
         return 1;
     }
+
+    /**
+     * Skills to attack with the arm of a drone, see R5#165 'Mechanical Arm'
+     */
+    static readonly MeleeSkills = [
+        'blades',
+        'clubs',
+        'exotic_melee_weapon',
+        'unarmed_combat'
+    ] as const;
 
     /**
      * Is this the skill of a Vehicle Test? See SR5#199 'Vehicle Tests'
@@ -482,22 +494,26 @@ export class RiggingRules {
     /**
      * Inject effective autosoft ratings into vehicle rollData skills without mutating actor.system.
      *
-     * @param options.weapon The weapon the drone attacks with, which other Targeting autosofts don't work for.
+     * @param options.attack The weapon the drone attacks with, and the skill it is rolled with. Only Targeting autosofts
+     *                       for this weapon work then, and they stand in for that skill.
      */
     static injectAutosoftSkills(
         drone: SR5Actor,
         rollData: SR5Actor['system'],
-        options: { weapon?: SR5Item<'weapon'>; localize?: (key: string) => string } = {}
+        options: { attack?: { weapon: SR5Item<'weapon'>; skill: string }; localize?: (key: string) => string } = {}
     ) {
         if (!drone.isType('vehicle')) return;
 
         rollData.skills = structuredClone(rollData.skills);
 
-        for (const { item, rating } of this.getAllEffectiveAutosofts(drone, options.weapon)) {
-            const skillKey = this.getSkillForAutosoft(item, drone);
+        const { attack, localize } = options;
+        for (const { item, rating } of this.getAllEffectiveAutosofts(drone, attack?.weapon)) {
+            const skillKey = attack && item.system.autosoftType === 'targeting'
+                ? attack.skill
+                : this.getSkillForAutosoft(item, drone);
             if (!skillKey || rating <= 0) continue;
 
-            const skill = rollData.skills.active[skillKey] ??= this.createAutosoftSkill(item, skillKey, options.localize);
+            const skill = rollData.skills.active[skillKey] ??= this.createAutosoftSkill(item, skillKey, localize);
             const current = new ModifiableValue(skill).get('SR5.Autosoft') ?? 0;
             ModifiableValue.addUnique(skill, 'SR5.Autosoft', Math.max(current, rating), { type: 'upgrade' });
             ModifiableValue.calcTotal(skill);

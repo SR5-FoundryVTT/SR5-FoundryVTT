@@ -16,6 +16,7 @@ export const RiggingHooks = {
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_ApplySensorLockPenalty.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceAttributesForMental.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot.bind(this));
+        Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceWeaponSkill.bind(this));
         Hooks.on('sr5_afterTestComplete', RiggingHooks.onAfterTestComplete_ProcessRiggerActionOutcomes.bind(this));
     },
 
@@ -51,6 +52,10 @@ export const RiggingHooks = {
         action: ActionRollType, document: SR5Item | SR5Actor, againstData?: SuccessTestData
     ) => {
         RiggingTestDataFlow.replaceDefenseForAutopilot(action, document, againstData);
+    },
+
+    onBeforePrepareTestDataWithAction_ReplaceWeaponSkill: (action: ActionRollType, document: SR5Item | SR5Actor) => {
+        RiggingTestDataFlow.replaceWeaponSkillForVehicle(action, document);
     },
 
     onAfterTestComplete_ProcessRiggerActionOutcomes: async (test: SuccessTest) => {

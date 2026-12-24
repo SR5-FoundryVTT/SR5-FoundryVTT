@@ -27,6 +27,72 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
 
     const attackWith = async (weapon: SR5Item<'weapon'>, vehicle: SR5Actor) => (await TestCreator.fromItem(weapon, vehicle, testOptions))!;
 
+    describe('A weapon on a vehicle', () => {
+        it('is fired with Gunnery, the skill a Targeting autosoft stands in for', async () => {
+            const drone = await factory.createDrone();
+            const rifle = await factory.createWeapon(drone, { skill: 'automatics' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'FN HAR' });
+
+            // Pilot 3 + Targeting 2
+            assert.equal((await attackWith(rifle, drone)).pool.value, 5);
+        });
+
+        it('works with a Targeting autosoft that was set to the skill of the weapon', async () => {
+            const drone = await factory.createDrone();
+            const rifle = await factory.createWeapon(drone, { skill: 'automatics' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, skill: 'automatics' });
+
+            // Pilot 3 + Targeting 2
+            assert.equal((await attackWith(rifle, drone)).pool.value, 5);
+        });
+
+        it('is fired with the Gunnery of the rigger who controls it', async () => {
+            const rigger = await factory.createRigger({ skills: { automatics: 1, gunnery: 4 } });
+            const drone = await factory.createDrone({ system: { controlMode: 'remote', driver: rigger.uuid } });
+            const rifle = await factory.createWeapon(drone, { skill: 'automatics' });
+
+            // Gunnery 4 + Logic 5
+            assert.equal((await attackWith(rifle, drone)).pool.value, 9);
+        });
+
+        it('gets the bonus of hot sim while its rigger is jumped in', async () => {
+            const matrix = { vr: true, hot_sim: true, running_silent: false };
+            const rigger = await factory.createRigger({ skills: { automatics: 1, gunnery: 4 }, system: { matrix } });
+            const drone = await factory.createDrone({ system: { controlMode: 'rigger', driver: rigger.uuid } });
+            const rifle = await factory.createWeapon(drone, { skill: 'automatics' });
+            const attack = await attackWith(rifle, drone);
+            await attack.execute();
+
+            assert.isTrue(attack.pool.changes.some(change => change.name === 'SR5.HotSim' && change.value > 0));
+        });
+
+        it('uses the melee skill of the rigger when it is a melee weapon', async () => {
+            const rigger = await factory.createRigger({ skills: { blades: 4, gunnery: 1 } });
+            const drone = await factory.createDrone({ system: { controlMode: 'remote', driver: rigger.uuid } });
+            const sword = await factory.createWeapon(drone, { name: 'Sword', skill: 'blades', category: 'melee' });
+
+            // Blades 4 + Logic 5
+            assert.equal((await attackWith(sword, drone)).pool.value, 9);
+        });
+
+        it('works with an autosoft for a melee weapon', async () => {
+            const drone = await factory.createDrone();
+            const sword = await factory.createWeapon(drone, { name: 'Sword', skill: 'blades', category: 'melee' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'Sword' });
+
+            // Pilot 3 + Targeting 2
+            assert.equal((await attackWith(sword, drone)).pool.value, 5);
+        });
+
+        it('keeps its own skill in the hands of a character', async () => {
+            const rigger = await factory.createRigger({ skills: { automatics: 2, gunnery: 6 } });
+            const rifle = await factory.createWeapon(rigger, { skill: 'automatics' });
+
+            // Automatics 2 + Agility 3
+            assert.equal((await attackWith(rifle, rigger)).pool.value, 5);
+        });
+    });
+
     describe('An autosoft', () => {
         const stealthRating = (drone: SR5Actor) => RiggingRules.getEffectiveAutosoft(drone, 'stealth').rating;
 

@@ -9,6 +9,8 @@ export interface RollDataTestAccessor {
     action?: ActionRollType;
     // Matrix-specific: whether this test has a direct connection to the target.
     directConnection?: boolean;
+    // The item this test is done with.
+    sourceItemUuid?: string;
 }
 
 /**

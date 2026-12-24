@@ -19,6 +19,16 @@ const totalWithout = (field: ValueFieldType, name: string) => {
 export const RiggingTestDataFlow = {
 
     /**
+     * Weapons on a vehicle are fired with Gunnery, whatever skill they need in someone's hands. SR5#183 'Gunnery'
+     */
+    replaceWeaponSkillForVehicle: (action: ActionRollType, document?: SR5Actor | SR5Item) => {
+        const actor = document instanceof SR5Actor ? document : document?.actorOwner;
+        if (!actor?.isType('vehicle') || !['RangedAttackTest', 'ThrownAttackTest'].includes(action.test)) return;
+
+        action.skill = 'gunnery';
+    },
+
+    /**
      * Let a vehicle on autopilot defend itself with Pilot instead of Reaction + Intuition.
      */
     replaceDefenseForAutopilot: (action: ActionRollType, document?: SR5Actor | SR5Item, againstData?: SuccessTestData) => {
