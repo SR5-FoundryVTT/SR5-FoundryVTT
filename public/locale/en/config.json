@@ -657,19 +657,6 @@
         "Attribute": "Attribute",
         "Attributes": "Attributes",
         "Autosoft": "Autosoft",
-        "AutosoftConfigManager": {
-            "Cancel": "Cancel",
-            "Configured": "Autosoft {name} configuration saved.",
-            "NoDrones": "No owned drones or vehicles found",
-            "NoWeapons": "No weapons mounted on target",
-            "Submit": "Save Configuration",
-            "TargetActor": "Target Drone / Vehicle",
-            "TargetModel": "Target Model",
-            "TargetModelPlaceholder": "e.g. Ares Roadmaster",
-            "TargetWeapon": "Target Weapon (Gunnery)",
-            "Title": "Configure Autosoft"
-        },
-        "AutosoftType": "Autosoft Type",
         "AutosoftTypes": {
             "Clearsight": "Clearsight",
             "ElectronicWarfare": "Electronic Warfare",
@@ -2501,7 +2488,7 @@
                     "label": "Autosoft Type"
                 },
                 "skill": {
-                    "hint": "The active skill associated with this Autosoft",
+                    "hint": "The active skill this autosoft stands in for. Leave it empty to use the usual skill of its type.",
                     "label": "Skill"
                 },
                 "targetModel": {
@@ -2513,7 +2500,7 @@
                     "label": "Target Weapon"
                 },
                 "type": {
-                    "hint": "Type of Program, for visual organization only",
+                    "hint": "Type of program. Autosofts work for drones, the other types only help to sort.",
                     "label": "Program Type"
                 }
             },
@@ -3285,12 +3272,10 @@
         "Target": "Target",
         "TargetDevice": "Device",
         "TargetFile": "File",
-        "TargetModel": "Target Model",
         "TargetOther": "Other",
         "TargetPersona": "Persona",
         "TargetSelf": "Self",
         "TargetSprite": "Sprite",
-        "TargetWeapon": "Target Weapon",
         "TargetingNeedsActorWithToken": "The current actor needs a linked token for targeting to work",
         "Temporary": "Temporary",
         "TemporaryModifiers": "Temporary Modifiers",

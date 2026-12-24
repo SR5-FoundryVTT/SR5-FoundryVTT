@@ -657,19 +657,6 @@
         "Attribute": "Atributo",
         "Attributes": "Atributos",
         "Autosoft": "Autosoft",
-        "AutosoftConfigManager": {
-            "Cancel": "Cancelar",
-            "Configured": "Configuração do autosoft {name} salva.",
-            "NoDrones": "Nenhum drone ou veículo próprio encontrado",
-            "NoWeapons": "Nenhuma arma montada no alvo",
-            "Submit": "Salvar Configuração",
-            "TargetActor": "Drone / Veículo Alvo",
-            "TargetModel": "Modelo Alvo",
-            "TargetModelPlaceholder": "ex.: Ares Roadmaster",
-            "TargetWeapon": "Arma Alvo (Artilharia)",
-            "Title": "Configurar Autosoft"
-        },
-        "AutosoftType": "Tipo de Autosoft",
         "AutosoftTypes": {
             "Clearsight": "Clearsight",
             "ElectronicWarfare": "Guerra Eletrônica",
@@ -2501,7 +2488,7 @@
                     "label": "Tipo de Autosoft"
                 },
                 "skill": {
-                    "hint": "A perícia ativa associada a este Autosoft",
+                    "hint": "A perícia ativa que este Autosoft substitui. Deixe vazio para usar a perícia normal do tipo.",
                     "label": "Perícia"
                 },
                 "targetModel": {
@@ -2513,7 +2500,7 @@
                     "label": "Arma Alvo"
                 },
                 "type": {
-                    "hint": "Tipo de Programa, apenas para organização visual",
+                    "hint": "Tipo de programa. Autosofts funcionam em drones, os outros tipos servem apenas para organizar.",
                     "label": "Tipo de Programa"
                 }
             },
@@ -3287,12 +3274,10 @@
         "Target": "Alvo",
         "TargetDevice": "Dispositivo",
         "TargetFile": "Arquivo",
-        "TargetModel": "Modelo Alvo",
         "TargetOther": "Outro",
         "TargetPersona": "Persona",
         "TargetSelf": "Próprio",
         "TargetSprite": "Sprite",
-        "TargetWeapon": "Arma Alvo",
         "TargetingNeedsActorWithToken": "O ator atual precisa de um token vinculado para o direcionamento funcionar",
         "Temporary": "Temporário",
         "TemporaryModifiers": "Modificadores Temporários",

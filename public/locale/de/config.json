@@ -657,19 +657,6 @@
         "Attribute": "Attribut",
         "Attributes": "Attribute",
         "Autosoft": "Autosoft",
-        "AutosoftConfigManager": {
-            "Cancel": "Abbrechen",
-            "Configured": "Autosoft-Konfiguration für {name} gespeichert.",
-            "NoDrones": "Keine eigenen Drohnen oder Fahrzeuge gefunden",
-            "NoWeapons": "Keine Waffen am Ziel montiert",
-            "Submit": "Konfiguration speichern",
-            "TargetActor": "Ziel-Drohne / Fahrzeug",
-            "TargetModel": "Ziel-Modell",
-            "TargetModelPlaceholder": "z. B. Ares Roadmaster",
-            "TargetWeapon": "Ziel-Waffe (Geschütze)",
-            "Title": "Autosoft konfigurieren"
-        },
-        "AutosoftType": "Autosoft-Typ",
         "AutosoftTypes": {
             "Clearsight": "Clearsight",
             "ElectronicWarfare": "Elektronische Kriegsführung",
@@ -2501,7 +2488,7 @@
                     "label": "Autosoft-Typ"
                 },
                 "skill": {
-                    "hint": "Aktionsfertigkeit, die dieser Autosoft zugeordnet ist",
+                    "hint": "Aktionsfertigkeit, die diese Autosoft ersetzt. Leer lassen, um die übliche Fertigkeit ihrer Art zu verwenden.",
                     "label": "Fertigkeit"
                 },
                 "targetModel": {
@@ -2513,7 +2500,7 @@
                     "label": "Ziel-Waffe"
                 },
                 "type": {
-                    "hint": "Art des Programms",
+                    "hint": "Art des Programms. Autosofts wirken bei Drohnen, die anderen Arten dienen nur der Übersicht.",
                     "label": "Art"
                 }
             },
@@ -3285,12 +3272,10 @@
         "Target": "Ziel",
         "TargetDevice": "Gerät",
         "TargetFile": "Datei",
-        "TargetModel": "Ziel-Modell",
         "TargetOther": "Andere",
         "TargetPersona": "Persona",
         "TargetSelf": "Selbst",
         "TargetSprite": "Sprite",
-        "TargetWeapon": "Ziel-Waffe",
         "TargetingNeedsActorWithToken": "Charakter benötigt eine verbundene Figur, um ein Ziel auswählen zu können",
         "Temporary": "Temporär",
         "TemporaryModifiers": "Temporäre Modifikatoren",

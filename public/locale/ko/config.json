@@ -657,19 +657,6 @@
         "Attribute": "특성치",
         "Attributes": "특성치",
         "Autosoft": "오토소프트",
-        "AutosoftConfigManager": {
-            "Cancel": "취소",
-            "Configured": "오토소프트 {name} 설정이 저장되었습니다.",
-            "NoDrones": "소유한 드론이나 차량이 없습니다",
-            "NoWeapons": "대상에 장착된 무기가 없습니다",
-            "Submit": "설정 저장",
-            "TargetActor": "대상 드론 / 차량",
-            "TargetModel": "대상 모델",
-            "TargetModelPlaceholder": "예: Ares Roadmaster",
-            "TargetWeapon": "대상 무기 (포술)",
-            "Title": "오토소프트 설정"
-        },
-        "AutosoftType": "오토소프트 유형",
         "AutosoftTypes": {
             "Clearsight": "클리어사이트",
             "ElectronicWarfare": "전자전",
@@ -2501,7 +2488,7 @@
                     "label": "오토소프트 유형"
                 },
                 "skill": {
-                    "hint": "이 오토소프트와 연결된 액티브 기능",
+                    "hint": "이 오토소프트가 대신하는 액티브 기능입니다. 비워 두면 유형에 맞는 기본 기능을 사용합니다.",
                     "label": "기능"
                 },
                 "targetModel": {
@@ -2513,7 +2500,7 @@
                     "label": "대상 무기"
                 },
                 "type": {
-                    "hint": "프로그램의 유형, 단순 정리용",
+                    "hint": "프로그램의 유형입니다. 오토소프트는 드론에 적용되며, 다른 유형은 단순 정리용입니다.",
                     "label": "프로그램 유형"
                 }
             },
@@ -3285,12 +3272,10 @@
         "Target": "목표",
         "TargetDevice": "장치",
         "TargetFile": "파일",
-        "TargetModel": "대상 모델",
         "TargetOther": "기타",
         "TargetPersona": "페르소나",
         "TargetSelf": "시전자 적용",
         "TargetSprite": "스프라이트",
-        "TargetWeapon": "대상 무기",
         "TargetingNeedsActorWithToken": "현재 액터가 작동하려면 목표에 연결된 토큰이 필요",
         "Temporary": "임시",
         "TemporaryModifiers": "임시 수정치",

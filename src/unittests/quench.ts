@@ -52,6 +52,7 @@ import { shadowrunAlchemy } from './sr5.Alchemy.spec';
 import { shadowrunSheets } from './sr5.Sheets.spec';
 import { shadowrunMacros } from './sr5.Macros.spec';
 import { importedGearTesting } from './sr5.ImportedGear.spec';
+import { shadowrunAutosofts } from './sr5.Autosofts.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -176,6 +177,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.flow.rigger', shadowrunRiggerTesting, {
         displayName: 'SHADOWRUN5e: Rigger Flow Testing',
+    });
+    registerBatch(quench, 'shadowrun5e.flow.autosofts', shadowrunAutosofts, {
+        displayName: 'SHADOWRUN5e: Autosofts and RCC',
     });
     registerBatch(quench, 'shadowrun5e.flow.tests', shadowrunTesting, { displayName: 'SHADOWRUN5e: SuccessTest Test' });
     registerBatch(quench, 'shadowrun5e.flow.edge_reroll', shadowrunEdgeReroll, { displayName: 'SHADOWRUN5e: Edge after a roll' });
