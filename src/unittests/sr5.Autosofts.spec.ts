@@ -1,5 +1,9 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
-import { RiggerTestFactory } from './RiggerTestFactory';
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import type { SR5Item } from '@/module/item/SR5Item';
+import { RiggingRules } from '@/module/rules/RiggingRules';
+import { TestCreator } from '@/module/tests/TestCreator';
+import { collectWarnings, RiggerTestFactory, testOptions } from './RiggerTestFactory';
 
 export const shadowrunAutosofts = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
@@ -8,9 +12,11 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
 
     after(async () => { await factory.destroy(); });
 
-    /** Render the sheet of an item and hand its element to the check. */
-    const withSheet = async (item: Item.Implementation, check: (element: HTMLElement) => void | Promise<void>) => {
-        const sheet = item.sheet as foundry.applications.api.ApplicationV2;
+    /** Render the sheet of a document and hand its element to the check. */
+    const withSheet = async (
+        document: Item.Implementation | Actor.Implementation, check: (element: HTMLElement) => void | Promise<void>
+    ) => {
+        const sheet = document.sheet as foundry.applications.api.ApplicationV2;
         await sheet.render({ force: true });
         try {
             await check(sheet.element);
@@ -18,6 +24,97 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             await sheet.close();
         }
     };
+
+    const attackWith = async (weapon: SR5Item<'weapon'>, vehicle: SR5Actor) => (await TestCreator.fromItem(weapon, vehicle, testOptions))!;
+
+    describe('An autosoft', () => {
+        const stealthRating = (drone: SR5Actor) => RiggingRules.getEffectiveAutosoft(drone, 'stealth').rating;
+
+        it('only works for the whole name of a model', async () => {
+            const drone = await factory.createDrone({ system: { model: 'GM-Nissan Doberman (Medium)' } });
+            const autosoft = await factory.createAutosoft(drone, 'stealth', { targetModel: 'Doberman' });
+            assert.equal(stealthRating(drone), 0);
+
+            await autosoft.update({ system: { targetModel: 'gm-nissan doberman (medium) ' } });
+            assert.equal(stealthRating(drone), 3);
+        });
+
+        it('knows a model by the name of the drone, which Chummer translates', async () => {
+            const drone = await factory.createDrone({ system: { model: 'GM-Nissan Doberman (Medium)' } });
+            await drone.update({ name: 'GM-Nissan Dobermann (Mittel)' });
+            await factory.createAutosoft(drone, 'stealth', { targetModel: 'GM-Nissan Dobermann (Mittel)' });
+
+            assert.equal(stealthRating(drone), 3);
+        });
+
+        it('only works for the whole name of a weapon', async () => {
+            const drone = await factory.createDrone();
+            const pistol = await factory.createWeapon(drone, { name: 'Ares Predator V', skill: 'gunnery' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'Ares Predator' });
+
+            // Pilot 3
+            assert.equal((await attackWith(pistol, drone)).pool.value, 3);
+        });
+
+        it('knows a renamed weapon by its name in Chummer', async () => {
+            const drone = await factory.createDrone();
+            const rifle = await factory.createWeapon(drone, { name: 'Betsy', chummerName: 'FN HAR', skill: 'gunnery' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'FN HAR' });
+
+            // Pilot 3 + Targeting 2
+            assert.equal((await attackWith(rifle, drone)).pool.value, 5);
+        });
+
+        it('gives way to a better one of the same kind', async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'stealth', { rating: 1 });
+            await factory.createAutosoft(drone, 'stealth', { rating: 3 });
+            await factory.createAutosoft(drone, 'stealth', { rating: 2 });
+
+            assert.equal(stealthRating(drone), 3);
+            assert.equal(drone.getRollData({ copySystem: true }).skills.active.sneaking.value, 3);
+        });
+
+        it("isn't better than the Pilot program that runs it", async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'stealth', { rating: 6 });
+
+            assert.equal(stealthRating(drone), 3);
+            assert.equal(drone.getRollData({ copySystem: true }).skills.active.sneaking.value, 3);
+        });
+
+        it('can be better than the Pilot program when an RCC shares it', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            const drone = await factory.createDrone({ system: { master: rcc.uuid } });
+            await factory.createAutosoft(rigger, 'stealth', { rating: 6, technology: { master: rcc.uuid } });
+
+            assert.equal(stealthRating(drone), 6);
+            assert.equal(drone.getRollData({ copySystem: true }).skills.active.sneaking.value, 6);
+        });
+
+        it('is shared by rating when an RCC runs too many', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            await factory.createAutosoft(rigger, 'stealth', { rating: 2, technology: { master: rcc.uuid } });
+            const best = await factory.createAutosoft(rigger, 'clearsight', { rating: 5, technology: { master: rcc.uuid } });
+
+            assert.deepEqual(RiggingRules.getLoadedRCCAutosofts(rcc).map(item => item.id), [best.id]);
+        });
+
+        it('stays on the RCC of a copied rigger', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            await factory.createAutosoft(rigger, 'stealth', { technology: { master: rcc.uuid } });
+
+            const copy = await SR5Actor.create(rigger.toObject()) as Actor.Stored;
+            factory.actors.push(copy);
+            const copiedRcc = copy.items.getName('RCC') as SR5Item<'device'>;
+
+            assert.notEqual(copiedRcc.uuid, rcc.uuid);
+            assert.lengthOf(RiggingRules.getLoadedRCCAutosofts(copiedRcc), 1);
+        });
+    });
 
     describe('Autosoft item sheet', () => {
         it('offers the skill an autosoft stands in for', async () => {
@@ -27,6 +124,48 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             await withSheet(autosoft, element => {
                 const select = element.querySelector<HTMLSelectElement>('select[name="system.skill"]');
                 assert.equal(select?.value, 'automatics');
+            });
+        });
+
+        const selected = (element: HTMLElement, field: string) =>
+            element.querySelector<HTMLSelectElement>(`select[name="system.${field}"]`)?.value;
+
+        it('keeps a drone model its owner has no drone of', async () => {
+            const drone = await factory.createDrone({ system: { model: 'Steel Lynx' } });
+            const autosoft = await factory.createAutosoft(drone, 'stealth', { targetModel: 'MCT Fly-Spy' });
+
+            await withSheet(autosoft, element => { assert.equal(selected(element, 'targetModel'), 'MCT Fly-Spy'); });
+        });
+
+        it('keeps a weapon its owner has none of', async () => {
+            const drone = await factory.createDrone();
+            await factory.createWeapon(drone, { name: 'FN HAR' });
+            const autosoft = await factory.createAutosoft(drone, 'targeting', { targetWeapon: 'Ares Alpha' });
+
+            await withSheet(autosoft, element => { assert.equal(selected(element, 'targetWeapon'), 'Ares Alpha'); });
+        });
+
+        it('offers the weapons of a drone by their name', async () => {
+            const drone = await factory.createDrone();
+            await factory.createWeapon(drone, { name: 'FN HAR' });
+            const autosoft = await factory.createAutosoft(drone, 'targeting');
+
+            await withSheet(autosoft, element => {
+                const options = element.querySelectorAll<HTMLOptionElement>('select[name="system.targetWeapon"] option');
+                assert.deepEqual([...options].map(option => option.value), ['', 'FN HAR']);
+            });
+        });
+
+        it('shows the RCC of a copied rigger', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            await factory.createAutosoft(rigger, 'stealth', { technology: { master: rcc.uuid } });
+
+            const copy = await SR5Actor.create(rigger.toObject()) as Actor.Stored;
+            factory.actors.push(copy);
+
+            await withSheet(copy.items.getName('Autosoft')!, element => {
+                assert.equal(selected(element, 'technology.master'), copy.items.getName('RCC')!.uuid);
             });
         });
     });

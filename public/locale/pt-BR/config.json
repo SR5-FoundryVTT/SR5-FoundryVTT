@@ -2491,11 +2491,11 @@
                     "label": "Perícia"
                 },
                 "targetModel": {
-                    "hint": "Modelo de drone ou veículo para o qual este Autosoft foi projetado",
+                    "hint": "O modelo de drone para o qual este Autosoft foi feito. O nome do drone também serve. Deixe vazio para todos os drones.",
                     "label": "Modelo Alvo"
                 },
                 "targetWeapon": {
-                    "hint": "Arma montada específica visada por este Autosoft de Mira",
+                    "hint": "O nome da arma para a qual este Autosoft de Mira foi feito. Deixe vazio para todas as armas.",
                     "label": "Arma Alvo"
                 },
                 "type": {

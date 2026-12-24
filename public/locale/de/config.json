@@ -2491,11 +2491,11 @@
                     "label": "Fertigkeit"
                 },
                 "targetModel": {
-                    "hint": "Drohnen- oder Fahrzeugmodell, auf das diese Autosoft abgestimmt ist",
+                    "hint": "Das Drohnenmodell, für das diese Autosoft gemacht ist. Der Name der Drohne geht auch. Leer lassen für alle Drohnen.",
                     "label": "Ziel-Modell"
                 },
                 "targetWeapon": {
-                    "hint": "Bestimmte montierte Waffe, auf die diese Zielerfassungs-Autosoft abzielt",
+                    "hint": "Der Name der Waffe, für die diese Zielerfassungs-Autosoft gemacht ist. Leer lassen für alle Waffen.",
                     "label": "Ziel-Waffe"
                 },
                 "type": {

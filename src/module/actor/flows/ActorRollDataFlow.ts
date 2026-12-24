@@ -23,10 +23,10 @@ export const ActorRollDataFlow = {
             ActorRollDataFlow.injectVehicleDriverRollData(actor, rollData, options);
             if (actor.system.controlMode === 'autopilot') {
                 const sourceItemUuid = (options?.testData as { sourceItemUuid?: string } | undefined)?.sourceItemUuid;
-                const doc = sourceItemUuid ? foundry.utils.fromUuidSync(sourceItemUuid) : null;
-                const weaponItem = doc instanceof SR5Item && doc.isType('weapon') ? doc : undefined;
+                // Items of an actor within a compendium can't be found this way.
+                const item = sourceItemUuid ? foundry.utils.fromUuidSync(sourceItemUuid, { strict: false }) : null;
                 RiggingRules.injectAutosoftSkills(actor, rollData, {
-                    weaponItem,
+                    weapon: item instanceof SR5Item && item.isType('weapon') ? item : undefined,
                     localize: (key: string) => game.i18n.localize(key),
                 });
             }

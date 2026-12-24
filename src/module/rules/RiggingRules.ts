@@ -8,6 +8,14 @@ import { AttributeRules } from '@/module/rules/AttributeRules';
 import { SkillRules } from '@/module/rules/SkillRules';
 import { SuccessTestData } from '@/module/tests/SuccessTest';
 import type { ActionRollType, MinimalActionType } from '@/module/types/item/Action';
+import type { AutosoftType } from '@/module/types/item/Program';
+
+/** An autosoft that works for a drone, and the rating it has there. */
+interface EffectiveAutosoft {
+    item: SR5Item<'program'>;
+    rating: number;
+    source: 'local' | 'rcc';
+}
 
 export class RiggingRules {
     /**
@@ -209,25 +217,24 @@ export class RiggingRules {
     }
 
     /**
-     * Get all equipped autosofts on the RCC owner that belong to this RCC device.
-     * Requires autosofts to be explicitly linked to this RCC via technology.master.
+     * Get all running autosofts that are linked to this RCC.
+     *
+     * Both always belong to the same actor. Only the id within the link counts, since a copy or an unlinked token
+     * of that actor has another uuid.
      */
     static getAllMatchingRCCAutosofts(rccItem: SR5Item): SR5Item<'program'>[] {
         if (!rccItem.isType('device') || rccItem.system.category !== 'rcc') return [];
 
-        const owner = rccItem.actorOwner;
-        if (!owner) return [];
-
-        const programs = (owner.itemsForType.get('program') || []).filter(item => item.isType('program'));
-
-        return programs.filter(item => {
-            if (item.system.type !== 'autosoft' || !item.isEquipped()) return false;
-            return item.system.technology?.master === rccItem.uuid;
-        });
+        const programs = rccItem.actorOwner?.itemsForType.get('program') ?? [];
+        return programs.filter(({ system }) =>
+            system.type === 'autosoft'
+            && system.technology.equipped
+            && system.technology.master.split('.').at(-1) === rccItem.id
+        );
     }
 
     /**
-     * Get loaded/equipped autosofts from an RCC device, capped by its Sharing rating.
+     * Get the autosofts an RCC shares with its drones. The best ones count, if it runs more than its Sharing rating.
      */
     static getLoadedRCCAutosofts(rccItem: SR5Item): SR5Item<'program'>[] {
         if (!rccItem.isType('device') || rccItem.system.category !== 'rcc') return [];
@@ -235,7 +242,9 @@ export class RiggingRules {
         const sharing = Number(rccItem.system.sharing || 0);
         if (sharing <= 0) return [];
 
-        return this.getAllMatchingRCCAutosofts(rccItem).slice(0, sharing);
+        return this.getAllMatchingRCCAutosofts(rccItem)
+            .sort((a, b) => b.getRating() - a.getRating() || a.name.localeCompare(b.name))
+            .slice(0, sharing);
     }
 
     /**
@@ -403,227 +412,114 @@ export class RiggingRules {
     }
 
     /**
-     * Check whether an autosoft's targetModel and targetWeapon restrictions match a given drone (and optional weapon/model context).
+     * Autosofts are written for one model of drone or weapon, which is known by its name.
      */
-    static doesAutosoftMatchDrone(
-        drone: SR5Actor,
-        item: SR5Item<'program'>,
-        options?: { model?: string; weapon?: string; weaponUuid?: string }
-    ): boolean {
+    private static isModel(model: string, ...names: (string | null | undefined)[]): boolean {
+        const wanted = model.trim().toLowerCase();
+        return names.some(name => name?.trim().toLowerCase() === wanted);
+    }
+
+    /**
+     * Check whether an autosoft was written for a drone and its weapon. SR5#269 'Autosofts'
+     *
+     * @param weapon Limit Targeting autosofts to this weapon. By default, any weapon of the drone will do.
+     */
+    static doesAutosoftMatchDrone(drone: SR5Actor, autosoft: SR5Item<'program'>, weapon?: SR5Item<'weapon'>): boolean {
         if (!drone.isType('vehicle')) return false;
 
-        const requestedWeapon = options?.weapon || '';
-        const requestedWeaponUuid = options?.weaponUuid || '';
+        const { autosoftType, targetModel, targetWeapon } = autosoft.system;
 
-        // 1. Targeting autosoft matches specific targetWeapon if specified
-        if (item.system.autosoftType === 'targeting' && item.system.targetWeapon) {
-            const tw = item.system.targetWeapon.trim();
-            const droneWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
-            const twName = droneWeapons.find(w => w.uuid === tw || w.id === tw)?.name?.trim().toLowerCase()
-                ?? item.targetWeaponLabel.trim().toLowerCase();
-
-            if (requestedWeapon || requestedWeaponUuid) {
-                const rw = requestedWeapon.trim().toLowerCase();
-                const uuidMatch = requestedWeaponUuid && tw === requestedWeaponUuid;
-                const nameMatch = rw && (twName === rw || rw.includes(twName) || twName.includes(rw));
-                if (!uuidMatch && !nameMatch) {
-                    return false;
-                }
-            } else {
-                const hasMatchingWeapon = droneWeapons.some(w => {
-                    if (w.uuid === tw || w.id === tw) return true;
-                    const wName = (w.name || '').trim().toLowerCase();
-                    return Boolean(wName && (twName === wName || wName.includes(twName) || twName.includes(wName)));
-                });
-                if (!hasMatchingWeapon) {
-                    return false;
-                }
-            }
+        if (autosoftType === 'targeting' && targetWeapon) {
+            const weapons = weapon ? [weapon] : drone.itemsForType.get('weapon') ?? [];
+            return weapons.some(({ name, system }) => this.isModel(targetWeapon, name, system.importFlags?.name));
         }
 
-        // 2. Maneuvering / Stealth / Evasion autosofts match specific model if specified
-        if (['maneuvering', 'stealth', 'evasion'].includes(item.system.autosoftType || '') && item.system.targetModel) {
-            const tm = item.system.targetModel.trim().toLowerCase();
-            const candidateModels = [
-                options?.model,
-                drone.system.model,
-                drone.prototypeToken?.name,
-                drone.name
-            ].filter((m): m is string => Boolean(m)).map(m => m.trim().toLowerCase());
-
-            const modelMatches = candidateModels.some(
-                cm => cm === tm || cm.includes(tm) || tm.includes(cm) || item.system.targetModel === drone.uuid
-            );
-            if (!modelMatches) {
-                return false;
-            }
+        if (['maneuvering', 'stealth', 'evasion'].includes(autosoftType ?? '') && targetModel) {
+            return this.isModel(targetModel, drone.system.model, drone.name, drone.system.importFlags?.name);
         }
 
         return true;
     }
 
     /**
-     * Get all effective autosofts running on a drone.
-     * Follows SR5 CRB p. 267: if any local autosoft is running, all RCC shared autosofts are ignored.
+     * Get the autosofts that work for a drone, the best ones first.
+     *
+     * A drone that runs an autosoft of its own gets none from its RCC, see SR5#267 'Sharing'. Its Pilot program
+     * limits the rating of its own autosofts, but not of shared ones, see R5#127 'Autosofts'.
+     *
+     * @param weapon Limit Targeting autosofts to this weapon.
      */
-    static getAllEffectiveAutosofts(drone: SR5Actor): SR5Item<'program'>[] {
+    static getAllEffectiveAutosofts(drone: SR5Actor, weapon?: SR5Item<'weapon'>): EffectiveAutosoft[] {
         if (!drone.isType('vehicle')) return [];
 
-        const localAutosofts = this.getRunningLocalAutosofts(drone);
-        if (localAutosofts.length > 0) {
-            return localAutosofts.filter(item => this.doesAutosoftMatchDrone(drone, item));
-        }
+        const pilot = drone.system.vehicle_stats.pilot.value;
+        const own = this.getRunningLocalAutosofts(drone);
+        const shared = drone.master?.isEquipped() ? this.getLoadedRCCAutosofts(drone.master) : [];
 
-        const masterItem = drone.master;
-        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc' && masterItem.isEquipped()) {
-            return this.getLoadedRCCAutosofts(masterItem).filter(item => this.doesAutosoftMatchDrone(drone, item));
-        }
+        const autosofts: EffectiveAutosoft[] = own.length > 0
+            ? own.map(item => ({ item, rating: Math.min(item.getRating(), pilot), source: 'local' }))
+            : shared.map(item => ({ item, rating: item.getRating(), source: 'rcc' }));
 
-        return [];
+        return autosofts
+            .filter(({ item }) => this.doesAutosoftMatchDrone(drone, item, weapon))
+            .sort((a, b) => b.rating - a.rating);
     }
 
     /**
-     * Resolve effective autosoft rating for a drone action.
-     * Hierarchy:
-     * 1. If drone has ANY local running autosofts: use local matching autosoft (RCC ignored).
-     * 2. Else if drone is slaved to an active RCC: use RCC loaded matching autosoft.
-     * 3. Else rating = 0.
+     * Get the best autosoft of a type that works for a drone.
      */
     static getEffectiveAutosoft(
         drone: SR5Actor,
-        autosoftType: string,
-        options?: { model?: string; weapon?: string; weaponUuid?: string; skill?: string }
-    ): { rating: number; source: 'local' | 'rcc' | 'none'; name?: string } {
-        if (!drone.isType('vehicle')) return { rating: 0, source: 'none' };
+        autosoftType: AutosoftType
+    ): { rating: number; source: EffectiveAutosoft['source'] | 'none'; name?: string } {
+        const autosoft = this.getAllEffectiveAutosofts(drone).find(({ item }) => item.system.autosoftType === autosoftType);
+        if (!autosoft) return { rating: 0, source: 'none' };
 
-        const requestedSkill = options?.skill || '';
-
-        const matchesAutosoft = (item: SR5Item<'program'>) => {
-            const itemSkill = RiggingRules.getSkillForAutosoft(item, drone);
-
-            // 1. Skill / Autosoft Type match check
-            if (autosoftType && item.system.autosoftType !== autosoftType) {
-                return false;
-            }
-            if (requestedSkill && itemSkill !== requestedSkill) {
-                return false;
-            }
-
-            // 2. Target Weapon & Target Model match check
-            return RiggingRules.doesAutosoftMatchDrone(drone, item, options);
-        };
-
-        const localAutosofts = this.getRunningLocalAutosofts(drone);
-
-        if (localAutosofts.length > 0) {
-            const match = localAutosofts.find(matchesAutosoft);
-            if (match) {
-                return {
-                    rating: match.getRating(),
-                    source: 'local',
-                    name: match.name
-                };
-            }
-            return { rating: 0, source: 'local' };
-        }
-
-        // Check if slaved to an active equipped RCC master device
-        const masterItem = drone.master;
-        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc' && masterItem.isEquipped()) {
-            const rccAutosofts = this.getLoadedRCCAutosofts(masterItem);
-            const match = rccAutosofts.find(matchesAutosoft);
-            if (match) {
-                return {
-                    rating: match.getRating(),
-                    source: 'rcc',
-                    name: match.name
-                };
-            }
-        }
-
-        return { rating: 0, source: 'none' };
+        const { item, rating, source } = autosoft;
+        return { rating, source, name: item.name };
     }
 
     /**
      * Inject effective autosoft ratings into vehicle rollData skills without mutating actor.system.
+     *
+     * @param options.weapon The weapon the drone attacks with, which other Targeting autosofts don't work for.
      */
     static injectAutosoftSkills(
         drone: SR5Actor,
         rollData: SR5Actor['system'],
-        options?: { weaponItem?: SR5Item; localize?: (key: string) => string }
+        options: { weapon?: SR5Item<'weapon'>; localize?: (key: string) => string } = {}
     ) {
         if (!drone.isType('vehicle')) return;
 
         rollData.skills = structuredClone(rollData.skills);
 
-        for (const skill of Object.values(rollData.skills.active)) {
-            if (new ModifiableValue(skill).get('SR5.Autosoft') !== undefined) {
-                ModifiableValue.remove(skill, 'SR5.Autosoft');
-                ModifiableValue.calcTotal(skill);
-            }
+        for (const { item, rating } of this.getAllEffectiveAutosofts(drone, options.weapon)) {
+            const skillKey = this.getSkillForAutosoft(item, drone);
+            if (!skillKey || rating <= 0) continue;
+
+            const skill = rollData.skills.active[skillKey] ??= this.createAutosoftSkill(item, skillKey, options.localize);
+            const current = new ModifiableValue(skill).get('SR5.Autosoft') ?? 0;
+            ModifiableValue.addUnique(skill, 'SR5.Autosoft', Math.max(current, rating), { type: 'upgrade' });
+            ModifiableValue.calcTotal(skill);
         }
+    }
 
-        const effectiveAutosofts = this.getAllEffectiveAutosofts(drone);
-        if (effectiveAutosofts.length === 0) return;
+    /**
+     * Create a skill for a drone that only has it because of an autosoft.
+     */
+    private static createAutosoftSkill(autosoft: SR5Item<'program'>, skillKey: string, localize?: (key: string) => string) {
+        const name = (SR5.activeSkills as Record<string, string>)[skillKey] || skillKey;
 
-        const allWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
-        const equippedWeapons = allWeapons.filter(w => w.isEquipped());
-        const candidateWeapons = equippedWeapons.length > 0 ? equippedWeapons : allWeapons;
-
-        for (const autosoft of effectiveAutosofts) {
-            const skillKey = this.getSkillForAutosoft(autosoft, drone);
-            if (!skillKey) continue;
-
-            const autosoftType = autosoft.system.autosoftType || '';
-            let rating = 0;
-
-            if (autosoftType === 'targeting' && autosoft.system.targetWeapon) {
-                if (options?.weaponItem) {
-                    rating = this.getEffectiveAutosoft(drone, 'targeting', {
-                        weapon: options.weaponItem.name ?? '',
-                        weaponUuid: options.weaponItem.uuid ?? '',
-                        skill: skillKey,
-                    }).rating;
-                } else {
-                    for (const weapon of candidateWeapons) {
-                        const effective = this.getEffectiveAutosoft(drone, 'targeting', {
-                            weapon: weapon.name ?? '',
-                            weaponUuid: weapon.uuid ?? '',
-                            skill: skillKey,
-                        });
-                        if (effective.rating > rating) {
-                            rating = effective.rating;
-                        }
-                    }
-                }
-            } else {
-                rating = this.getEffectiveAutosoft(drone, autosoftType, { skill: skillKey }).rating;
-            }
-
-            if (rating <= 0) continue;
-
-            const existingSkill = rollData.skills.active[skillKey];
-            if (existingSkill) {
-                const currentAutoRating = new ModifiableValue(existingSkill).get('SR5.Autosoft') ?? 0;
-                ModifiableValue.addUnique(existingSkill, 'SR5.Autosoft', Math.max(currentAutoRating, rating), { type: 'upgrade' });
-                ModifiableValue.calcTotal(existingSkill);
-            } else {
-                const skillName = (SR5.activeSkills as Record<string, string>)[skillKey] || skillKey;
-                const skillField = DataDefaults.createData('skill_field', {
-                    id: autosoft.id || skillKey,
-                    key: skillKey,
-                    name: skillName,
-                    img: autosoft.img || 'icons/svg/item-bag.svg',
-                    label: options?.localize ? options.localize(skillName) : skillName,
-                    base: 0,
-                    attribute: 'pilot',
-                    canDefault: true,
-                    specs: [],
-                });
-                ModifiableValue.addUnique(skillField, 'SR5.Autosoft', rating, { type: 'upgrade' });
-                ModifiableValue.calcTotal(skillField);
-                rollData.skills.active[skillKey] = skillField;
-            }
-        }
+        return DataDefaults.createData('skill_field', {
+            id: autosoft.id || skillKey,
+            key: skillKey,
+            name,
+            img: autosoft.img || 'icons/svg/item-bag.svg',
+            label: localize ? localize(name) : name,
+            base: 0,
+            attribute: 'pilot',
+            canDefault: true,
+            specs: [],
+        });
     }
 }

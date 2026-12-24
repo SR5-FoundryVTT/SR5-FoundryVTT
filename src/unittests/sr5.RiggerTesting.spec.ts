@@ -695,15 +695,15 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                 system: {
                     type: 'autosoft',
                     autosoftType: 'targeting',
-                    targetWeapon: fnHar.uuid,
-                    technology: { rating: 4, equipped: true }
+                    targetWeapon: 'FN HAR',
+                    technology: { rating: 3, equipped: true }
                 }
             }, { parent: drone } as any);
 
             const fnHarTest = await TestCreator.fromItem(fnHar, drone, testOptions);
             assert.notEqual(fnHarTest, undefined);
-            // Pilot/Agility (3) + Targeting Autosoft (4) = 7
-            assert.equal(fnHarTest!.pool.value, 7);
+            // Pilot/Agility (3) + Targeting Autosoft (3) = 6
+            assert.equal(fnHarTest!.pool.value, 6);
 
             const aresAlphaTest = await TestCreator.fromItem(aresAlpha, drone, testOptions);
             assert.notEqual(aresAlphaTest, undefined);
@@ -844,12 +844,13 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                     type: 'autosoft',
                     autosoftType: 'targeting',
                     skill: 'automatics',
-                    technology: { rating: 4, equipped: true }
+                    technology: { rating: 2, equipped: true }
                 }
             }, { parent: drone } as any);
 
-            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'gunnery' }).rating, 0);
-            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'automatics' }).rating, 4);
+            const skills = drone.getRollData({ copySystem: true }).skills.active;
+            assert.isUndefined(skills.gunnery);
+            assert.equal(skills.automatics.value, 2);
         });
 
         /** A vehicle with its driver, in the given control mode. */

@@ -16,6 +16,7 @@ type VehicleSystem = NonNullable<Actor.CreateData<'vehicle'>['system']>;
 
 const skillAttributes: Record<string, string> = {
     automatics: 'agility',
+    blades: 'agility',
     electronic_warfare: 'logic',
     gunnery: 'agility',
     gymnastics: 'agility',
@@ -93,6 +94,19 @@ export const rollDialogs = async (run: () => Promise<unknown>) => {
         await answers;
     }
     return { tests, open };
+};
+
+/** Collect the warnings a user gets while something runs. */
+export const collectWarnings = async (run: () => Promise<unknown>) => {
+    const notifications = ui.notifications as { warn: (message: string) => unknown };
+    const warnings: string[] = [];
+    Object.defineProperty(notifications, 'warn', { value: (message: string) => warnings.push(message), configurable: true });
+    try {
+        await run();
+    } finally {
+        delete (notifications as { warn?: unknown }).warn;
+    }
+    return warnings;
 };
 
 const changingHooks = [
@@ -260,6 +274,25 @@ export class RiggerTestFactory extends SR5TestFactory {
         }, { parent: owner } as Item.ConstructionContext);
         await owner.update({ system: { matrix: { device: rcc.id } } });
         return rcc as SR5Item<'device'>;
+    }
+
+    /** A weapon with 30 rounds that is rolled with the given skill in someone's hands. */
+    async createWeapon(
+        owner: Actor.Stored,
+        { name = 'FN HAR', skill = 'automatics', category = 'range', chummerName = '' } = {}
+    ) {
+        return await this.createItem({
+            type: 'weapon',
+            name,
+            system: {
+                category,
+                action: { skill, attribute: 'agility' },
+                ammo: { current: { value: 30, max: 30 } },
+                range: { modes: { single_shot: true } },
+                importFlags: chummerName ? { name: chummerName, category: '', sourceid: '', isFreshImport: false } : null,
+                technology: { equipped: true },
+            },
+        } as Item.CreateData<'weapon'> & { type: 'weapon' }, { parent: owner } as Item.ConstructionContext) as SR5Item<'weapon'>;
     }
 
     async createAutosoft(

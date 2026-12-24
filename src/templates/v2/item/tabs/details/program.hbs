@@ -44,7 +44,7 @@
                 {{#if @root.actorModels}}
                     <select name="system.targetModel" {{#if @root.isPlayMode}}disabled{{/if}}>
                         {{#each @root.actorModels}}
-                            <option value="{{this.value}}" {{#if (eq this.value @root.source.system.targetModel)}}selected{{/if}}>{{this.label}}</option>
+                            <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
                         {{/each}}
                     </select>
                 {{else}}
@@ -64,7 +64,7 @@
                 {{#if @root.actorWeapons}}
                     <select name="system.targetWeapon" {{#if @root.isPlayMode}}disabled{{/if}}>
                         {{#each @root.actorWeapons}}
-                            <option value="{{this.value}}" {{#if (eq this.value @root.source.system.targetWeapon)}}selected{{/if}}>{{this.label}}</option>
+                            <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
                         {{/each}}
                     </select>
                 {{else}}
@@ -83,7 +83,7 @@
             <div class="list-item-col">
                 <select name="system.technology.master" {{#if @root.isPlayMode}}disabled{{/if}}>
                     {{#each @root.actorRccs}}
-                        <option value="{{this.value}}" {{#if (eq this.value @root.source.system.technology.master)}}selected{{/if}}>{{this.label}}</option>
+                        <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
                     {{/each}}
                 </select>
             </div>

@@ -2491,11 +2491,11 @@
                     "label": "Skill"
                 },
                 "targetModel": {
-                    "hint": "Drone or vehicle model this Autosoft is tailored for",
+                    "hint": "The model of drone this autosoft is made for. The name of the drone works, too. Leave it empty for all drones.",
                     "label": "Target Model"
                 },
                 "targetWeapon": {
-                    "hint": "Specific mounted weapon targeted by this Targeting Autosoft",
+                    "hint": "The name of the weapon this Targeting autosoft is made for. Leave it empty for all weapons.",
                     "label": "Target Weapon"
                 },
                 "type": {

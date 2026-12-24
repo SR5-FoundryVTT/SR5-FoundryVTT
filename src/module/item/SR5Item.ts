@@ -1179,16 +1179,6 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         return this.system.technology?.condition_monitor || DataDefaults.createData('condition_monitor');
     }
 
-    get targetWeaponLabel(): string {
-        if (!this.isType('program') || !this.system.targetWeapon) return '';
-        const tw = this.system.targetWeapon;
-        if (tw.startsWith('Actor.') || tw.startsWith('Compendium.') || tw.startsWith('Item.')) {
-            const doc = fromUuidSync(tw) as SR5Item | null;
-            if (doc && doc instanceof SR5Item && doc.isType('weapon') && doc.name) return doc.name;
-        }
-        return tw;
-    }
-
     getRating(this: SR5Item): number {
         return this.system.technology?.rating || 0;
     }
