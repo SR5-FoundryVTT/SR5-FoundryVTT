@@ -36,38 +36,14 @@ export class DamageApplicationFlow {
 
     /** Apply all types of damage to the actor.
      *
-     * @param damage The damage to apply. Stun damage will be turned to physical for grunts.
+     * @param damage The damage to apply.
      */
     async applyDamageToActor(target: SR5Actor | SR5Item, damage: DamageType) {
         if (damage.value <= 0) {
             return;
         }
 
-        if (target instanceof SR5Actor) {
-            // We change the damage type from stun to physical for grunts (they do not have a stun track)
-            // We are not doing this earlier in the soak flow to avoid confusing the user
-            damage = this.changeStunToPhysicalForGrunts(target, damage);
-        }
-
-        await target.addDamage(damage);
-    }
-
-    private changeStunToPhysicalForGrunts(actor: SR5Actor, damage: DamageType): DamageType {
-        const updatedDamage = foundry.utils.duplicate(damage) as DamageType;
-        if (!actor.isGrunt()) {
-            return updatedDamage;
-        }
-
-        // Grunts do not have a stun track and will always receive physical damage.
-        // Stun only fills the monitor, it never overflows into the lethal boxes (SR5 p. 379).
-        if (damage.type.value === 'stun') {
-            updatedDamage.type.value = 'physical';
-
-            const track = actor.getPhysicalTrack();
-            if (track) updatedDamage.value = Math.min(updatedDamage.value, track.max - track.value);
-        }
-
-        return updatedDamage;
+        await target.addDamage(foundry.utils.duplicate(damage) as DamageType);
     }
 
     static handleRenderChatMessage(app: ChatMessage, html) {
@@ -203,6 +179,15 @@ export class DamageApplicationFlow {
     static async addStunDamage(actor: SR5Actor, damage: DamageType) {
         if (damage.type.value !== 'stun') return damage;
 
+        // Grunts track Stun and Physical damage on a single condition monitor, see SR5#379.
+        // Stun only fills the monitor, it never overflows into the lethal boxes.
+        if (actor.isGrunt()) {
+            damage.type.value = 'physical';
+            const monitor = actor.getPhysicalTrack();
+            if (monitor) damage.value = Math.min(damage.value, monitor.max - monitor.value);
+            return DamageApplicationFlow.addPhysicalDamage(actor, damage);
+        }
+
         const track = actor.getStunTrack();
         if (!track)
             return damage;
@@ -252,8 +237,8 @@ export class DamageApplicationFlow {
     static async addMatrixDamage(actor: SR5Actor, damage: DamageType) {
         if (damage.type.value !== 'matrix') return;
 
-        // CASE - Technomancer with Living Persona.
-        if (actor.hasLivingPersona()) {
+        // CASE - Technomancer with Living Persona. Sprites have one as well, but no Stun track to take the damage.
+        if (actor.hasLivingPersona() && !actor.isType('sprite')) {
             damage = ResonsanceRules.convertMatrixDamage(damage);
             await DamageApplicationFlow.addStunDamage(actor, damage);
             return;
@@ -310,8 +295,8 @@ export class DamageApplicationFlow {
         if (device)
             return device.update({ system: { technology: { condition_monitor: track } } });
 
-        // IC actors use a matrix track.
-        if (actor.isType('ic', 'sprite'))
+        // Some actors use a matrix track.
+        if (actor.isType('ic', 'sprite', 'vehicle'))
             return actor.update({ system: { track: { matrix: track } } });
 
         // Emerged actors use a personal device like condition monitor.

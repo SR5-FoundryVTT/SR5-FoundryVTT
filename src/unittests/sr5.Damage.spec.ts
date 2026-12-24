@@ -353,6 +353,35 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             assert.equal(character.system.track.stun.value, 1);
             assert.equal(character.system.matrix.condition_monitor.value, 0);
         });
+
+        it('Should apply to the single condition monitor of technomancer grunts', async () => {
+            const grunt = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', is_npc: true, npc: { is_grunt: true } }
+            });
+
+            await grunt.addDamage(createDamage('matrix', 2));
+
+            assert.equal(grunt.system.track.physical.value, 2);
+        });
+
+        it('Should apply damage to the matrix track of sprites', async () => {
+            const sprite = await factory.createActor({ type: 'sprite' });
+
+            await sprite.addDamage(createDamage('matrix', 3));
+
+            assert.equal(sprite.system.track.matrix.value, 3);
+        });
+
+        it('Should apply and set damage on the matrix track of vehicles', async () => {
+            const vehicle = await factory.createActor({ type: 'vehicle' });
+
+            await vehicle.addDamage(createDamage('matrix', 3));
+            assert.equal(vehicle.system.track.matrix.value, 3);
+
+            await vehicle.setMatrixDamage(5);
+            assert.equal(vehicle.system.track.matrix.value, 5);
+        });
     });
 
     describe('Damage on armor', () => {
