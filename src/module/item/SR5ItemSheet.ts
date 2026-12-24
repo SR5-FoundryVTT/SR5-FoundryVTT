@@ -135,6 +135,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             addLicense: SR5ItemSheet.#addLicense,
             removeLicense: SR5ItemSheet.#removeLicense,
             removeNetwork: SR5ItemSheet.#removeNetwork,
+            removeAllNetworks: SR5ItemSheet.#removeAllNetworks,
 
             reload: SR5ItemSheet.#reloadAmmo,
             partialReload: SR5ItemSheet.#partialReloadAmmo,
@@ -655,6 +656,14 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
         if (!uuid) return;
 
         await SINFlow.removeNetwork(this.item, uuid);
+    }
+
+    static async #removeAllNetworks(this: SR5ItemSheet, event: Event) {
+        event.preventDefault();
+        const userConsented = await Helpers.confirmDeletion();
+        if (!userConsented) return;
+
+        await SINFlow.removeAllNetworks(this.item);
     }
 
     static async #addItemQty(this: SR5ItemSheet, event: Event) {

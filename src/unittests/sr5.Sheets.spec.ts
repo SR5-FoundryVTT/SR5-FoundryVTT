@@ -1,7 +1,16 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5BaseActorSheet } from '@/module/actor/sheets/SR5BaseActorSheet';
+import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
 import { KarmaManager } from '@/module/apps/actor/KarmaManager';
+import { NuyenManager } from '@/module/apps/actor/NuyenManager';
+import { ReputationManager } from '@/module/apps/actor/ReputationManager';
+import { TestDialog } from '@/module/apps/dialogs/TestDialog';
+import { NetworkManager } from '@/module/apps/NetworkManager';
+import { Helpers } from '@/module/helpers';
+import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
 import { SR5TestFactory } from './utils';
+
+type AppClass = { DEFAULT_OPTIONS?: { actions?: object } };
 
 export const shadowrunSheets = (context: QuenchBatchContext) => {
     const { describe, it, after, afterEach } = context;
@@ -122,6 +131,91 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assert.deepEqual(actor.system.favorites, [ids[2], ids[1], ids[0]]);
         });
 
+        it('add and remove services of a spirit', async () => {
+            const actor = await factory.createActor({ type: 'spirit', system: { services: 1 } });
+            const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+
+            click(sheet, '[data-action="addOneService"]');
+            await until(() => actor.system.services === 2);
+            assert.strictEqual(actor.system.services, 2);
+
+            await actor.update({ system: { services: 0 } });
+            click(sheet, '[data-action="removeOneService"]');
+            await wait(200);
+            assert.strictEqual(actor.system.services, 0, 'a spirit owes no negative number of services');
+        });
+
+        it('collapse and expand all inventory sections', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('Item', [{ type: 'equipment', name: 'Rope' }]);
+            const itemId = actor.items.getName('Rope')!.id;
+            const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+            const isListed = () => !!sheet.element.querySelector(`[data-tab="inventory"] [data-item-id="${itemId}"]`);
+            assert.isTrue(isListed());
+
+            click(sheet, '[data-action="collapseAllInventories"]');
+            await until(() => !isListed());
+            assert.isFalse(isListed());
+
+            click(sheet, '[data-action="expandAllInventories"]');
+            await until(isListed);
+            assert.isTrue(isListed());
+        });
+
+    });
+
+    describe('Item sheets', () => {
+        it('remove all networks of a SIN', async () => {
+            const grid = await factory.createItem({ type: 'grid', name: '#QUENCH Grid' });
+            const sin = await factory.createItem({ type: 'sin', system: { networks: [grid.uuid] } });
+            const sheet = await renderApp(sin.sheet as SR5ItemSheet);
+            await sheet.render({ mode: 'edit' } as never);
+
+            const confirmDeletion = Helpers.confirmDeletion.bind(Helpers);
+            Helpers.confirmDeletion = () => Promise.resolve(true);
+            try {
+                click(sheet, '[data-action="removeAllNetworks"]');
+                await until(() => sin.system.networks.length === 0);
+            } finally {
+                Helpers.confirmDeletion = confirmDeletion;
+            }
+
+            assert.deepEqual(sin.system.networks, []);
+        });
+
+    });
+
+    describe('Templates', () => {
+        it('only offer actions that a sheet or app handles', async function () {
+            this.timeout(20000);
+
+            const classes = [
+                ...[CONFIG.Actor, CONFIG.Item].flatMap(({ sheetClasses }) =>
+                    Object.values(sheetClasses as unknown as Record<string, Record<string, { cls: AppClass }>>)
+                        .flatMap(sheets => Object.values(sheets).map(({ cls }) => cls))),
+                KarmaManager, NuyenManager, ReputationManager, InventoryRenameApp, NetworkManager, TestDialog,
+            ];
+            const handled = new Set<string>();
+            for (let cls of classes as (AppClass | null)[]) {
+                for (; cls?.DEFAULT_OPTIONS; cls = Object.getPrototypeOf(cls) as AppClass | null)
+                    for (const action of Object.keys(cls.DEFAULT_OPTIONS.actions ?? {})) handled.add(action);
+            }
+
+            const listFiles = async (path: string): Promise<string[]> => {
+                const { dirs, files } = await foundry.applications.apps.FilePicker.implementation.browse('data', path);
+                return [...files, ...(await Promise.all(dirs.map(listFiles))).flat()];
+            };
+            const files = await listFiles('systems/shadowrun5e/dist/templates/v2');
+            assert.isNotEmpty(files);
+
+            const unhandled = await Promise.all(files.map(async file => {
+                const template = await (await fetch(file)).text();
+                return Array.from(template.matchAll(/data-action="([^"{]+)"/g), ([, action]) => action)
+                    .filter(action => !handled.has(action))
+                    .map(action => `${file.split('/v2/')[1]}: ${action}`);
+            }));
+            assert.deepEqual(unhandled.flat(), []);
+        });
     });
 
 };

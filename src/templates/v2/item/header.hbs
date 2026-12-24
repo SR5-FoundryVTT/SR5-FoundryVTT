@@ -258,9 +258,9 @@
                         </span>
                     {{else if (canBeWireless item)}}
                         {{#if (isBroken item)}}
-                            <a data-tooltip="SR5.Broken" data-action="repair">
+                            <span data-tooltip="SR5.Broken">
                                 <i class="fas fa-link-slash"></i>
-                            </a>
+                            </span>
                         {{else}}
                             <a data-action="toggleWireless">
                                 <i {{#if (isRunningSilent item)}}

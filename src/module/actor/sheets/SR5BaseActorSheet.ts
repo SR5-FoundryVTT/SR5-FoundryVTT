@@ -336,6 +336,11 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             renameInventory: SR5BaseActorSheet.#renameInventory,
             removeInventory: SR5BaseActorSheet.#removeInventory,
             createInventory: SR5BaseActorSheet.#createInventory,
+            collapseAllInventories: SR5BaseActorSheet.#collapseAllInventories,
+            expandAllInventories: SR5BaseActorSheet.#expandAllInventories,
+
+            addOneService: SR5BaseActorSheet.#addOneService,
+            removeOneService: SR5BaseActorSheet.#removeOneService,
 
             addItemQty: SR5BaseActorSheet.#addItemQty,
             removeItemQty: SR5BaseActorSheet.#removeItemQty,
@@ -939,6 +944,33 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
         this._setInventoryTypeVisibility(type, !current);
         void this.render();
+    }
+
+    static async #collapseAllInventories(this: SR5BaseActorSheet) {
+        this._setInventoryVisibility(false);
+        await this.render();
+    }
+
+    static async #expandAllInventories(this: SR5BaseActorSheet) {
+        this._setInventoryVisibility(true);
+        await this.render();
+    }
+
+    static async #addOneService(this: SR5BaseActorSheet) {
+        await this.#changeServices(1);
+    }
+
+    static async #removeOneService(this: SR5BaseActorSheet) {
+        await this.#changeServices(-1);
+    }
+
+    /** Change how many services a spirit or sprite owes. */
+    async #changeServices(change: number) {
+        const { actor } = this;
+        if (!this.isEditable || !actor.isType('spirit', 'sprite')) return;
+
+        const services = Math.max(0, actor.system._source.services + change);
+        await actor.update({ system: { services } });
     }
 
     _setInventoryVisibility(this: SR5BaseActorSheet, isOpen: boolean) {
