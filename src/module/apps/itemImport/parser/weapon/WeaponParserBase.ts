@@ -60,12 +60,14 @@ export class WeaponParserBase extends Parser<'weapon'> {
 
             return jsonSkill.replace(/[\s-]/g, '_').toLowerCase();
         } else {
-            const category = weaponJson.category._TEXT;
+            // Rockets and missiles are in the category Gear, with names like 'Rocket: Anti-Vehicle'.
+            const category = weaponJson.category._TEXT === 'Gear'
+                ? weaponJson.name._TEXT.split(':')[0] : weaponJson.category._TEXT;
             if (Constants.MAP_CATEGORY_TO_SKILL[category])
                 return Constants.MAP_CATEGORY_TO_SKILL[category] as string;
 
             const type = weaponJson.type._TEXT.toLowerCase();
-            return type === 'range' ? 'exotic_ranged_weapon' : 'exotic_melee_weapon';
+            return type === 'ranged' ? 'exotic_ranged_weapon' : 'exotic_melee_weapon';
         }
     }
 
