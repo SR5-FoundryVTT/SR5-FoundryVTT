@@ -15,6 +15,7 @@ import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
 import { CompileSpriteTest } from "@/module/tests/CompileSpriteTest";
 import { ComplexFormTest } from "@/module/tests/ComplexFormTest";
 import { SkillTest } from "@/module/tests/SkillTest";
+import { SR5Actor } from "@/module/actor/SR5Actor";
 import { SR5Item } from "@/module/item/SR5Item";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
@@ -979,6 +980,65 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(threading.data.level, 6);
         });
 
+        const modifier = (test: ComplexFormTest, name: string) =>
+            test.pool.changes.find(change => change.name === name)?.value;
+
+        it('takes the penalties of noise and the public grid, without the bonus for hot-sim', async () => {
+            const { actor, threading } = await createThreading();
+            threading.prepareBaseValues();
+            assert.isUndefined(modifier(threading, 'SR5.PublicGrid'));
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.Noise'));
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'));
+
+            await actor.update({ system: { situation_modifiers: { noise: { active: { value: -3 } } } } });
+            await actor.connectNetwork(await factory.createItem({ type: 'grid', system: { category: 'public' } }));
+            threading.prepareBaseValues();
+
+            assert.strictEqual(modifier(threading, 'SR5.PublicGrid'), -2);
+            assert.strictEqual(modifier(threading, 'SR5.ModifierTypes.Noise'), -3);
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'));
+            assert.isUndefined(modifier(threading, 'SR5.HotSim'));
+        });
+
+        it('takes a penalty when the user marks the target as being on another grid', async () => {
+            const { threading } = await createThreading();
+            const dialog = new TestDialog(threading);
+
+            try {
+                await dialog.render({ force: true });
+                const input = dialog.element.querySelector<HTMLInputElement>('input[name="test.data.sameGrid"]');
+                assert.exists(input);
+                assert.isTrue(input!.checked);
+
+                input!.checked = false;
+                dialog.applyFormData();
+                assert.strictEqual(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'), -2);
+            } finally {
+                await dialog.close();
+            }
+        });
+
+        it('compares the grids of the technomancer and the target', async () => {
+            const { actor, threading } = await createThreading();
+            const target = await factory.createActor({ type: 'character', system: { special: 'resonance' } }) as SR5Actor;
+            const publicGrid = await factory.createItem({ type: 'grid', system: { category: 'public' } });
+            const localGrid = await factory.createItem({ type: 'grid', system: { category: 'local' } });
+            threading.targets = [await target.getTokenDocument({ actorLink: true })];
+
+            await actor.connectNetwork(publicGrid);
+            await target.connectNetwork(localGrid);
+            threading.prepareBaseValues();
+            assert.isFalse(threading.data.sameGrid);
+            assert.isTrue(threading.data.sameGridDisabled);
+            assert.strictEqual(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'), -2);
+            assert.strictEqual(modifier(threading, 'SR5.PublicGrid'), -2);
+
+            await actor.connectNetwork(localGrid);
+            threading.prepareBaseValues();
+            assert.isTrue(threading.data.sameGrid);
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'));
+            assert.isUndefined(modifier(threading, 'SR5.PublicGrid'));
+        });
     });
 
     
