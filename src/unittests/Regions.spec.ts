@@ -3,6 +3,10 @@ import { getBlastCircleLayout, getBlastDamageAtDistance } from '../module/region
 import { getWeaponRangeCircleLayout } from '../module/regions/WeaponRangeOverlay';
 import { hasValidWeaponRanges } from '../module/tests/flows/WeaponRangeOverlayFlow';
 import { RangesTemplateType } from '../module/types/template/Weapon';
+import { BlastTemplateFlow } from '../module/tests/flows/BlastTemplateFlow';
+import { WeaponRangeOverlay } from '../module/regions/WeaponRangeOverlay';
+import { ShotgunTemplateFlow } from '../module/tests/flows/ShotgunTemplateFlow';
+import { SuppressiveFireTemplateFlow } from '../module/tests/flows/SuppressiveFireTemplateFlow';
 
 export const regionsTesting = (context: QuenchBatchContext) => {
     const { describe, it } = context;
@@ -17,7 +21,7 @@ export const regionsTesting = (context: QuenchBatchContext) => {
         };
 
         it('places each weapon range and modifier at cardinal positions', () => {
-            const layout = getWeaponRangeCircleLayout(ranges, 10, 'm');
+            const layout = getWeaponRangeCircleLayout(ranges, 10);
 
             assert.deepEqual(layout.map(circle => circle.radius), [50, 100, 200, 400]);
             assert.deepEqual(layout.map(circle => circle.borderLabel), [
@@ -93,6 +97,110 @@ export const regionsTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(getBlastDamageAtDistance(blast, 7.9), 2);
             assert.isUndefined(getBlastDamageAtDistance(blast, 8));
             assert.isUndefined(getBlastDamageAtDistance(blast, 9));
+        });
+    });
+
+    type PlacementOptions = Parameters<NonNullable<typeof canvas.regions>['placeRegion']>[1];
+
+    /** Record what a flow asks Foundry to place, without placing it. */
+    const recordPlacement = async (place: () => unknown) => {
+        const regions = canvas.regions as any;
+        let shape: any;
+        let options: any;
+        regions.placeRegion = (data: any, placementOptions: PlacementOptions) => {
+            shape = data.shapes[0];
+            options = placementOptions;
+            return Promise.resolve(null);
+        };
+        try {
+            await place();
+        } finally {
+            delete regions.placeRegion;
+        }
+        return { shape, options };
+    };
+
+    const blastHost = () => ({
+        actor: undefined,
+        item: { hasBlastTemplate: true, getBlastData: () => ({ radius: 10, dropoff: -2 }) },
+        data: { targetUuids: [] as string[], targetActorsUuid: [] as string[] },
+        targets: [] as TokenDocument[],
+    });
+
+    describe('Areas on a map in feet', () => {
+        /** Pixels of a length in meters, when a grid unit is a foot. */
+        const pixels = (meters: number) => meters / 0.3048 * canvas.dimensions!.distancePixels;
+        const event = { preventDefault: () => undefined, stopPropagation: () => undefined } as unknown as JQuery.Event;
+        const token = { x: 0, y: 0, width: 1, height: 1 } as TokenDocument;
+        const ranges: RangesTemplateType = {
+            short: { label: 'Short', distance: 5, modifier: 0 },
+            medium: { label: 'Medium', distance: 10, modifier: -1 },
+            long: { label: 'Long', distance: 20, modifier: -3 },
+            extreme: { label: 'Extreme', distance: 40, modifier: -6 },
+        };
+
+        /** Run a callback while the viewed scene is measured in feet. */
+        const inFeet = async (callback: () => unknown) => {
+            const grid = canvas.grid as { units: string };
+            const { units } = grid;
+            grid.units = 'ft';
+            try {
+                await callback();
+            } finally {
+                grid.units = units;
+            }
+        };
+
+        it('gives a blast its radius in meters', async function () {
+            if (!canvas.ready) { this.skip(); return; }
+            await inFeet(async () => {
+                const flow = new BlastTemplateFlow(blastHost() as any);
+                const { shape } = await recordPlacement(async () => flow.drawChatPreview());
+                assert.approximately(shape.radius, pixels(10), 0.01);
+            });
+        });
+
+        it('gives a shotgun its range and spread in meters', async function () {
+            if (!canvas.ready) { this.skip(); return; }
+            await inFeet(async () => {
+                const flow = new ShotgunTemplateFlow({ actor: { getToken: () => token }, data: { ranges, shotgunChoke: 'medium' } });
+                const { shape } = await recordPlacement(async () => flow.showPreview(event, ranges, 'medium'));
+                assert.approximately(shape.length, pixels(5), 0.01);
+                assert.approximately(shape.width, pixels(2), 0.01);
+            });
+        });
+
+        it('gives suppressive fire its width in meters', async function () {
+            if (!canvas.ready) { this.skip(); return; }
+            await inFeet(async () => {
+                const flow = new SuppressiveFireTemplateFlow({
+                    actor: { getToken: () => token },
+                    data: { fireMode: { suppression: true } as any, suppressiveFireWidth: 10 },
+                });
+                const { options } = await recordPlacement(async () => flow.showPreview(event, 10));
+
+                let cone: any;
+                const size = canvas.grid!.size;
+                options.onMove({ position: { x: pixels(20) + size / 2, y: size / 2 }, shape: { updateSource: (data: any) => { cone = data; } } });
+                assert.approximately(cone.radius, pixels(20), 0.01);
+                assert.approximately(cone.angle, 2 * Math.atan(5 / 20) * 180 / Math.PI, 0.01);
+            });
+        });
+
+        it('draws and labels weapon ranges in meters', async function () {
+            if (!canvas.ready) { this.skip(); return; }
+            await inFeet(() => {
+                const overlay = new WeaponRangeOverlay(ranges);
+                try {
+                    overlay.drawAt({ x: 0, y: 0 });
+                    const labels = overlay.children.filter((child): child is foundry.canvas.containers.PreciseText => 'text' in child);
+                    const short = labels.filter(({ text }) => text.startsWith('Short'));
+                    assert.deepEqual(short.map(({ text }) => text), Array(4).fill('Short: 5 m'));
+                    assert.approximately(Math.max(...short.map(({ position }) => position.x)), pixels(5), 0.01);
+                } finally {
+                    overlay.remove();
+                }
+            });
         });
     });
 };

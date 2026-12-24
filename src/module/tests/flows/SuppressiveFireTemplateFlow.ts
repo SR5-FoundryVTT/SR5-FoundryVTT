@@ -1,4 +1,5 @@
 import { TestDialogListener } from '../../apps/dialogs/TestDialog';
+import { Helpers } from '../../helpers';
 import { FireModeType } from '../../types/flags/ItemFlags';
 import { TestCreator } from '../TestCreator';
 
@@ -172,9 +173,10 @@ export class SuppressiveFireTemplateFlow {
     }
 
     #updateShape(shape: foundry.data.ConeShapeData, pointer: Point) {
+        const pixelsPerMeter = Helpers.getPixelsPerMeter();
         const distancePixels = Math.hypot(pointer.x - this.#base.x, pointer.y - this.#base.y);
-        const distance = Math.max(distancePixels / canvas.dimensions!.distancePixels, this.#width / 2);
-        const radius = distance * canvas.dimensions!.distancePixels;
+        const distance = Math.max(distancePixels / pixelsPerMeter, this.#width / 2);
+        const radius = distance * pixelsPerMeter;
         const angle = Math.atan2(pointer.y - this.#base.y, pointer.x - this.#base.x);
         const coneAngle = 2 * Math.atan((this.#width / 2) / distance) * 180 / Math.PI;
         shape.updateSource({

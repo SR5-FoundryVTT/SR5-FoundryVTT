@@ -330,6 +330,11 @@ export class Helpers {
         return multiplier ?? 1;
     }
 
+    /** How many pixels one meter takes up on the viewed scene. */
+    static getPixelsPerMeter(): number {
+        return canvas.dimensions!.distancePixels / Helpers.getMetersPerUnit(canvas.grid!.units);
+    }
+
     /** Convert a length to whole meters. */
     static convertLengthUnit(length: number, fromUnit: string): number {
         return Math.round(length * Helpers.getMetersPerUnit(fromUnit));

@@ -1,5 +1,6 @@
 import { TestDialogLike, TestDialogListener } from '../../apps/dialogs/TestDialog';
 import { SR5Actor } from '../../actor/SR5Actor';
+import { Helpers } from '../../helpers';
 import { SR5Item } from '../../item/SR5Item';
 import { getBlastCircleLayout, getBlastDamageAtDistance, BlastTemplateData } from '../../regions/BlastTemplate';
 import { getScatterDirectionAngle, getScatterLaunchAngle, SCATTER_DIRECTIONS } from '../../rules/ScatterRules';
@@ -246,7 +247,7 @@ export class BlastTemplateFlow {
                 type: 'circle',
                 x: 0,
                 y: 0,
-                radius: (blast?.radius || 1) * canvas.dimensions.distancePixels,
+                radius: (blast?.radius || 1) * Helpers.getPixelsPerMeter(),
                 gridBased: false,
             }],
             elevation: {bottom: null, top: null, topInclusive: null},
@@ -321,7 +322,7 @@ export class BlastTemplateFlow {
         if (!this.#blastData || !this.#graphics || !this.#overlay || !canvas.dimensions) return;
 
         const scale = canvas.dimensions.uiScale;
-        const layout = getBlastCircleLayout(this.#blastData, canvas.dimensions.distancePixels);
+        const layout = getBlastCircleLayout(this.#blastData, Helpers.getPixelsPerMeter());
         const graphics = this.#graphics.clear();
         this.#overlay.position.set(this.#center.x, this.#center.y);
 
@@ -350,7 +351,7 @@ export class BlastTemplateFlow {
 
         if (!this.canScatter || !this.#blastData || !canvas.dimensions) return;
 
-        const arrowLength = canvas.dimensions.distancePixels * SCATTER_ARROW_LENGTH;
+        const arrowLength = Helpers.getPixelsPerMeter() * SCATTER_ARROW_LENGTH;
         const source = this.test.actor?.getActiveTokens(true)[0];
         const launchAngle = getScatterLaunchAngle(this.#center, source?.center);
 
@@ -398,6 +399,7 @@ export class BlastTemplateFlow {
 
         if (!this.#blastData || this.#blastData.dropoff >= 0 || !this.#overlay) return;
 
+        const metersPerUnit = Helpers.getMetersPerUnit(canvas.grid!.units);
         for (const token of canvas.tokens?.placeables ?? []) {
             if (!token.visible || !token.renderable) continue;
 
@@ -406,7 +408,7 @@ export class BlastTemplateFlow {
                 this.#center,
                 token.center,
             ], {}).distance;
-            const damage = getBlastDamageAtDistance(this.#blastData, distance);
+            const damage = getBlastDamageAtDistance(this.#blastData, distance * metersPerUnit);
             if (damage === undefined) continue;
 
             const label = this.#overlay.addChild(this.#createBlastLabel());
