@@ -1102,6 +1102,7 @@
         "RightClickToClear": "Click droit pour effacer",
         "Ritual": {
             "Anchored": "Ancré",
+            "Lodge": "Indice de la loge",
             "MaterialLink": "Lien matériel",
             "Minion": "Serviteur",
             "Spell": "Sort",
@@ -1516,6 +1517,7 @@
             "MissingSkillOnActor": "Le personnage selectionné ne connait pas cette compétence",
             "NegativeLimitValue": "Les valeurs des limites doivent être supérieures à 0",
             "RitualNotConcluded": "Le Rituel a échoué. En attente du jeu du rituel pour déterminer le drain.",
+            "RitualInvalidForce": "La Force du rituel est invalide ou supérieure à l'indice de la loge.",
             "RitualNotEnoughReagents": "Pas assez de réactifs offerts.",
             "SkillAlreadyExists": "La compétence {name} existe déjà sur l'acteur {actorName} ({actorUuid}). Utilisez chaque nom de compétence une seule fois par catégorie.",
             "SkillCantBeDefault": "Cette compétence ne peut pas être lancée sans l'avoir apprise",
@@ -1523,6 +1525,9 @@
             "NoActorCreatePermission": "Vous n'avez pas la permission de créer des acteurs."
         },
         "Tooltips": {
+            "Ritual": {
+                "Lodge": "Indice de la loge magique utilisée pour le rituel. Laisser vide pour ne pas vérifier"
+            },
             "RangedAttack": {
                 "ShowSuppressiveFireTemplate": "Placer le cône de tir de suppression",
                 "ShowShotgunTemplate": "Placer le cône de chevrotine",

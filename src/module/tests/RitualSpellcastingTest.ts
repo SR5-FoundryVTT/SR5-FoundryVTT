@@ -14,6 +14,9 @@ interface RitualSpellcastingTestData extends SuccessTestData {
     drain: number
     drainDamage: DamageType
 
+    // Rating of the lodge used, as described on SR5#296 'Set up the foundation'. Empty when it isn't known.
+    lodge?: number | null
+
     // Reagent value as described on SR5#296 'Give the offering'
     reagents: number
 
@@ -115,12 +118,14 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
 
     /**
      * Don't abort execution as there might be some reason users would want to allow 'invalid' values.
+     *
+     * Without a lodge rating, only the Force itself can be checked.
      */
     warnAboutInvalidForce() {
         const force = Number(this.data.force);
+        const lodgeRating = Number(this.data.lodge ?? force);
 
-        //currently we don't check for the lodge, so we always allow it
-        if (!RitualRules.validForce(force, force)) {
+        if (!RitualRules.validForce(force, lodgeRating)) {
             ui.notifications?.warn('SR5.Warnings.RitualInvalidForce', {localize: true});
         }
     }

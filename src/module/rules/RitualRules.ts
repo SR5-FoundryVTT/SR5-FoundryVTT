@@ -54,7 +54,7 @@ export const RitualRules = {
     /**
      * Determine if the chosen force is valid for the given lodge rating.
      * 
-     * See SR5#300 'Ritual Spellcasting' Step 4.
+     * See SR5#296 'Set up the foundation'.
      * 
      * @param force The force value.
      * @param lodgeRating The lodge rating value.

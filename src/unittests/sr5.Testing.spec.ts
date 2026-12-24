@@ -841,6 +841,41 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             }
         });
 
+        it('warns when Force is higher than the lodge rating', async () => {
+            const warning = 'SR5.Warnings.RitualInvalidForce';
+
+            const lowLodge = await createRitual({ force: 6, lodge: 3 });
+            lowLodge.prepareBaseValues();
+            assert.include(await collectWarnings(() => { lowLodge.validateBaseValues(); }), warning);
+
+            const equalLodge = await createRitual({ force: 6, lodge: 6 });
+            equalLodge.prepareBaseValues();
+            assert.notInclude(await collectWarnings(() => { equalLodge.validateBaseValues(); }), warning);
+
+            const unknownLodge = await createRitual({ force: 6 });
+            unknownLodge.prepareBaseValues();
+            assert.notInclude(await collectWarnings(() => { unknownLodge.validateBaseValues(); }), warning);
+        });
+
+        it('takes the lodge rating from the dialog', async () => {
+            const ritual = await createRitual({ force: 6 });
+            const dialog = new TestDialog(ritual);
+
+            try {
+                await dialog.render({ force: true });
+                const input = dialog.element.querySelector<HTMLInputElement>('input[name="test.data.lodge"]');
+                assert.exists(input);
+                assert.strictEqual(input!.value, '');
+
+                input!.value = '3';
+                const warnings = await collectWarnings(() => { dialog.applyFormData(); });
+                assert.strictEqual(ritual.data.lodge, 3);
+                assert.include(warnings, 'SR5.Warnings.RitualInvalidForce');
+            } finally {
+                await dialog.close();
+            }
+        });
+
     });
 
     

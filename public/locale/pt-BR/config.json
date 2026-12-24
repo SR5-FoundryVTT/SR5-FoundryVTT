@@ -1606,6 +1606,7 @@
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {
             "Anchored": "Ancorado",
+            "Lodge": "Nível da Estância",
             "MaterialLink": "Vínculo material",
             "Minion": "Servo",
             "Spell": "Feitiço",
@@ -2150,6 +2151,7 @@
             },
             "Ritual": {
                 "Force": "Força do ritual",
+                "Lodge": "Nível da estância mágica usada no ritual. Deixe em branco para não verificar",
                 "ReagentDrams": "Dracmas de reagentes usados para alterar a drenagem"
             },
             "SituationalModifier": {
@@ -2307,7 +2309,7 @@
             "PreparationForceTooHigh": "A Força do preparado é inválida ou maior que o dobro do seu atributo Magia.",
             "PreparationNotConcluded": "O preparado ainda não está pronto. Deixe a Força dele resistir primeiro.",
             "PreparationTriggerTimeTooLong": "O gatilho de tempo está além da potência do preparado em horas. Ele será ativado antes do previsto.",
-            "RitualInvalidForce": "A força do ritual é inválida ou maior do que a nível do seu alojamento.",
+            "RitualInvalidForce": "A força do ritual é inválida ou maior do que o nível da sua estância mágica.",
             "RitualNotConcluded": "Ritual incompleto. Aguarde o ritual se opor à conjuração para determinar o dreno.",
             "RitualNotEnoughReagents": "Não foram oferecidos reagentes suficientes.",
             "SkillAlreadyExists": "A perícia {name} já existe no ator {actorName} ({actorUuid}). Use cada nome de perícia apenas uma vez por categoria.",
