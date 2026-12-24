@@ -35,7 +35,7 @@ export const RitualRules = {
      * 
      * See SR5#296 and general Drain Rules.
      * 
-     * @param hits The amount of hits of the opposing ritual
+     * @param hits The amount of hits of the ritual leader, which decide the damage type
      * @param drain The drain for the ritual
      * @param magic The magic attribute level of the ritual leader
      */

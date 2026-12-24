@@ -168,7 +168,7 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
         if (!this.actor) return DataDefaults.createData('damage');
 
         this.data.drain = RitualRules.drainValue(opposingHits, this.data.reagents, this.data.force);
-        this.data.drainDamage = RitualRules.calcDrainDamage(opposingHits, this.data.drain, this.actor.getAttribute('magic').value);
+        this.data.drainDamage = RitualRules.calcDrainDamage(this.hits.value, this.data.drain, this.actor.getAttribute('magic').value);
         this.data.drainReady = true;
     }
 

@@ -11,6 +11,7 @@ import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysi
 import { TestDialog } from "../module/apps/dialogs/TestDialog";
 import { DrainTest } from "@/module/tests/DrainTest";
 import { FadeTest } from "@/module/tests/FadeTest";
+import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -774,6 +775,46 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             await fade.processResults();
             assert.strictEqual(fade.data.modifiedFade.type.value, 'stun');
         });
+    });
+
+    describe('Ritual spellcasting', () => {
+        const createRitual = async (data: { force: number, reagents?: number, lodge?: number }) => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: { special: 'magic', attributes: { magic: { base: 6 } } }
+            });
+            return new RitualSpellcastingTest(
+                { ...TestCreator._minimalTestData(), ...data }, { actor }, { showMessage: false, showDialog: false }
+            );
+        };
+
+        const collectWarnings = async (callback: () => unknown): Promise<string[]> => {
+            const notifications = ui.notifications as any;
+            const warnings: string[] = [];
+            notifications.warn = (message: string) => { warnings.push(message); };
+            try {
+                await callback();
+            } finally {
+                delete notifications.warn;
+            }
+            return warnings;
+        };
+
+        it('takes the Drain type from the hits of the leader and the value from the opposing hits', async () => {
+            const ritual = await createRitual({ force: 4 });
+            ritual.prepareBaseValues();
+
+            ritual.hits.value = 8;
+            ritual.calcDrain(1);
+            assert.strictEqual(ritual.data.drainDamage.type.value, 'physical');
+            assert.strictEqual(ritual.data.drainDamage.value, 2);
+
+            ritual.hits.value = 3;
+            ritual.calcDrain(7);
+            assert.strictEqual(ritual.data.drainDamage.type.value, 'stun');
+            assert.strictEqual(ritual.data.drainDamage.value, 14);
+        });
+
     });
 
     
