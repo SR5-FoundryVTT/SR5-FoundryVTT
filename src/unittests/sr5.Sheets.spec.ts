@@ -12,6 +12,7 @@ import { SheetFlow } from '@/module/flows/SheetFlow';
 import { Helpers } from '@/module/helpers';
 import { SR5Item } from '@/module/item/SR5Item';
 import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { SR5TestFactory } from './utils';
 
 const { renderTemplate } = foundry.applications.handlebars;
@@ -309,6 +310,52 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
                     .map(action => `${file.split('/v2/')[1]}: ${action}`);
             }));
             assert.deepEqual(unhandled.flat(), []);
+        });
+    });
+
+    describe('Key bindings', () => {
+        const withBinding = async (key: string, heldKeys: string[], run: () => Promise<void> | void) => {
+            const getBindings = game.keybindings.get.bind(game.keybindings);
+            const { downKeys } = game.keyboard!;
+            game.keybindings.get = () => [{ key, modifiers: [] }];
+            game.keyboard!.downKeys = new Set(heldKeys);
+            try {
+                await run();
+            } finally {
+                game.keybindings.get = getBindings;
+                game.keyboard!.downKeys = downKeys;
+            }
+        };
+
+        it('change a quantity by more with a rebound key', async () => {
+            const item = await factory.createItem({ type: 'equipment', system: { technology: { quantity: 30 } } });
+
+            await withBinding('KeyQ', ['KeyQ'], async () => SheetFlow.addToQuantity(item, new PointerEvent('click')));
+            assert.strictEqual(item.system.technology.quantity, 50);
+            await withBinding('KeyQ', ['KeyQ'], async () => SheetFlow.removeFromQuantity(item, new PointerEvent('click')));
+            assert.strictEqual(item.system.technology.quantity, 30);
+            await withBinding('KeyQ', [], async () => SheetFlow.addToQuantity(item, new PointerEvent('click')));
+            assert.strictEqual(item.system.technology.quantity, 31, 'the key is not held');
+        });
+
+        it('change a quantity by more with the default keys', async () => {
+            const item = await factory.createItem({ type: 'equipment', system: { technology: { quantity: 30 } } });
+
+            await withBinding('shiftKey', [], async () => SheetFlow.addToQuantity(item, new PointerEvent('click', { shiftKey: true })));
+            assert.strictEqual(item.system.technology.quantity, 50);
+        });
+
+        it('hide the test dialog and post an item card with a rebound key', async () => {
+            const event = new PointerEvent('click');
+
+            await withBinding('KeyQ', ['KeyQ'], () => {
+                assert.isTrue(TestCreator.shouldHideDialog(event));
+                assert.isTrue(TestCreator.shouldPostItemDescription(event));
+            });
+            await withBinding('KeyQ', [], () => {
+                assert.isFalse(TestCreator.shouldHideDialog(event));
+                assert.isFalse(TestCreator.shouldPostItemDescription(event));
+            });
         });
     });
 

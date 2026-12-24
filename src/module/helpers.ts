@@ -626,6 +626,19 @@ export class Helpers {
     }
 
     /**
+     * Check if the user holds a key bound to an action of the system.
+     *
+     * The default keys are named after flags of the event, like shiftKey. A key chosen by the user is stored
+     * as its key code instead and can need modifiers.
+     */
+    static isKeybindingHeld(action: string, event: Event): boolean {
+        const keyboard = game.keyboard!;
+        const isModifierHeld = (modifier: string) => keyboard.isModifierActive(modifier as 'SHIFT');
+        return game.keybindings.get(SYSTEM_NAME, action).some(({ key, modifiers }) =>
+            event[key] === true || (keyboard.downKeys.has(key) && !!modifiers?.every(isModifierHeld)));
+    }
+
+    /**
      * Ask user for confirmation if something should be permanantly deleted.
      * @param options.askForConfirmation Wheter not actually ask. This is a unittest switch.
      */
