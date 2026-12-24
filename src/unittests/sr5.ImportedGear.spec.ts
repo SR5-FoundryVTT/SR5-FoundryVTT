@@ -7,6 +7,8 @@ import { CombatSpellDefenseTest } from '../module/tests/CombatSpellDefenseTest';
 import { BonusHelper } from '../module/apps/itemImport/helper/BonusHelper';
 import type { DocCreateData } from '../module/apps/itemImport/helper/BonusConstant';
 import type { BonusSchema } from '../module/apps/itemImport/schema/BonusSchema';
+import { QualityParser } from '../module/apps/itemImport/parser/quality/QualityParser';
+import { QualityParser as ActorQualityParser } from '../module/apps/actorImport/itemImporter/bioImport/QualityParser';
 
 const text = (value: string) => ({ _TEXT: value });
 
@@ -16,6 +18,16 @@ const withBonus = (type: Item.ConfiguredSubType, bonus: object, system: object =
     BonusHelper.addBonus(source as unknown as DocCreateData, bonus as BonusSchema);
     return source as Item.CreateData;
 };
+
+class TestQualityParser extends QualityParser {
+    protected override async getFolder() { return { id: null } as unknown as Folder; }
+}
+
+/** Import a quality of a Chummer character that a compendium already has. */
+class TestActorQualityParser extends ActorQualityParser {
+    constructor(private readonly entry: Item.CreateData) { super(); }
+    protected override async getItemFromCompendium() { return foundry.utils.deepClone(this.entry) as any; }
+}
 
 /**
  * Tests involving what imported gear, qualities, powers and implants do for a character.
@@ -54,6 +66,87 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(actor.system.track.stun.max, 11);
             assert.strictEqual(actor.system.track.physical.max, 9);
             assert.strictEqual(actor.system.track.physical.overflow.max, 6);
+        });
+    });
+
+    describe('Qualities with levels', () => {
+        /** A quality as the compendium import creates it. */
+        const compendiumEntry = async (data: object) => {
+            const { folder: _folder, ...source } = await new TestQualityParser().Parse({
+                id: text('7f2ddbd1-4b4c-4e1b-9a3f-5a5a4d4c3b2a'),
+                name: text('#QUENCH'),
+                category: text('Positive'),
+                karma: text('6'),
+                ...data,
+            } as never, 'Quality') as Item.CreateData;
+            return source as Item.CreateData;
+        };
+
+        /** The same quality on a Chummer character. Chummer only writes levels above 1. */
+        const characterQuality = async (entry: Item.CreateData, extra: string | null) => {
+            const [quality] = await new TestActorQualityParser(entry).parseItems({
+                name: '#QUENCH', extra, bp: '6', qualitytype_english: 'Positive',
+            } as never);
+            return quality as Item.CreateData;
+        };
+
+        /** The dice a character with these items adds to resisting a combat spell. */
+        const spellResistance = async (item: Item.CreateData) => {
+            const actor = await createCharacter([item]);
+            const spell = await factory.createItem({
+                type: 'spell',
+                system: { category: 'combat', type: 'mana', action: { test: 'SpellCastingTest', opposed: { test: 'CombatSpellDefenseTest' } } },
+            });
+            const cast = (await TestCreator.fromItem(spell, actor, { showDialog: false, showMessage: false }))!;
+            const data = await CombatSpellDefenseTest._getOpposedActionTestData(cast.data, actor, '');
+            const defense = new CombatSpellDefenseTest(data as any, { actor }, { showDialog: false, showMessage: false });
+            defense.effects.applyAllEffects();
+            // Only changes made by effects have a source.
+            return defense.pool.changes.filter(change => change.source).reduce((dice, { value }) => dice + value, 0);
+        };
+
+        it('adds one die for each level of Magic Resistance', async function () {
+            this.timeout(20000);
+            const entry = await compendiumEntry({ limit: text('4'), bonus: { spellresistance: text('1') } });
+
+            assert.strictEqual(await spellResistance(entry), 1, 'dragged from the compendium');
+            assert.strictEqual(await spellResistance(await characterQuality(entry, null)), 1, 'level 1');
+            assert.strictEqual(await spellResistance(await characterQuality(entry, ' 3')), 3, 'level 3');
+        });
+
+        it('multiplies each bonus of a quality with levels', async () => {
+            const entry = await compendiumEntry({ limit: text('2'), bonus: {
+                specificskill: [
+                    { name: text('Perception'), bonus: text('1') },
+                    { name: text('Assensing'), bonus: text('1') },
+                ],
+                conditionmonitor: { physical: text('1') },
+            } });
+            const quality = await characterQuality(entry, ' 2');
+            const actor = await createCharacter([quality], { attributes: { body: { base: 4 } } });
+
+            assert.strictEqual(actor.system.track.physical.max, 12);
+            assert.lengthOf(quality.effects as unknown[], 3);
+        });
+
+        it('counts a penalty that already names the level once', async () => {
+            const entry = await compendiumEntry({ limit: text('3'), bonus: { mentallimit: text('-Rating') } });
+            const base = (await createCharacter([])).system.limits.mental.value;
+
+            for (const [extra, level] of [[null, 1], [' 3', 3]] as const) {
+                const actor = await createCharacter([await characterQuality(entry, extra)]);
+                assert.strictEqual(actor.system.limits.mental.value, base - level, `level ${level}`);
+            }
+        });
+
+        it('keeps the bonus of a quality without levels', async () => {
+            const base = (await createCharacter([])).system.limits.mental.value;
+            for (const limit of [{}, { limit: text('False') }]) {
+                const entry = await compendiumEntry({ ...limit, bonus: { mentallimit: text('1') } });
+                const quality = await characterQuality(entry, null);
+                assert.strictEqual((quality.system as Item.SystemOfType<'quality'>).rating, 0);
+                assert.strictEqual((await createCharacter([quality])).system.limits.mental.value, base + 1);
+            }
         });
     });
 };

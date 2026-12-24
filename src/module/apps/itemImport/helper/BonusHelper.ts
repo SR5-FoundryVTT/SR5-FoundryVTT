@@ -144,15 +144,29 @@ export class BonusHelper {
         });
     }
 
-    public static addBonus(sheet: BC.DocCreateData, bonus?: BonusSchema, options: { onlyForWireless?: boolean } = {}): void {
+    /**
+     * Add a Chummer bonus to an item, as effects.
+     *
+     * @param options.onlyForWireless Apply the effects only while the item is wireless
+     * @param options.perRating The item has the bonus once for each point of its rating
+     */
+    public static addBonus(sheet: BC.DocCreateData, bonus?: BonusSchema, options: { onlyForWireless?: boolean, perRating?: boolean } = {}): void {
         if (!bonus) return;
         const start = sheet.effects?.length ?? 0;
         this.addEffects(sheet, bonus);
-        if (options.onlyForWireless) {
-            for (const effect of sheet.effects?.slice(start) ?? []) {
-                effect.system ??= {};
-                effect.system.onlyForWireless = true;
-            }
+        for (const effect of sheet.effects?.slice(start) ?? []) {
+            effect.system ??= {};
+            if (options.onlyForWireless) effect.system.onlyForWireless = true;
+            if (options.perRating) this.multiplyByRating(sheet, effect);
+        }
+    }
+
+    /** Multiply what an effect adds by the rating of its item, unless its value already depends on the rating. */
+    private static multiplyByRating(sheet: BC.DocCreateData, effect: BC.AECreateData) {
+        const rating = this.normalizeValue(sheet, 'Rating');
+        for (const change of IH.getArray(effect.system?.changes)) {
+            const value = String(change.value);
+            if (change.type === 'add' && !value.includes(rating)) change.value = `(${value}) * ${rating}`;
         }
     }
 
