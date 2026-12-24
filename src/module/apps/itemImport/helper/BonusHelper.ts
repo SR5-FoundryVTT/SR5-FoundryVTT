@@ -176,7 +176,7 @@ export class BonusHelper {
                 this.createEffect(
                     sheet, {
                         system: {
-                            changes: [{ key: "system.modifiers.physical_overflow_track", value: cm.overflow._TEXT, type: 'override' }],
+                            changes: [{ key: "system.modifiers.physical_overflow_track", value: cm.overflow._TEXT }],
                         },
                     },
                 );
@@ -186,7 +186,7 @@ export class BonusHelper {
                 this.createEffect(
                     sheet, {
                         system: {
-                            changes: [{ key: "system.modifiers.physical_track", value: cm.physical._TEXT, type: 'override' }],
+                            changes: [{ key: "system.modifiers.physical_track", value: cm.physical._TEXT }],
                         },
                     },
                 );
@@ -196,7 +196,7 @@ export class BonusHelper {
                 this.createEffect(
                     sheet, {
                         system: {
-                            changes: [{ key: "system.modifiers.stun_track", value: cm.stun._TEXT, type: 'override' }],
+                            changes: [{ key: "system.modifiers.stun_track", value: cm.stun._TEXT }],
                         },
                     }
                 );
