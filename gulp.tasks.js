@@ -2,6 +2,7 @@
 const fs = require('fs-extra');
 const path = require('path');
 const { finished } = require('stream/promises');
+const { setTimeout: wait } = require('timers/promises');
 
 // Sass
 const gulpsass = require('gulp-sass')(require('sass'));
@@ -99,25 +100,49 @@ async function watch(env) {
     // Absolute folders only: chokidar doesn't throttle globs and never releases deleted relative folders.
     function watchCopy(sourceRoot, outputRoot) {
         const watcher = gulp.watch(path.resolve(sourceRoot));
-        const copy = async (sourcePath) => {
-            const relativePath = path.relative(path.resolve(sourceRoot), path.resolve(sourcePath));
-            if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
-                throw new Error(`Refusing to copy watched path outside ${sourceRoot}: ${sourcePath}`);
-            }
-            await fs.copy(sourcePath, path.resolve(destFolder, outputRoot, relativePath), { overwrite: true });
-        };
-        const remove = async (sourcePath) => {
-            const relativePath = path.relative(path.resolve(sourceRoot), path.resolve(sourcePath));
-            if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
-                throw new Error(`Refusing to remove watched path outside ${sourceRoot}: ${sourcePath}`);
-            }
-            await fs.remove(path.resolve(destFolder, outputRoot, relativePath));
-        };
-        const run = (operation) => (sourcePath) => operation(sourcePath).catch((error) => console.error(error));
+        const changedAgain = new Map();
 
-        watcher.on('add', run(copy));
-        watcher.on('change', run(copy));
-        watcher.on('unlink', run(remove));
+        const mirror = async (sourcePath, delay = 100) => {
+            // Let the change finish: chokidar doesn't report further ones within 50 ms.
+            await wait(delay);
+            try {
+                const relativePath = path.relative(path.resolve(sourceRoot), path.resolve(sourcePath));
+                if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+                    throw new Error(`Refusing to mirror watched path outside ${sourceRoot}: ${sourcePath}`);
+                }
+                const targetPath = path.resolve(destFolder, outputRoot, relativePath);
+                if (await fs.pathExists(sourcePath)) {
+                    await fs.ensureDir(path.dirname(targetPath));
+                    // fs.copy deletes the old copy first and loses it when the source can't be read.
+                    await fs.copyFile(sourcePath, targetPath);
+                } else {
+                    await fs.remove(targetPath);
+                }
+            } catch (error) {
+                // Another program may be using the file.
+                if (delay < 1000) await mirror(sourcePath, delay * 2);
+                else console.error(error);
+            }
+        };
+
+        // Git deletes and rewrites the files it changes, so chokidar can report an 'unlink' for a file that is back already.
+        // Every event therefore mirrors the current state of the file, and never twice at the same time.
+        const sync = async (sourcePath) => {
+            if (changedAgain.has(sourcePath)) {
+                changedAgain.set(sourcePath, true);
+                return;
+            }
+
+            do {
+                changedAgain.set(sourcePath, false);
+                await mirror(sourcePath);
+            } while (changedAgain.get(sourcePath));
+            changedAgain.delete(sourcePath);
+        };
+
+        watcher.on('add', sync);
+        watcher.on('change', sync);
+        watcher.on('unlink', sync);
         return watcher;
     }
 
