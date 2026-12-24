@@ -31,6 +31,8 @@ interface RitualSpellcastingTestData extends SuccessTestData {
  * Ritual Spellcasting uses the default Success Test, Opposed Test and Followup Flow.
  */
 export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestData> {
+    // The offering suggested last, to tell it apart from an amount the user has entered.
+    private suggestedReagents?: number;
 
     override _prepareData(data: DeepPartial<RitualSpellcastingTestData>, options: Partial<TestOptions>): RitualSpellcastingTestData {
         const prepared = super._prepareData(data, options);
@@ -147,10 +149,12 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
     }
 
     /**
-     * For rituals reagents must match the force of the ritual at a minimum.
+     * Suggest the smallest valid offering, which follows Force until the user enters another amount.
      */
     prepareReagents() {
-        this.data.reagents = RitualRules.deriveReagents(this.data.force, this.data.reagents);
+        const { force, reagents } = this.data;
+        if (reagents == null || reagents === this.suggestedReagents) this.data.reagents = force;
+        this.suggestedReagents = force;
     }
 
     /**
@@ -162,7 +166,6 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
         // Lower from more to less explicit values being given.
         // Don't let force go below one.
         data.force = Math.max(data.force || 1, 1);
-        data.reagents ||= data.force;
     }
 
     /**

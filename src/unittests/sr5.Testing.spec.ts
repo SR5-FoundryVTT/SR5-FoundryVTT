@@ -876,6 +876,43 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             }
         });
 
+        it('reduces Drain only for complete extra offerings', async () => {
+            const drainFor = { 3: 6, 4: 6, 5: 6, 7: 6, 8: 5 };
+            for (const [drams, drain] of Object.entries(drainFor)) {
+                const ritual = await createRitual({ force: 4, reagents: Number(drams) });
+                ritual.prepareBaseValues();
+                ritual.calcDrain(3);
+
+                assert.strictEqual(ritual.data.reagents, Number(drams));
+                assert.strictEqual(ritual.data.drain, drain, `${drams} drams`);
+            }
+        });
+
+        it('warns about an offering below Force', async () => {
+            const warning = 'SR5.Warnings.RitualNotEnoughReagents';
+
+            const ritual = await createRitual({ force: 4, reagents: 3 });
+            ritual.prepareBaseValues();
+            assert.include(await collectWarnings(() => { ritual.validateBaseValues(); }), warning);
+
+            ritual.data.reagents = 4;
+            ritual.prepareBaseValues();
+            assert.notInclude(await collectWarnings(() => { ritual.validateBaseValues(); }), warning);
+        });
+
+        it('offers reagents equal to Force until the user changes them', async () => {
+            const ritual = await createRitual({ force: 4 });
+            ritual.prepareBaseValues();
+            assert.strictEqual(ritual.data.reagents, 4);
+
+            const dialog = new TestDialog(ritual, [], {});
+            dialog._updateData({ 'test.data.force': 6, 'test.data.reagents': 4 });
+            assert.strictEqual(ritual.data.reagents, 6);
+
+            dialog._updateData({ 'test.data.force': 6, 'test.data.reagents': 13 });
+            dialog._updateData({ 'test.data.force': 5, 'test.data.reagents': 13 });
+            assert.strictEqual(ritual.data.reagents, 13);
+        });
     });
 
     

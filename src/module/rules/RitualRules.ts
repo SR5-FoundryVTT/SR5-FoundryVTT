@@ -24,6 +24,8 @@ export const RitualRules = {
      * See SR5#296 'Seal the ritual'
      * 
      * @param hits The amount of hits of the opposing ritual
+     * @param reagents Drams offered. Each full Force worth of drams beyond the first lowers the drain by one.
+     * @param force The force of the ritual
      */
     drainValue: (hits: number, reagents: number, force: number): number => {
         const reduction = Math.max(Math.floor(reagents / force) - 1, 0);
@@ -73,19 +75,5 @@ export const RitualRules = {
         }
 
         return force <= reagents;
-    },
-
-    /**
-     * Reagents used must either match force exactly or be a multiple of force.
-     * 
-     * See SR5#296 'Give the offering'
-     * @param force 
-     */
-    deriveReagents: (force: number, reagents: number): number => {
-        if (reagents <= force) return force;
-
-        const remainder = reagents % force;
-        if (remainder > 0) return reagents - remainder + force;
-        else return reagents;
     }
 }
