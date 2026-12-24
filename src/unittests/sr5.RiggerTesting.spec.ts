@@ -1,5 +1,5 @@
 import { TestCreator } from "@/module/tests/TestCreator";
-import { SR5TestFactory } from "./utils";
+import { RiggerTestFactory } from "./RiggerTestFactory";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { SR5 } from '@/module/config';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
@@ -9,7 +9,7 @@ import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import { DataDefaults } from '@/module/data/DataDefaults';
 
 export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
-    const factory = new SR5TestFactory();
+    const factory = new RiggerTestFactory();
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
@@ -21,45 +21,11 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
     const testOptions = { showDialog: false, showMessage: false };
 
-    const createDriver = async () => {
-        const actor = await factory.createActor({ type: 'character',
-            system: {
-                attributes: {
-                    intuition: { base: 5, },
-                    reaction: { base: 3, },
-                    agility: { base: 3, },
-                    logic: { base: 5, }
-                },
-                skills: {
-                    active: {
-                        gunnery: { base: 5, attribute: 'agility' },
-                        pilot_ground_craft: { base: 5, attribute: 'reaction' },
-                        perception: { base: 4, attribute: 'intuition' },
-                        sneaking: { base: 4, attribute: 'agility' }
-                    }
-                },
-                matrix: {
-                    hot_sim: true,
-                    vr: true,
-                    running_silent: false,
-                },
-                values: {
-                    control_rig_rating: { base: 3 },
-                }
-            }
-        });
-
-        const gunnery = actor.items.get(actor.system.skills.active.gunnery?.id);
-        await gunnery?.update({ system: { skill: { rating: 5 }}});
-        const pilot_ground_craft = actor.items.get(actor.system.skills.active.pilot_ground_craft?.id);
-        await pilot_ground_craft?.update({ system: { skill: { rating: 5 }} });
-        const perception = actor.items.get(actor.system.skills.active.perception?.id);
-        await perception?.update({ system: { skill: { rating: 4 }} });
-        const sneaking = actor.items.get(actor.system.skills.active.sneaking?.id);
-        await sneaking?.update({ system: { skill: { rating: 4 }} });
-        
-        return actor;
-    }
+    const createDriver = async (skills: Record<string, number> = {}) => factory.createRigger({
+        controlRig: 3,
+        skills: { gunnery: 5, pilot_ground_craft: 5, perception: 4, sneaking: 4, ...skills },
+        system: { matrix: { hot_sim: true, vr: true, running_silent: false } },
+    });
 
     const createVehicle = async () => {
         return await factory.createActor({ type: 'vehicle',
@@ -275,13 +241,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         });
 
         it('Injects driver rigging attributes and skills via getRollData/getSkill/getAttribute on jumpIn without mutating non-rigging skills', async () => {
-            const driver = await createDriver();
-            const spellcasting = driver.items.get(driver.system.skills.active.spellcasting?.id);
-            await spellcasting?.update({ system: { skill: { rating: 6 } } });
-            const sneaking = driver.items.get(driver.system.skills.active.sneaking?.id);
-            await sneaking?.update({ system: { skill: { rating: 3 } } });
-            const ewar = driver.items.get(driver.system.skills.active.electronic_warfare?.id);
-            await ewar?.update({ system: { skill: { rating: 4 } } });
+            const driver = await createDriver({ spellcasting: 6, sneaking: 3, electronic_warfare: 4 });
+            assert.equal(driver.getSkill('spellcasting')?.value, 6);
 
             const vehicle = await factory.createActor({
                 type: 'vehicle',
@@ -725,17 +686,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         });
 
         it('Isolates weapon-specific Targeting autosoft to the matching weapon without mutating drone system skills', async () => {
-            const drone = await factory.createActor({
-                type: 'vehicle',
-                system: {
-                    isDrone: true,
-                    controlMode: 'autopilot',
-                    vehicle_stats: {
-                        pilot: { base: 3 },
-                        sensor: { base: 3 }
-                    }
-                }
-            });
+            const drone = await factory.createDrone({ skills: { gunnery: 0 } });
 
             await drone.createEmbeddedDocuments('Item', [
                 {
