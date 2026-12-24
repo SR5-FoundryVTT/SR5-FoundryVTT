@@ -224,5 +224,24 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
             for (const [exported, expected] of grades)
                 assert.deepEqual(await importWare(exported), expected, exported.grade);
         });
+
+        it('counts the Essence of modifications once', async () => {
+            // Chummer adds the Essence of the modifications to the implant they sit in.
+            const modification = { name: '#QUENCH mod', capacity: '[1]', owncost: '1,200', avail: '4', children: null };
+            const standard = await importWare({
+                grade: 'Standard', ess: '0.20', owncost: '1,000', avail: '2',
+                children: { cyberware: { ...modification, grade: 'Standard', ess: '0.10' } },
+            });
+            assert.strictEqual(standard.essence, 0.2);
+
+            const alpha = await importWare({
+                grade: 'Alphaware', ess: '0.24', owncost: '1,200', avail: '4',
+                children: { cyberware: [
+                    { ...modification, grade: 'Alphaware', ess: '0.08' },
+                    { ...modification, grade: 'Alphaware', ess: '0.08' },
+                ] },
+            });
+            assert.strictEqual(alpha.essence, 0.24);
+        });
     });
 };
