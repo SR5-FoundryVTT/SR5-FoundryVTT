@@ -42,6 +42,7 @@ export class CharacterPrep {
         SkillsPrep.prepareSkills(system);
 
         ItemPrep.prepareArmor(system, items);
+        ItemPrep.prepareControlRig(system, items);
 
         MatrixPrep.prepareMatrix(system, items);
 

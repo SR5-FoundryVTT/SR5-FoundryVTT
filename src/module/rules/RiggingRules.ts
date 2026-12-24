@@ -322,6 +322,28 @@ export class RiggingRules {
         return this.isRiggerInterfaceModName(options.fallbackName);
     }
 
+    static readonly CONTROL_RIG_SOURCE_IDS = new Set([
+        '16b45886-2916-48eb-aea5-ecb74da835bd', // Control Rig (SR5 p. 452)
+        '35203a28-d5fa-477f-b2e1-fd6b00aa6649', // Vehicle Control Rig (2050 p. 203)
+    ]);
+
+    static readonly CONTROL_RIG_ENGLISH_NAMES = new Set([
+        'control rig',
+        'vehicle control rig',
+        'vehicle control rig (2050)',
+    ]);
+
+    /**
+     * Determine whether an item is the implant that lets a character jump into vehicles.
+     */
+    static isControlRig(item: SR5Item): boolean {
+        if (!item.isType('cyberware')) return false;
+
+        const { sourceid, name } = item.system.importFlags ?? {};
+        return this.CONTROL_RIG_SOURCE_IDS.has(sourceid?.trim().toLowerCase() ?? '')
+            || this.CONTROL_RIG_ENGLISH_NAMES.has((name || item.name).trim().toLowerCase());
+    }
+
     /**
      * Resolve the target skill key for an autosoft program.
      * Uses item.system.skill if explicitly set, otherwise infers from autosoftType.
