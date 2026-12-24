@@ -1,4 +1,5 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
+import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5BaseActorSheet } from '@/module/actor/sheets/SR5BaseActorSheet';
 import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
 import { KarmaManager } from '@/module/apps/actor/KarmaManager';
@@ -7,6 +8,7 @@ import { ReputationManager } from '@/module/apps/actor/ReputationManager';
 import { TestDialog } from '@/module/apps/dialogs/TestDialog';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import { SR5 } from '@/module/config';
+import { FLAGS } from '@/module/constants';
 import { SR5ActiveEffect } from '@/module/effect/SR5ActiveEffect';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { Helpers } from '@/module/helpers';
@@ -242,6 +244,30 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assert.notInclude(html.textContent, 'fire');
         });
 
+        it('show the picture of the actor in the devices of a network', async () => {
+            const scene = new CONFIG.Scene.documentClass({ name: '#QUENCH', tokens: [{
+                name: 'Camera', actorLink: false, texture: { src: 'icons/svg/mystery-man.svg' },
+            }] });
+            const actor = new SR5Actor<'vehicle'>(
+                { type: 'vehicle', name: 'Camera', img: 'icons/svg/eye.svg' },
+                { parent: scene.tokens.contents[0] },
+            );
+            const getSetting = game.settings.get.bind(game.settings);
+            Object.defineProperty(game.settings, 'get', {
+                value: (namespace: 'core', key: 'uiConfig') =>
+                    (key as string) === FLAGS.ShowTokenNameForChatOutput || getSetting(namespace, key),
+                configurable: true,
+            });
+            try {
+                assert.strictEqual(Helpers.getChatSpeakerImg(actor), 'icons/svg/mystery-man.svg');
+                const html = parse(await renderTemplate(
+                    SheetFlow.templateBase('list-items/slaved_icon/item'), { item: actor },
+                ));
+                assert.strictEqual(html.querySelector('img')!.getAttribute('src'), 'icons/svg/eye.svg');
+            } finally {
+                delete (game.settings as { get?: unknown }).get;
+            }
+        });
     });
 
     describe('Effect sheets', () => {
