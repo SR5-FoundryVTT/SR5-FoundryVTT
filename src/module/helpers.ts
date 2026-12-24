@@ -441,6 +441,7 @@ export class Helpers {
             if (document instanceof TokenDocument) {
                 if (!document.actor) continue;
                 documents.push(document.actor);
+                continue;
             }
 
             // Inform about unexpected document types.

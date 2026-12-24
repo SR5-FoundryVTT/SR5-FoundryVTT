@@ -161,5 +161,24 @@ export const shadowrunOpposedCallInMessageActionTesting = (context: QuenchBatchC
             });
             assert.deepEqual(rolled, [actors[1].id]);
         });
+
+        it('are found through their tokens without an error in the log', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const scene = await factory.createScene({ tokens: [{ name: '#QUENCH', actorId: actor.id, x: 0, y: 0 }] } as any);
+            const token = scene.tokens.contents[0];
+            const againstData = createAgainstData();
+            againstData.targetUuids = [token.uuid];
+            const errors: unknown[] = [];
+            const logError = console.error;
+            console.error = (...args: unknown[]) => { errors.push(args[0]); };
+
+            try {
+                const documents = await Helpers.getTestTargetDocuments(againstData);
+                assert.deepEqual(documents.map(({ uuid }) => uuid), [token.actor!.uuid]);
+            } finally {
+                console.error = logError;
+            }
+            assert.deepEqual(errors, []);
+        });
     });
 };
