@@ -244,4 +244,36 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(alpha.essence, 0.24);
         });
     });
+
+    describe('Unarmed bonuses', () => {
+        const strike = { base: 0, attribute: 'strength', type: { base: 'stun', value: 'stun' } };
+        const shock = { base: 8, type: { base: 'stun', value: 'stun' }, element: { base: 'electricity', value: 'electricity' } };
+
+        /** The damage of an unarmed attack by a character with this item. */
+        const attack = async (item: Item.CreateData, damage: object) => {
+            const actor = await createCharacter([item], { attributes: { strength: { base: 3 } } }) as SR5Actor;
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                name: '#QUENCH', type: 'weapon',
+                system: { category: 'melee', action: { test: 'MeleeAttackTest', skill: 'unarmed_combat', attribute: 'agility', damage } },
+            } as Item.CreateData]) as SR5Item[];
+            const test = (await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false }))!;
+            await test._prepareExecution();
+            return { type: test.data.damage.type.value, value: test.data.damage.value };
+        };
+        const boneLacing = () => withBonus('cyberware', { unarmeddv: text('1'), unarmeddvphysical: null }, { technology: { equipped: true } });
+
+        it('deals Physical damage with bone lacing', async () => {
+            assert.deepEqual(await attack(boneLacing(), strike), { type: 'physical', value: 4 });
+        });
+
+        it('leaves the Stun damage of shock gloves alone', async () => {
+            assert.strictEqual((await attack(boneLacing(), shock)).type, 'stun');
+        });
+
+        it('changes nothing for Killing Hands, which lets the adept choose', async () => {
+            const killingHands = withBonus('adept_power', { unarmeddvphysical: null }, { level: 1 });
+            assert.isEmpty(killingHands.effects as unknown[]);
+            assert.deepEqual(await attack(killingHands, strike), { type: 'stun', value: 3 });
+        });
+    });
 };

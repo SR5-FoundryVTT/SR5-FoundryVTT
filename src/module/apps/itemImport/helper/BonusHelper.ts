@@ -14,6 +14,10 @@ export class BonusHelper {
         Manipulation: 'spell_manipulation',
     };
 
+    /** Physical for the character's own strikes. Weapons like shock gloves don't use Strength and keep their type. */
+    private static readonly unarmedDamageType =
+        "@affected.data.damage.attribute == 'strength' ? 'physical' : @affected.data.damage.type.value";
+
     /** Chummer's base ground movement multipliers, which a percent bonus scales. */
     private static readonly movementRates = { walk: 2, run: 4 } as const;
 
@@ -401,13 +405,18 @@ export class BonusHelper {
             }
         }
 
-        for (const [key, value] of [['data.damage', bonus.unarmeddv], ['data.damage.ap', bonus.unarmedap]] as const) {
+        for (const [key, value, type] of [
+            ['data.damage', bonus.unarmeddv?._TEXT, 'add'],
+            ['data.damage.ap', bonus.unarmedap?._TEXT, 'add'],
+            // Without a bonus it's Killing Hands, whose adept chooses between Stun and Physical.
+            ['data.damage.type.value', bonus.unarmeddv && 'unarmeddvphysical' in bonus && this.unarmedDamageType, 'override'],
+        ] as const) {
             if (!value) continue;
 
             this.createEffect(
                 sheet, {
                     system: {
-                        changes: [{ key, value: value._TEXT, target: 'unarmed_filter' }],
+                        changes: [{ key, value, type, target: 'unarmed_filter' }],
                         targets: [{ id: 'unarmed_filter', applyTo: 'test_all', conditions: [
                             { type: 'skills', mode: 'include', values: ['unarmed_combat'] },
                             { type: 'categories', mode: 'include', values: ['attack_melee'] },
