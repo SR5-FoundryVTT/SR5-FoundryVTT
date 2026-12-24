@@ -29,7 +29,7 @@ export class FadeTest extends SuccessTest<FadeTestData> {
             prepared.modifiedFade = foundry.utils.duplicate(prepared.incomingFade);
         // This test is part of either a standalone test or created with its own data (i.e. edge reroll).
         } else {
-            prepared.incomingFade = prepared.incomingFade ?? DataDefaults.createData('damage');
+            prepared.incomingFade ??= DataDefaults.createData('damage', { type: { base: 'stun', value: 'stun' } });
             prepared.modifiedFade = foundry.utils.duplicate(prepared.incomingFade);
         }
 
@@ -99,6 +99,7 @@ export class FadeTest extends SuccessTest<FadeTestData> {
         ModifiableValue.calcTotal(this.data.incomingFade, { min: 0 });
 
         // The total already includes a value entered by the user. Keeping that override would also undo the hits.
+        this.data.modifiedFade = foundry.utils.duplicate(this.data.incomingFade) as DamageType;
         this.data.modifiedFade.base = this.data.incomingFade.value;
         this.data.modifiedFade.changes = [];
     }

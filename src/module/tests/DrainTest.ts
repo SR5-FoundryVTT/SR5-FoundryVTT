@@ -35,7 +35,7 @@ export class DrainTest extends SuccessTest<DrainTestData> {
             prepared.modifiedDrain = foundry.utils.duplicate(prepared.incomingDrain);
         // This test is part of either a standalone test or created with its own data (i.e. edge reroll).
         } else {
-            prepared.incomingDrain = prepared.incomingDrain ?? DataDefaults.createData('damage');
+            prepared.incomingDrain ??= DataDefaults.createData('damage', { type: { base: 'stun', value: 'stun' } });
             prepared.modifiedDrain = foundry.utils.duplicate(prepared.incomingDrain);
         }
 

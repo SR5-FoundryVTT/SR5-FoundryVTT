@@ -735,6 +735,45 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(restoredFade.data.modifiedFade.value, 5);
         });
 
+        /** Choose a damage type in the rendered dialog, as a user would. */
+        const chooseDamageType = async (test: SuccessTest, type: string) => {
+            const dialog = new TestDialog(test);
+            try {
+                await dialog.render({ force: true });
+                const select = Array.from(dialog.element.querySelectorAll('select'))
+                    .find(element => Array.from(element.options).some(option => option.value === 'physical'));
+                assert.exists(select);
+                assert.strictEqual(select!.value, 'stun');
+                select!.value = type;
+                dialog.applyFormData();
+            } finally {
+                await dialog.close();
+            }
+        };
+
+        it('applies the damage type chosen in the dialog', async () => {
+            const drain = createDrain();
+            await chooseDamageType(drain, 'physical');
+            await drain.processResults();
+            assert.strictEqual(drain.data.modifiedDrain.type.value, 'physical');
+
+            const fade = createFade();
+            await chooseDamageType(fade, 'physical');
+            await fade.processResults();
+            assert.strictEqual(fade.data.modifiedFade.type.value, 'physical');
+        });
+
+        it('deals Stun when rolled without a spell or complex form', async () => {
+            const drain = createDrain();
+            drain.calculateBaseValues();
+            await drain.processResults();
+            assert.strictEqual(drain.data.modifiedDrain.type.value, 'stun');
+
+            const fade = createFade();
+            fade.calculateBaseValues();
+            await fade.processResults();
+            assert.strictEqual(fade.data.modifiedFade.type.value, 'stun');
+        });
     });
 
     
