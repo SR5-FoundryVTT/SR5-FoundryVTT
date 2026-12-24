@@ -3328,8 +3328,7 @@
                 "OnlyAllFilteredUsed": "This effect will only apply for tests matching all selections",
                 "OnlyFilteredUsed": "This effect will only apply for tests matching at least one selection",
                 "OnlyForItemTest": "Only affect test of parent item",
-                "OnlyForWireless": "This effect will apply only for items that have wireless enabled",
-                "PriorityFieldDisabled": "Custom priority is not supported at this time"
+                "OnlyForWireless": "This effect will apply only for items that have wireless enabled"
             },
             "Item": {
                 "ActionCategories": "Select action categories to use instead of the test's default categories. Using Active Effects you can use categories to modify test values",

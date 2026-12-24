@@ -6,6 +6,7 @@ import { NuyenManager } from '@/module/apps/actor/NuyenManager';
 import { ReputationManager } from '@/module/apps/actor/ReputationManager';
 import { TestDialog } from '@/module/apps/dialogs/TestDialog';
 import { NetworkManager } from '@/module/apps/NetworkManager';
+import { SR5ActiveEffect } from '@/module/effect/SR5ActiveEffect';
 import { Helpers } from '@/module/helpers';
 import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
 import { SR5TestFactory } from './utils';
@@ -183,6 +184,42 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assert.deepEqual(sin.system.networks, []);
         });
 
+    });
+
+    describe('Effect sheets', () => {
+        const createEffect = async (multiplyPriority: number | null) => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 3 } } } });
+            const target = foundry.utils.randomID();
+            await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Priority',
+                system: {
+                    targets: [{ id: target, applyTo: 'actor', name: '' }],
+                    changes: [
+                        { target, key: 'system.attributes.body', type: 'add', value: '1' },
+                        { target, key: 'system.attributes.body', type: 'multiply', value: '2', priority: multiplyPriority },
+                    ],
+                },
+            }] as ActiveEffect.CreateData[]);
+            return { actor, effect: actor.effects.contents[0] as SR5ActiveEffect };
+        };
+
+        it('apply changes in the order of their priority', async () => {
+            const { actor: standard } = await createEffect(null);
+            assert.strictEqual(standard.system.attributes.body.value, 7, 'multiplied first');
+
+            const { actor: custom } = await createEffect(30);
+            assert.strictEqual(custom.system.attributes.body.value, 8, 'multiplied last');
+        });
+
+        it('offer the priority without calling it unsupported', async () => {
+            const { effect } = await createEffect(30);
+            const sheet = await renderApp(effect.sheet as foundry.applications.sheets.ActiveEffectConfig);
+
+            const input = sheet.element.querySelector<HTMLInputElement>('[name="system.changes.1.priority"]')!;
+            assert.strictEqual(input.value, '30');
+            assert.isFalse(input.disabled);
+            assert.isUndefined(input.dataset.tooltip);
+        });
     });
 
     describe('Templates', () => {
