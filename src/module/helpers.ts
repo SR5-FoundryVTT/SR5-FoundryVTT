@@ -252,7 +252,7 @@ export class Helpers {
     }
 
     /**
-     * Measure the distance between two tokens on the canvas in length units,
+     * Measure the distance between the centers of two tokens of a scene in length units,
      * factoring in both 2D distance and 3D elevation difference.
      *
      * Depending on the scene distance unit the result will be converted.
@@ -264,17 +264,18 @@ export class Helpers {
      * @returns Distance in scene distance unit
      */
     static measureTokenDistance(tokenOrigin: TokenDocument, tokenDest: TokenDocument): number {
-        if (!canvas || !canvas.ready || !canvas.scene || !canvas.grid) return 0;
-
-        if (!tokenOrigin || !tokenDest) return 0;
+        const scene = tokenOrigin?.parent;
+        if (!scene || !tokenDest) return 0;
 
         // 2d coordinates and distance
-        const origin2D = canvas.grid.getCenterPoint({ x: tokenOrigin.x, y: tokenOrigin.y });
-        const dest2D = canvas.grid.getCenterPoint({ x: tokenDest.x, y: tokenDest.y });
+        const { x: originX, y: originY } = tokenOrigin.getCenterPoint();
+        const { x: destX, y: destY } = tokenDest.getCenterPoint();
+        const origin2D = { x: originX, y: originY };
+        const dest2D = { x: destX, y: destY };
 
         // Use gridSpace to measure in grids instead of distance. This will give results parity to FoundryVTTs canvas ruler.
         // all three declare the same signature, so measure through one of them no matter the scene's grid type.
-        const grid = canvas.grid as foundry.grid.SquareGrid;
+        const grid = scene.grid as foundry.grid.SquareGrid;
         const distanceInGridUnits2D = grid.measurePath([origin2D, dest2D]);
 
         // 3d coordinates and distance
@@ -286,8 +287,7 @@ export class Helpers {
 
         const distanceInGridUnits3D = Math.round(Helpers.measurePointDistance(origin3D, dest3D));
 
-        const sceneUnit = canvas.scene.grid.units;
-        return Helpers.convertLengthUnit(distanceInGridUnits3D, sceneUnit);
+        return Helpers.convertLengthUnit(distanceInGridUnits3D, grid.units);
     }
 
     /**

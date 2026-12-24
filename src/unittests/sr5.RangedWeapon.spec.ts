@@ -1,5 +1,6 @@
 import { SR5TestFactory } from './utils';
 import { SR5Item } from '../module/item/SR5Item';
+import { Helpers } from '../module/helpers';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 /**
@@ -27,6 +28,24 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
         return item;
     };
 
+    describe('Distance between tokens', () => {
+        /** Measure from a token on the first square to another one. */
+        const measure = (grid: { distance: number, units: string }, target: { x: number, y?: number, width?: number, height?: number }) => {
+            const token = { y: 0, width: 1, height: 1 };
+            const scene = new CONFIG.Scene.documentClass({
+                name: '#QUENCH',
+                grid: { type: CONST.GRID_TYPES.SQUARE, size: 100, ...grid },
+                tokens: [{ ...token, x: 0 }, { ...token, ...target }],
+            });
+            const [origin, destination] = scene.tokens.contents;
+            return Helpers.measureTokenDistance(origin, destination);
+        };
+
+        it('is measured to the center of a large token', () => {
+            assert.strictEqual(measure({ distance: 1, units: 'm' }, { x: 1000 }), 10);
+            assert.strictEqual(measure({ distance: 1, units: 'm' }, { x: 1000, y: -200, width: 5, height: 5 }), 12);
+        });
+    });
 
     describe('Handle recoil, recoil compensation and recoil modifier', () => {
         it('Item recoil compensation', async () => {
