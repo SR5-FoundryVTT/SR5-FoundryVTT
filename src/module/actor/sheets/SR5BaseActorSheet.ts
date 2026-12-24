@@ -231,18 +231,15 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
     private readonly expandedSkills = new Set<string>();
 
+    /** Remove the hooks this sheet listens to while it is open. */
+    #removeHooks?: () => void;
+
     constructor(...args: ConstructorParameters<typeof ActorSheetV2>) {
         super(...args);
 
         // Preselect default inventory.
         this.selectedInventory = this.actor.defaultInventory.name;
         this._setInventoryVisibility(true);
-
-        // List to when a combatant is created for this actor to enable the roll initiative button
-        Hooks.on("createCombatant", this._updateInitiativeButton.bind(this));
-
-        // Listen to when a combatant is deleted for this actor to disable the roll initiative button
-        Hooks.on("deleteCombatant", this._updateInitiativeButton.bind(this));
     }
 
     private _updateInitiativeButton() {
@@ -2182,6 +2179,15 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     override async _onFirstRender(context, options) {
         await super._onFirstRender(context, options);
 
+        // Initiative can only be rolled while the actor is a combatant.
+        const updateInitiativeButton = this._updateInitiativeButton.bind(this);
+        Hooks.on('createCombatant', updateInitiativeButton);
+        Hooks.on('deleteCombatant', updateInitiativeButton);
+        this.#removeHooks = () => {
+            Hooks.off('createCombatant', updateInitiativeButton);
+            Hooks.off('deleteCombatant', updateInitiativeButton);
+        };
+
         this._createContextMenu(this._getItemListContextOptions.bind(this), "[data-item-id][data-context-menu='item']", {
             hookName: "getItemListContextOptions",
             jQuery: false,
@@ -2203,6 +2209,12 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             fixed: true,
         });
     }
+
+    protected override _onClose(...args: Parameters<ActorSheetV2['_onClose']>) {
+        super._onClose(...args);
+        this.#removeHooks?.();
+    }
+
     _getSkillListContextOptions() {
         return [
             SheetFlow._getSourceContextOption(),

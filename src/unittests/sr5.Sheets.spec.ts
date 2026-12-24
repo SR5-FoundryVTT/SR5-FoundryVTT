@@ -163,6 +163,24 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assert.isTrue(isListed());
         });
 
+        it('stop listening for combatants once closed', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const count = () => (Hooks.events.createCombatant?.length ?? 0) + (Hooks.events.deleteCombatant?.length ?? 0);
+            const before = count();
+
+            const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+            assert.strictEqual(count(), before + 2);
+            await sheet.render();
+            assert.strictEqual(count(), before + 2, 'rendering again adds none');
+
+            await wait(250);
+            await sheet.close({ animate: false });
+            assert.strictEqual(count(), before);
+
+            await sheet.render({ force: true });
+            assert.strictEqual(count(), before + 2, 'a sheet opened again listens again');
+        });
+
     });
 
     describe('Item sheets', () => {
