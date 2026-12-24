@@ -3647,7 +3647,7 @@
             "NoActorCreatePermission": "You do not have permission to create actors.",
             "NoFireModeConfigured": "Ranged weapon has no firemode configured. Will use single shot.",
             "OnlyGMCanDoThis": "Only a GM user can do this",
-            "OverAutosoftSlots": "Autosoft program slots exceeded for this drone",
+            "OverAutosoftSlots": "This drone runs more programs than it has slots for",
             "OverSharingLimit": "Loaded autosofts exceed RCC Sharing capacity",
             "PreparationDepleted": "This preparation has no potency remaining. Its spell has been lost.",
             "PreparationForceTooHigh": "Preparation force is invalid or greater than twice your Magic rating.",

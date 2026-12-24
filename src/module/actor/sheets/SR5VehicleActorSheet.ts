@@ -21,7 +21,6 @@ interface VehicleSheetDataFields extends MatrixActorSheetData {
         maxSlots: number;
         runningCount: number;
         isOverSlots: boolean;
-        runningAutosofts: SR5Item[];
     };
 }
 
@@ -86,14 +85,12 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         data.isVehicle = true;
 
         const maxSlots = RiggingRules.getMaxAutosoftSlots(this.actor);
-        const runningAutosofts = RiggingRules.getRunningLocalAutosofts(this.actor);
-        const runningCount = runningAutosofts.length;
+        const runningCount = RiggingRules.getRunningPrograms(this.actor).length;
 
         data.autosoftInfo = {
             maxSlots,
             runningCount,
-            isOverSlots: runningCount > maxSlots,
-            runningAutosofts
+            isOverSlots: runningCount > maxSlots
         };
 
         return data;

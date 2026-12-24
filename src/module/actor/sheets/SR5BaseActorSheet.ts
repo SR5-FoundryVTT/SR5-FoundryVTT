@@ -1625,7 +1625,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
         if (this.actor.isType('vehicle')) {
             const maxSlots = RiggingRules.getMaxAutosoftSlots(this.actor);
-            const runningCount = RiggingRules.getRunningLocalAutosofts(this.actor).length;
+            const runningCount = RiggingRules.getRunningPrograms(this.actor).length;
             return `(${runningCount}/${maxSlots})`;
         }
 

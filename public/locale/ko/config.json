@@ -3647,7 +3647,7 @@
             "NoActorCreatePermission": "액터를 생성할 권한이 없습니다.",
             "NoFireModeConfigured": "원거리 무기에 사격방식 설정이 없습니다. 단발로 사격합니다.",
             "OnlyGMCanDoThis": "GM 유저만 가능",
-            "OverAutosoftSlots": "이 드론의 오토소프트 슬롯 용량을 초과했습니다",
+            "OverAutosoftSlots": "이 드론은 슬롯 수보다 많은 프로그램을 실행하고 있습니다",
             "OverSharingLimit": "탑재된 오토소프트가 RCC 공유 한도를 초과했습니다",
             "PreparationDepleted": "이 조제물의 효력이 남아 있지 않습니다. 저장된 주문은 사라졌습니다.",
             "PreparationForceTooHigh": "조제물 강도가 유효하지 않거나 마법 등급의 2배를 초과합니다.",

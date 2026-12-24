@@ -3650,7 +3650,7 @@
             "NoActorCreatePermission": "Você não tem permissão para criar atores.",
             "NoFireModeConfigured": "A arma à distância não tem modo de disparo configurado. Usará Tiro Simples.",
             "OnlyGMCanDoThis": "Somente um Mestre pode fazer isso",
-            "OverAutosoftSlots": "Slots de programa Autosoft excedidos para este drone",
+            "OverAutosoftSlots": "Este drone executa mais programas do que os slots que tem",
             "OverSharingLimit": "Autosofts carregados excedem a capacidade do RCC",
             "PreparationDepleted": "Esta preparação não tem mais potência. Seu feitiço foi perdido.",
             "PreparationForceTooHigh": "A Força da preparação é inválida ou maior que o dobro do seu atributo Magia.",

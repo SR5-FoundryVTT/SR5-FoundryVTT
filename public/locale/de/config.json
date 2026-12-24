@@ -3647,7 +3647,7 @@
             "NoActorCreatePermission": "Du hast keine Berechtigung, Akteure zu erstellen.",
             "NoFireModeConfigured": "Fernwaffe hat keinen Feuermodus konfiguriert. Verwende Einzelfeuer.",
             "OnlyGMCanDoThis": "Nur ein GM-Benutzer kann dies tun",
-            "OverAutosoftSlots": "Autosoft-Programmplätze für diese Drohne überschritten",
+            "OverAutosoftSlots": "Diese Drohne führt mehr Programme aus, als sie Plätze hat",
             "OverSharingLimit": "Geladene Autosofts überschreiten RCC-Zugriffskapazität",
             "PreparationDepleted": "Diese Vorbereitung hat keine Wirkkraft mehr. Der Zauber ist verloren.",
             "PreparationForceTooHigh": "Stärke der Vorbereitung ist ungültig oder größer als das Doppelte deiner Magie-Stufe.",

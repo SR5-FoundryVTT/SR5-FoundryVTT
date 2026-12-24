@@ -208,8 +208,8 @@ export class RiggingRules {
     }
 
     /**
-     * Calculate maximum local autosoft slots for a drone.
-     * SR5 CRB pg 269: Drones have autosoft program slots equal to ceil(Device Rating / 2) [or ceil(Pilot / 2)].
+     * Calculate how many programs a drone can run at once: half of its Device Rating, which is its Pilot rating.
+     * Autosofts and cyberprograms share these slots. SR5#269 'Autosofts'
      */
     static getMaxAutosoftSlots(drone: SR5Actor): number {
         if (!drone.isType('vehicle')) return 0;
@@ -218,14 +218,18 @@ export class RiggingRules {
     }
 
     /**
-     * Get running/equipped local autosofts on a drone actor.
+     * Get all programs a drone runs itself, each of them uses one of its slots.
+     */
+    static getRunningPrograms(drone: SR5Actor): SR5Item<'program'>[] {
+        if (!drone.isType('vehicle')) return [];
+        return (drone.itemsForType.get('program') ?? []).filter(item => item.isEquipped());
+    }
+
+    /**
+     * Get the autosofts a drone runs itself.
      */
     static getRunningLocalAutosofts(drone: SR5Actor): SR5Item<'program'>[] {
-        if (!drone.isType('vehicle')) return [];
-        const programs = (drone.itemsForType.get('program') || []).filter(item => item.isType('program'));
-        return programs.filter(item => {
-            return item.system.type === 'autosoft' && item.isEquipped();
-        });
+        return this.getRunningPrograms(drone).filter(({ system }) => system.type === 'autosoft');
     }
 
     /**

@@ -103,8 +103,8 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             assert.isEmpty(await collectWarnings(() => attackWith(rifle, drone)));
         });
 
-        it("doesn't warn when a rigger fires it", async () => {
-            const rigger = await factory.createRigger({ skills: { gunnery: 4 } });
+        it("doesn't warn when a rigger fires it untrained", async () => {
+            const rigger = await factory.createRigger();
             const drone = await factory.createDrone({ system: { controlMode: 'remote', driver: rigger.uuid } });
             const rifle = await factory.createWeapon(drone);
 
@@ -198,6 +198,28 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
 
             assert.notEqual(copiedRcc.uuid, rcc.uuid);
             assert.lengthOf(RiggingRules.getLoadedRCCAutosofts(copiedRcc), 1);
+        });
+    });
+
+    describe('The program slots of a drone', () => {
+        it('are used by every running program', async () => {
+            // Pilot 3 has two slots.
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'stealth');
+            await factory.createItem({
+                type: 'program',
+                name: 'Encryption',
+                system: { type: 'common_program', technology: { equipped: true } }
+            }, { parent: drone } as Item.ConstructionContext);
+            await factory.createItem({
+                type: 'program',
+                name: 'Armor',
+                system: { type: 'hacking_program', technology: { equipped: false } }
+            }, { parent: drone } as Item.ConstructionContext);
+            await withSheet(drone, element => { assert.notInclude(element.textContent, '3 / 2'); });
+
+            await drone.items.getName('Armor')!.update({ system: { technology: { equipped: true } } });
+            await withSheet(drone, element => { assert.include(element.textContent, '3 / 2'); });
         });
     });
 
