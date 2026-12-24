@@ -1,6 +1,25 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SpiritParser } from '../module/apps/itemImport/parser/metatype/SpiritParser';
 import { Metatype } from '../module/apps/itemImport/schema/MetatypeSchema';
+import { CritterParser } from '../module/apps/itemImport/parser/metatype/CritterParser';
+
+class TestCritterParser extends CritterParser {
+    public override getSystem(jsonData: Metatype) {
+        return super.getSystem(jsonData);
+    }
+}
+
+/** A Chummer critter entry. Movement rates are given for ground, water and air. */
+function critter(overrides: Record<string, string>): Metatype {
+    const values: Record<string, string> = {
+        name: 'Critter', category: 'Mundane Critters',
+        bodmin: '4', agimin: '3', reamin: '4', strmin: '4',
+        wilmin: '3', logmin: '2', intmin: '4', chamin: '3',
+        edgmin: '3', essmin: '6', essmax: '6', inimin: '8',
+        ...overrides,
+    };
+    return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { _TEXT: value }])) as unknown as Metatype;
+}
 
 class TestSpiritParser extends SpiritParser {
     public override getSystem(jsonData: Metatype) {
@@ -30,6 +49,30 @@ export const spiritParserTesting = (context: QuenchBatchContext) => {
     const { describe, it } = context;
     const assert: Chai.AssertStatic = context.assert;
     const parser = new TestSpiritParser();
+
+    describe('Movement', () => {
+        const movementOf = (jsonData: Metatype) => {
+            const system = new TestCritterParser().getSystem(jsonData);
+            const actor = new CONFIG.Actor.documentClass({ name: '#QUENCH', type: 'character', system } as Actor.CreateData<'character'>);
+            const { walk, run } = (actor.system as Actor.SystemOfType<'character'>).movement;
+            return [walk.value, run.value];
+        };
+
+        it('uses the rates of the critter', () => {
+            // Dog and Horse (SR5 p. 402)
+            assert.deepEqual(movementOf(critter({ walk: '2/1/0', run: '8/0/0' })), [6, 24]);
+            assert.deepEqual(movementOf(critter({ agimin: '5', walk: '3/1/0', run: '10/0/0' })), [15, 50]);
+        });
+
+        it('keeps the usual rates when Chummer gives none', () => {
+            assert.deepEqual(movementOf(critter({})), [6, 12]);
+        });
+
+        it('uses the rates in water or air for a critter that does not walk', () => {
+            assert.deepEqual(movementOf(critter({ walk: '0/3/0', run: '0/8/0' })), [9, 24]);
+            assert.deepEqual(movementOf(critter({ walk: '0/0/2', run: '0/0/6' })), [6, 18]);
+        });
+    });
 
     describe('Spirit attributes', () => {
         it('lets Essence follow Force when Chummer gives an Essence range of 0 to F', () => {

@@ -64,7 +64,10 @@ export abstract class MetatypeParserBase<TResult extends ('character' | 'spirit'
     }
 
     /**
-     * Applies movement values from metatype walk/run/sprint fields to actor movement base values.
+     * Applies the walk and run rates of a metatype as differences to the default rates of x2 and x4
+     * that actors are prepared with, and its sprint increase.
+     *
+     * Chummer lists rates for ground, water and air. Critters that don't move on the ground use the next one.
      */
     protected applyMovement(
         system: ReturnType<typeof this.getBaseSystem>,
@@ -72,13 +75,11 @@ export abstract class MetatypeParserBase<TResult extends ('character' | 'spirit'
     ) {
         if (!('movement' in system)) return;
 
-        if (jsonData.walk)
-            system.movement.walk.base = Number(jsonData.walk._TEXT.split('/')[0] ?? 0);
+        const getRate = (field: { _TEXT: string }) => field._TEXT.split('/').map(Number).find(rate => rate > 0) ?? 0;
 
-        if (jsonData.run)
-            system.movement.run.base = Number(jsonData.run._TEXT.split('/')[0] ?? 0);
-
-        system.movement.sprint = Number(jsonData.sprint?._TEXT.split('/')[0] ?? 0);
+        if (jsonData.walk) system.modifiers.walk = getRate(jsonData.walk) - 2;
+        if (jsonData.run) system.modifiers.run = getRate(jsonData.run) - 4;
+        if (jsonData.sprint) system.movement.sprint = getRate(jsonData.sprint);
     }
 
     /**
