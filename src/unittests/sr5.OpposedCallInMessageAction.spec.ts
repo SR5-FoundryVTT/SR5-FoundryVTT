@@ -6,6 +6,9 @@ import { SR5TestFactory } from './utils';
 import { OpposedSummonSpiritTest } from '@/module/tests/OpposedSummonSpiritTest';
 import { OpposedCompileSpriteTest } from '@/module/tests/OpposedCompileSpriteTest';
 import { OpposedTestData } from '@/module/tests/OpposedTest';
+import { OpposedTest } from '@/module/tests/OpposedTest';
+import { ResistTestDataFlow } from '@/module/tests/flows/ResistTestDataFlow';
+import { SuccessTest } from '@/module/tests/SuccessTest';
 
 type OpposedCallInClass = typeof OpposedSummonSpiritTest | typeof OpposedCompileSpriteTest;
 
@@ -116,4 +119,47 @@ export const shadowrunOpposedCallInMessageActionTesting = (context: QuenchBatchC
             });
         });
     }
+
+    describe('Several targets', () => {
+        /** Run a message action for two actors, of which the first gives no test data. */
+        const rolledBy = async (run: (testClass: typeof SuccessTest, actors: SR5Actor[]) => Promise<void>) => {
+            const actors = [await factory.createActor({ type: 'character' }), await factory.createActor({ type: 'character' })];
+            const rolled: (string | null | undefined)[] = [];
+            const prepare = (_againstData: unknown, document: SR5Actor) =>
+                Promise.resolve(document.id === actors[0].id ? undefined : createOpposedTestData('OpposedTest', 'SuccessTest'));
+
+            class RecordingTest extends OpposedTest {
+                static override _getOpposedActionTestData = prepare as any;
+                static override _getResistActionTestData = prepare as any;
+                override execute() {
+                    rolled.push(this.source?.id);
+                    return Promise.resolve(this);
+                }
+            }
+
+            await run(RecordingTest as unknown as typeof SuccessTest, actors);
+            return { rolled, actors };
+        };
+        const options = { showDialog: false, showMessage: false };
+
+        it('get their opposed test after one without data', async () => {
+            const getTargets = Helpers.getOpposedTestTargets;
+            try {
+                const { rolled, actors } = await rolledBy(async (testClass, targets) => {
+                    Helpers.getOpposedTestTargets = () => Promise.resolve(targets);
+                    await testClass.executeMessageAction(createAgainstData(), 'test-message-id', options);
+                });
+                assert.deepEqual(rolled, [actors[1].id]);
+            } finally {
+                Helpers.getOpposedTestTargets = getTargets;
+            }
+        });
+
+        it('get their resist test after one without data', async () => {
+            const { rolled, actors } = await rolledBy(async (testClass, targets) => {
+                await ResistTestDataFlow.executeMessageAction(testClass, createAgainstData() as any, 'test-message-id', targets, options);
+            });
+            assert.deepEqual(rolled, [actors[1].id]);
+        });
+    });
 };

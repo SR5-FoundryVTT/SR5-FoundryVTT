@@ -2453,7 +2453,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             const source = document instanceof TokenDocument ? document.actor! : document;
 
             const data = await this._getOpposedActionTestData(againstData, source, messageId);
-            if (!data) return;
+            if (!data) continue;
 
             const test = new this(data, { source }, options);
 
