@@ -21,21 +21,10 @@ export const RIGGER_ACTION_IDS = {
     CATCH_UP_OR_BREAK_AWAY: '9yNH0EZJmhh48pHW'
 } as const;
 
-export function matchesActionId(
-    item: SR5Item | undefined,
-    sourceItemUuid: string | undefined,
-    actionId: string,
-    fallbackNames: string[],
-    fallbackTitle?: string
-): boolean {
+function matchesActionId(item: SR5Item | undefined, sourceItemUuid: string | undefined, actionId: string): boolean {
     if (item?.id === actionId) return true;
-    const compendiumSource = (item?._stats as any)?.compendiumSource as string | undefined;
-    if (compendiumSource?.endsWith(actionId)) return true;
-    if (sourceItemUuid?.endsWith(actionId)) return true;
-
-    const name = (item?.name ?? fallbackTitle ?? '').toLowerCase();
-    if (!name) return false;
-    return fallbackNames.some(fb => name.includes(fb.toLowerCase()));
+    if (item?._stats.compendiumSource?.endsWith(actionId)) return true;
+    return sourceItemUuid?.endsWith(actionId) ?? false;
 }
 
 async function applyPhysicalDamageWithSocketGuard(target: SR5Actor, amount: number, sourceActorUuid?: string | null) {
@@ -126,9 +115,6 @@ export const RiggerActionFlows = {
     async processTestOutcome(test: SuccessTest) {
         if (!test) return;
 
-        // Process Active Sensor Targeting
-        await ActiveSensorLockFlow.processActiveSensorLock(test);
-
         // Process Evasion / Breaking Sensor Lock via Cut Off or Catch Up / Break Away
         await RiggerActionFlows.handleSensorLockEvasion(test);
 
@@ -154,11 +140,10 @@ export const RiggerActionFlows = {
 
         const againstItem = test.against.item;
         const sourceItemUuid = test.against.data?.sourceItemUuid ?? test.data?.sourceItemUuid;
-        const againstTitle = test.against.data?.title;
 
         const isEvasionAction =
-            matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.CUT_OFF, ['cut off', 'cut-off', 'abdrängen'], againstTitle) ||
-            matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.CATCH_UP_OR_BREAK_AWAY, ['catch up', 'break away', 'aufholen', 'entkommen'], againstTitle);
+            matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.CUT_OFF) ||
+            matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.CATCH_UP_OR_BREAK_AWAY);
 
         if (!isEvasionAction) return;
 
@@ -181,13 +166,7 @@ export const RiggerActionFlows = {
 
         const againstItem = test.against.item;
         const sourceItemUuid = test.against.data?.sourceItemUuid ?? test.data?.sourceItemUuid;
-        const isPitManeuver = matchesActionId(
-            againstItem,
-            sourceItemUuid,
-            RIGGER_ACTION_IDS.PIT_MANEUVER,
-            ['pit maneuver', 'pit-maneuver'],
-            test.against.data?.title
-        );
+        const isPitManeuver = matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.PIT_MANEUVER);
 
         if (isPitManeuver && !test.success) {
             const defender = test.actor;
@@ -218,13 +197,7 @@ export const RiggerActionFlows = {
     async handleEWarNoiseReduction(test: SuccessTest) {
         if (test.opposing) return;
 
-        const isNoiseReduction = matchesActionId(
-            test.item,
-            test.data?.sourceItemUuid,
-            RIGGER_ACTION_IDS.EWAR_NOISE_REDUCTION,
-            ['e-war noise reduction', 'rauschunterdrückung'],
-            test.data?.title
-        );
+        const isNoiseReduction = matchesActionId(test.item, test.data?.sourceItemUuid, RIGGER_ACTION_IDS.EWAR_NOISE_REDUCTION);
 
         if (isNoiseReduction && test.success && test.actor) {
             const netHits = test.netHits?.value ?? test.hits.value;
@@ -261,13 +234,7 @@ export const RiggerActionFlows = {
 
         const againstItem = test.against.item;
         const sourceItemUuid = test.against.data?.sourceItemUuid ?? test.data?.sourceItemUuid;
-        const isRamming = matchesActionId(
-            againstItem,
-            sourceItemUuid,
-            RIGGER_ACTION_IDS.RAMMING,
-            ['ramming', 'rammen'],
-            test.against.data?.title
-        );
+        const isRamming = matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.RAMMING);
 
         if (isRamming && !test.success) {
             const attacker = test.against.actor;
@@ -331,13 +298,7 @@ export const RiggerActionFlows = {
     async handleEmergencyExit(test: SuccessTest) {
         if (test.opposing) return;
 
-        const isEmergencyExit = matchesActionId(
-            test.item,
-            test.data?.sourceItemUuid,
-            RIGGER_ACTION_IDS.EMERGENCY_EXIT,
-            ['emergency exit', 'notausstieg'],
-            test.data?.title
-        );
+        const isEmergencyExit = matchesActionId(test.item, test.data?.sourceItemUuid, RIGGER_ACTION_IDS.EMERGENCY_EXIT);
 
         if (isEmergencyExit && !test.success && test.actor) {
             const impactDamage = 6;

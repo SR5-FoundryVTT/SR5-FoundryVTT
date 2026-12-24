@@ -1,4 +1,11 @@
+import type { SR5Actor } from '@/module/actor/SR5Actor';
+import { SR5 } from '@/module/config';
 import type { SR5Item } from '@/module/item/SR5Item';
+import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
+import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import type { OpposedTest } from '@/module/tests/OpposedTest';
+import type { SuccessTest, SuccessTestData } from '@/module/tests/SuccessTest';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { SR5TestFactory } from './utils';
 
 type RiggerSystem = NonNullable<Actor.CreateData<'character'>['system']>;
@@ -15,6 +22,47 @@ const skillAttributes: Record<string, string> = {
     pilot_ground_craft: 'reaction',
     sneaking: 'agility',
     spellcasting: 'magic',
+};
+
+export const testOptions = { showDialog: false, showMessage: false };
+
+/** An action of the vehicle action pack, by its name. */
+export const vehicleAction = async (name: string) => {
+    const action = await PackItemFlow.getPackAction(SR5.packNames.VehicleActionsPack, name);
+    if (!action) throw new Error(`The vehicle action pack has no ${name}`);
+    return action;
+};
+
+/** Let a test score exactly this many hits, whatever its dice pool and limit are. */
+export const setHits = (test: SuccessTest, hits: number) => {
+    const override = { type: 'override', priority: ModifiableValue.Priority.TOP } as const;
+    test.data.buyHits = true;
+    // Four dice buy one hit, and a limit of zero is no limit.
+    ModifiableValue.addUnique(test.data.pool, 'Test', hits * 4, override);
+    ModifiableValue.addUnique(test.data.limit, 'Test', 0, override);
+};
+
+/** Create the opposing test the way a click on the chat card does. */
+export const opposingTest = async (test: SuccessTest, defender: SR5Actor) => {
+    const againstData = foundry.utils.duplicate(test.data) as unknown as SuccessTestData;
+    const OpposingTest = TestCreator._getTestClass(againstData.opposed.test)!;
+    const data = await OpposingTest._getOpposedActionTestData(againstData, defender, 'no message');
+    return new OpposingTest(data!, { source: defender }, testOptions) as OpposedTest;
+};
+
+/** Roll an action and its defense, both with a fixed number of hits. */
+export const rollOpposed = async (
+    action: SR5Item, attacker: SR5Actor, defender: SR5Actor, { hits, defenseHits }: { hits: number; defenseHits: number }
+) => {
+    const test = (await TestCreator.fromItem(action, attacker, testOptions))!;
+    setHits(test, hits);
+    await test.execute();
+
+    const defense = await opposingTest(test, defender);
+    setHits(defense, defenseHits);
+    await defense.execute();
+
+    return { test, defense };
 };
 
 /**
