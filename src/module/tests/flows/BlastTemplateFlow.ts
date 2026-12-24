@@ -136,12 +136,13 @@ export class BlastTemplateFlow {
         void this.#startPreview(false, dialog);
     }
 
-    private selectTarget(token: TokenDocument, dialog: TestDialogLike) {
-        if (!token.uuid) return;
+    /** Test against all tokens the user has targeted on the canvas. */
+    private selectUserTargets(dialog: TestDialogLike) {
+        const tokens = Helpers.getUserTargets().map(({ document }) => document);
 
-        this.test.data.targetUuids = [token.uuid];
-        this.test.data.targetActorsUuid = token.actor?.uuid ? [token.actor.uuid] : [];
-        this.test.targets = [token];
+        this.test.data.targetUuids = tokens.flatMap(({ uuid }) => uuid ?? []);
+        this.test.data.targetActorsUuid = tokens.flatMap(({ actor }) => actor?.uuid ?? []);
+        this.test.targets = tokens;
         this.options.prepareTargetData?.();
         void dialog.render({force: true});
     }
@@ -274,7 +275,7 @@ export class BlastTemplateFlow {
                 const token = this.#getTokenAtPoint(placementEvent);
                 if (token?.id) {
                     canvas.tokens?.setTargets([token.id], {mode: placementEvent.shiftKey ? 'acquire' : 'replace'});
-                    this.selectTarget(token, dialog!);
+                    this.selectUserTargets(dialog!);
                 }
             },
         });

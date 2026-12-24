@@ -7,6 +7,7 @@ import { BlastTemplateFlow } from '../module/tests/flows/BlastTemplateFlow';
 import { WeaponRangeOverlay } from '../module/regions/WeaponRangeOverlay';
 import { ShotgunTemplateFlow } from '../module/tests/flows/ShotgunTemplateFlow';
 import { SuppressiveFireTemplateFlow } from '../module/tests/flows/SuppressiveFireTemplateFlow';
+import { Helpers } from '../module/helpers';
 
 export const regionsTesting = (context: QuenchBatchContext) => {
     const { describe, it } = context;
@@ -201,6 +202,59 @@ export const regionsTesting = (context: QuenchBatchContext) => {
                     overlay.remove();
                 }
             });
+        });
+    });
+
+    describe('Targets picked with a blast preview', () => {
+        it('are all kept when more are picked with Shift', async function () {
+            if (!canvas.ready) { this.skip(); return; }
+            const tokens = canvas.tokens as any;
+            const createToken = (id: string, x: number) => ({
+                id,
+                visible: true,
+                renderable: true,
+                y: 0,
+                center: { x: x + 50, y: 50 },
+                bounds: new PIXI.Rectangle(x, 0, 100, 100),
+                document: { id, uuid: `Scene.x.Token.${id}`, actor: { uuid: `Actor.${id}` } },
+            });
+            const placeables = [createToken('a', 0), createToken('b', 100), createToken('c', 200)];
+            let targeted: typeof placeables = [];
+            const getUserTargets = Helpers.getUserTargets;
+            Helpers.getUserTargets = () => targeted as any;
+            Object.defineProperty(tokens, 'placeables', { value: placeables, configurable: true });
+            tokens.setTargets = (ids: string[], { mode }: { mode: string }) => {
+                const picked = placeables.filter(({ id }) => ids.includes(id));
+                targeted = mode === 'replace' ? picked : [...targeted.filter(({ id }) => !ids.includes(id)), ...picked];
+            };
+
+            try {
+                const host = blastHost();
+                const flow = new BlastTemplateFlow(host as any);
+                const dialog = { render: () => Promise.resolve(), applyFormData: () => undefined };
+                const click = { preventDefault: () => undefined, stopPropagation: () => undefined };
+                const { options } = await recordPlacement(() => flow.showPreview(click as any, dialog as any));
+                const pick = (x: number, shiftKey: boolean) => options.preConfirm({
+                    event: { shiftKey, getLocalPosition: () => ({ x, y: 50 }) },
+                    shape: { updateSource: () => undefined },
+                });
+
+                pick(50, false);
+                assert.deepEqual(host.data.targetUuids, ['Scene.x.Token.a']);
+
+                pick(150, true);
+                pick(250, true);
+                assert.deepEqual(host.data.targetUuids, ['Scene.x.Token.a', 'Scene.x.Token.b', 'Scene.x.Token.c']);
+                assert.deepEqual(host.data.targetActorsUuid, ['Actor.a', 'Actor.b', 'Actor.c']);
+                assert.lengthOf(host.targets, 3);
+
+                pick(150, false);
+                assert.deepEqual(host.data.targetUuids, ['Scene.x.Token.b']);
+            } finally {
+                Helpers.getUserTargets = getUserTargets;
+                delete tokens.placeables;
+                delete tokens.setTargets;
+            }
         });
     });
 };
