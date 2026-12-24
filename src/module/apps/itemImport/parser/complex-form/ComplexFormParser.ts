@@ -11,7 +11,7 @@ export class ComplexFormParser extends Parser<'complex_form'> {
 
         system.action.type = 'complex';
         system.action.attribute = 'resonance';
-        system.action.skill = 'compiling';
+        system.action.skill = 'software';
 
         const fade = jsonData.fv._TEXT;
         if (fade.includes('+') || fade.includes('-'))
