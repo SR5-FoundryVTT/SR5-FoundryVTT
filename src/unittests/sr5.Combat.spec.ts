@@ -239,4 +239,15 @@ export const shadowrunCombat = (context: QuenchBatchContext) => {
             assert.include(await recordEvents(() => combat.nextRound()), 'sr5ActionPhaseEnd');
         });
     });
+
+    it("doesn't change an initiative score without a combat", async () => {
+        const actor = await factory.createActor({ type: 'character' });
+        Object.defineProperty(game, 'combat', { value: null, configurable: true });
+
+        try {
+            await actor.changeCombatInitiative(-5);
+        } finally {
+            delete (game as any).combat;
+        }
+    });
 };

@@ -1559,7 +1559,11 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // No change needed for nothing to change.
         if (modifier === 0) return;
 
-        const combat = game.combat!;
+        const { combat } = game;
+        if (!combat) {
+            console.debug(`Shadowrun 5e | ${this.name} is in no active combat, so their initiative score stays as it is.`);
+            return;
+        }
         const combatant = combat.getActorCombatant(this);
 
         // Token might not be part of active combat.
@@ -1662,7 +1666,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         if (!this.isType('vehicle')) return;
         // don't allow adding yourself
         if (uuid === this.uuid) {
-            ui.notifications?.warn('SR5.Notifications.VehicleCannotBeOwnDriver');
+            ui.notifications?.warn('SR5.Notifications.VehicleCannotBeOwnDriver', { localize: true });
             return;
         }
 

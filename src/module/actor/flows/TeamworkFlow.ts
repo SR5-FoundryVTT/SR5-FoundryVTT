@@ -48,8 +48,8 @@ export class TeamworkTest {
         }
 
         const teamworkData = message.getFlag(SYSTEM_NAME, FLAGS.Test) as TeamworkMessageData
-        const results = await actor?.rollSkill(teamworkData.skill) as SuccessTest;
-        if(results.rolls.length > 0) {
+        const results = await actor.rollSkill(teamworkData.skill) as SuccessTest | undefined;
+        if (results?.rolls.length) {
             await this.addResultsToMessage(message, actor, results);
         }
     }

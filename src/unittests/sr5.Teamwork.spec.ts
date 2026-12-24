@@ -138,5 +138,20 @@ export const shadowrunTeamwork = (context: QuenchBatchContext) => {
 
             assert.notInclude(message.content, '<b>');
         });
+
+        it('are left out for an actor without the skill', async () => {
+            const message = await createMessage();
+            const actor = await factory.createActor({ type: 'character' });
+            const chooseActor = Helpers.chooseFromAvailableActors;
+            Helpers.chooseFromAvailableActors = () => Promise.resolve(actor as Actor.Stored);
+
+            try {
+                await TeamworkTest.addParticipant(message);
+            } finally {
+                Helpers.chooseFromAvailableActors = chooseActor;
+            }
+
+            assert.isUndefined(teamworkOf(message).additionalDice);
+        });
     });
 };
