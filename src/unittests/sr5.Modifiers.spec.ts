@@ -296,7 +296,7 @@ export const shadowrunRulesModifiers = (context: QuenchBatchContext) => {
             it('applies noise.noise_reduction modifier effects to reduce negative noise penalties without exceeding zero', async () => {
                 const actor = await factory.createActor({ type: 'character' });
                 const modifiers = actor.getSituationModifiers();
-                modifiers.source.noise.fixed = -5;
+                modifiers.source.noise.active.value = -5;
                 await modifiers.updateDocument();
 
                 await actor.createEmbeddedDocuments('ActiveEffect', [{
@@ -309,11 +309,11 @@ export const shadowrunRulesModifiers = (context: QuenchBatchContext) => {
 
                 assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), -2);
 
-                modifiers.source.noise.fixed = -2;
+                modifiers.source.noise.active.value = -2;
                 await modifiers.updateDocument();
                 assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), 0);
 
-                modifiers.source.noise.fixed = 0;
+                modifiers.source.noise.active.value = 0;
                 await modifiers.updateDocument();
                 assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), 0);
             });
