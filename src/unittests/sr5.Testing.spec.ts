@@ -13,7 +13,9 @@ import { DrainTest } from "@/module/tests/DrainTest";
 import { FadeTest } from "@/module/tests/FadeTest";
 import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
 import { CompileSpriteTest } from "@/module/tests/CompileSpriteTest";
+import { ComplexFormTest } from "@/module/tests/ComplexFormTest";
 import { SkillTest } from "@/module/tests/SkillTest";
+import { SR5Item } from "@/module/item/SR5Item";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -946,6 +948,37 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
                 assert.strictEqual(backgroundCount(test), expected, skill);
             }
         });
+    });
+
+    describe('Threading complex forms', () => {
+        const createThreading = async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', attributes: { resonance: { base: 2 } }, matrix: { hot_sim: true } }
+            });
+            const [form] = await actor.createEmbeddedDocuments('Item', [{ type: 'complex_form', name: '#QUENCH' }]) as SR5Item[];
+            const threading = await TestCreator.fromItem(form, actor, { showMessage: false, showDialog: false }) as ComplexFormTest;
+            await threading.populateDocuments();
+            return { actor, form, threading };
+        };
+
+        it('limits the level to three times Resonance', async () => {
+            const { form, threading } = await createThreading();
+            const dialog = new TestDialog(threading, [], {});
+
+            dialog._updateData({ 'test.data.level': 6 });
+            assert.strictEqual(threading.data.level, 6);
+
+            dialog._updateData({ 'test.data.level': 7 });
+            assert.strictEqual(threading.data.level, 6);
+            assert.strictEqual(threading.limit.value, 6);
+
+            await form.setLastComplexFormLevel({ value: 9 });
+            await threading.prepareDocumentData();
+            threading.prepareBaseValues();
+            assert.strictEqual(threading.data.level, 6);
+        });
+
     });
 
     

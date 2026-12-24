@@ -83,7 +83,8 @@ export class ComplexFormTest extends SuccessTest<ComplexFormTestData> {
      * Assert user input doesn't create unusable level values.
      */
     prepareLevelValue() {
-        this.data.level = ComplexFormRules.calculateLevel(this.data.level);
+        const resonance = this.actor?.getAttribute('resonance')?.value;
+        this.data.level = ComplexFormRules.calculateLevel(this.data.level, resonance);
     }
 
     /**
