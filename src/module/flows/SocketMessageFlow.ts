@@ -4,9 +4,9 @@ import { DataDefaults } from '@/module/data/DataDefaults';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
 
 export type RiggerTargetMutationData =
-    | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number; requestingUserId?: string }
-    | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null; requestingUserId?: string }
-    | { action: 'applyPhysicalDamage'; targetUuid: string; amount: number; sourceActorUuid?: string; requestingUserId?: string };
+    | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number }
+    | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null }
+    | { action: 'applyPhysicalDamage'; targetUuid: string; amount: number; sourceActorUuid?: string };
 
 async function authorizeSourceActor(sender: User, actorUuid?: string): Promise<SR5Actor | null> {
     if (!actorUuid) return null;
@@ -40,14 +40,16 @@ export const SocketMessageFlow = {
 
     /**
      * Execute rigger target mutations (sensor locks, physical damage) on GM client.
+     *
+     * @param senderId The user who sent the message. Foundry adds it, so it can't be forged like the message itself.
      */
-    async handleRiggerTargetMutationAsGM(message: Shadowrun.SocketMessageData) {
+    async handleRiggerTargetMutationAsGM(message: Shadowrun.SocketMessageData, senderId?: string) {
         if (!game.user?.isGM) return;
 
         const data = message.data as RiggerTargetMutationData | undefined;
         if (!data?.targetUuid) return;
 
-        const sender = data.requestingUserId ? game.users?.get(data.requestingUserId) : undefined;
+        const sender = senderId ? game.users.get(senderId) : undefined;
         if (!sender) return;
 
         const target = await fromUuid(data.targetUuid);

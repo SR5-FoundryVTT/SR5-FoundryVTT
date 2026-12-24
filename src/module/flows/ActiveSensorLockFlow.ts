@@ -30,8 +30,7 @@ export const ActiveSensorLockFlow = {
                 action: 'applySensorLock',
                 targetUuid: targetActor.uuid,
                 attackerUuid: attacker.uuid,
-                netHits,
-                requestingUserId: game.user?.id
+                netHits
             });
             return;
         }
@@ -126,8 +125,7 @@ export const ActiveSensorLockFlow = {
             SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
                 action: 'removeSensorLock',
                 targetUuid: targetActor.uuid,
-                attackerUuid: attackerUuid ?? null,
-                requestingUserId: game.user?.id
+                attackerUuid: attackerUuid ?? null
             });
             return;
         }

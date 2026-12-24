@@ -30,8 +30,7 @@ async function applyPhysicalDamageWithSocketGuard(target: SR5Actor, amount: numb
             action: 'applyPhysicalDamage',
             targetUuid: target.uuid,
             amount,
-            sourceActorUuid: sourceActorUuid ?? undefined,
-            requestingUserId: game.user?.id
+            sourceActorUuid: sourceActorUuid ?? undefined
         });
         return;
     }

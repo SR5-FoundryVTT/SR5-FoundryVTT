@@ -71,8 +71,29 @@ export const rollOpposed = async (
  * Actors only have the skills a test asks for, by the key the system uses for them.
  */
 export class RiggerTestFactory extends SR5TestFactory {
+    private readonly players: User.Stored[] = [];
+
     constructor() {
         super({ skipDefaultSkills: true });
+    }
+
+    /** A player owning the given actors but none of the others, for use with asPlayerWithGM. */
+    async createPlayer({ owned = [], others = [] }: { owned?: Actor.Stored[]; others?: Actor.Stored[] }) {
+        const player = await User.create({ name: `#QUENCH ${foundry.utils.randomID()}`, role: CONST.USER_ROLES.PLAYER }) as User.Stored;
+        this.players.push(player);
+
+        const { OWNER, NONE } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+        for (const actor of [...owned, ...others]) {
+            const level = owned.includes(actor) ? OWNER : NONE;
+            await actor.update({ ownership: { [game.user.id]: level, [player.id]: level } });
+        }
+        return player;
+    }
+
+    override async destroy() {
+        await super.destroy();
+        await User.deleteDocuments(this.players.map(player => player.id));
+        this.players.length = 0;
     }
 
     private skillItems(skills: Record<string, number>) {

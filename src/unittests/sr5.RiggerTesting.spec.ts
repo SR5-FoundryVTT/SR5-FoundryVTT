@@ -2,7 +2,9 @@ import { TestCreator } from "@/module/tests/TestCreator";
 import { RiggerTestFactory } from "./RiggerTestFactory";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { SR5 } from '@/module/config';
+import { FLAGS } from '@/module/constants';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
+import { SocketMessageFlow } from '@/module/flows/SocketMessageFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VehiclePrep } from '@/module/actor/prep/VehiclePrep';
 import { TokenLockHooks } from '@/module/token/TokenLockHooks';
@@ -931,6 +933,19 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                 await test!.execute();
                 assert.equal(test!.data.action.skill, 'sneaking', controlMode);
             }
+        });
+    });
+
+    describe('Requests from players to the GM', () => {
+        it('ignores a request in the name of somebody else', async () => {
+            const target = await factory.createDrone();
+            const player = await factory.createPlayer({ others: [target] });
+            const data = { action: 'applyPhysicalDamage', targetUuid: target.uuid, sourceActorUuid: target.uuid, amount: 3 };
+
+            await SocketMessageFlow.handleRiggerTargetMutationAsGM(
+                { type: FLAGS.ExecuteRiggerTargetMutation, data: { ...data, requestingUserId: game.user.id } }, player.id);
+
+            assert.equal(target.getPhysicalTrack()?.value, 0);
         });
     });
 };
