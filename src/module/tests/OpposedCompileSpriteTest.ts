@@ -173,6 +173,7 @@ export class OpposedCompileSpriteTest extends OpposedTest<OpposedCompileSpriteTe
 
         const updateData = {
             system: {
+                attributes: { level: { base: this.against.data.level } },
                 services: CompilationRules.spriteTasks(this.against.hits.value, this.hits.value),
                 technomancerUuid: technomancer.uuid
             }

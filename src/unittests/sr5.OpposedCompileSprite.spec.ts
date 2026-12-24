@@ -115,6 +115,29 @@ export const shadowrunOpposedCompileSpriteTesting = (context: QuenchBatchContext
             assert.strictEqual(sprite.system.services, 3);
         });
 
+        it('compiles the sprite at the chosen level', async () => {
+            const technomancer = await factory.createActor({ type: 'character' });
+            const preparedSprite = await factory.createActor({ type: 'sprite', system: { attributes: { level: { base: 3 } } } });
+
+            const editable = createOpposedCompileSpriteTest(technomancer, preparedSprite.uuid);
+            editable.against.data.level = 6;
+            await editable.processFailure();
+
+            const sprite = game.actors?.get(preparedSprite.id) as SR5Actor<'sprite'>;
+            assert.strictEqual(sprite.system.attributes.level.value, 6);
+
+            const compendium = createOpposedCompileSpriteTest(technomancer, 'Compendium.world.sr5e-sprites.fake');
+            compendium.against.data.level = 2;
+            compendium.getPreparedSpriteActor = () => Promise.resolve(preparedSprite as SR5Actor);
+            await compendium.processFailure();
+
+            const compiled = await fromUuid<SR5Actor<'sprite'>>(compendium.data.compiledSpriteUuid);
+            assert.isOk(compiled);
+            factory.actors.push(compiled as Actor.Stored<'sprite'>);
+            assert.strictEqual(compiled!.system.attributes.level.value, 2);
+            assert.strictEqual(sprite.system.attributes.level.value, 6);
+        });
+
         it('does not mutate non-editable prepared world sprite', async () => {
             const technomancer = await factory.createActor({ type: 'character' });
             const preparedSprite = await factory.createActor({
