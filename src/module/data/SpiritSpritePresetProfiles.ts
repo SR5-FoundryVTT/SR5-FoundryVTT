@@ -76,7 +76,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     air: {
         attributes: { body: -2, agility: 3, reaction: 4, strength: -3 },
         initiative: { init: 4 },
-        skills: ['assensing', 'astral_combat', 'exotic_ranged_weapon', 'perception', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'exotic_ranged_weapon', 'perception', 'running', 'unarmed_combat'],
     },
     aircraft: {
         attributes: { body: 2, agility: 1, strength: 1, logic: -2 },
@@ -118,7 +118,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     },
     blackjack: {
         attributes: { body: 2, agility: 1, reaction: 1 },
-        initiative: { init: 1 },
+        initiative: { init: 1, init_dice: 3 },
         skills: ['assensing', 'automatics', 'blades', 'clubs', 'computer', 'first_aid', 'gymnastics', 'intimidation', 'locksmith', 'longarms', 'perception', 'pilot_ground_craft', 'pistols', 'sneaking', 'throwing_weapons', 'unarmed_combat'],
     },
     blade_summoned: {
@@ -146,6 +146,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     },
     bugul: {
         attributes: { agility: -1, reaction: -1, strength: -2, willpower: 1, logic: 2 },
+        initiative: { init: -1 },
         skills: ['artisan', 'assensing', 'astral_combat', 'con', 'counterspelling', 'disenchanting', 'gymnastics', 'negotiation', 'perception', 'unarmed_combat'],
     },
     carcass: {
@@ -155,7 +156,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     caretaker: {
         attributes: { agility: 1, reaction: 1 },
         initiative: { init: 1 },
-        skills: ['assensing', 'astral_combat', 'leadership', 'perception', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'leadership', 'perception', 'spellcasting', 'unarmed_combat'],
     },
     ceramic: {
         attributes: { agility: 1, reaction: 2 },
@@ -214,11 +215,11 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     energy: {
         attributes: { body: 1, agility: 2, reaction: 3, strength: -2, intuition: 1 },
         initiative: { init: 3 },
-        skills: ['assensing', 'astral_combat', 'exotic_ranged_weapon', 'perception', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'exotic_ranged_weapon', 'flight', 'perception', 'unarmed_combat'],
     },
     erinyes: {
         attributes: { body: -1, agility: 3, reaction: 2 },
-        initiative: { init: 2 },
+        initiative: { init: 2, init_dice: 3 },
         skills: ['assensing', 'astral_combat', 'flight', 'gymnastics', 'perception', 'sneaking', 'unarmed_combat'],
     },
     fire: {
@@ -262,9 +263,9 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
         halfValueSkill: true,
     },
     hopper: {
-        attributes: { reaction: 4, intuition: 1 },
+        attributes: { reaction: 4, intuition: 2 },
         initiative: { init: 6, init_dice: 1 },
-        skills: ['assensing', 'astral_combat', 'blades', 'gymnastics', 'perception', 'running', 'sneaking', 'throwing_weapons', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'con', 'disguise', 'impersonation', 'perception', 'sneaking', 'throwing_weapons', 'unarmed_combat'],
     },
     horror_show: {
         attributes: { body: 1, agility: 3, reaction: 2, strength: 1 },
@@ -277,7 +278,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
         skills: ['alchemy', 'assensing', 'astral_combat', 'con', 'counterspelling', 'disenchanting', 'gymnastics', 'intimidation', 'perception', 'spellcasting', 'unarmed_combat'],
     },
     jarl: {
-        attributes: { body: 2, agility: -2, reaction: 3, strength: 2 },
+        attributes: { body: 2, agility: -1, reaction: 2, strength: 2, intuition: 2 },
         initiative: { init: 4 },
         skills: ['assensing', 'astral_combat', 'counterspelling', 'gymnastics', 'leadership', 'perception', 'unarmed_combat'],
     },
@@ -297,9 +298,9 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
         skills: ['assensing', 'astral_combat', 'perception', 'spellcasting', 'unarmed_combat'],
     },
     master_shedim: {
-        attributes: { reaction: 2, strength: 1, logic: 1, intuition: 1 },
+        attributes: { reaction: 2, strength: 1, willpower: 1, logic: 1, intuition: 1 },
         initiative: { init: 3, init_dice: 1 },
-        skills: ['assensing', 'astral_combat', 'counterspelling', 'perception', 'spellcasting', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'counterspelling', 'gymnastics', 'perception', 'spellcasting', 'unarmed_combat'],
     },
     metal: {
         attributes: { body: 4, agility: -2, reaction: -1, strength: 4, logic: -1 },
@@ -312,18 +313,18 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
         skills: ['assensing', 'astral_combat', 'perception', 'ritual_spellcasting', 'sneaking', 'unarmed_combat'],
     },
     muse: {
-        attributes: { agility: 3, reaction: 2, willpower: 1 },
-        initiative: { init: 3 },
+        attributes: { agility: 3, reaction: 2, willpower: 1, intuition: 1, charisma: 2 },
+        initiative: { init: 3, astral_init: 1 },
         skills: ['assensing', 'astral_combat', 'con', 'gymnastics', 'intimidation', 'perception', 'unarmed_combat'],
     },
     nightmare: {
         attributes: { agility: 3, reaction: 2, willpower: 1, intuition: 1, charisma: 2 },
-        initiative: { init: 3 },
+        initiative: { init: 3, astral_init: 1 },
         skills: ['assensing', 'astral_combat', 'con', 'gymnastics', 'intimidation', 'perception', 'unarmed_combat'],
     },
     nocnitsa: {
         attributes: { body: -3, agility: 4, reaction: 5, strength: -2, willpower: -1 },
-        initiative: { init: 5 },
+        initiative: { init: 5, init_dice: 3 },
         skills: ['assensing', 'astral_combat', 'perception', 'sneaking', 'unarmed_combat'],
     },
     noxious: {
@@ -337,7 +338,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
         skills: ['assensing', 'astral_combat', 'exotic_ranged_weapon', 'perception', 'flight', 'unarmed_combat'],
     },
     nymph: {
-        attributes: { body: 1, reaction: 3, strength: 1 },
+        attributes: { body: -1, reaction: 3, strength: -1 },
         initiative: { init: 3 },
         skills: ['assensing', 'astral_combat', 'perception', 'gymnastics', 'spellcasting', 'unarmed_combat'],
     },
@@ -358,12 +359,12 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     },
     plant: {
         attributes: { body: 2, agility: -1, strength: 1, logic: -1 },
-        skills: ['assensing', 'astral_combat', 'perception', 'exotic_ranged_weapon', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'counterspelling', 'perception', 'exotic_ranged_weapon', 'unarmed_combat'],
     },
     preta: {
         attributes: { body: -1, agility: 1, reaction: 2, strength: -1 },
         initiative: { init: 2 },
-        skills: ['assensing', 'astral_combat', 'intimidation', 'negotiation', 'perception', 'sneaking', 'unarmed_combat'],
+        skills: ['assensing', 'astral_combat', 'con', 'intimidation', 'negotiation', 'perception', 'sneaking', 'unarmed_combat'],
     },
     queen: {
         attributes: { body: 5, agility: 3, reaction: 4, strength: 5, willpower: 1, logic: 1, intuition: 1 },
@@ -376,12 +377,12 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     },
     scout: {
         attributes: { agility: 2, reaction: 2 },
-        initiative: { init: 2 },
+        initiative: { init: 2, init_dice: 3 },
         skills: ['assensing', 'astral_combat', 'perception', 'gymnastics', 'sneaking', 'unarmed_combat'],
     },
     shade: {
         attributes: { agility: 3, reaction: 2, willpower: 1, intuition: 1, charisma: 2 },
-        initiative: { init: 3 },
+        initiative: { init: 3, astral_init: 1 },
         skills: ['assensing', 'astral_combat', 'con', 'gymnastics', 'intimidation', 'perception', 'unarmed_combat'],
     },
     shedim: {
@@ -406,12 +407,12 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     },
     stabber: {
         attributes: { body: 1, agility: 4, reaction: 2, strength: 4 },
-        initiative: { init: 2 },
+        initiative: { init: 2, init_dice: 3 },
         skills: ['assensing', 'astral_combat', 'gymnastics', 'perception', 'unarmed_combat'],
     },
     succubus: {
         attributes: { agility: 3, reaction: 2, willpower: 1, intuition: 1, charisma: 2 },
-        initiative: { init: 3 },
+        initiative: { init: 3, astral_init: 1 },
         skills: ['assensing', 'astral_combat', 'con', 'gymnastics', 'intimidation', 'perception', 'unarmed_combat'],
     },
     task: {
@@ -440,11 +441,11 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
         skills: ['assensing', 'astral_combat', 'clubs', 'perception', 'sneaking', 'throwing_weapons', 'unarmed_combat'],
     },
     vrygoths: {
-        attributes: { body: 4, strength: 3, logic: 3 },
+        attributes: { body: 4, strength: 3, logic: 2 },
         skills: ['assensing', 'astral_combat', 'flight', 'perception', 'spellcasting', 'unarmed_combat'],
     },
     vucub_caquix: {
-        attributes: { body: 3, agility: 4, reaction: 4, strength: 2, intuition: 2, charisma: 4 },
+        attributes: { body: 3, agility: 5, reaction: 4, strength: 2, intuition: 1, charisma: 4 },
         initiative: { init: 5 },
         skills: ['assensing', 'flight', 'perception', 'unarmed_combat'],
     },
@@ -463,7 +464,7 @@ export const PRESET_SPIRIT_PROFILES: Record<keyof typeof SR5.spiritTypes, Spirit
     worker: { attributes: { strength: 1 }, skills: ['assensing', 'astral_combat', 'perception', 'unarmed_combat'] },
     wraith: {
         attributes: { agility: 3, reaction: 2, willpower: 1, intuition: 1, charisma: 2 },
-        initiative: { init: 3 },
+        initiative: { init: 3, astral_init: 1 },
         skills: ['assensing', 'astral_combat', 'con', 'gymnastics', 'intimidation', 'perception', 'unarmed_combat'],
     },
 } as const;
