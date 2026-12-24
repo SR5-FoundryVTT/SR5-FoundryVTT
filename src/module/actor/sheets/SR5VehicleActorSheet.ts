@@ -51,7 +51,6 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
             removeVehicleDriver: SR5VehicleActorSheet.#removeVehicleDriver,
             toggleChaseEnvironment: SR5VehicleActorSheet.#toggleChaseEnvironment,
             toggleOffRoad: SR5VehicleActorSheet.#toggleOffRoad,
-            toggleJumpIn: SR5VehicleActorSheet.#toggleJumpIn,
         }
     }
 
@@ -292,11 +291,5 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
         await MatrixNetworkFlow.removeSlaveFromMaster(this.actor);
         await this.render();
-    }
-
-    static async #toggleJumpIn(this: SR5VehicleActorSheet, event: Event) {
-        event.preventDefault();
-        await this.actor.toggleJumpIn();
-        void this.render();
     }
 }

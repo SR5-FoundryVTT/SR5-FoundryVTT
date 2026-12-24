@@ -14,15 +14,12 @@ import { TestCreator } from '@/module/tests/TestCreator';
 export function isRiggerInterfaceItem(item: SR5Item): boolean {
     if (!item || !item.isType('modification')) return false;
     const isVehicleOrDrone = item.system.type === 'vehicle' || item.system.type === 'drone';
-    if (!isVehicleOrDrone) return false;
-    return item.system.mod_vehicle?.is_rigger_interface === true
-        || item.getFlag(SYSTEM_NAME, 'isRiggerInterface') === true;
+    return isVehicleOrDrone && item.system.mod_vehicle?.is_rigger_interface === true;
 }
 
 export function hasRiggerInterface(vehicle: SR5Actor): boolean {
     if (!vehicle || !vehicle.isType('vehicle')) return false;
     if (vehicle.system.isDrone) return true;
-    if (vehicle.getFlag?.('shadowrun5e', 'hasRiggerInterface') === true) return true;
     return vehicle.items.some(isRiggerInterfaceItem);
 }
 
@@ -38,26 +35,12 @@ export const RiggerFlow = {
 
         // Check for installed Rigger Interface on non-drone vehicles
         if (!hasRiggerInterface(vehicle)) {
-            const requireSetting = game.settings.get(SYSTEM_NAME, FLAGS.RequireRiggerInterface) as boolean;
-            if (requireSetting) {
-                ui.notifications?.error(game.i18n.format('SR5.Rigger.MissingRiggerInterface', { vehicle: vehicle.name }));
+            const message = game.i18n.format('SR5.Rigger.MissingRiggerInterface', { vehicle: vehicle.name });
+            if (game.settings.get(SYSTEM_NAME, FLAGS.RequireRiggerInterface)) {
+                ui.notifications.error(message);
                 return;
-            } else {
-                const warningHtml = await foundry.applications.handlebars.renderTemplate(
-                    'systems/shadowrun5e/dist/templates/chat/rigger-alert-card.hbs',
-                    {
-                        title: game.i18n.localize('SR5.Rigger.GODRiggerInterfaceWarningTitle'),
-                        message: game.i18n.format('SR5.Rigger.GODRiggerInterfaceWarning', {
-                            vehicle: Handlebars.escapeExpression(vehicle.name ?? '')
-                        })
-                    }
-                );
-                await ChatMessage.create({
-                    speaker: { alias: 'G.O.D.' },
-                    content: warningHtml,
-                    style: CONST.CHAT_MESSAGE_STYLES.OTHER
-                });
             }
+            ui.notifications.warn(message);
         }
 
         // 1. If driver is currently jumped into another vehicle, jump out of that vehicle first
@@ -121,19 +104,12 @@ export const RiggerFlow = {
         const currentDriver = driver || vehicle.getVehicleDriver() || null;
 
         // 1. Update vehicle controlMode to targetMode (defaults to 'autopilot')
-        // 2. Defensively clean up any legacy jumped-in Active Effect if present
         const canUpdateVehicle = vehicle.isOwner || Boolean(game.user?.isGM);
         if (canUpdateVehicle) {
             await vehicle.update({ system: { controlMode: options.targetMode ?? 'autopilot' } });
-
-            const jumpedInEffects = vehicle.effects.filter(e => e.getFlag('shadowrun5e', 'isJumpedInEffect') === true).map(e => e.id);
-            if (jumpedInEffects.length > 0) {
-                await vehicle.deleteEmbeddedDocuments('ActiveEffect', jumpedInEffects);
-            }
-            await vehicle.unsetFlag(SYSTEM_NAME, 'jumpedInEffectId');
         }
 
-        // 3. Unlock driver token movement & unset flags & restore initiative mode
+        // 2. Unlock driver token movement & unset flags & restore initiative mode
         if (currentDriver) {
             if (currentDriver.isOwner || game.user?.isGM) {
                 await TokenLockHooks.setJumpedInState(currentDriver, canUpdateVehicle ? vehicle : null, false);

@@ -203,17 +203,12 @@ declare module "fvtt-types/configuration" {
                 overwatchScore?: number;
                 jumpedInVehicleUuid?: string;
                 jumpedInVehicle?: string;
-                jumpedInEffectId?: string;
                 previousInitiativeMode?: string;
-                hasRiggerInterface?: boolean;
             }
         };
         ActiveEffect: {
             shadowrun5e: {
                 appliedByMessage?: string;
-                isJumpedInEffect?: boolean;
-                driverUuid?: string;
-                riggerInterfaceItemId?: string | null;
                 isSensorLock?: boolean;
                 attackerUuid?: string | null;
                 netHits?: number;
@@ -242,7 +237,6 @@ declare module "fvtt-types/configuration" {
                 lastComplexFormLevel?: ComplexFormLevelType;
                 lastFireRange?: FireRangeType;
                 embeddedItems: Item.Source[];
-                isRiggerInterface?: boolean;
             };
         };
         Macro: {

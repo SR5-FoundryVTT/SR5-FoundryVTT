@@ -331,7 +331,6 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
             addItem: SR5BaseActorSheet.#createItem,
             editItem: SR5BaseActorSheet.#editItem,
-            repairMatrixDevice: SR5BaseActorSheet.#repairMatrixDevice,
             moveItem: SR5BaseActorSheet.#moveItem,
             deleteItem: SR5BaseActorSheet.#deleteItem,
             favoriteItem: SR5BaseActorSheet.#favoriteItem,
@@ -1173,30 +1172,6 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         event.preventDefault();
         if (!isElementInstance(event.target, HTMLElement)) return;
         await this._moveItemToInventory(event.target);
-    }
-
-    static async #repairMatrixDevice(this: SR5BaseActorSheet, event: PointerEvent) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!isElementInstance(event.target, HTMLElement)) return;
-
-        const itemUuid = SheetFlow.closestUuid(event.target) || event.target.dataset.itemUuid;
-        let doc: SR5Item | SR5Actor | null = null;
-        if (itemUuid) {
-            const resolved = await fromUuid(itemUuid);
-            if (resolved instanceof SR5Item || resolved instanceof SR5Actor) {
-                doc = resolved;
-            }
-        }
-        if (!doc) {
-            const itemId = SheetFlow.closestItemId(event.target);
-            if (itemId) {
-                doc = this.actor.items.get(itemId) ?? null;
-            }
-        }
-        if (!doc) return;
-
-        await MatrixRepairFlow.runRepair(this.actor, doc);
     }
 
     async _handleDeleteItem(item: SR5Item) {

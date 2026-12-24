@@ -309,8 +309,6 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await RiggerFlow.jumpIn(driver, vehicle);
 
             assert.equal(vehicle.system.controlMode, 'rigger');
-            // No ActiveEffects created on vehicle
-            assert.isFalse(vehicle.effects.some(e => e.getFlag('shadowrun5e', 'isJumpedInEffect') === true));
             // Sheet stats remain base, roll limits get control rig bonus
             assert.equal(vehicle.system.vehicle_stats.handling.value, 3);
             assert.equal(vehicle.system.vehicle_stats.speed.value, 3);
