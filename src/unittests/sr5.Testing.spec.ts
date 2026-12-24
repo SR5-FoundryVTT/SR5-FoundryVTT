@@ -13,6 +13,7 @@ import { DrainTest } from "@/module/tests/DrainTest";
 import { FadeTest } from "@/module/tests/FadeTest";
 import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
 import { CompileSpriteTest } from "@/module/tests/CompileSpriteTest";
+import { SummonSpiritTest } from "@/module/tests/SummonSpiritTest";
 import { ComplexFormTest } from "@/module/tests/ComplexFormTest";
 import { SkillTest } from "@/module/tests/SkillTest";
 import { SR5Actor } from "@/module/actor/SR5Actor";
@@ -840,6 +841,25 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
                 compilation.data.fadeReady = true;
                 await compilation.executeFollowUpTest();
                 assert.deepEqual(followed, ['RitualSpellcastingTest', 'CompileSpriteTest']);
+            } finally {
+                TestCreator.fromFollowupTest = original;
+            }
+        });
+
+        it('waits for the opposing test before resisting Drain from summoning', async () => {
+            const original = TestCreator.fromFollowupTest;
+            const followed: string[] = [];
+            TestCreator.fromFollowupTest = async (test) => { followed.push(test.type); return undefined; };
+
+            try {
+                const summoning = new SummonSpiritTest(TestCreator._minimalTestData(), {}, { showMessage: false, showDialog: false });
+                const warnings = await collectWarnings(() => summoning.executeFollowUpTest());
+                assert.deepEqual(warnings, ['SR5.Warnings.SummoningNotConcluded']);
+                assert.deepEqual(followed, []);
+
+                summoning.data.drainReady = true;
+                await summoning.executeFollowUpTest();
+                assert.deepEqual(followed, ['SummonSpiritTest']);
             } finally {
                 TestCreator.fromFollowupTest = original;
             }
