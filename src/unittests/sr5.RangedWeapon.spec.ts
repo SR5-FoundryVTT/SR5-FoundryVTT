@@ -27,6 +27,7 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
         return item;
     };
 
+
     describe('Handle recoil, recoil compensation and recoil modifier', () => {
         it('Item recoil compensation', async () => {
             const weapon = await factory.createItem({type: 'weapon', system: {category: 'range' }});
