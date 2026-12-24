@@ -6,10 +6,15 @@ import { NuyenManager } from '@/module/apps/actor/NuyenManager';
 import { ReputationManager } from '@/module/apps/actor/ReputationManager';
 import { TestDialog } from '@/module/apps/dialogs/TestDialog';
 import { NetworkManager } from '@/module/apps/NetworkManager';
+import { SR5 } from '@/module/config';
 import { SR5ActiveEffect } from '@/module/effect/SR5ActiveEffect';
+import { SheetFlow } from '@/module/flows/SheetFlow';
 import { Helpers } from '@/module/helpers';
+import { SR5Item } from '@/module/item/SR5Item';
 import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
 import { SR5TestFactory } from './utils';
+
+const { renderTemplate } = foundry.applications.handlebars;
 
 type AppClass = { DEFAULT_OPTIONS?: { actions?: object } };
 
@@ -181,6 +186,16 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assert.strictEqual(count(), before + 2, 'a sheet opened again listens again');
         });
 
+        it('explain the Karma of a character', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { karma: { value: 3, max: 10 } } });
+            const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+
+            const karma = sheet.element.querySelector('[data-action="openKarmaManager"]')!.parentElement!;
+            assert.deepEqual(Array.from(karma.querySelectorAll('span'), span => span.dataset.tooltip), [
+                game.i18n.localize('SR5.Character.FIELDS.karma.value.hint'),
+                game.i18n.localize('SR5.Character.FIELDS.karma.max.hint'),
+            ]);
+        });
     });
 
     describe('Item sheets', () => {
@@ -200,6 +215,30 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             }
 
             assert.deepEqual(sin.system.networks, []);
+        });
+
+        it('name the ranges of a thrown weapon', async () => {
+            const weapon = await factory.createItem({ type: 'weapon', system: { category: 'thrown' } });
+            const sheet = await renderApp(weapon.sheet as SR5ItemSheet);
+
+            const row = sheet.element.querySelector('[name="system.thrown.ranges.short"]')!.closest('.list-item')!;
+            assert.strictEqual(row.querySelector('label')!.textContent, game.i18n.localize('SR5.Weapon.Range.Ranges'));
+        });
+
+        it('explain the cost of an item', async () => {
+            const gear = await factory.createItem({ type: 'equipment' });
+            const sheet = await renderApp(gear.sheet as SR5ItemSheet);
+
+            const hint = game.i18n.localize('SR5.Item.FIELDS.technology.cost.hint');
+            assert.exists(sheet.element.querySelector(`.sheet-header-resource-label label[data-tooltip="${hint}"]`));
+        });
+
+        it('translate the element of ammunition', async () => {
+            const item = new SR5Item<'ammo'>({ type: 'ammo', name: 'Flechette', system: { element: 'fire' } });
+            const html = parse(await renderTemplate(SheetFlow.templateBase('item-properties/ammo'), { item, config: SR5 }));
+
+            assert.include(html.textContent, game.i18n.localize(SR5.elementTypes.fire));
+            assert.notInclude(html.textContent, 'fire');
         });
 
     });
