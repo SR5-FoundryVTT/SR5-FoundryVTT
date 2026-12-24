@@ -45,6 +45,15 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(character.system.visibilityChecks.matrix.runningSilent, false);
         });
 
+        it('sorts the items an actor is created with by their type', async () => {
+            const character = await factory.createActor({
+                type: 'character',
+                items: [{ type: 'device', name: 'Commlink' }],
+            });
+
+            assert.deepEqual(character.itemsForType.get('device')?.map(item => item.name), ['Commlink']);
+        });
+
         it('applies nested armor modifications to character armor value', async () => {
             const character = await factory.createActor({ type: 'character' });
             const armors = await character.createEmbeddedDocuments('Item', [{

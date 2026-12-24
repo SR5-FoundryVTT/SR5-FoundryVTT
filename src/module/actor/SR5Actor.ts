@@ -102,11 +102,13 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     modifiers: ModifierFlow;
 
     // Quick access for all items of a type.
-    itemsForType = new Map<Item.ConfiguredSubType, SR5Item[]>() as TypedItemMap;
+    // Foundry prepares new actors within the parent constructor. An initializer would throw the result away.
+    declare itemsForType: TypedItemMap;
 
     constructor(data: Actor.CreateData<SubType>, context?: Actor.ConstructionContext) {
         super(data, context);
 
+        this.itemsForType ??= new Map<Item.ConfiguredSubType, SR5Item[]>() as TypedItemMap;
         this.inventory = new InventoryFlow(this);
         this.modifiers = new ModifierFlow(this);
     }
