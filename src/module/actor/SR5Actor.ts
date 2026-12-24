@@ -2294,8 +2294,11 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param options System specific options influencing roll data.
      */
     override getRollData(options: RollDataOptions = {}) {
-        // Create a system data copy to avoid cross-contamination
-        const rollData = options.copySystem ? this.system.toObject(false) : super.getRollData();
+        // Create a system data copy to avoid cross-contamination.
+        // Vehicles always need one, since values of their driver and autosofts are injected. Foundry calls this
+        // without options, even during data preparation, and would otherwise store those values on the vehicle.
+        const copySystem = options.copySystem || this.isType('vehicle');
+        const rollData = copySystem ? this.system.toObject(false) : super.getRollData();
         return ActorRollDataFlow.getRollData(this, rollData, options);
     }
 
