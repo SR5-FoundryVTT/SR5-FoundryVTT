@@ -16,7 +16,7 @@ export class ClipParser extends Parser<'ammo'> {
         const system = item.system;
         const ammobonus = itemData.ammotype;
 
-        system.technology.quantity = Number(itemData.count) || 1;
+        system.technology.quantity = Number(itemData.count ?? 1) || 0;
         system.technology.equipped = itemData.name === this.currentWeapon.currentammo;
 
         if (!ammobonus) return;

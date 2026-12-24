@@ -9,6 +9,8 @@ import { ImportHelper as IH } from '@/module/apps/itemImport/helper/ImportHelper
 import { CharacterImporter as CI, ImportOptionsType } from '../../module/apps/actorImport/characterImporter/CharacterImporter';
 import { ClipParser } from '@/module/apps/actorImport/itemImporter/weaponImport/ClipParser';
 import { AmmoParser } from '@/module/apps/actorImport/itemImporter/weaponImport/AmmoParser';
+import { WeaponParser } from '@/module/apps/actorImport/itemImporter/weaponImport/WeaponParser';
+import { LifestyleParser } from '@/module/apps/actorImport/itemImporter/bioImport/LifestyleParser';
 import { ActorImporter } from '@/module/apps/itemImport/apps/ActorImporter';
 import { ItemsParser } from '@/module/apps/actorImport/itemImporter/ItemsParser';
 import { ActorSchema } from '@/module/apps/actorImport/ActorSchema';
@@ -301,6 +303,83 @@ export const characterImporterTesting = (context: QuenchBatchContext) => {
                 }
             });
         }
+    });
+
+    describe('Imported ammunition counts', () => {
+        const revolver = IH.getArray(character.weapons?.weapon).find(weapon => weapon.name === 'Ruger Super Warhawk')!;
+        const parseWeapon = async (ammo: object) => {
+            const [weapon] = await new WeaponParser().parseItems([{ ...revolver, ...ammo }] as any);
+            return weapon;
+        };
+
+        it('keeps a gun empty when its loaded clip has no rounds left', async () => {
+            const weapon = await parseWeapon({
+                currentammo: '#QUENCH Ammo', availableammo: '12',
+                clips: { clip: { name: '#QUENCH Ammo', english_name: '#QUENCH Ammo', count: '0' } },
+            });
+
+            assert.strictEqual(weapon.system.ammo.current.value, 0);
+            assert.strictEqual(weapon.system.ammo.current.max, 6);
+            assert.strictEqual(weapon.system.ammo.spare_clips.value, 2);
+
+            const [clip] = IH.getArray(weapon.flags.shadowrun5e.embeddedItems).filter(item => item.type === 'ammo');
+            assert.strictEqual((clip.system as Item.SystemOfType<'ammo'>).technology.quantity, 0);
+        });
+
+        it('takes the rounds of the loaded clip', async () => {
+            const weapon = await parseWeapon({
+                currentammo: '#QUENCH Ammo', availableammo: '4',
+                clips: { clip: { name: '#QUENCH Ammo', english_name: '#QUENCH Ammo', count: '4' } },
+            });
+
+            assert.strictEqual(weapon.system.ammo.current.value, 4);
+            assert.strictEqual(weapon.system.ammo.current.max, 6);
+        });
+
+        it('fills a gun without clip data', async () => {
+            const weapon = await parseWeapon({ currentammo: 'None', availableammo: '0', clips: null });
+
+            assert.strictEqual(weapon.system.ammo.current.value, 6);
+            assert.strictEqual(weapon.system.ammo.current.max, 6);
+        });
+    });
+
+    describe('Imported lifestyles', () => {
+        const parseLifestyle = async (data: object) => {
+            const [lifestyle] = await new LifestyleParser().parseItems([{
+                name: '#QUENCH Lifestyle', baselifestyle: 'Medium', totalmonthlycost: '0', purchased: 'False', ...data,
+            }] as any);
+            return lifestyle;
+        };
+
+        // Chummer writes amounts in the number format of the character's language.
+        const costs = [
+            { text: '5,000', cost: 5000 },
+            { text: '5.000', cost: 5000 },
+            { text: '5\u00a0000', cost: 5000 },
+            { text: '1,234.5', cost: 1234.5 },
+            { text: '1.234.567,25', cost: 1234567.25 },
+            { text: '300', cost: 300 },
+        ];
+
+        for (const { text, cost } of costs) {
+            it(`reads a monthly cost of ${text}`, async () => {
+                const lifestyle = await parseLifestyle({ totalmonthlycost: text });
+                assert.strictEqual(lifestyle.system.cost, cost);
+            });
+        }
+
+        it('names an unnamed lifestyle after its type', async () => {
+            for (const name of [null, '']) {
+                const lifestyle = await parseLifestyle({ name });
+                assert.strictEqual(lifestyle.name, 'Medium');
+            }
+        });
+
+        it('keeps the name the player gave', async () => {
+            const lifestyle = await parseLifestyle({ name: '#QUENCH Penthouse' });
+            assert.strictEqual(lifestyle.name, '#QUENCH Penthouse');
+        });
     });
 
     describe('Imported initiative', () => {
