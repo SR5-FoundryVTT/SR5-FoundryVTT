@@ -9,6 +9,8 @@ import type { DocCreateData } from '../module/apps/itemImport/helper/BonusConsta
 import type { BonusSchema } from '../module/apps/itemImport/schema/BonusSchema';
 import { QualityParser } from '../module/apps/itemImport/parser/quality/QualityParser';
 import { QualityParser as ActorQualityParser } from '../module/apps/actorImport/itemImporter/bioImport/QualityParser';
+import { WareParser } from '../module/apps/itemImport/parser/ware/WareParser';
+import { WareParser as ActorWareParser } from '../module/apps/actorImport/itemImporter/wareImport/WareParser';
 
 const text = (value: string) => ({ _TEXT: value });
 
@@ -27,6 +29,16 @@ class TestQualityParser extends QualityParser {
 class TestActorQualityParser extends ActorQualityParser {
     constructor(private readonly entry: Item.CreateData) { super(); }
     protected override async getItemFromCompendium() { return foundry.utils.deepClone(this.entry) as any; }
+}
+
+class TestWareParser extends WareParser {
+    protected override async getFolder() { return { id: null } as unknown as Folder; }
+}
+
+/** Import an implant of a Chummer character, with its compendium entry if there is one. */
+class TestActorWareParser extends ActorWareParser {
+    constructor(private readonly entry?: Item.CreateData) { super('cyberware'); }
+    protected override async getItemFromCompendium() { return this.entry ? foundry.utils.deepClone(this.entry) as any : null; }
 }
 
 /**
@@ -163,6 +175,54 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
             ware.prepareData();
 
             assert.closeTo(ware.system.technology.essence.value, 0.16, 0.00001);
+        });
+    });
+
+    describe('Implants of a Chummer character', () => {
+        /** The totals of an implant. Chummer exports its numbers with the grade applied. */
+        const importWare = async (data: object, entry?: Item.CreateData) => {
+            const [source] = await new TestActorWareParser(entry).parseItems({
+                name: '#QUENCH', rating: '1', capacity: '0', equipped: null, children: null, ...data,
+            } as never);
+            const { system } = new SR5Item(source as never) as SR5Item<'cyberware'>;
+            const { essence, cost, availability } = system.technology;
+            return { grade: system.grade, essence: essence.value, cost: cost.value, availability: availability.label };
+        };
+        const used = { grade: 'Used', ess: '2.50', owncost: '29,250', avail: '4R' };
+
+        it('applies the grade of used Wired Reflexes once', async () => {
+            assert.deepEqual(await importWare(used), { grade: 'used', essence: 2.5, cost: 29250, availability: '4R' });
+        });
+
+        it('applies the grade once to an implant with rating formulas from the compendium', async () => {
+            const { folder: _folder, ...entry } = await new TestWareParser('cyberware', []).Parse({
+                id: text('0b8b0b0e-5b0f-4c5c-8f57-5a0b3a0c2f11'),
+                name: text('#QUENCH'),
+                category: text('Bodyware'),
+                capacity: text('0'),
+                rating: text('3'),
+                ess: text('FixedValues(2,3,5)'),
+                cost: text('FixedValues(39000,149000,217000)'),
+                avail: text('FixedValues(8R,12R,20R)'),
+            } as never, 'Ware') as Item.CreateData;
+
+            assert.deepEqual(await importWare(used, entry as Item.CreateData), { grade: 'used', essence: 2.5, cost: 29250, availability: '4R' });
+        });
+
+        it('knows the grades by the names of Chummer and keeps its totals', async () => {
+            const grades = [
+                [{ grade: 'Standard', ess: '2.00', owncost: '39,000', avail: '8R' }, { grade: 'standard', essence: 2, cost: 39000, availability: '8R' }],
+                [{ grade: 'Alphaware', ess: '1.60', owncost: '46,800', avail: '10R' }, { grade: 'alpha', essence: 1.6, cost: 46800, availability: '10R' }],
+                [{ grade: 'Betaware', ess: '1.40', owncost: '58,500', avail: '12R' }, { grade: 'beta', essence: 1.4, cost: 58500, availability: '12R' }],
+                [{ grade: 'Deltaware', ess: '1.00', owncost: '97,500', avail: '16R' }, { grade: 'delta', essence: 1, cost: 97500, availability: '16R' }],
+                [{ grade: 'Gammaware', ess: '0.80', owncost: '195,000', avail: '20R' }, { grade: 'gamma', essence: 0.8, cost: 195000, availability: '20R' }],
+                [{ grade: 'Greyware', ess: '1.50', owncost: '50,700', avail: '8R' }, { grade: 'grey', essence: 1.5, cost: 50700, availability: '8R' }],
+                // Chummer has grades and variants of grades that this system doesn't.
+                [{ grade: 'Alphaware (Adapsin)', ess: '1.40', owncost: '46,800', avail: '10R' }, { grade: 'alpha', essence: 1.4, cost: 46800, availability: '10R' }],
+                [{ grade: 'Omegaware', ess: '2.00', owncost: '29,250', avail: '4R' }, { grade: 'standard', essence: 2, cost: 29250, availability: '4R' }],
+            ] as const;
+            for (const [exported, expected] of grades)
+                assert.deepEqual(await importWare(exported), expected, exported.grade);
         });
     });
 };
