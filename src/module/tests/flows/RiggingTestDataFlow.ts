@@ -1,4 +1,4 @@
-import { SuccessTest } from '@/module/tests/SuccessTest';
+import { SuccessTest, SuccessTestData } from '@/module/tests/SuccessTest';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { MatrixTestDataFlow } from '@/module/tests/flows/MatrixTestDataFlow';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
@@ -19,29 +19,25 @@ const totalWithout = (field: ValueFieldType, name: string) => {
 export const RiggingTestDataFlow = {
 
     /**
-     * Apply Evasion autosoft rating to autonomous drone defense / sensor lock defense tests.
-     * SR5 Core p. 269, p. 270 / Rigger 5.0 p. 127
+     * Let a vehicle on autopilot defend itself with Pilot instead of Reaction + Intuition.
+     */
+    replaceDefenseForAutopilot: (action: ActionRollType, document?: SR5Actor | SR5Item, againstData?: SuccessTestData) => {
+        if (!againstData || action.skill || action.attribute !== 'reaction' || action.attribute2 !== 'intuition') return;
+        const vehicle = document instanceof SR5Actor ? document.asType('vehicle') : undefined;
+        if (vehicle?.system.controlMode !== 'autopilot') return;
+
+        RiggingRules.applyResolvedAction(action, RiggingRules.AutopilotDefense);
+    },
+
+    /**
+     * Evasion is the autosoft a vehicle on autopilot defends itself with.
      */
     addEvasionAutosoftModifier: (test: SuccessTest) => {
         const vehicle = test.actor?.asType('vehicle');
-        if (!vehicle || vehicle.system.controlMode !== 'autopilot') return;
-
-        const isSensorLockDefense = test.type === 'OpposedActiveSensorLockTest';
-        const isOpposedVehicle = test.type === 'OpposedVehicleTest';
-        const hasDefenseCategory = test.hasTestCategory('defense') || test.testCategories?.includes('defense');
-        const isHandlingDefense = hasDefenseCategory && test.data.action?.limit?.attribute === 'handling';
-        const isFullDefense = hasDefenseCategory && (test.data as any).activeDefense === 'full_defense';
-        const isGeneralDefense = hasDefenseCategory && !test.data.action?.skill;
-
-        if (!isSensorLockDefense && !isOpposedVehicle && !isHandlingDefense && !isFullDefense && !isGeneralDefense) return;
+        if (!vehicle || !test.opposing || !RiggingRules.isAutopilotDefense(test.data.action)) return;
 
         const evasion = RiggingRules.getEffectiveAutosoft(vehicle, 'evasion');
         if (evasion.rating <= 0) return;
-
-        if (!isSensorLockDefense && !isFullDefense && test.data.action?.skill) {
-            const existingSkillRating = vehicle.findActiveSkill(test.data.action.skill)?.value || 0;
-            if (existingSkillRating >= evasion.rating) return;
-        }
 
         const label = evasion.name || game.i18n.localize('SR5.AutosoftTypes.Evasion');
         ModifiableValue.addUnique(test.data.pool, label, evasion.rating);

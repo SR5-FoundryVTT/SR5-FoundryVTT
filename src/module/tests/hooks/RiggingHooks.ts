@@ -1,4 +1,4 @@
-import { SuccessTest } from '@/module/tests/SuccessTest';
+import { SuccessTest, SuccessTestData } from '@/module/tests/SuccessTest';
 import { RiggingTestDataFlow } from '@/module/tests/flows/RiggingTestDataFlow';
 import { RiggerActionFlows } from '@/module/flows/RiggerActionFlows';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
@@ -15,6 +15,7 @@ export const RiggingHooks = {
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddVehicleHandlingDamageModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_ApplySensorLockPenalty.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceAttributesForMental.bind(this));
+        Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot.bind(this));
         Hooks.on('sr5_afterTestComplete', RiggingHooks.onAfterTestComplete_ProcessRiggerActionOutcomes.bind(this));
     },
 
@@ -44,6 +45,12 @@ export const RiggingHooks = {
 
     onBeforePrepareTestDataWithAction_ReplaceAttributesForMental: (action: ActionRollType, document: SR5Item|SR5Actor) => {
         RiggingTestDataFlow.replacePhysicalAttributesForMentalDriver(action, document);
+    },
+
+    onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot: (
+        action: ActionRollType, document: SR5Item | SR5Actor, againstData?: SuccessTestData
+    ) => {
+        RiggingTestDataFlow.replaceDefenseForAutopilot(action, document, againstData);
     },
 
     onAfterTestComplete_ProcessRiggerActionOutcomes: async (test: SuccessTest) => {

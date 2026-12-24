@@ -471,7 +471,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.deepEqual(RiggingRules.resolveOpposedActorAction(autopilotVehicle, 'sensorLock'), {
                 attribute: 'pilot',
                 attribute2: '',
-                skill: 'sneaking',
+                skill: '',
                 limit: { attribute: 'handling' }
             });
 

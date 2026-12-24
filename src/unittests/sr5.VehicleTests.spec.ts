@@ -179,6 +179,57 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
             assert.equal(defense.limit.value, 2);
         });
 
+        it('lets a drone roll Pilot and Evasion against a sensor lock, but not Stealth', async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'evasion', { rating: 3 });
+            await factory.createAutosoft(drone, 'stealth', { rating: 2 });
+
+            const defense = await rollAgainst(await vehicleAction('Active Sensor Targeting'), await factory.createDrone(), drone);
+
+            assert.equal(defense.pool.value, 6);
+            assert.equal(defense.limit.value, 3);
+        });
+
+        it('lets a drone roll Pilot and Maneuvering against another vehicle, but not Evasion', async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'evasion', { rating: 3 });
+            await factory.createAutosoft(drone, 'maneuvering', { rating: 2 });
+
+            const defense = await rollAgainst(await vehicleAction('Cut Off'), await factory.createDrone(), drone);
+
+            assert.equal(defense.pool.value, 5);
+        });
+
+        it('lets a drone roll Pilot and Evasion against an attack, limited by Handling', async () => {
+            const attacker = await factory.createDrone();
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'evasion', { rating: 2 });
+
+            const defense = await rollAgainst(await createAttack(attacker), attacker, drone);
+
+            assert.equal(defense.pool.value, 5);
+            assert.equal(defense.limit.value, 3);
+        });
+
+        it('lets a drone without an autosoft roll only Pilot against an attack', async () => {
+            const attacker = await factory.createDrone();
+
+            const defense = await rollAgainst(await createAttack(attacker), attacker, await factory.createDrone());
+
+            assert.equal(defense.pool.value, 3);
+        });
+
+        it('lets a driver roll their own attributes against an attack', async () => {
+            const attacker = await factory.createDrone();
+            const driver = await factory.createRigger({ system: { attributes: { reaction: { base: 5 } } } });
+            const vehicle = await factory.createDrone({ system: { controlMode: 'remote', driver: driver.uuid } });
+
+            const defense = await rollAgainst(await createAttack(attacker), attacker, vehicle);
+
+            assert.equal(defense.pool.value, 10);
+            assert.equal(defense.limit.value, 0);
+        });
+
         for (const controlMode of ['remote', 'rigger'] as const) {
             it(`resists damage with Body under ${controlMode} control`, async () => {
                 const attacker = await factory.createDrone();

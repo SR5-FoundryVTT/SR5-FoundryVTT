@@ -111,6 +111,22 @@ export class RiggingRules {
     }
 
     /**
+     * A vehicle on autopilot defends itself with Pilot + autosoft [Handling].
+     * SR5#184 'Sensor Defense Table' and SR5#205 'Attacks against Vehicles'
+     */
+    static readonly AutopilotDefense = {
+        attribute: 'pilot',
+        attribute2: '',
+        skill: '',
+        limit: { attribute: 'handling' }
+    } as const satisfies DeepPartial<MinimalActionType>;
+
+    static isAutopilotDefense(action: ActionRollType): boolean {
+        const { attribute, skill, limit } = this.AutopilotDefense;
+        return action.attribute === attribute && action.skill === skill && action.limit.attribute === limit.attribute;
+    }
+
+    /**
      * Resolve opposed defense action fields for a vehicle or non-vehicle actor in rigging/sensor tests.
      */
     static resolveOpposedActorAction(
@@ -124,9 +140,10 @@ export class RiggingRules {
     ): DeepPartial<MinimalActionType> {
         const vehicleData = actor.asType('vehicle');
         if (vehicleData) {
-            const attribute = vehicleData.system.controlMode === 'autopilot' ? 'pilot' : 'reaction';
+            const isAutopilot = vehicleData.system.controlMode === 'autopilot';
+            const attribute = isAutopilot ? 'pilot' : 'reaction';
             if (variant === 'sensorLock') {
-                return {
+                return isAutopilot ? this.AutopilotDefense : {
                     attribute,
                     attribute2: '',
                     skill: 'sneaking',
