@@ -10,11 +10,11 @@ import type { DamageTypeType } from '@/module/types/item/Action';
 import { asPlayer, asPlayerWithGM, clickInDialog, RiggerTestFactory, rollDialogs } from './RiggerTestFactory';
 
 export const shadowrunJumpIn = (context: QuenchBatchContext) => {
-    const { describe, it, after } = context;
+    const { describe, it, afterEach } = context;
     const assert: Chai.AssertStatic = context.assert;
     const factory = new RiggerTestFactory();
 
-    after(async () => { await factory.destroy(); });
+    afterEach(async () => { await factory.destroy(); });
 
     const hotSim = { matrix: { vr: true, hot_sim: true }, initiative: { perception: 'matrix' } } as const;
     const coldSim = { matrix: { vr: true, hot_sim: false }, initiative: { perception: 'matrix' } } as const;
