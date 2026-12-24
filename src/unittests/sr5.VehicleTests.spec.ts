@@ -168,6 +168,17 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
     });
 
     describe('Defending', () => {
+        it('uses the limit of the action for both sides', async () => {
+            const attacker = await factory.createDrone();
+            const defender = await factory.createDrone({
+                system: { environment: 'speed', vehicle_stats: { handling: { base: 2 }, speed: { base: 5 } } },
+            });
+
+            const defense = await rollAgainst(await vehicleAction('Cut Off'), attacker, defender);
+
+            assert.equal(defense.limit.value, 2);
+        });
+
         for (const controlMode of ['remote', 'rigger'] as const) {
             it(`resists damage with Body under ${controlMode} control`, async () => {
                 const attacker = await factory.createDrone();

@@ -134,7 +134,10 @@ export class RiggingRules {
                 };
             }
 
-            const limitAttribute = options.limitAttribute === 'speed' ? 'speed' : (vehicleData.system.environment || 'handling');
+            // Both sides of a vehicle action use the same limit.
+            const limitAttribute = ['handling', 'speed'].includes(options.limitAttribute ?? '')
+                ? options.limitAttribute
+                : vehicleData.system.environment;
             return {
                 attribute,
                 attribute2: '',
