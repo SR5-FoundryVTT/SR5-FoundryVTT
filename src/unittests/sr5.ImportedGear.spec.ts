@@ -149,4 +149,20 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
             }
         });
     });
+
+    describe('Grades of implants', () => {
+        it('applies the grade of an implant to its modifications', async () => {
+            const ware = await factory.createItem({
+                type: 'cyberware',
+                system: { grade: 'alpha', technology: { essence: { base: 0.1 } } },
+            });
+            await ware.createNestedItem({
+                name: '#QUENCH', type: 'modification', effects: [],
+                system: { type: 'ware', essence: 0.1, technology: { equipped: true } },
+            } as unknown as Item.Source);
+            ware.prepareData();
+
+            assert.closeTo(ware.system.technology.essence.value, 0.16, 0.00001);
+        });
+    });
 };

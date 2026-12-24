@@ -33,9 +33,11 @@ export const WarePrep = {
         system: Item.SystemOfType<'bioware' | 'cyberware'>,
         equippedMods: SR5Item<'modification'>[]
     ) {
+        // Modifications have the grade of the ware they are in.
+        const gradeModifier = SR.gradeModifiers[system.grade]?.essence ?? 1;
         const modificationEssence = equippedMods.reduce((essence, mod) => {
             const quantity = mod.system.technology.quantity || 1;
-            return essence + (mod.system.essence * quantity);
+            return essence + (mod.system.essence * quantity * gradeModifier);
         }, 0);
 
         ModifiableValue.setUnique(system.technology.essence, 'SR5.ItemTypes.Modification', modificationEssence, { type: 'add' });
