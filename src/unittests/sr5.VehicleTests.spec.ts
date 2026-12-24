@@ -222,7 +222,7 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
         it('lets a driver roll their own attributes against an attack', async () => {
             const attacker = await factory.createDrone();
             const driver = await factory.createRigger({ system: { attributes: { reaction: { base: 5 } } } });
-            const vehicle = await factory.createDrone({ system: { controlMode: 'remote', driver: driver.uuid } });
+            const vehicle = await factory.createDrone({ system: { controlMode: 'manual', driver: driver.uuid } });
 
             const defense = await rollAgainst(await createAttack(attacker), attacker, vehicle);
 
