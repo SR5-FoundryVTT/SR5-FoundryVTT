@@ -3540,24 +3540,6 @@
         "Top": "Topo",
         "Total": "Total",
         "Tours": {
-            "Autosofts": {
-                "AutosoftEffectsContent": "Efeitos Ativos em um Autosoft ou veículo podem modificar ainda mais as paradas de dados e atributos na aba Efeitos.",
-                "AutosoftEffectsTitle": "Efeitos de Autosoft",
-                "AutosoftItemCreationContent": "Para criar um Autosoft, crie um item Programa e defina seu Tipo de Programa como Autosoft na aba Detalhes.",
-                "AutosoftItemCreationTitle": "Criando um Autosoft",
-                "AutosoftPlayModeContent": "No Modo de Jogo, você pode revisar rapidamente o nível e a configuração do Autosoft sem alterar sua configuração acidentalmente.",
-                "AutosoftPlayModeTitle": "Visão Geral do Modo de Jogo",
-                "AutosoftTypesContent": "Escolha o Tipo de Autosoft (Clearsight, Evasão, Manobra, Furtividade, Mira ou Guerra Eletrônica) e configure qualquer perícia, modelo alvo ou arma alvo necessários.",
-                "AutosoftTypesTitle": "Tipos de Autosoft",
-                "Description": "Aprenda a configurar itens Autosoft, equipá-los em drones, gerenciar limites de espaço e compartilhar Autosofts por meio de um RCC.",
-                "DroneSlotLimitsContent": "Um drone pode executar até teto(Piloto / 2) Autosofts locais. Exceder esse limite exibe um aviso.",
-                "DroneSlotLimitsTitle": "Limites de Espaços de Autosoft do Drone",
-                "EquipAutosoftOnDroneContent": "Na aba Matriz da ficha de um veículo ou drone, em Programas, equipe um Autosoft para executá-lo localmente no drone.",
-                "EquipAutosoftOnDroneTitle": "Equipando Autosofts em um Drone",
-                "RCCOverrideHierarchyContent": "Quando um drone é escravizado a um Console de Comando de Rigger (RCC), os Autosofts vinculados e compartilhados pelo RCC aparecem em Autosofts Compartilhados do RCC e substituem os Autosofts locais do drone.",
-                "RCCOverrideHierarchyTitle": "Compartilhando Autosofts de um RCC",
-                "Title": "Autosofts e Programas de Drone"
-            },
             "CharacterImport": {
                 "Description": "Este tour dará uma visão geral de como importar um personagem do Chummer. Para detalhes, consulte https://github.com/SR5-FoundryVTT/SR5-FoundryVTT/wiki/Chummer-Character-Import",
                 "GeneralContent": "Para importar um personagem, você precisa do json de exportação do chummer 5e.",
@@ -3575,18 +3557,6 @@
                 "Title": "Tour do Monitor de Condição",
                 "WoundModifierContent": "Esta célula indica que preenchê-la aumenta o seu modificador de ferimento pelo número escrito na célula",
                 "WoundModifierTitle": "Modificador de Ferimento"
-            },
-            "MatrixNoise": {
-                "CalculationContent": "No Modo de Jogo na aba Matriz, use o controle deslizante de alocação do RCC para reequilibrar dinamicamente Compartilhamento e Redução de Ruído.",
-                "CalculationTitle": "Controle Deslizante de Alocação do RCC",
-                "Description": "Aprenda como funcionam a Redução de Ruído e o Compartilhamento do Console de Comando de Rigger (RCC) e como os avisos alertam sobre alocação excessiva.",
-                "OverviewContent": "Defina a categoria de um Dispositivo como Console de Comando de Rigger (RCC) para desbloquear os controles de Compartilhamento e Redução de Ruído.",
-                "OverviewTitle": "Categoria de Dispositivo RCC",
-                "RCCNoiseVsSharingContent": "Um RCC divide seu Nível de Dispositivo entre Compartilhamento (para Autosofts) e Redução de Ruído. A soma não pode exceder o Nível de Dispositivo do RCC.",
-                "RCCNoiseVsSharingTitle": "Compartilhamento vs. Redução de Ruído",
-                "SoftWarningBadgesContent": "Quando mais Autosofts estão vinculados a um RCC do que sua capacidade de Compartilhamento permite, um aviso alerta você logo acima da aba Matriz.",
-                "SoftWarningBadgesTitle": "Avisos de Alerta",
-                "Title": "Redução de Ruído e Compartilhamento do RCC"
             }
         },
         "UnderBarrel": "Sob o Cano",
