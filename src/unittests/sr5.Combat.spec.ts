@@ -164,4 +164,48 @@ export const shadowrunCombat = (context: QuenchBatchContext) => {
             assert.strictEqual(edgeUses(combatant), 2);
         });
     });
+
+    describe('Going back to an earlier turn', () => {
+        it("doesn't bring back a removed combatant", async () => {
+            const { combat, combatants: [first, second, third, fourth] } = await startCombat(20, 15, 10, 5);
+            await combat.nextTurn();
+            await combat.nextTurn();
+            await combat.nextTurn();
+            assert.strictEqual(combat.combatant?.id, fourth.id);
+
+            await first.delete();
+            await combat.previousTurn();
+
+            assert.sameMembers(combat.combatants.map(({ id }) => id), [second.id, third.id, fourth.id]);
+            assert.strictEqual(combat.combatant?.id, third.id);
+        });
+
+        it('stays in the same Combat Turn when the last combatant was removed on their turn', async () => {
+            const { combat, combatants: [first, second] } = await startCombat(20, 15);
+            await combat.nextTurn();
+            await combat.nextTurn();
+            assert.strictEqual(combat.pass, 2);
+
+            await second.delete();
+            await combat.previousTurn();
+
+            assert.strictEqual(combat.round, 1);
+            assert.strictEqual(combat.pass, 1);
+            assert.strictEqual(combat.combatant?.id, first.id);
+        });
+
+        it('brings back the entries that mark a pass', async () => {
+            const { combat } = await startCombat(20, 15);
+            await combat.nextPass();
+            const pads = () => combat.combatants.filter(({ system }) => system.pad).length;
+            assert.strictEqual(pads(), 2);
+
+            await combat.nextRound();
+            assert.strictEqual(pads(), 0);
+
+            await combat.previousTurn();
+            assert.strictEqual(combat.pass, 2);
+            assert.strictEqual(pads(), 2);
+        });
+    });
 };

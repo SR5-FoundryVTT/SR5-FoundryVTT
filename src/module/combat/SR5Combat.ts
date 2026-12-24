@@ -537,7 +537,8 @@ export class SR5Combat extends Combat<"base"> {
             turn: this.turn,
             pass: this.pass,
             round: this.round,
-            combatants: this.combatants.map((combatant) => ({
+            // Listed in turn order, so that the turn can still be found after a combatant was removed.
+            combatants: this.turns.map((combatant) => ({
                 _id: combatant.id,
                 initiative: combatant.initiative ?? null,
                 system: structuredClone(combatant.system),
@@ -565,15 +566,25 @@ export class SR5Combat extends Combat<"base"> {
         if (padsToDelete.length > 0)
             await this.deleteEmbeddedDocuments("Combatant", padsToDelete);
 
-        const advanceTime = this.getTimeDelta(this.round, this.turn, snapshot.round, snapshot.turn);
+        // Combatants removed since the snapshot stay removed, as it doesn't hold their token or actor.
+        const isRemoved = ({ _id, system }: typeof snapshot.combatants[number]) => !system.pad && !this.combatants.has(_id);
+        const combatants = snapshot.combatants.filter(combatant => !isRemoved(combatant));
+        let turn = snapshot.turn;
+        if (turn !== null) {
+            const removedBefore = snapshot.combatants.slice(0, turn).filter(isRemoved).length;
+            const lastTurn = snapshotPads.length + this.combatants.filter(({ system }) => !system.pad).length - 1;
+            turn = Math.clamp(turn - removedBefore, 0, Math.max(lastTurn, 0));
+        }
+
+        const advanceTime = this.getTimeDelta(this.round, this.turn, snapshot.round, turn);
         const seizeCosts = this._getSeizeCostsSince(this.system.history.slice(history.length));
 
         // Now restore the state safely
         await this.update(
             {
-                turn: snapshot.turn,
+                turn,
                 round: snapshot.round,
-                combatants: snapshot.combatants,
+                combatants,
                 system: { pass: snapshot.pass, history }
             },
             { diff: false, direction: -1, worldTime: { delta: advanceTime } }
