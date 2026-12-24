@@ -133,11 +133,11 @@ export const SheetFlow = {
         return {
             label: "SR5.ContextOptions.Source",
             icon: "<i class='fas fa-page'></i>",
-            condition: (target: HTMLElement) => {
+            visible: (target: HTMLElement) => {
                 const source = this.closestSource(target);
                 return !!source;
             },
-            callback: async (target: HTMLElement) => {
+            onClick: async (_event: PointerEvent, target: HTMLElement) => {
                 const source = this.closestSource(target);
                 if (source) {
                     await LinksHelpers.openSource(source);

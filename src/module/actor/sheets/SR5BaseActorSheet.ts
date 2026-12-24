@@ -2221,7 +2221,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.AddSkillEffect",
                 icon: "<i class='fas fa-file-circle-plus'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const skillTarget = this._closestSkillTarget(target)!;
                     const skillId = skillTarget.dataset.skillId!;
 
@@ -2231,14 +2231,14 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.EditSkill",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     await this._editSkill(target);
                 }
             },
             {
                 label: "SR5.ContextOptions.DeleteSkill",
                 icon: "<i class='fas fa-trash'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
 
@@ -2257,7 +2257,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.AddAttributeEffect",
                 icon: "<i class='fas fa-file-circle-plus'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const attributeId = (target.closest<HTMLElement>('[data-attribute-id]'))?.dataset.attributeId;
                     if (!attributeId) return;
                     const attribute = this.actor.getAttribute(attributeId);
@@ -2297,7 +2297,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                 // context menu to view items that aren't an embedded item of this actor
                 label: "SR5.ContextOptions.ViewItem",
                 icon: "<i class='fas fa-eye'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     if (item) return false;
@@ -2305,7 +2305,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                     const document = fromUuidSync(uuid);
                     return document && document instanceof SR5Item;
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const uuid = SheetFlow.closestUuid(target);
                     const document = await fromUuid(uuid);
                     if (document instanceof SR5Item) {
@@ -2316,12 +2316,12 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.EditItem",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     return item !== undefined;
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     if (item) {
@@ -2332,25 +2332,25 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.MoveItem",
                 icon: "<i class='fas fa-arrow-right-arrow-left'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     if (!item) return false;
                     return item.isType('equipment', 'weapon', 'ammo', 'modification', 'armor', 'bioware', 'cyberware', 'device');
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     await this._moveItemToInventory(target);
                 }
             },
             {
                 label: "SR5.ContextOptions.DeleteItem",
                 icon: "<i class='fas fa-trash'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     return item !== undefined;
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
 
@@ -2370,7 +2370,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.EditEffect",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.actor.effects.get(id);
                     if (item) return true;
@@ -2378,7 +2378,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                     const doc = fromUuidSync(uuid);
                     return (doc instanceof SR5ActiveEffect);
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.actor.effects.get(id);
                     if (item) {
@@ -2395,13 +2395,13 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.DeleteEffect",
                 icon: "<i class='fas fa-trash'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.actor.effects.get(id);
                     return item !== undefined;
                     // don't check for effects by uuid for deletion
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
 

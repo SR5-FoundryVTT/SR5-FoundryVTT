@@ -1045,7 +1045,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             {
                 label: "SR5.ContextOptions.EditItem",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.item.getOwnedItem(id);
                     if (item) {
@@ -1056,7 +1056,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             {
                 label: "SR5.ContextOptions.DeleteItem",
                 icon: "<i class='fas fa-trash'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
                     const id = SheetFlow.closestItemId(target);
@@ -1075,20 +1075,20 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             {
                 label: "SR5.ContextOptions.EditEffect",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     await this.listedEffect(target)?.sheet?.render(true);
                 }
             },
             {
                 label: "SR5.ContextOptions.DeleteEffect",
                 icon: "<i class='fas fa-trash'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.item.effects.get(id);
                     return item !== undefined;
                     // don't check for effects by uuid for deletion
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
                     const effectId = SheetFlow.closestEffectId(target);

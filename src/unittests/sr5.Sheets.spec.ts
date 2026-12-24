@@ -14,6 +14,7 @@ import { SheetFlow } from '@/module/flows/SheetFlow';
 import { Helpers } from '@/module/helpers';
 import { SR5Item } from '@/module/item/SR5Item';
 import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
+import { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import { SR5TestFactory } from './utils';
 
@@ -385,4 +386,34 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Context menus', () => {
+        const assertSupported = (menu: string, entries: object[]) => {
+            assert.isNotEmpty(entries, menu);
+            for (const entry of entries) {
+                assert.containsAllKeys(entry, ['label', 'onClick'], menu);
+                assert.doesNotHaveAnyKeys(entry, ['name', 'condition', 'callback'], menu);
+            }
+        };
+
+        it('of chat messages use the fields Foundry keeps', () => {
+            const remove = { label: 'SIDEBAR.Delete', icon: '', onClick: () => undefined };
+            const entries = SuccessTest.chatMessageContextOptions(ui.chat, [remove] as never) as object[];
+
+            assertSupported('chat', entries);
+            assert.lengthOf(entries, 4);
+            assert.strictEqual(entries.at(-1), remove, 'deleting stays last');
+        });
+
+        it('of sheets use the fields Foundry keeps', () => {
+            const actorSheet = new SR5Actor<'character'>({ type: 'character', name: '#QUENCH' }).sheet as SR5BaseActorSheet;
+            assertSupported('items', actorSheet._getItemListContextOptions());
+            assertSupported('effects', actorSheet._getEffectListContextOptions());
+            assertSupported('skills', actorSheet._getSkillListContextOptions());
+            assertSupported('attributes', actorSheet._getAttributeContextOptions());
+
+            const itemSheet = new SR5Item<'weapon'>({ type: 'weapon', name: '#QUENCH' }).sheet as SR5ItemSheet;
+            assertSupported('nested items', itemSheet._getNestedItemContextOptions());
+            assertSupported('item effects', itemSheet._getEffectContextOptions());
+        });
+    });
 };
