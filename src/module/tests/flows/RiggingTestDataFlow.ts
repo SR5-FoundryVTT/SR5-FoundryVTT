@@ -7,6 +7,14 @@ import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
 import { ActionRollType } from '@/module/types/item/Action';
 import { MonitorRules } from '@/module/rules/MonitorRules';
+import { ValueFieldType } from '@/module/types/template/Base';
+
+/** Calculate a value as if it didn't have one of its changes. */
+const totalWithout = (field: ValueFieldType, name: string) => {
+    const copy = foundry.utils.deepClone(field);
+    ModifiableValue.remove(copy, name);
+    return ModifiableValue.calcTotal(copy, { min: 0 });
+};
 
 export const RiggingTestDataFlow = {
 
@@ -84,7 +92,9 @@ export const RiggingTestDataFlow = {
         const vehicle = test.actor?.asType('vehicle');
         if (!vehicle) return;
         if (test.data.action.limit.attribute !== 'handling') return;
-        if (test.data.limit.value <= 0) return;
+        // A test is calculated more than once, so its limit can already contain this penalty.
+        const limit = totalWithout(test.data.limit, 'SR5.Vehicle.DamagedVehicle');
+        if (limit <= 0) return;
 
         const { modifiers, track } = vehicle.system;
 
@@ -92,7 +102,7 @@ export const RiggingTestDataFlow = {
 
         const woundBoxesThreshold = MonitorRules.woundModifierBoxesThreshold(modifiers.wound_tolerance);
         const wounds = MonitorRules.wounds(track.physical.value, woundBoxesThreshold, modifiers.pain_tolerance_physical);
-        const woundModifier = Math.max(1 - test.data.limit.value, MonitorRules.woundModifier(wounds));
+        const woundModifier = Math.max(1 - limit, MonitorRules.woundModifier(wounds));
 
         ModifiableValue.setUnique(test.data.limit, 'SR5.Vehicle.DamagedVehicle', woundModifier);
     },

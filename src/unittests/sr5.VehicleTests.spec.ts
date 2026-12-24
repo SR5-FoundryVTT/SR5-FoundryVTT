@@ -52,6 +52,22 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
         },
     } as Item.CreateData<'action'> & { type: 'action' }, { parent: owner } as Item.ConstructionContext);
 
+    describe('The Handling limit', () => {
+        it('is lowered by the damage of the vehicle, however often the test is recalculated', async () => {
+            const drone = await factory.createDrone({ system: { track: { physical: { value: 6 } } } });
+            const test = await roll(drone, 'drone_pilot_vehicle');
+
+            const limits = [1, 2, 3].map(() => {
+                test.prepareBaseValues();
+                test.calculateBaseValues();
+                return test.limit.value;
+            });
+
+            // Handling 3 and two wounds.
+            assert.deepEqual(limits, [1, 1, 1]);
+        });
+    });
+
     describe('Defending', () => {
         for (const controlMode of ['remote', 'rigger'] as const) {
             it(`resists damage with Body under ${controlMode} control`, async () => {
