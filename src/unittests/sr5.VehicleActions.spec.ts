@@ -54,6 +54,19 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Cut Off', () => {
+        it('breaks no sensor lock', async () => {
+            const attacker = await factory.createDrone();
+            const target = await factory.createDrone();
+            await rollOpposed(await vehicleAction('Active Sensor Targeting'), attacker, target, { hits: 3, defenseHits: 1 });
+
+            await rollOpposed(await vehicleAction('Cut Off'), target, attacker, { hits: 3, defenseHits: 1 });
+            await settle();
+
+            assert.lengthOf(sensorLocks(target), 1);
+        });
+    });
+
     describe('Actions with a similar name', () => {
         const createAction = (owner: Actor.Stored, name: string) => factory.createItem({
             type: 'action',

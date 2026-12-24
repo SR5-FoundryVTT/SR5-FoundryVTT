@@ -2587,7 +2587,6 @@
             "DumpShockSuffered": "{driver} erlitt Notauswurf aus {vehicle} ({reason}).",
             "EWarNoiseReductionEffect": "E-War Rauschunterdrückung",
             "EWarNoiseReductionSuccess": "{actor} erhält +{hits} Rauschunterdrückung für 1 Runde.",
-            "EmergencyExitFailure": "{actor} Notausstieg fehlgeschlagen und erleidet {damage} Aufprallschaden!",
             "GODRiggerInterfaceWarning": "Fahrzeug {vehicle} besitzt kein verifiziertes Rigger-Interface. Direct Neural Interface Verbindung ohne Hardware-Link hergestellt.",
             "GODRiggerInterfaceWarningTitle": "⚡ GRID OVERWATCH DIVISION // SYSTEMALERT",
             "JumpIn": "Hineinspringen",
@@ -2607,9 +2606,7 @@
             "ResistBiofeedback": "Biofeedback-Schaden widerstehen",
             "ResistDumpShock": "Auswurfschock widerstehen",
             "ResistRammingDamage": "Rammschaden widerstehen",
-            "RiggerInterface": "Riggeranpassung",
-            "SpunOut": "Ins Schleudern Geraten",
-            "SpunOutInfo": "{target} ist ins Schleudern geraten!"
+            "RiggerInterface": "Riggeranpassung"
         },
         "RightClickToClear": "Rechtsklick zum Leeren",
         "Ritual": {

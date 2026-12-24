@@ -2587,7 +2587,6 @@
             "DumpShockSuffered": "{driver} sofreu ejeção forçada de {vehicle} ({reason}).",
             "EWarNoiseReductionEffect": "Redução de Ruído por Guerra Eletrônica",
             "EWarNoiseReductionSuccess": "{actor} ganhou +{hits} de Redução de Ruído por 1 rodada.",
-            "EmergencyExitFailure": "{actor} falhou na saída de emergência e sofre {damage} de dano de impacto!",
             "GODRiggerInterfaceWarning": "O veículo {vehicle} não possui uma Interface Rigger verificada instalada. Conexão de Interface Neural Direta estabelecida sem link de hardware.",
             "GODRiggerInterfaceWarningTitle": "⚡ DIVISÃO DE VIGILÂNCIA DA GRADE // ALERTA DO SISTEMA",
             "JumpIn": "Saltar para Veículo",
@@ -2607,9 +2606,7 @@
             "ResistBiofeedback": "Resistir a Dano de Biofeedback",
             "ResistDumpShock": "Resistir ao Choque de Desconexão",
             "ResistRammingDamage": "Resistir a Dano de Colisão",
-            "RiggerInterface": "Interface Rigger",
-            "SpunOut": "Descontrolado",
-            "SpunOutInfo": "{target} perdeu o controle!"
+            "RiggerInterface": "Interface Rigger"
         },
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {

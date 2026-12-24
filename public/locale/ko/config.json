@@ -2587,7 +2587,6 @@
             "DumpShockSuffered": "{driver}이(가) {vehicle}에서 강제 사출되었습니다 ({reason}).",
             "EWarNoiseReductionEffect": "전자전 노이즈 감소",
             "EWarNoiseReductionSuccess": "{actor}이(가) 1라운드 동안 노이즈 감소 +{hits}를 얻었습니다.",
-            "EmergencyExitFailure": "{actor}이(가) 비상 탈출에 실패하여 {damage}의 충돌 피해를 입었습니다!",
             "GODRiggerInterfaceWarning": "차량 {vehicle}에 검증된 리거 인터페이스가 설치되어 있지 않습니다. 하드웨어 링크 없이 직접 신경 인터페이스 연결이 수립되었습니다.",
             "GODRiggerInterfaceWarningTitle": "⚡ 그리드 감시 부서 // 시스템 경보",
             "JumpIn": "점프인 (차량 탑승)",
@@ -2607,9 +2606,7 @@
             "ResistBiofeedback": "바이오피드백 피해 저항",
             "ResistDumpShock": "덤프 쇼크 저항",
             "ResistRammingDamage": "충돌 피해 저항",
-            "RiggerInterface": "리거 인터페이스",
-            "SpunOut": "스핀 아웃",
-            "SpunOutInfo": "{target}이(가) 스핀 아웃했습니다!"
+            "RiggerInterface": "리거 인터페이스"
         },
         "RightClickToClear": "비우려면 우클릭",
         "Ritual": {

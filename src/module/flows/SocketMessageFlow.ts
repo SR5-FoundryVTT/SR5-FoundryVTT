@@ -3,12 +3,9 @@ import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlo
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
 
-const ALLOWED_RIGGER_STATUS_IDS = new Set(['sr5spunOut']);
-
 export type RiggerTargetMutationData =
     | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number; requestingUserId?: string }
     | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null; requestingUserId?: string }
-    | { action: 'toggleStatusEffect'; targetUuid: string; statusId: string; active: boolean; sourceActorUuid?: string; requestingUserId?: string }
     | { action: 'applyPhysicalDamage'; targetUuid: string; amount: number; sourceActorUuid?: string; requestingUserId?: string };
 
 async function authorizeSourceActor(sender: User, actorUuid?: string): Promise<SR5Actor | null> {
@@ -42,7 +39,7 @@ export const SocketMessageFlow = {
     },
 
     /**
-     * Execute rigger target mutations (sensor locks, allowlisted status effects, physical damage) on GM client.
+     * Execute rigger target mutations (sensor locks, physical damage) on GM client.
      */
     async handleRiggerTargetMutationAsGM(message: Shadowrun.SocketMessageData) {
         if (!game.user?.isGM) return;
@@ -72,13 +69,6 @@ export const SocketMessageFlow = {
                 }
                 if (authorized) {
                     await ActiveSensorLockFlow.removeSensorLock(target, data.attackerUuid);
-                }
-                break;
-            }
-            case 'toggleStatusEffect': {
-                const sourceActor = await authorizeSourceActor(sender, data.sourceActorUuid);
-                if (sourceActor && ALLOWED_RIGGER_STATUS_IDS.has(data.statusId)) {
-                    await target.toggleStatusEffect(data.statusId, { active: Boolean(data.active) });
                 }
                 break;
             }

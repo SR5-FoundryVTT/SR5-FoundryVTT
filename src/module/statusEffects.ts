@@ -155,26 +155,6 @@ const SRStatus = [
         img: 'icons/svg/target.svg',
         duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
     },
-    {
-        id: 'sr5spunOut',
-        name: 'SR5.Rigger.SpunOut',
-        img: 'systems/shadowrun5e/dist/icons/anticlockwise-rotation.svg',
-        duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
-        system: {
-            targets: [
-                {
-                    id: 'handlingPenalty',
-                    applyTo: 'test_all',
-                    conditions: [
-                        { type: 'tests', mode: 'include', values: ['PilotVehicleTest'] },
-                    ],
-                },
-            ],
-            changes: [
-                { key: "data.pool", type: "add", value: "-2", target: 'handlingPenalty' },
-            ],
-        },
-    },
 ];
 
 export function getSRStatus(): CONFIG.StatusEffect[] {

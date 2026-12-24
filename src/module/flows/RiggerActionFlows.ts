@@ -3,7 +3,6 @@ import { SR5Item } from '@/module/item/SR5Item';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { OpposedTest } from '@/module/tests/OpposedTest';
 import { PhysicalResistTest, PhysicalResistTestData } from '@/module/tests/PhysicalResistTest';
-import { ActiveSensorLockFlow } from './ActiveSensorLockFlow';
 import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { TestCreator } from '@/module/tests/TestCreator';
@@ -13,12 +12,8 @@ import { SocketMessage } from '@/module/sockets';
 import type { DamageType } from '@/module/types/item/Action';
 
 export const RIGGER_ACTION_IDS = {
-    PIT_MANEUVER: 'fZF85kf04CQrV05s',
     RAMMING: 'nuqAIChUuGjet2ly',
-    EMERGENCY_EXIT: 'crOluF36867RLGsf',
     EWAR_NOISE_REDUCTION: 'FR0zv1LJ3LajQr4V',
-    CUT_OFF: 'aKHboc5xAtGckQYh',
-    CATCH_UP_OR_BREAK_AWAY: '9yNH0EZJmhh48pHW'
 } as const;
 
 function matchesActionId(item: SR5Item | undefined, sourceItemUuid: string | undefined, actionId: string): boolean {
@@ -115,79 +110,11 @@ export const RiggerActionFlows = {
     async processTestOutcome(test: SuccessTest) {
         if (!test) return;
 
-        // Process Evasion / Breaking Sensor Lock via Cut Off or Catch Up / Break Away
-        await RiggerActionFlows.handleSensorLockEvasion(test);
-
-        // Process Opposed PIT Maneuver
-        await RiggerActionFlows.handlePitManeuver(test);
-
         // Process E-War Noise Reduction
         await RiggerActionFlows.handleEWarNoiseReduction(test);
 
         // Process Opposed Ramming
         await RiggerActionFlows.handleRamming(test);
-
-        // Process Emergency Exit
-        await RiggerActionFlows.handleEmergencyExit(test);
-    },
-
-    /**
-     * When a defender succeeds on an opposed Cut Off or Catch Up / Break Away test against a locking attacker
-     * (or an escaping target succeeds against a locking pursuer), remove the sensor lock from the locking attacker.
-     */
-    async handleSensorLockEvasion(test: SuccessTest) {
-        if (!test.opposing || !(test instanceof OpposedTest) || !test.against) return;
-
-        const againstItem = test.against.item;
-        const sourceItemUuid = test.against.data?.sourceItemUuid ?? test.data?.sourceItemUuid;
-
-        const isEvasionAction =
-            matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.CUT_OFF) ||
-            matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.CATCH_UP_OR_BREAK_AWAY);
-
-        if (!isEvasionAction) return;
-
-        const attacker = test.against.actor;
-        const defender = test.actor;
-        if (!attacker || !defender) return;
-
-        if (test.success) {
-            await ActiveSensorLockFlow.removeSensorLock(defender, attacker.uuid ?? undefined);
-        } else {
-            await ActiveSensorLockFlow.removeSensorLock(attacker, defender.uuid ?? undefined);
-        }
-    },
-
-    /**
-     * PIT Maneuver outcome: On defender failure, apply 'sr5spunOut' status effect to target vehicle.
-     */
-    async handlePitManeuver(test: SuccessTest) {
-        if (!test.opposing || !(test instanceof OpposedTest) || !test.against) return;
-
-        const againstItem = test.against.item;
-        const sourceItemUuid = test.against.data?.sourceItemUuid ?? test.data?.sourceItemUuid;
-        const isPitManeuver = matchesActionId(againstItem, sourceItemUuid, RIGGER_ACTION_IDS.PIT_MANEUVER);
-
-        if (isPitManeuver && !test.success) {
-            const defender = test.actor;
-            if (defender) {
-                if (!defender.isOwner && !game.user?.isGM) {
-                    SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
-                        action: 'toggleStatusEffect',
-                        targetUuid: defender.uuid,
-                        statusId: 'sr5spunOut',
-                        active: true,
-                        sourceActorUuid: test.against?.actor?.uuid ?? test.actor?.uuid,
-                        requestingUserId: game.user?.id
-                    });
-                } else {
-                    await defender.toggleStatusEffect('sr5spunOut', { active: true });
-                }
-                ui.notifications?.info(game.i18n.format('SR5.Rigger.SpunOutInfo', {
-                    target: defender.name
-                }));
-            }
-        }
     },
 
     /**
@@ -291,30 +218,4 @@ export const RiggerActionFlows = {
             }
         }
     },
-
-    /**
-     * Emergency Exit outcome: Calculate falling/impact damage on failed bailout test and resist.
-     */
-    async handleEmergencyExit(test: SuccessTest) {
-        if (test.opposing) return;
-
-        const isEmergencyExit = matchesActionId(test.item, test.data?.sourceItemUuid, RIGGER_ACTION_IDS.EMERGENCY_EXIT);
-
-        if (isEmergencyExit && !test.success && test.actor) {
-            const impactDamage = 6;
-            const incomingDamage = DataDefaults.createData('damage', {
-                type: { base: 'physical', value: 'physical' },
-                base: impactDamage,
-                value: impactDamage
-            });
-
-            const damageToApply = await executePhysicalResistTest(test.actor, incomingDamage, test);
-            await applyPhysicalDamageWithSocketGuard(test.actor, damageToApply, test.actor.uuid);
-
-            ui.notifications?.warn(game.i18n.format('SR5.Rigger.EmergencyExitFailure', {
-                actor: test.actor.name,
-                damage: String(damageToApply)
-            }));
-        }
-    }
 };
