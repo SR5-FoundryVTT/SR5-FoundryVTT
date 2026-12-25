@@ -186,11 +186,73 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
         for (const message of sent) {
             if (message.type === FLAGS.SetDataStorage) await DataStorage._handleSetDataStorageSocketMessage(message);
             if (message.type === FLAGS.UnsetDataStorage) await DataStorage._handleUnsetDataStorageSocketMessage(message);
+            if (message.type === FLAGS.UpdateDataStorage) await DataStorage._handleUpdateDataStorageSocketMessage(message);
             if (message.type === FLAGS.UpdateDocumentsAsGM) await SocketMessageFlow.handleUpdateDocumentsAsGMMessage(message);
         }
     };
 
     const storageKey = (uuid: string) => Helpers.uuidForStorage(uuid);
+
+    describe('Operations changing several entries', () => {
+        const items = (...ids: string[]) => ids.map(id => ({ uuid: `Item.quench${id}` }) as SR5Item);
+        const slavesOf = (master: SR5Item) => NetworkStorage.getStorage()[storageKey(master.uuid!)!];
+
+        /** Deliver to the GM, counting how often the storage is saved for it. */
+        const countSaves = async (sent: Shadowrun.SocketMessageData[]) => {
+            const save = DataStorage.save;
+            let saves = 0;
+            DataStorage.save = async storage => { saves++; await save(storage); };
+            try {
+                await deliver(sent);
+            } finally {
+                DataStorage.save = save;
+            }
+            return saves;
+        };
+
+        it('moves a device between networks with one message and one save', async () => {
+            const [master, oldMaster, slave] = items('f', 'g', 'h');
+            await NetworkStorage.addSlave(oldMaster, slave);
+
+            const sent = await asPlayer(async () => NetworkStorage.addSlave(master, slave, true));
+
+            assert.lengthOf(sent, 1);
+            assert.strictEqual(await countSaves(sent), 1);
+            assert.deepEqual(slavesOf(master), [storageKey(slave.uuid!)!]);
+            assert.deepEqual(slavesOf(oldMaster), []);
+        });
+
+        it('removes a device from all networks with one message and one save', async () => {
+            const [first, second, slave] = items('i', 'j', 'k');
+            await NetworkStorage.addSlave(first, slave);
+            await NetworkStorage.addSlave(second, slave);
+
+            const sent = await asPlayer(async () => NetworkStorage.removeFromNetworks(slave));
+
+            assert.lengthOf(sent, 1);
+            assert.strictEqual(await countSaves(sent), 1);
+            assert.deepEqual(slavesOf(first), []);
+            assert.deepEqual(slavesOf(second), []);
+        });
+
+        it('clears mark relations with one message and one save', async () => {
+            const [target, kept, ...placers] = items('l', 'm', 'n', 'o').map(item => item.uuid!);
+            const relations = (uuid: string) => MarksStorage.getStorage()[storageKey(uuid)!];
+            const store = async (uuid: string, marked: string[]) =>
+                DataStorage.set(`${MarksStorage.key}.${storageKey(uuid)}`, marked);
+            await store(target, [kept]);
+            await store(placers[0], [target]);
+            await store(placers[1], [target, kept]);
+
+            const sent = await asPlayer(async () => MarksStorage.clearRelations(target));
+
+            assert.lengthOf(sent, 1);
+            assert.strictEqual(await countSaves(sent), 1);
+            assert.isUndefined(relations(target));
+            assert.isUndefined(relations(placers[0]));
+            assert.deepEqual(relations(placers[1]), [kept]);
+        });
+    });
 
     describe('Player writes keep what others wrote in the meantime', () => {
         const factory = new SR5TestFactory();

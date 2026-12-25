@@ -28,18 +28,20 @@ export const NetworkStorage = {
         const masterUuid = Helpers.uuidForStorage(master.uuid);
         const slaveUuid = Helpers.uuidForStorage(slave.uuid);
 
+        const set: Record<string, string[]> = {};
         if (removeFromOthers) {
             for (const [uuid, slaves] of Object.entries(networks)) {
                 if (uuid === masterUuid || !slaves.includes(slaveUuid)) continue;
-                await DataStorage.set(`${NetworkStorage.key}.${uuid}`, slaves.filter(uuid => uuid !== slaveUuid));
+                set[`${NetworkStorage.key}.${uuid}`] = slaves.filter(uuid => uuid !== slaveUuid);
             }
         }
 
-        // Read again, as the writes above took time.
-        const slaves = NetworkStorage.getStorage()[masterUuid] ?? [];
+        const slaves = networks[masterUuid] ?? [];
         if (!slaves.includes(slaveUuid)) {
-            await DataStorage.set(`${NetworkStorage.key}.${masterUuid}`, [...slaves, slaveUuid]);
+            set[`${NetworkStorage.key}.${masterUuid}`] = [...slaves, slaveUuid];
         }
+
+        await DataStorage.update({ set });
     },
 
     /**
@@ -74,10 +76,13 @@ export const NetworkStorage = {
         const networks = NetworkStorage.getStorage();
         const slaveUuid = Helpers.uuidForStorage(slave.uuid);
 
+        const set: Record<string, string[]> = {};
         for (const [uuid, slaves] of Object.entries(networks)) {
             if (!slaves.includes(slaveUuid)) continue;
-            await DataStorage.set(`${NetworkStorage.key}.${uuid}`, slaves.filter(uuid => uuid !== slaveUuid));
+            set[`${NetworkStorage.key}.${uuid}`] = slaves.filter(uuid => uuid !== slaveUuid);
         }
+
+        await DataStorage.update({ set });
     },
 
     /**

@@ -136,21 +136,31 @@ export const MarksStorage = {
     async clearRelations(uuid: string) {
         const storage = MarksStorage.getStorage();
 
+        const set: Record<string, string[]> = {};
+        const unset: string[] = [];
+        const placers: string[] = [];
+
         // Remove marks placed by.
         const uuidForStorage = Helpers.uuidForStorage(uuid);
-        if (storage[uuidForStorage]) await DataStorage.unset(`${MarksStorage.key}.${uuidForStorage}`);
+        if (storage[uuidForStorage]) unset.push(`${MarksStorage.key}.${uuidForStorage}`);
 
         // Remove marks placed on.
         for (const [placer, markRelations] of Object.entries(storage)) {
             // if we don't include the id, skip this object
             if (!markRelations.includes(uuid)) continue;
+            placers.push(placer);
 
             const key = `${MarksStorage.key}.${placer}`;
             const updatedRelations = markRelations.filter(markedUuid => markedUuid !== uuid);
-            if (updatedRelations.length === 0) await DataStorage.unset(key);
-            else await DataStorage.set(key, updatedRelations);
+            if (updatedRelations.length === 0) unset.push(key);
+            else set[key] = updatedRelations;
+        }
 
-            // Update lokal marks placed on the main uuid.
+        // Store before touching documents, as clearMark stores relations again and reads the storage.
+        await DataStorage.update({ set, unset });
+
+        // Update lokal marks placed on the main uuid.
+        for (const placer of placers) {
             const actor = fromUuidSync(Helpers.uuidFromStorage(placer)) as SR5Actor;
             if (!actor) continue;
 
