@@ -9,7 +9,8 @@ import { SuccessTestData, TestOptions } from './SuccessTest';
 import { TestCreator } from './TestCreator';
 
 /**
- * A driver tries to keep control of their vehicle, after ramming or being rammed. See SR5#203 'Ramming'
+ * A driver tries to keep control of their vehicle, after ramming, being rammed or being cut off.
+ * See SR5#203 'Ramming' and SR5#204 'Cut-Off'
  */
 export class VehicleControlTest extends PilotVehicleTest {
     override get successLabel(): Translation {
@@ -23,10 +24,12 @@ export class VehicleControlTest extends PilotVehicleTest {
     /**
      * Which vehicles can get out of control after a failed defense, and the thresholds to prevent that.
      */
-    static _getThresholds({ against, sourceUuid }: OpposedTestData): { uuid?: string, threshold: number }[] {
+    static _getThresholds({ against, sourceUuid, values }: OpposedTestData): { uuid?: string, threshold: number }[] {
         switch (against.type) {
             case 'RammingTest':
                 return [{ uuid: against.sourceUuid, threshold: 2 }, { uuid: sourceUuid, threshold: 3 }];
+            case 'CutOffTest':
+                return [{ uuid: sourceUuid, threshold: values.againstNetHits.value }];
             default:
                 return [];
         }

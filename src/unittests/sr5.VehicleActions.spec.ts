@@ -237,6 +237,26 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
     });
 
     describe('Cut Off', () => {
+        it('makes a target that loses roll against the net hits to keep control', async () => {
+            const target = await factory.createDrone();
+
+            const { defense } = await rollOpposed(
+                await vehicleAction('Cut Off'), await factory.createDrone(), target, { hits: 5, defenseHits: 1 }, withCard
+            );
+            const tests = await cardOf(defense).click('VehicleControlTest');
+
+            assert.deepEqual(thresholds(tests), [[target.id, 4]]);
+        });
+
+        it('has no consequences for a target that wins', async () => {
+            const { defense } = await rollOpposed(
+                await vehicleAction('Cut Off'), await factory.createDrone(), await factory.createDrone(),
+                { hits: 1, defenseHits: 3 }, withCard
+            );
+
+            assert.isEmpty(cardOf(defense).buttons);
+        });
+
         it('breaks no sensor lock', async () => {
             const attacker = await factory.createDrone();
             const target = await factory.createDrone();

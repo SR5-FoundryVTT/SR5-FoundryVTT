@@ -3310,6 +3310,7 @@
             "CombatSpellDefenseTest": "전투 주문 방어",
             "CompileSpriteTest": "스프라이트 컴파일",
             "ComplexFormTest": "컴플렉스 폼 쓰레딩",
+            "CutOffTest": "진로 차단",
             "DrainTest": "드레인 판정",
             "DroneInfiltrationTest": "드론 침투 판정",
             "DronePerceptionTest": "드론 인식 판정",
