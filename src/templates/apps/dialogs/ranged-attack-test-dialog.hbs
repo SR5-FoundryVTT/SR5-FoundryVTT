@@ -40,6 +40,12 @@
                     {{selectOptions test.fireModeOptions selected=test.data.fireModeSelected}}
                 </select>
             </div>
+            {{#if test.canTargetPassively}}
+                <div class="form-group">
+                    <label>{{localize 'SR5.Rigger.PassiveTargeting'}}</label>
+                    <input type="checkbox" name="test.data.passiveTargeting" {{checked test.data.passiveTargeting}}/>
+                </div>
+            {{/if}}
             {{#if test.canPlaceSuppressiveFireTemplate}}
                 <div class="form-group fire-mode-select-row suppressive-fire-select-row">
                     <label>{{localize 'SR5.SuppressiveFire.Label'}}</label>

@@ -9,7 +9,7 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "SR5 270 / R5 182"
+      "source": "SR5 184"
     },
     "action": {
       "type": "simple",
@@ -66,7 +66,7 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
+        "type": "",
         "test": "OpposedActiveSensorLockTest",
         "attribute": "reaction",
         "attribute2": "",

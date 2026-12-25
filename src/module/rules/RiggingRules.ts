@@ -166,6 +166,18 @@ export class RiggingRules {
     }
 
     /**
+     * The dice pool modifier for sensors that look for this target. SR5#184 'Signature Table'
+     *
+     * Whether a vehicle is electric or oversized isn't known, so that part of the table is left to the user.
+     */
+    static getSignatureModifier(target: SR5Actor): number {
+        const vehicle = target.asType('vehicle');
+        if (!vehicle) return target.isType('character') ? -3 : 0;
+        if (!vehicle.system.isDrone) return 0;
+        return vehicle.system.category === 'micro' ? -6 : -3;
+    }
+
+    /**
      * Resolve opposed defense action fields for a vehicle or non-vehicle actor in rigging/sensor tests.
      */
     static resolveOpposedActorAction(

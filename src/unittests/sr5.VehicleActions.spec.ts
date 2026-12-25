@@ -236,6 +236,135 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('A sensor lock', () => {
+        const lock = async () => {
+            const attacker = await factory.createDrone();
+            const target = await factory.createDrone();
+            await rollOpposed(await vehicleAction('Active Sensor Targeting'), attacker, target, { hits: 3, defenseHits: 1 });
+            return { attacker, target };
+        };
+
+        it('lasts until the target breaks it', async () => {
+            const { target } = await lock();
+
+            const [effect] = sensorLocks(target);
+            assert.equal(effect.duration.value, Infinity);
+            assert.isNull(effect.duration.expiry);
+        });
+
+        it('is broken by a target that evades detection', async () => {
+            const { attacker, target } = await lock();
+
+            await rollOpposed(await vehicleAction('Evade Detection'), target, attacker, { hits: 3, defenseHits: 1 });
+
+            assert.isEmpty(sensorLocks(target));
+        });
+
+        it('holds against a target that fails to evade detection', async () => {
+            const { attacker, target } = await lock();
+
+            await rollOpposed(await vehicleAction('Evade Detection'), target, attacker, { hits: 1, defenseHits: 3 });
+
+            assert.lengthOf(sensorLocks(target), 1);
+        });
+
+        it('of somebody else is left alone', async () => {
+            const { target } = await lock();
+
+            await rollOpposed(await vehicleAction('Evade Detection'), target, await factory.createDrone(), { hits: 3, defenseHits: 1 });
+
+            assert.lengthOf(sensorLocks(target), 1);
+        });
+
+        it('is evaded by a drone with Pilot and Evasion, limited by Handling', async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'evasion', { rating: 2 });
+
+            const test = (await TestCreator.fromItem(await vehicleAction('Evade Detection'), drone, testOptions))!;
+            await test.execute();
+
+            assert.equal(test.pool.value, 5);
+            assert.equal(test.limit.value, 3);
+        });
+    });
+
+    describe('The signature of a target', () => {
+        const createToken = async (actor: Actor.Stored) => {
+            const scene = await factory.createScene({});
+            const [token] = await scene.createEmbeddedDocuments('Token', [
+                { name: 'Target', actorId: actor.id, actorLink: true },
+            ]) as TokenDocument[];
+            return token;
+        };
+        const poolAgainst = async (target?: Actor.Stored) => {
+            const drone = await factory.createDrone({ system: { vehicle_stats: { pilot: { base: 8 } } } });
+            const test = (await TestCreator.fromItem(await vehicleAction('Active Sensor Targeting'), drone, testOptions))!;
+            test.targets = target ? [await createToken(target)] : [];
+            await test.execute();
+            return test.pool.value;
+        };
+
+        it('makes drones and people harder to detect', async () => {
+            const pool = await poolAgainst();
+
+            assert.equal(await poolAgainst(await factory.createDrone()), pool - 3);
+            assert.equal(await poolAgainst(await factory.createDrone({ system: { category: 'micro' } })), pool - 6);
+            assert.equal(await poolAgainst(await factory.createRigger()), pool - 3);
+            assert.equal(await poolAgainst(await factory.createDrone({ system: { isDrone: false } })), pool);
+        });
+
+        it('counts for the sensors that a target evades', async () => {
+            const [locker, vehicle, drone] = [
+                await factory.createDrone({ system: { vehicle_stats: { pilot: { base: 8 } } } }),
+                await factory.createDrone({ system: { isDrone: false } }), await factory.createDrone(),
+            ];
+            const pools: number[] = [];
+            for (const evader of [vehicle, drone]) {
+                const test = (await TestCreator.fromItem(await vehicleAction('Evade Detection'), evader, testOptions))!;
+                await test.execute();
+                const defense = await opposingTest(test, locker);
+                await defense.execute();
+                pools.push(defense.pool.value);
+            }
+
+            assert.equal(pools[1], pools[0] - 3);
+        });
+
+        it('only counts for an attack with passive targeting, which replaces the Accuracy with the Sensor', async () => {
+            const drone = await factory.createDrone({ system: { vehicle_stats: { pilot: { base: 8 }, sensor: { base: 4 } } } });
+            const weapon = await factory.createWeapon(drone);
+            const token = await createToken(await factory.createDrone());
+            const attack = async (passiveTargeting: boolean) => {
+                const test = (await TestCreator.fromItem(weapon, drone, testOptions))!;
+                test.targets = [token];
+                const targetRanges = [{ tokenUuid: token.uuid, name: '', unit: 'm', range: { modifier: 0 }, distance: 5 }];
+                Object.assign(test.data, { passiveTargeting, targetRanges });
+                await test.execute();
+                return test;
+            };
+
+            const normal = await attack(false);
+            const passive = await attack(true);
+
+            assert.notEqual(normal.limit.value, 4);
+            assert.equal(passive.limit.value, 4);
+            assert.equal(passive.pool.value, normal.pool.value - 3);
+        });
+    });
+
+    describe('E-War Noise Reduction', () => {
+        it('reduces the noise by every hit', async () => {
+            const rigger = await factory.createRigger({ skills: { electronic_warfare: 4 } });
+
+            const test = (await TestCreator.fromItem(await vehicleAction('E-War Noise Reduction'), rigger, testOptions))!;
+            setHits(test, 2);
+            await test.execute();
+
+            const changes = rigger.effects.contents.flatMap(effect => effect.system.changes as unknown as { key: string, value: string }[]);
+            assert.deepEqual(changes.map(({ key, value }) => [key, Number(value)]), [['noise.noise_reduction', 2]]);
+        });
+    });
+
     describe('Cut Off', () => {
         it('makes a target that loses roll against the net hits to keep control', async () => {
             const target = await factory.createDrone();

@@ -1,3 +1,4 @@
+import type { OpposedTest } from '@/module/tests/OpposedTest';
 import { SuccessTest, SuccessTestData } from '@/module/tests/SuccessTest';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { MatrixTestDataFlow } from '@/module/tests/flows/MatrixTestDataFlow';
@@ -68,7 +69,8 @@ export const RiggingTestDataFlow = {
      */
     addEvasionAutosoftModifier: (test: SuccessTest) => {
         const vehicle = test.actor?.asType('vehicle');
-        if (!vehicle || !test.opposing || !RiggingRules.isAutopilotDefense(test.data.action)) return;
+        if (!vehicle || !(test.opposing || test.type === 'EvadeDetectionTest')) return;
+        if (!RiggingRules.isAutopilotDefense(test.data.action)) return;
 
         const evasion = RiggingRules.getEffectiveAutosoft(vehicle, 'evasion');
         if (evasion.rating <= 0) return;
@@ -76,6 +78,37 @@ export const RiggingTestDataFlow = {
         const label = evasion.name || game.i18n.localize('SR5.AutosoftTypes.Evasion');
         ModifiableValue.addUnique(test.data.pool, label, evasion.rating);
         ModifiableValue.calcTotal(test.data.pool);
+    },
+
+    /**
+     * With passive targeting the Sensor of a vehicle replaces the Accuracy of its weapon. SR5#184 'Passive Targeting'
+     */
+    addPassiveTargetingLimit: (test: SuccessTest) => {
+        const vehicle = test.actor?.asType('vehicle');
+        if (!vehicle || !('passiveTargeting' in test.data)) return;
+
+        const sensor = test.data.passiveTargeting ? vehicle.system.vehicle_stats.sensor.value : 0;
+        ModifiableValue.setUnique(test.data.limit, 'SR5.Rigger.PassiveTargeting', sensor, { type: 'override', priority: 0 });
+        ModifiableValue.calcTotal(test.data.limit, { min: 0 });
+    },
+
+    /**
+     * The signature of a target changes the dice of the sensors that look for it. SR5#184 'Signature Table'
+     */
+    addSignatureModifier: (test: SuccessTest) => {
+        let target: SR5Actor | null | undefined;
+        if (test.type === 'OpposedEvadeDetectionTest') {
+            target = (test as OpposedTest).against.actor;
+        } else if (test.data.action.opposed.test === 'OpposedActiveSensorLockTest' || 'passiveTargeting' in test.data) {
+            const isSensorUsed = !('passiveTargeting' in test.data) || !!test.data.passiveTargeting;
+            const document = isSensorUsed && test.targets.length === 1 ? test.targets[0] : undefined;
+            target = document instanceof TokenDocument ? document.actor : undefined;
+        } else {
+            return;
+        }
+
+        ModifiableValue.setUnique(test.data.pool, 'SR5.Rigger.Signature', target ? RiggingRules.getSignatureModifier(target) : 0);
+        ModifiableValue.calcTotal(test.data.pool, { min: 0 });
     },
 
     /**

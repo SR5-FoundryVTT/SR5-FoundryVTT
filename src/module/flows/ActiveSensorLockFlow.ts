@@ -49,7 +49,6 @@ export const ActiveSensorLockFlow = {
             name: effectName,
             img: 'icons/svg/target.svg',
             origin: attacker.uuid,
-            duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
             statuses: ['sr5sensorLock'],
             flags: {
                 shadowrun5e: {

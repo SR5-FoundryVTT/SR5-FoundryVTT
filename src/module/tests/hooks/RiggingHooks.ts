@@ -1,6 +1,5 @@
 import { SuccessTest, SuccessTestData } from '@/module/tests/SuccessTest';
 import { RiggingTestDataFlow } from '@/module/tests/flows/RiggingTestDataFlow';
-import { RiggerActionFlows } from '@/module/flows/RiggerActionFlows';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { ActionRollType } from '@/module/types/item/Action';
@@ -8,6 +7,8 @@ import { SR5Item } from '@/module/item/SR5Item';
 
 export const RiggingHooks = {
     registerHooks: () => {
+        // Every other limit modifier applies to the limit of passive targeting.
+        Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddSensorTargeting.bind(this));
         // A control rig lowers the threshold that results from the terrain.
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddTerrainModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddControlRigModifier.bind(this));
@@ -21,7 +22,11 @@ export const RiggingHooks = {
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceWeaponSkill.bind(this));
         Hooks.on('sr5_afterPrepareTestDataWithAction', RiggingHooks.onAfterPrepareTestDataWithAction_WarnAboutAutosoft.bind(this));
-        Hooks.on('sr5_afterTestComplete', RiggingHooks.onAfterTestComplete_ProcessRiggerActionOutcomes.bind(this));
+    },
+
+    onTestPrepareBaseValues_AddSensorTargeting: (test: SuccessTest) => {
+        RiggingTestDataFlow.addPassiveTargetingLimit(test);
+        RiggingTestDataFlow.addSignatureModifier(test);
     },
 
     onTestPrepareBaseValues_AddTerrainModifier: (test: SuccessTest) => {
@@ -78,7 +83,4 @@ export const RiggingHooks = {
         RiggingTestDataFlow.warnAboutMissingTargetingAutosoft(data, action, document);
     },
 
-    onAfterTestComplete_ProcessRiggerActionOutcomes: async (test: SuccessTest) => {
-        await RiggerActionFlows.processTestOutcome(test);
-    }
 }

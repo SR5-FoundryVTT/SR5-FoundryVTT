@@ -2596,7 +2596,9 @@
             "JumpedOutSuccess": "{vehicle}에서 점프아웃했습니다",
             "MissingControlRig": "{rigger}에게 차량에 점프인하는 데 필요한 컨트롤 리그가 없습니다.",
             "MissingRiggerInterface": "차량 {vehicle}에 리거 인터페이스가 설치되어 있지 않습니다!",
+            "PassiveTargeting": "수동 조준",
             "ResistDumpShock": "덤프 쇼크 저항",
+            "Signature": "시그니처",
             "VehicleUncontrolled": "다음 전투 턴이 시작되어 자율 주행이 이어받을 때까지 아무도 {vehicle}을(를) 조종하지 않습니다.",
             "VirtualReality": "가상 현실"
         },
@@ -3282,6 +3284,8 @@
             "BruteForceSuccess": "브루트 포스 성공!",
             "CheckOverwatchScoreFailure": "감시 점수 확인 실패!",
             "CheckOverwatchScoreSuccess": "감시 점수 확인 성공!",
+            "EvadeDetectionFailure": "센서 조준 유지됨",
+            "EvadeDetectionSuccess": "센서 조준 해제됨",
             "Failure": "실패!",
             "HackOnTheFlyFailure": "즉석 해킹 실패!",
             "HackOnTheFlySuccess": "즉성 해킹 성공!",
@@ -3314,6 +3318,7 @@
             "DrainTest": "드레인 판정",
             "DroneInfiltrationTest": "드론 침투 판정",
             "DronePerceptionTest": "드론 인식 판정",
+            "EvadeDetectionTest": "탐지 회피",
             "ExtendedTest": "연장 판정",
             "FadeTest": "페이드 판정",
             "HackOnTheFlyTest": "즉석 해킹",
@@ -3323,10 +3328,12 @@
             "MeleeAttackTest": "근거리 무기 공격",
             "NaturalRecoveryPhysicalTest": "물리 자연 회복",
             "NaturalRecoveryStunTest": "기절 자연 회복",
+            "NoiseReductionTest": "노이즈 감소",
             "OpposedActiveSensorLockTest": "능동 센서 조준 대항",
             "OpposedBruteForceTest": "브루트 포스 대항",
             "OpposedCheckOverwatchScoreTest": "감시 점수 확인 대항",
             "OpposedCompileSpriteTest": "컴파일 경쟁",
+            "OpposedEvadeDetectionTest": "센서 조준 유지",
             "OpposedHackOnTheFlyTest": "즉석 해킹 대항",
             "OpposedMatrixTest": "매트릭스 경쟁 판정",
             "OpposedPreparationForceTest": "강도로 저항",
@@ -3419,7 +3426,7 @@
                 "ResetActorForNewRun": "신규 런을 위해 피해, 엣지 등을 초기화",
                 "RollInitiative": "우선권 굴림",
                 "SetupPAN": "해당 캐릭터의 페르소나에 장착된 모든 무선 장치들을 추가",
-                "Terrain": "탑승물 판정의 목표치를 높입니다. 대항 판정은 제외됩니다"
+                "Terrain": "탑승물 판정의 요구 성공횟수를 높입니다. 경쟁 판정은 제외됩니다"
             },
             "CallInAction": {
                 "ActorType": "호출할 액터 유형",

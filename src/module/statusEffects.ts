@@ -153,7 +153,6 @@ const SRStatus = [
         id: 'sr5sensorLock',
         name: 'SR5.Rigger.ActiveSensorLock',
         img: 'icons/svg/target.svg',
-        duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
     },
 ];
 
