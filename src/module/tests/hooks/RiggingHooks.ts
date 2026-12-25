@@ -17,6 +17,7 @@ export const RiggingHooks = {
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddVehicleHandlingDamageModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_ApplySensorLockPenalty.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceAttributesForMental.bind(this));
+        Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_LimitDefenseAgainstRamming.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceWeaponSkill.bind(this));
         Hooks.on('sr5_afterPrepareTestDataWithAction', RiggingHooks.onAfterPrepareTestDataWithAction_WarnAboutAutosoft.bind(this));
@@ -53,6 +54,12 @@ export const RiggingHooks = {
 
     onBeforePrepareTestDataWithAction_ReplaceAttributesForMental: (action: ActionRollType, document: SR5Item|SR5Actor) => {
         RiggingTestDataFlow.replacePhysicalAttributesForMentalDriver(action, document);
+    },
+
+    onBeforePrepareTestDataWithAction_LimitDefenseAgainstRamming: (
+        action: ActionRollType, document: SR5Item | SR5Actor, againstData?: SuccessTestData
+    ) => {
+        RiggingTestDataFlow.limitDefenseAgainstRamming(action, document, againstData);
     },
 
     onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot: (

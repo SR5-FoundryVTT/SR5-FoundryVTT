@@ -23,8 +23,8 @@ const SRStatus = [
                     name: 'penalty',
                     applyTo: 'test_all',
                     conditions: [
-                        // Exclude defense and resist tests from the penalty.
-                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest'] },
+                        // Exclude defense and resist tests from the penalty, and ramming as it has one of its own.
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'RammingTest'] },
                         // Exclude the running skill test itself from the penalty.
                         { type: 'skills', mode: 'exclude', values: ['running'] },
                     ],
@@ -78,7 +78,7 @@ const SRStatus = [
                     name: 'penalty',
                     applyTo: 'test_all',
                     conditions: [
-                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest'] },
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'RammingTest'] },
                         { type: 'skills', mode: 'exclude', values: ['running'] },
                     ],
                 },

@@ -2596,7 +2596,6 @@
             "JumpedOutSuccess": "{vehicle}에서 점프아웃했습니다",
             "MissingControlRig": "{rigger}에게 차량에 점프인하는 데 필요한 컨트롤 리그가 없습니다.",
             "MissingRiggerInterface": "차량 {vehicle}에 리거 인터페이스가 설치되어 있지 않습니다!",
-            "RammingBothDamaged": "{attacker}이(가) {target}을(를) 들이받아 {damage} 물리 피해를 입혔습니다! {attacker}은(는) {selfDamage} 반동 피해를 저항합니다.",
             "ResistDumpShock": "덤프 쇼크 저항",
             "VehicleUncontrolled": "다음 전투 턴이 시작되어 자율 주행이 이어받을 때까지 아무도 {vehicle}을(를) 조종하지 않습니다.",
             "VirtualReality": "가상 현실"
@@ -3299,7 +3298,9 @@
             "SpiritSummonSuccess": "영혼이 소환되었다!",
             "SpriteCompilationFailure": "스프라이트가 사라졌다!",
             "SpriteCompilationSuccess": "스프라이트가 소환되었다!",
-            "Success": "성공!"
+            "Success": "성공!",
+            "VehicleControlFailure": "탑승물 제어 상실",
+            "VehicleControlSuccess": "탑승물 제어 유지됨"
         },
         "Tests": {
             "AttributeOnlyTest": "특성치 전용 판정",
@@ -3337,6 +3338,8 @@
             "PilotVehicleTest": "탑승물 조종 판정",
             "PreparationCreationTest": "조제물 생성",
             "PreparationTriggerTest": "조제물 발동",
+            "RammerResistTest": "들이받은 탑승물의 피해 저항",
+            "RammingTest": "들이받기",
             "RangedAttackTest": "원거리 무기 공격",
             "RitualSpellcastingTest": "의식 주문 시전",
             "SkillTest": "기술 판정",
@@ -3345,7 +3348,8 @@
             "SuccessTest": "성공 판정",
             "SummonSpiritTest": "영혼 소환",
             "SuppressionDefenseTest": "제압사격 방어",
-            "ThrownAttackTest": "투척 무기 공격"
+            "ThrownAttackTest": "투척 무기 공격",
+            "VehicleControlTest": "탑승물 제어 유지"
         },
         "Threshold": "요구 성공횟수",
         "TimeControl": {

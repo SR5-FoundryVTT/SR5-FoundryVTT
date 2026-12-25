@@ -2,9 +2,9 @@ import { DeepPartial } from "fvtt-types/utils";
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5Item } from "../item/SR5Item";
 import { MinimalActionType } from "../types/item/Action";
-import {SuccessTest} from "./SuccessTest";
+import {SuccessTest, SuccessTestData} from "./SuccessTest";
 
-export class PilotVehicleTest extends SuccessTest {
+export class PilotVehicleTest<T extends SuccessTestData = SuccessTestData> extends SuccessTest<T> {
     /**
      * Piloting a vehicle will alter the kind of test that needs to be made based on a few factors.
      *

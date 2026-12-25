@@ -64,6 +64,9 @@ import { NaturalRecoveryPhysicalTest } from "./tests/NaturalRecoveryPhysicalTest
 import { FadeTest } from "./tests/FadeTest";
 import { ThrownAttackTest } from "./tests/ThrownAttackTest";
 import { PilotVehicleTest } from "./tests/PilotVehicleTest";
+import { RammingTest } from "./tests/RammingTest";
+import { RammerResistTest } from "./tests/RammerResistTest";
+import { VehicleControlTest } from "./tests/VehicleControlTest";
 import { DronePerceptionTest } from "./tests/DronePerceptionTest";
 import { DroneInfiltrationTest } from "./tests/DroneInfiltrationTest";
 import { SuppressionDefenseTest } from './tests/SuppressionDefenseTest';
@@ -300,6 +303,9 @@ ___________________
                 NaturalRecoveryStunTest,
                 NaturalRecoveryPhysicalTest,
                 PilotVehicleTest,
+                RammingTest,
+                RammerResistTest,
+                VehicleControlTest,
                 DronePerceptionTest,
                 DroneInfiltrationTest,
                 SummonSpiritTest,
@@ -340,6 +346,7 @@ ___________________
                 DrainTest,
                 FadeTest,
                 PilotVehicleTest,
+                RammingTest,
                 DronePerceptionTest,
                 DroneInfiltrationTest,
                 SummonSpiritTest,

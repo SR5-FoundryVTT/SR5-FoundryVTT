@@ -1,19 +1,29 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import type { SR5Actor } from '@/module/actor/SR5Actor';
+import type { DefenseTestData } from '@/module/tests/DefenseTest';
+import type { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
-import { RiggerTestFactory, rollOpposed, setHits, testOptions, vehicleAction } from './RiggerTestFactory';
+import {
+    asPlayer, cardOf, collectTests, opposingTest, RiggerTestFactory, rollOpposed, setHits, testOptions, vehicleAction
+} from './RiggerTestFactory';
 
 export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
-    const { describe, it, after } = context;
+    const { describe, it, afterEach } = context;
     const assert: Chai.AssertStatic = context.assert;
     const factory = new RiggerTestFactory();
 
-    after(async () => { await factory.destroy(); });
+    afterEach(async () => { await factory.destroy(); });
 
     // Outcomes are applied after a test is over.
     const settle = () => new Promise(resolve => { setTimeout(resolve, 300); });
 
     const sensorLocks = (actor: SR5Actor) => actor.effects.filter(effect => effect.statuses.has('sr5sensorLock'));
+
+    const withCard = { ...testOptions, showMessage: true };
+    const damageOf = (test: SuccessTest) => (test.data as unknown as DefenseTestData).incomingDamage;
+
+    /** Who has to roll, and against which threshold. */
+    const thresholds = (tests: SuccessTest[]) => tests.map(test => [test.actor?.id, test.threshold.value]);
 
     describe('A stunt', () => {
         const stunts = [
@@ -32,6 +42,159 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
                 assert.equal(test.pool.value, 3);
             });
         }
+    });
+
+    describe('Ramming', () => {
+        /** With Speed 4, a vehicle walks 40 and runs 80 meters per Combat Turn. */
+        const createRammer = () => factory.createDrone({
+            system: { attributes: { body: { base: 7 } }, vehicle_stats: { pilot: { base: 5 }, speed: { base: 4 } } },
+        });
+
+        const ram = async (rammer: SR5Actor, movement: 'walk' | 'run' = 'walk') => {
+            const test = (await TestCreator.fromItem(await vehicleAction('Ramming'), rammer, testOptions))!;
+            Object.assign(test.data, { movement });
+            setHits(test, 3);
+            return test.execute();
+        };
+
+        const evade = async (test: SuccessTest, target: SR5Actor, hits: number) => {
+            const defense = await opposingTest(test, target, withCard);
+            setHits(defense, hits);
+            return defense.execute();
+        };
+
+        const createDriven = async () => {
+            const driver = await factory.createRigger();
+            return factory.createDrone({ system: { controlMode: 'manual', driver: driver.uuid } });
+        };
+
+        it('does the Body of the vehicle as Physical damage at its walking rate', async () => {
+            const { damage } = (await ram(await createRammer())).data;
+
+            assert.equal(damage.value, 7);
+            assert.equal(damage.type.value, 'physical');
+        });
+
+        it('does twice its Body at its running rate, but with 3 dice less', async () => {
+            const test = (await TestCreator.fromItem(await vehicleAction('Ramming'), await createRammer(), testOptions))!;
+            Object.assign(test.data, { movement: 'run' });
+            await test.execute();
+
+            assert.equal(test.data.damage.value, 14);
+            assert.equal(test.pool.value, 2);
+        });
+
+        it('lets a pedestrian evade with Reaction and Intuition, or dodge, but not block or parry', async () => {
+            const defense = await opposingTest(await ram(await createRammer()), await factory.createRigger());
+            await defense.execute();
+
+            assert.equal(defense.pool.value, 8);
+            assert.equal(defense.limit.value, 0);
+            assert.sameMembers(Object.keys((defense.data as unknown as DefenseTestData).activeDefenses), ['full_defense', 'dodge']);
+        });
+
+        it('lets a driver evade with Reaction and Intuition, limited by Handling, but without evasive driving', async () => {
+            const defense = await opposingTest(await ram(await createRammer()), await createDriven());
+            await defense.execute();
+
+            assert.equal(defense.pool.value, 8);
+            assert.equal(defense.limit.value, 3);
+            assert.isEmpty((defense.data as unknown as DefenseTestData).activeDefenses);
+        });
+
+        it('lets a drone evade with Pilot and Evasion, limited by Handling', async () => {
+            const target = await factory.createDrone();
+            await factory.createAutosoft(target, 'evasion', { rating: 2 });
+
+            const defense = await opposingTest(await ram(await createRammer()), target);
+            await defense.execute();
+
+            assert.equal(defense.pool.value, 5);
+            assert.equal(defense.limit.value, 3);
+        });
+
+        it('lets the target resist its damage and the net hits', async () => {
+            const test = await ram(await createRammer());
+            const target = await factory.createDrone();
+
+            // The defense itself is only over after the target has resisted.
+            const [resist] = await collectTests(async () => evade(test, target, 1));
+
+            assert.equal(resist.actor?.id, target.id);
+            assert.equal(damageOf(resist).value, 9);
+        });
+
+        it('has -6 AP against characters, but none against vehicles', async () => {
+            const test = await ram(await createRammer());
+
+            const [character] = await collectTests(async () => evade(test, await factory.createRigger(), 1));
+            const [vehicle] = await collectTests(async () => evade(test, await factory.createDrone(), 1));
+
+            assert.equal(damageOf(character).ap.value, -6);
+            assert.equal(damageOf(vehicle).ap.value, 0);
+        });
+
+        it('lets the vehicle that rams resist half of the damage, without the net hits', async () => {
+            const rammer = await createRammer();
+            const defense = await evade(await ram(rammer), await factory.createDrone(), 1);
+
+            const [resist] = await cardOf(defense).click('RammerResistTest');
+
+            assert.equal(resist.actor?.id, rammer.id);
+            assert.equal(damageOf(resist).value, 4);
+        });
+
+        it('damages nobody on its own', async () => {
+            const rammer = await createRammer();
+            const target = await factory.createDrone();
+
+            const defense = await evade(await ram(rammer), target, 0);
+            await cardOf(defense).click('RammerResistTest');
+            await settle();
+
+            assert.equal(rammer.system.track.physical.value, 0);
+            assert.equal(target.system.track.physical.value, 0);
+        });
+
+        it('makes both drivers roll to keep control', async () => {
+            const rammer = await createRammer();
+            const target = await factory.createDrone();
+
+            const defense = await evade(await ram(rammer), target, 1);
+            const tests = await cardOf(defense).click('VehicleControlTest');
+
+            assert.deepEqual(thresholds(tests), [[rammer.id, 2], [target.id, 3]]);
+            // Pilot, limited by Handling.
+            assert.deepEqual(tests.map(test => test.pool.value), [5, 3]);
+            assert.deepEqual(tests.map(test => test.limit.value), [3, 3]);
+        });
+
+        it('makes only the driver roll after hitting a pedestrian', async () => {
+            const rammer = await createRammer();
+
+            const defense = await evade(await ram(rammer), await factory.createRigger(), 1);
+            const tests = await cardOf(defense).click('VehicleControlTest');
+
+            assert.deepEqual(thresholds(tests), [[rammer.id, 2]]);
+        });
+
+        it('lets players roll for their own vehicles only', async () => {
+            const rammer = await createRammer();
+            const target = await factory.createDrone();
+            const defense = await evade(await ram(rammer), target, 1);
+            await factory.createPlayer({ owned: [target], others: [rammer] });
+
+            let tests: SuccessTest[] = [];
+            await asPlayer(async () => { tests = await cardOf(defense).click('VehicleControlTest'); });
+
+            assert.deepEqual(thresholds(tests), [[target.id, 3]]);
+        });
+
+        it('has no consequences for a target that evades', async () => {
+            const defense = await evade(await ram(await createRammer()), await factory.createDrone(), 3);
+
+            assert.isEmpty(cardOf(defense).buttons);
+        });
     });
 
     describe('Active Sensor Targeting', () => {

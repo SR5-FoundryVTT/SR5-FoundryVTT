@@ -1,6 +1,4 @@
 import { SR5Actor } from '@/module/actor/SR5Actor';
-import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
-import { DataDefaults } from '@/module/data/DataDefaults';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
 import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
 import { type EjectReason, RiggerFlow } from '@/module/flows/RiggerFlow';
@@ -9,7 +7,6 @@ import type { DamageType } from '@/module/types/item/Action';
 export type RiggerTargetMutationData =
     | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number }
     | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null }
-    | { action: 'applyPhysicalDamage'; targetUuid: string; amount: number; sourceActorUuid?: string }
     | { action: 'releaseRigger'; targetUuid: string; vehicleUuid: string }
     | { action: 'releaseVehicle'; targetUuid: string; controlMode: 'autopilot' | 'manual' | 'remote' }
     | { action: 'ejectDriver'; targetUuid: string; reason: EjectReason }
@@ -101,22 +98,6 @@ export const SocketMessageFlow = {
                 }
                 if (authorized) {
                     await ActiveSensorLockFlow.removeSensorLock(target, data.attackerUuid);
-                }
-                break;
-            }
-            case 'applyPhysicalDamage': {
-                const sourceActor = await authorizeSourceActor(sender, data.sourceActorUuid);
-                if (!sourceActor) break;
-                const amount = Number(data.amount) || 0;
-                if (amount > 0) {
-                    await DamageApplicationFlow.addDamage(
-                        target,
-                        DataDefaults.createData('damage', {
-                            type: { base: 'physical', value: 'physical' },
-                            base: amount,
-                            value: amount
-                        })
-                    );
                 }
                 break;
             }

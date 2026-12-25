@@ -2596,7 +2596,6 @@
             "JumpedOutSuccess": "Saiu de {vehicle}",
             "MissingControlRig": "{rigger} não possui um Fuso de Controle, necessário para a imersão em um veículo.",
             "MissingRiggerInterface": "O veículo {vehicle} não possui uma Interface Rigger instalada!",
-            "RammingBothDamaged": "{attacker} colidiu com {target} causando {damage} de dano físico! {attacker} resiste a {selfDamage} de dano de recuo.",
             "ResistDumpShock": "Resistir ao Choque de Desconexão",
             "VehicleUncontrolled": "Ninguém controla {vehicle} até o piloto automático assumir no início do próximo Turno de Combate.",
             "VirtualReality": "Realidade Virtual"
@@ -3301,7 +3300,9 @@
             "SpiritSummonSuccess": "Espírito invocado!",
             "SpriteCompilationFailure": "Sprite fugiu!",
             "SpriteCompilationSuccess": "Sprite compilado!",
-            "Success": "Sucesso!"
+            "Success": "Sucesso!",
+            "VehicleControlFailure": "Veículo descontrolado",
+            "VehicleControlSuccess": "Veículo sob controle"
         },
         "Tests": {
             "AttributeOnlyTest": "Teste Apenas de Atributo",
@@ -3339,6 +3340,8 @@
             "PilotVehicleTest": "Teste de Pilotagem de Veículo",
             "PreparationCreationTest": "Criar Preparação",
             "PreparationTriggerTest": "Ativar Preparação",
+            "RammerResistTest": "Resistência a Dano do Veículo que Bateu",
+            "RammingTest": "Bater com o Veículo",
             "RangedAttackTest": "Ataque de Arma à Distância",
             "RitualSpellcastingTest": "Conjuração Ritual",
             "SkillTest": "Teste de Perícia",
@@ -3347,7 +3350,8 @@
             "SuccessTest": "Teste de Sucesso",
             "SummonSpiritTest": "Invocar Espírito",
             "SuppressionDefenseTest": "Defesa de Supressão",
-            "ThrownAttackTest": "Ataque com Arma de Arremesso"
+            "ThrownAttackTest": "Ataque com Arma de Arremesso",
+            "VehicleControlTest": "Manter o Controle do Veículo"
         },
         "Threshold": "Limiar",
         "TimeControl": {

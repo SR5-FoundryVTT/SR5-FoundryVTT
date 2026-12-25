@@ -2014,6 +2014,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Names of the tests that follow when an opposing test fails, in addition to its resist test.
+     */
+    get defeatTests(): string[] {
+        return [];
+    }
+
+    /**
      * Prepare result action buttons
      */
     _prepareResultActionsTemplateData(): ResultActionType[] {

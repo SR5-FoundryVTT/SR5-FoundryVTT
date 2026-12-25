@@ -2596,7 +2596,6 @@
             "JumpedOutSuccess": "Jumped out of {vehicle}",
             "MissingControlRig": "{rigger} has no control rig, which is needed to jump into a vehicle.",
             "MissingRiggerInterface": "Vehicle {vehicle} does not have an installed Rigger Interface!",
-            "RammingBothDamaged": "{attacker} rammed {target} for {damage} physical damage! {attacker} resists {selfDamage} recoil damage.",
             "ResistDumpShock": "Resist Dump Shock",
             "VehicleUncontrolled": "Nobody controls {vehicle} until its autopilot takes over at the start of the next Combat Turn.",
             "VirtualReality": "Virtual Reality"
@@ -3299,7 +3298,9 @@
             "SpiritSummonSuccess": "Spirit summoned!",
             "SpriteCompilationFailure": "Sprite fled!",
             "SpriteCompilationSuccess": "Sprite compiled!",
-            "Success": "Success!"
+            "Success": "Success!",
+            "VehicleControlFailure": "Vehicle out of control",
+            "VehicleControlSuccess": "Vehicle under control"
         },
         "Tests": {
             "AttributeOnlyTest": "Attribute-Only Test",
@@ -3337,6 +3338,8 @@
             "PilotVehicleTest": "Pilot Vehicle Test",
             "PreparationCreationTest": "Create Preparation",
             "PreparationTriggerTest": "Trigger Preparation",
+            "RammerResistTest": "Damage Resist of the Ramming Vehicle",
+            "RammingTest": "Ramming",
             "RangedAttackTest": "Ranged Weapon Attack",
             "RitualSpellcastingTest": "Ritual Spellcasting",
             "SkillTest": "Skill Test",
@@ -3345,7 +3348,8 @@
             "SuccessTest": "Success Test",
             "SummonSpiritTest": "Summon Spirit",
             "SuppressionDefenseTest": "Suppression Defense",
-            "ThrownAttackTest": "Thrown Weapon Attack"
+            "ThrownAttackTest": "Thrown Weapon Attack",
+            "VehicleControlTest": "Keep Control of the Vehicle"
         },
         "Threshold": "Threshold",
         "TimeControl": {

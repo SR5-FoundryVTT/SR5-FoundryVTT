@@ -7,7 +7,7 @@ import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { AttributeRules } from '@/module/rules/AttributeRules';
 import { SkillRules } from '@/module/rules/SkillRules';
 import { SuccessTestData } from '@/module/tests/SuccessTest';
-import type { ActionRollType, MinimalActionType } from '@/module/types/item/Action';
+import type { ActionRollType, DamageType, MinimalActionType } from '@/module/types/item/Action';
 import type { AutosoftType } from '@/module/types/item/Program';
 
 /** An autosoft that works for a drone, and the rating it has there. */
@@ -135,12 +135,18 @@ export class RiggingRules {
     }
 
     /**
-     * Calculate total ramming DV from attacker Body, movement speed, and net hits (SR5 CRB p. 203).
+     * Calculate the base damage of a ramming vehicle from its Body and speed (SR5 CRB p. 203).
      */
-    static calculateRammingDV(attackerBody: number, speedMetersPerTurn: number, netHits: number): number {
-        const mult = RiggingRules.calculateRammingMultiplier(speedMetersPerTurn);
-        const baseDV = Math.ceil(attackerBody * mult);
-        return baseDV + Math.max(0, netHits);
+    static calculateRammingDV(attackerBody: number, speedMetersPerTurn: number): number {
+        return Math.ceil(attackerBody * RiggingRules.calculateRammingMultiplier(speedMetersPerTurn));
+    }
+
+    /**
+     * Characters have 6 dice less to resist the damage of a ramming vehicle, other vehicles don't. SR5#203 'Ramming'
+     */
+    static applyRammingArmorPenetration(damage: DamageType, target: SR5Actor) {
+        ModifiableValue.setUnique(damage.ap, 'SR5.Tests.RammingTest', target.isType('vehicle') ? 0 : -6);
+        ModifiableValue.calcTotal(damage.ap);
     }
 
     /**

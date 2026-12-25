@@ -96,6 +96,18 @@ export const rollDialogs = async (run: () => Promise<unknown>) => {
     return { tests, open };
 };
 
+/** Collect the tests that are completed while something runs, in that order. */
+export const collectTests = async (run: () => Promise<unknown>) => {
+    const tests: SuccessTest[] = [];
+    const hook = Hooks.on('sr5_afterTestComplete', (test: SuccessTest) => { tests.push(test); });
+    try {
+        await run();
+    } finally {
+        Hooks.off('sr5_afterTestComplete', hook);
+    }
+    return tests;
+};
+
 /** Collect the warnings a user gets while something runs. */
 export const collectWarnings = async (run: () => Promise<unknown>) => {
     const notifications = ui.notifications as { warn: (message: string) => unknown };
@@ -156,26 +168,37 @@ export const asPlayerWithGM = async (player: User.Stored, run: () => unknown) =>
 };
 
 /** Create the opposing test the way a click on the chat card does. */
-export const opposingTest = async (test: SuccessTest, defender: SR5Actor) => {
+export const opposingTest = async (test: SuccessTest, defender: SR5Actor, options = testOptions) => {
     const againstData = foundry.utils.duplicate(test.data) as unknown as SuccessTestData;
     const OpposingTest = TestCreator._getTestClass(againstData.opposed.test)!;
     const data = await OpposingTest._getOpposedActionTestData(againstData, defender, 'no message');
-    return new OpposingTest(data!, { source: defender }, testOptions) as OpposedTest;
+    return new OpposingTest(data!, { source: defender }, options) as OpposedTest;
 };
 
 /** Roll an action and its defense, both with a fixed number of hits. */
 export const rollOpposed = async (
-    action: SR5Item, attacker: SR5Actor, defender: SR5Actor, { hits, defenseHits }: { hits: number; defenseHits: number }
+    action: SR5Item, attacker: SR5Actor, defender: SR5Actor, { hits, defenseHits }: { hits: number; defenseHits: number },
+    options = testOptions
 ) => {
     const test = (await TestCreator.fromItem(action, attacker, testOptions))!;
     setHits(test, hits);
     await test.execute();
 
-    const defense = await opposingTest(test, defender);
+    const defense = await opposingTest(test, defender, options);
     setHits(defense, defenseHits);
     await defense.execute();
 
     return { test, defense };
+};
+
+/** The chat card of a test, and what its buttons for resisting do. */
+export const cardOf = (test: SuccessTest) => {
+    const card = fromUuidSync(test.data.messageUuid as `ChatMessage.${string}`) as ChatMessage.Stored;
+    return {
+        buttons: [...card.content.matchAll(/resist-action" data-action="(\w+)"/g)].map(([, action]) => action),
+        /** Click one of these buttons, and get the tests it rolls. */
+        click: (action: string) => collectTests(() => TestCreator.fromMessageAction(card.id, action, testOptions)),
+    };
 };
 
 /**
@@ -185,9 +208,15 @@ export const rollOpposed = async (
  */
 export class RiggerTestFactory extends SR5TestFactory {
     private readonly players: User.Stored[] = [];
+    private otherMessages?: Set<string>;
 
     constructor() {
         super({ skipDefaultSkills: true });
+    }
+
+    override async getOrCreateFolderId(type: 'Actor' | 'Item' | 'Scene') {
+        this.otherMessages ??= new Set(game.messages.map(message => message.id!));
+        return super.getOrCreateFolderId(type);
     }
 
     /** A player owning the given actors but none of the others, for use with asPlayerWithGM. */
@@ -204,6 +233,11 @@ export class RiggerTestFactory extends SR5TestFactory {
     }
 
     override async destroy() {
+        // Some outcomes always post a card.
+        const messages = game.messages.filter(({ id, author }) => author?.isSelf === true && !this.otherMessages?.has(id!));
+        await ChatMessage.deleteDocuments(messages.map(message => message.id!));
+        this.otherMessages = undefined;
+
         await super.destroy();
         await User.deleteDocuments(this.players.map(player => player.id));
         this.players.length = 0;

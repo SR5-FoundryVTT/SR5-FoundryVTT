@@ -364,8 +364,9 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(RiggingRules.calculateRammingMultiplier(400), 5);
             assert.equal(RiggingRules.calculateRammingMultiplier(600), 10);
 
-            assert.equal(RiggingRules.calculateRammingDV(10, 50, 2), 12);
-            assert.equal(RiggingRules.calculateRammingDV(10, 200, 0), 20);
+            // Half of a Body of 7 is rounded up.
+            assert.equal(RiggingRules.calculateRammingDV(7, 10), 4);
+            assert.equal(RiggingRules.calculateRammingDV(10, 200), 20);
         });
 
         it('Detects rigger interface modification items via system.mod_vehicle.is_rigger_interface', async () => {
@@ -913,12 +914,12 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         it('ignores a request in the name of somebody else', async () => {
             const target = await factory.createDrone();
             const player = await factory.createPlayer({ others: [target] });
-            const data = { action: 'applyPhysicalDamage', targetUuid: target.uuid, sourceActorUuid: target.uuid, amount: 3 };
+            const data = { action: 'applySensorLock', targetUuid: target.uuid, attackerUuid: target.uuid, netHits: 3 };
 
             await SocketMessageFlow.handleRiggerTargetMutationAsGM(
                 { type: FLAGS.ExecuteRiggerTargetMutation, data: { ...data, requestingUserId: game.user.id } }, player.id);
 
-            assert.equal(target.getPhysicalTrack()?.value, 0);
+            assert.isFalse(target.statuses.has('sr5sensorLock'));
         });
     });
 };

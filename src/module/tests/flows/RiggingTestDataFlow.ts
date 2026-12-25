@@ -54,6 +54,16 @@ export const RiggingTestDataFlow = {
     },
 
     /**
+     * Drivers evade a ramming vehicle with their own vehicle, so its Handling limits them. SR5#203 'Ramming'
+     */
+    limitDefenseAgainstRamming: (action: ActionRollType, document?: SR5Actor | SR5Item, againstData?: SuccessTestData) => {
+        if (againstData?.type !== 'RammingTest') return;
+        if (!(document instanceof SR5Actor) || !document.isType('vehicle')) return;
+
+        action.limit.attribute = 'handling';
+    },
+
+    /**
      * Evasion is the autosoft a vehicle on autopilot defends itself with.
      */
     addEvasionAutosoftModifier: (test: SuccessTest) => {
