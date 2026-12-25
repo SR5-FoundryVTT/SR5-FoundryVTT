@@ -3413,7 +3413,8 @@
                 "RemoveSkillSet": "Entferne das aktuelle Fertigkeitsset sowie alle daraus stammenden Fertigkeiten und Fertigkeitsgruppen",
                 "ResetActorForNewRun": "Setzte Schaden, Edge, usw. für neuen Run zurück",
                 "RollInitiative": "Werfe Initiative",
-                "SetupPAN": "Füge alle ausgerüsteten Wireless-Geräte zum PAN dieses Charakters hinzu"
+                "SetupPAN": "Füge alle ausgerüsteten Wireless-Geräte zum PAN dieses Charakters hinzu",
+                "Terrain": "Erhöht den Schwellenwert von Fahrzeugproben, außer bei vergleichenden Proben"
             },
             "CallInAction": {
                 "ActorType": "Herbeizurufender Akteurtyp",
@@ -3595,6 +3596,15 @@
                 "Speed": "Geschwindigkeit"
             },
             "Stealth": "Heimlichkeit",
+            "Terrain": "Gelände",
+            "Terrains": {
+                "Impossible": "Unmöglich",
+                "Light": "Leicht",
+                "Obstructed": "Versperrt",
+                "Open": "Offen",
+                "Restricted": "Eingeschränkt",
+                "Tight": "Eng"
+            },
             "Type": "Typ",
             "Types": {
                 "Aerospace": "Raumfahrzeug",

@@ -15,6 +15,25 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
 
     const sensorLocks = (actor: SR5Actor) => actor.effects.filter(effect => effect.statuses.has('sr5sensorLock'));
 
+    describe('A stunt', () => {
+        const stunts = [
+            'Bootlegger Turn', 'Clear the Way', 'Crazy Ivan', 'Drifting', 'Falling Leaf', 'Leaf on the Wind', 'Like a Glove',
+            'Pickup', 'Shake Things Up a Bit', 'Strafing Run',
+        ];
+
+        for (const stunt of stunts) {
+            it(`like ${stunt} is as hard as the terrain`, async () => {
+                const drone = await factory.createDrone({ system: { terrain: 'tight' } });
+
+                const test = (await TestCreator.fromItem(await vehicleAction(stunt), drone, testOptions))!;
+                await test.execute();
+
+                assert.equal(test.threshold.value, 4);
+                assert.equal(test.pool.value, 3);
+            });
+        }
+    });
+
     describe('Active Sensor Targeting', () => {
         it('locks nobody before the target has rolled its defense', async () => {
             const attacker = await factory.createDrone();

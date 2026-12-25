@@ -3413,7 +3413,8 @@
                 "RemoveSkillSet": "현재 기술 설정과 해당 기술 설정에서 파생된 모든 기술 및 기술 묶음을 제거",
                 "ResetActorForNewRun": "신규 런을 위해 피해, 엣지 등을 초기화",
                 "RollInitiative": "우선권 굴림",
-                "SetupPAN": "해당 캐릭터의 페르소나에 장착된 모든 무선 장치들을 추가"
+                "SetupPAN": "해당 캐릭터의 페르소나에 장착된 모든 무선 장치들을 추가",
+                "Terrain": "탑승물 판정의 목표치를 높입니다. 대항 판정은 제외됩니다"
             },
             "CallInAction": {
                 "ActorType": "호출할 액터 유형",
@@ -3595,6 +3596,15 @@
                 "Speed": "속력"
             },
             "Stealth": "잠입",
+            "Terrain": "지형",
+            "Terrains": {
+                "Impossible": "불가능",
+                "Light": "가벼움",
+                "Obstructed": "막힘",
+                "Open": "개방",
+                "Restricted": "제한됨",
+                "Tight": "좁음"
+            },
             "Type": "유형",
             "Types": {
                 "Aerospace": "우주선",

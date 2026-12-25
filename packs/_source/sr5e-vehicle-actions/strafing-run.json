@@ -13,13 +13,13 @@
     },
     "action": {
       "type": "complex",
-      "test": "SuccessTest",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "reaction",
+      "attribute": "",
       "attribute2": "",
-      "skill": "pilot_aircraft",
+      "skill": "",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 2,
-        "value": 2
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,

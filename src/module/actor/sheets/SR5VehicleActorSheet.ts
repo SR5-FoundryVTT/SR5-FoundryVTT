@@ -1,3 +1,4 @@
+import { SR5 } from '@/module/config';
 import { SR5Actor } from "../SR5Actor";
 import { SR5Item } from '../../item/SR5Item';
 import { MatrixNetworkFlow } from "@/module/item/flows/MatrixNetworkFlow";
@@ -155,9 +156,15 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
         const master = this.actor.master || undefined;
 
+        const terrains = Object.entries(SR5.vehicle.terrains).map(([value, label]) => ({
+            value,
+            label: `${game.i18n.localize(label)} (+${RiggingRules.TerrainModifiers[value]})`,
+        }));
+
         return {
             driver,
             master,
+            terrains,
         };
     }
 

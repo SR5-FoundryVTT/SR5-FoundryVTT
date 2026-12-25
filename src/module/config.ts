@@ -1225,6 +1225,14 @@ export const SR5 = {
             speed: 'SR5.Vehicle.Environments.Speed',
             handling: 'SR5.Vehicle.Environments.Handling',
         },
+        terrains: {
+            open: 'SR5.Vehicle.Terrains.Open',
+            light: 'SR5.Vehicle.Terrains.Light',
+            restricted: 'SR5.Vehicle.Terrains.Restricted',
+            obstructed: 'SR5.Vehicle.Terrains.Obstructed',
+            tight: 'SR5.Vehicle.Terrains.Tight',
+            impossible: 'SR5.Vehicle.Terrains.Impossible',
+        },
     },
 
     ic: {

@@ -3413,7 +3413,8 @@
                 "RemoveSkillSet": "Remove the current skill set as well as all skills and skill groups sourced from it",
                 "ResetActorForNewRun": "Reset damage, edge, etc. for a new run",
                 "RollInitiative": "Roll Initiative",
-                "SetupPAN": "Add all Equipped Wireless Devices to this character's Persona"
+                "SetupPAN": "Add all Equipped Wireless Devices to this character's Persona",
+                "Terrain": "Raises the threshold of vehicle tests, except for opposed tests"
             },
             "CallInAction": {
                 "ActorType": "Type of actor to call in",
@@ -3595,6 +3596,15 @@
                 "Speed": "Speed"
             },
             "Stealth": "Stealth",
+            "Terrain": "Terrain",
+            "Terrains": {
+                "Impossible": "Impossible",
+                "Light": "Light",
+                "Obstructed": "Obstructed",
+                "Open": "Open",
+                "Restricted": "Restricted",
+                "Tight": "Tight"
+            },
             "Type": "Type",
             "Types": {
                 "Aerospace": "Space Craft",

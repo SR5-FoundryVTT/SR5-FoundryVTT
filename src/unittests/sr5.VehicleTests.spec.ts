@@ -167,6 +167,44 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Difficult terrain', () => {
+        it('raises the threshold of a vehicle test', async () => {
+            const vehicle = await factory.createDrone({ system: { terrain: 'restricted' } });
+
+            const test = await roll(vehicle, 'drone_pilot_vehicle', { threshold: 1 });
+
+            assert.equal(test.threshold.value, 3);
+        });
+
+        it('is easier with a control rig', async () => {
+            const test = await roll(await createDriven('rigger', { terrain: 'tight' }), 'drone_pilot_vehicle');
+
+            // Tight terrain is 4, the control rig has a rating of 2.
+            assert.equal(test.threshold.value, 2);
+        });
+
+        it('leaves the threshold of a perception test alone', async () => {
+            const vehicle = await factory.createDrone({ system: { terrain: 'tight' } });
+
+            const test = await roll(vehicle, 'drone_perception', { threshold: 1 });
+
+            assert.equal(test.threshold.value, 1);
+        });
+
+        it('changes nothing between two vehicles', async () => {
+            const attacker = await factory.createDrone({ system: { terrain: 'tight' } });
+            const defender = await factory.createDrone({ system: { terrain: 'tight' } });
+            const test = (await TestCreator.fromItem(await vehicleAction('Cut Off'), attacker, testOptions))!;
+            setHits(test, 3);
+            await test.execute();
+
+            const defense = await (await opposingTest(test, defender)).execute();
+
+            assert.equal(test.threshold.value, 0);
+            assert.equal(defense.threshold.value, 3);
+        });
+    });
+
     describe('Defending', () => {
         it('uses the limit of the action for both sides', async () => {
             const attacker = await factory.createDrone();

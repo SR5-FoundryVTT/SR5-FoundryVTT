@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 3,
-        "value": 3
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,

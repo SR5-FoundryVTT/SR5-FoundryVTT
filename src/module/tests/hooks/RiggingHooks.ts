@@ -8,6 +8,8 @@ import { SR5Item } from '@/module/item/SR5Item';
 
 export const RiggingHooks = {
     registerHooks: () => {
+        // A control rig lowers the threshold that results from the terrain.
+        Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddTerrainModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddControlRigModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddRealityModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddEvasionAutosoft.bind(this));
@@ -19,6 +21,10 @@ export const RiggingHooks = {
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceWeaponSkill.bind(this));
         Hooks.on('sr5_afterPrepareTestDataWithAction', RiggingHooks.onAfterPrepareTestDataWithAction_WarnAboutAutosoft.bind(this));
         Hooks.on('sr5_afterTestComplete', RiggingHooks.onAfterTestComplete_ProcessRiggerActionOutcomes.bind(this));
+    },
+
+    onTestPrepareBaseValues_AddTerrainModifier: (test: SuccessTest) => {
+        RiggingTestDataFlow.addTerrainModifier(test);
     },
 
     onTestPrepareBaseValues_AddControlRigModifier: (test: SuccessTest) => {
