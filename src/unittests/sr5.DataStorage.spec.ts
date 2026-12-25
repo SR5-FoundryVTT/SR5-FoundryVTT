@@ -403,5 +403,46 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
             assert.isUndefined(NetworkStorage.getStorage()[masterKey]);
             assert.include(sent.map(message => message.type), FLAGS.UpdateDocumentsAsGM);
         });
+
+        it('leave their master network, when they are a device with their own slaves', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [master, device, slave] = await actor.createEmbeddedDocuments('Item', [
+                { type: 'device', name: '#QUENCH Master', system: { category: 'commlink' } },
+                { type: 'device', name: '#QUENCH Device' },
+                { type: 'device', name: '#QUENCH Slave' },
+            ]) as SR5Item[];
+            await MatrixNetworkFlow.addSlave(master, device);
+            await MatrixNetworkFlow.addSlave(device, slave);
+            const masterKey = storageKey(master.uuid!)!;
+            const deviceKey = storageKey(device.uuid!)!;
+            const deviceUuid = device.uuid!;
+
+            const sent = await asPlayer(async () => device.delete());
+            await deliver(sent);
+
+            // The GM can receive this after the deletion, so it mustn't be asked to update the device.
+            const relayed = sent.filter(message => message.type === FLAGS.UpdateDocumentsAsGM)
+                .flatMap(message => (message.data as { uuid: string }[]).map(data => data.uuid));
+            assert.notInclude(relayed, deviceUuid);
+
+            assert.deepEqual(NetworkStorage.getStorage()[masterKey], []);
+            assert.isUndefined(NetworkStorage.getStorage()[deviceKey]);
+        });
+
+        it('lose their network entry, even when none of the listed devices exist', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const masters = await actor.createEmbeddedDocuments('Item', [
+                { type: 'device', name: '#QUENCH Stale', system: { category: 'commlink' } },
+                { type: 'device', name: '#QUENCH Empty', system: { category: 'commlink' } },
+            ]) as SR5Item[];
+            const [staleKey, emptyKey] = masters.map(master => storageKey(master.uuid!)!);
+            await DataStorage.set(`${NetworkStorage.key}.${staleKey}`, ['Item_quenchGone']);
+            await DataStorage.set(`${NetworkStorage.key}.${emptyKey}`, []);
+
+            for (const master of masters) await master.delete();
+
+            assert.notProperty(NetworkStorage.getStorage(), staleKey);
+            assert.notProperty(NetworkStorage.getStorage(), emptyKey);
+        });
     });
 }
