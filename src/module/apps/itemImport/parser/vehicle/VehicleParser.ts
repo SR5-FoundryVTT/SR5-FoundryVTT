@@ -95,11 +95,7 @@ export class VehicleParser extends Parser<'vehicle'> {
         if (system.isDrone)
             system.category = jsonData.category._TEXT.replace("Drones: ", "").toLowerCase() as typeof system.category;
 
-        const category = jsonData.category._TEXT.toLowerCase();
-        system.vehicleType = /drone|hovercraft/.test(category) ? "exotic"    :
-                             /boats|submarines/.test(category) ? "water"     :
-                             category.includes('craft')        ? "air"       :
-                             category.includes('vtol')         ? "aerospace" : "ground";
+        system.vehicleType = RiggerImportHelper.getVehicleType(jsonData.name._TEXT, jsonData.category._TEXT);
 
         return system;
     }

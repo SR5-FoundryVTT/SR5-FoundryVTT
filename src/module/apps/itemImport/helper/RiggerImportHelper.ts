@@ -3,13 +3,24 @@ import { SkillNamingFlow } from '@/module/flows/SkillNamingFlow';
 import type { AutosoftType, ProgramSkill } from '@/module/types/item/Program';
 import { Constants } from '../importer/Constants';
 
+type VehicleType = keyof typeof SR5.vehicle.types;
 type AutosoftData = Pick<Item.SystemOfType<'program'>, 'type' | 'autosoftType' | 'skill' | 'targetModel' | 'targetWeapon'>;
 
 /**
- * Reads the parts of autosofts that Chummer only has in their names.
+ * Reads the parts of vehicles and autosofts that Chummer only has in their names.
  * All names are the English ones of Chummer's data files.
  */
 export const RiggerImportHelper = {
+    /**
+     * Get the kind of a vehicle, which picks the Pilot skill it is driven with.
+     */
+    getVehicleType(name: string, category: string): VehicleType {
+        const categoryTypes: Record<string, VehicleType | undefined> = Constants.MAP_CATEGORY_TO_VEHICLE_TYPE;
+        const droneTypes = Object.entries(Constants.DRONES_BY_VEHICLE_TYPE) as [VehicleType, readonly string[]][];
+
+        return categoryTypes[category] ?? droneTypes.find(([, names]) => names.includes(name))?.[0] ?? 'ground';
+    },
+
     /**
      * Make a program the autosoft with this name.
      * @param selection The weapon, vehicle model or skill the autosoft was written for.

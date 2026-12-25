@@ -6,6 +6,7 @@ import { ImportHelper } from '@/module/apps/itemImport/helper/ImportHelper';
 import { GearImporter } from '@/module/apps/itemImport/importer/GearImporter';
 import { VehicleParser } from '@/module/apps/itemImport/parser/vehicle/VehicleParser';
 import { GearsParser } from '@/module/apps/actorImport/itemImporter/importHelper/GearsParser';
+import { VehicleParser as ActorVehicleParser } from '@/module/apps/actorImport/itemImporter/vehicleImport/VehicleParser';
 import { testActor } from './actorImport/Examples/TestActor';
 import { RiggerTestFactory } from './RiggerTestFactory';
 
@@ -14,6 +15,10 @@ const xml = (data: Record<string, string>) =>
     Object.fromEntries(Object.entries(data).map(([key, value]) => [key, { _TEXT: value }]));
 
 class TestVehicleParser extends VehicleParser {
+    public override getSystem(jsonData: any) {
+        return super.getSystem(jsonData);
+    }
+
     public override getVehicleItems(vehicleName: string, items: any[], itemsData: any) {
         return super.getVehicleItems(vehicleName, items, itemsData);
     }
@@ -127,4 +132,45 @@ export const shadowrunRiggerImport = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Imported vehicles', () => {
+        const falcon = testActor.characters.character.vehicles.vehicle;
+        type ChummerVehicle = Parameters<ActorVehicleParser['parseVehicles']>[1][number];
+
+        const kinds = [
+            ['Bikes', 'Evo Falcon-EX', 'ground'],
+            ['Hovercraft', 'Nordseewerke Thetis', 'ground'],
+            ['Boats', 'Samuvani Criscraft Otter (Sport Cruiser)', 'water'],
+            ['Submarines', 'Proteus Lamprey (Sea Sled)', 'water'],
+            ['Fixed-Wing Aircraft', 'Artemis Industries Nightwing (Glider)', 'air'],
+            ['Rotorcraft', 'Ares Dragon (Cargo Helicopter)', 'air'],
+            ['VTOL/VSTOL', 'GMC Banshee (Thunderbird)', 'air'],
+            ['LTAV', 'Renegade Works Mothership LAVH', 'air'],
+            ['Drones: Medium', 'GM-Nissan Doberman (Medium)', 'ground'],
+            ['Drones: Mini', 'MCT Fly-Spy (Minidrone)', 'air'],
+            ['Drones: Missile', 'Ares Garuda', 'air'],
+            ['Drones: Small', 'Proteus Krake (Small)', 'water'],
+            ['Drones: Small', 'MCT Seven (Quad) (Small)', 'walker'],
+            ['Drones: Anthro', 'Criado Juan', 'walker'],
+            ['Drones: Mini', 'Festo Pigeon 2.0 (Minidrone)', 'exotic'],
+        ] as const;
+
+        it('of the compendium use the right Pilot skill', () => {
+            for (const [category, name, vehicleType] of kinds) {
+                const system = new TestVehicleParser().getSystem(xml({
+                    name, category, handling: '3', speed: '3', accel: '1', pilot: '1', sensor: '1', body: '1', armor: '0',
+                }));
+                assert.equal(system.vehicleType, vehicleType, name);
+            }
+        });
+
+        it('of a character use the right Pilot skill', async () => {
+            const rigger = await factory.createRigger();
+            const vehicles = await new ActorVehicleParser().parseVehicles(rigger, kinds.map(([category_english, name_english]) => ({
+                ...falcon, name_english, name: 'Übersetzt', category_english, category: 'Übersetzt', gears: null, mods: null,
+            }) as unknown as ChummerVehicle));
+
+            for (const [index, [, name, vehicleType]] of kinds.entries())
+                assert.equal(vehicles[index].system.vehicleType, vehicleType, name);
+        });
+    });
 };
