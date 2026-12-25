@@ -1866,6 +1866,25 @@ export const Migrators = (context: QuenchBatchContext) => {
             }
         });
 
+        it('links a vehicle to the driver it only has the bare id of', () => {
+            const createVehicle = (driver: string): any => ({
+                _id: foundry.utils.randomID(16),
+                _stats: { systemVersion: '0.38.0' },
+                name: 'Evo Falcon-EX',
+                type: 'vehicle',
+                items: [],
+                effects: [],
+                system: DataDefaults.baseSystemData('vehicle', { driver }),
+            });
+
+            const vehicle = createVehicle('IdOfTheRigger123');
+            assert.isTrue(Migrator.migrate('Actor', vehicle));
+            assert.equal(vehicle.system.driver, 'Actor.IdOfTheRigger123');
+
+            assert.isFalse(new Version0_39_0().handlesActor(createVehicle('Actor.IdOfTheRigger123')));
+            assert.isFalse(new Version0_39_0().handlesActor(createVehicle('')));
+        });
+
         it('leaves non-rigger vehicle modification items untouched', () => {
             const armorMod = createModItem({
                 name: 'Armor',

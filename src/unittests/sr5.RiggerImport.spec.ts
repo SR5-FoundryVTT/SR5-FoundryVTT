@@ -172,5 +172,13 @@ export const shadowrunRiggerImport = (context: QuenchBatchContext) => {
             for (const [index, [, name, vehicleType]] of kinds.entries())
                 assert.equal(vehicles[index].system.vehicleType, vehicleType, name);
         });
+
+        it('know their rigger', async () => {
+            const rigger = await factory.createRigger();
+            const [data] = await new ActorVehicleParser().parseVehicles(rigger, [falcon as unknown as ChummerVehicle]);
+            const vehicle = await factory.createActor(data);
+
+            assert.equal(vehicle.getVehicleDriver()?.id, rigger.id);
+        });
     });
 };

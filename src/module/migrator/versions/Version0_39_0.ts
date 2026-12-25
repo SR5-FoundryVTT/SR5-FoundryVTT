@@ -6,12 +6,18 @@ export class Version0_39_0 extends VersionMigration {
     readonly TargetVersion = '0.39.0';
 
     override handlesActor(actor: Readonly<any>): boolean {
-        if (actor?.type !== 'vehicle' || !Array.isArray(actor.items)) return false;
-        return actor.items.some((item: Readonly<any>) => this.isRiggerInterfaceModification(item));
+        if (actor?.type !== 'vehicle') return false;
+        if (this.hasBareDriverId(actor)) return true;
+        return Array.isArray(actor.items) && actor.items.some((item: Readonly<any>) => this.isRiggerInterfaceModification(item));
     }
 
     override migrateActor(actor: any): void {
-        if (actor?.type !== 'vehicle' || !Array.isArray(actor.items)) return;
+        if (actor?.type !== 'vehicle') return;
+
+        if (this.hasBareDriverId(actor))
+            actor.system.driver = `Actor.${actor.system.driver}`;
+
+        if (!Array.isArray(actor.items)) return;
         for (const item of actor.items) {
             if (this.isRiggerInterfaceModification(item)) {
                 this.applyRiggerInterfaceModification(item);
@@ -27,6 +33,12 @@ export class Version0_39_0 extends VersionMigration {
         if (this.isRiggerInterfaceModification(item)) {
             this.applyRiggerInterfaceModification(item);
         }
+    }
+
+    /** The driver of a vehicle is stored by uuid. Older and imported vehicles only have the id of the actor. */
+    private hasBareDriverId(vehicle: Readonly<any>): boolean {
+        const driver = vehicle.system?.driver;
+        return typeof driver === 'string' && driver !== '' && !driver.includes('.');
     }
 
     private isRiggerInterfaceModification(item: Readonly<any>): boolean {
