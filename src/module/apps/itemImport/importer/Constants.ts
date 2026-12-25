@@ -143,6 +143,16 @@ export class Constants {
         'Carbines': 'carbine',
     } as const satisfies Record<string, Exclude<keyof typeof SR5.weaponRangeCategories, "manual">> ;
 
+    public static readonly MAP_AUTOSOFT_TO_TYPE = {
+        'Clearsight Autosoft': 'clearsight',
+        'Electronic Warfare Autosoft': 'electronic_warfare',
+        '[Model] Evasion Autosoft': 'evasion',
+        '[Model] Maneuvering Autosoft': 'maneuvering',
+        '[Model] Stealth Autosoft': 'stealth',
+        '[Weapon] Melee Autosoft': 'targeting',
+        '[Weapon] Targeting Autosoft': 'targeting',
+    } as const satisfies Record<string, keyof typeof SR5.autosoftTypes>;
+
     public static readonly attributeTable = {
         "BOD": "body", "AGI": "agility", "REA": "reaction",
         "STR": "strength", "WIL": "willpower","LOG": "logic",

@@ -2,6 +2,7 @@ import { Parser } from "../Parser";
 import { CompendiumKey } from "../../importer/Constants";
 import { Gear, GearSchema } from "../../schema/GearSchema";
 import { ImportHelper as IH } from "../../helper/ImportHelper";
+import { RiggerImportHelper } from "../../helper/RiggerImportHelper";
 
 export class ProgramParser extends Parser<'program'> {
     protected readonly parseType = 'program';
@@ -26,7 +27,10 @@ export class ProgramParser extends Parser<'program'> {
 
         const system = this.getBaseSystem();
 
-        system.type = ProgramParser.isAgent(jsonData) ? 'agent' : programCategories[jsonData.category._TEXT];
+        if (jsonData.category._TEXT === 'Autosofts')
+            RiggerImportHelper.setAutosoft(system, jsonData.name._TEXT);
+        else
+            system.type = ProgramParser.isAgent(jsonData) ? 'agent' : programCategories[jsonData.category._TEXT];
 
         return system;
     }

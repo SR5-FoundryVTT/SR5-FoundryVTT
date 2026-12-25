@@ -6,7 +6,8 @@ import { DeviceParser } from '../matrixImport/DeviceParser';
 import { ProgramParser } from '../matrixImport/ProgramParser';
 import { ImportHelper as IH } from '@/module/apps/itemImport/helper/ImportHelper';
 
-type ItemType = ExtractItemType<'gears', 'gear'>[] | ExtractItemType<'gears', 'gear'> | undefined;
+type GearType = ExtractItemType<'gears', 'gear'>;
+type ItemType = GearType[] | GearType | undefined;
 
 export class GearsParser {
     async parseItems(itemsData: ItemType) {
@@ -17,7 +18,7 @@ export class GearsParser {
         const programs: typeof allGears = [];
         const gears: typeof allGears = [];
 
-        const programCategories = ['Common Programs', 'Hacking Programs', 'Software'] as const;
+        const programCategories = ['Common Programs', 'Hacking Programs', 'Software', 'Autosofts'] as const;
         const excludedNames = ['grenade', 'minigrenade', 'rocket'] as const;
 
         for (const g of allGears) {
@@ -37,10 +38,32 @@ export class GearsParser {
 
         return [
             ...(await new AmmoParser().parseItems(ammos)),
-            ...(await new DeviceParser().parseItems(devices)),
+            ...(await this.parseDevices(devices)),
             ...(await new SinParser().parseItems(sins)),
             ...(await new ProgramParser().parseItems(programs)),
             ...(await new SimpleParser('equipment').parseItems(gears)),
         ];
+    }
+
+    /**
+     * Parse devices, together with the autosofts that run on a Rigger Command Console.
+     */
+    private async parseDevices(devices: GearType[]) {
+        const items: Item.CreateData[] = [];
+
+        for (const device of devices) {
+            const [item] = await new DeviceParser().parseItems(device);
+            if (!item) continue;
+            items.push(item);
+            if (item.system.category !== 'rcc') continue;
+
+            const children = IH.getArray(device.children?.gear) as GearType[];
+            const autosofts = await new ProgramParser().parseItems(children.filter(child => child.category_english === 'Autosofts'));
+            for (const autosoft of autosofts)
+                autosoft.system.technology.master = `Item.${item._id}`;
+            items.push(...autosofts);
+        }
+
+        return items;
     }
 }

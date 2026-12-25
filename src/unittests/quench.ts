@@ -56,6 +56,7 @@ import { shadowrunAutosofts } from './sr5.Autosofts.spec';
 import { shadowrunJumpIn } from './sr5.JumpIn.spec';
 import { shadowrunVehicleActions } from './sr5.VehicleActions.spec';
 import { shadowrunVehicleTests } from './sr5.VehicleTests.spec';
+import { shadowrunRiggerImport } from './sr5.RiggerImport.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -223,6 +224,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.parser.item_import', itemImportTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Items',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.rigger', shadowrunRiggerImport, {
+        displayName: 'SHADOWRUN5e: Rigger Import',
     });
     registerBatch(quench, 'shadowrun5e.flow.damage', shadowrunDamage, {
         displayName: 'SHADOWRUN5e: Damage Application',
