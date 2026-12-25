@@ -429,6 +429,20 @@ export const shadowrunDataStorage = (context: QuenchBatchContext) => {
             assert.isUndefined(NetworkStorage.getStorage()[deviceKey]);
         });
 
+        it('are not reconnected to their last grid, when an actor in a host is deleted', async () => {
+            const actor = await Actor.create({ name: '#QUENCH Drone', type: 'vehicle' }) as SR5Actor;
+            const grid = await factory.createItem({ type: 'grid' }) as SR5Item;
+            const host = await factory.createItem({ type: 'host' }) as SR5Item;
+            await MatrixNetworkFlow.addSlave(grid, actor);
+            await MatrixNetworkFlow.addSlave(host, actor);
+            const actorKey = storageKey(actor.uuid!)!;
+
+            await actor.delete();
+
+            assert.notInclude(NetworkStorage.getStorage()[storageKey(grid.uuid!)!] ?? [], actorKey);
+            assert.notInclude(NetworkStorage.getStorage()[storageKey(host.uuid!)!] ?? [], actorKey);
+        });
+
         it('lose their network entry, even when none of the listed devices exist', async () => {
             const actor = await factory.createActor({ type: 'character' });
             const masters = await actor.createEmbeddedDocuments('Item', [

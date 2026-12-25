@@ -241,7 +241,12 @@ export class MatrixNetworkFlow {
         // A deleted master must be removed from all its devices.
         if (document instanceof SR5Item && document.canBeMaster) await MatrixNetworkFlow.removeAllSlaves(document);
         // A deleted device must be removed from its master. A device can be both master and slave.
-        if (document.canBeMatrixIcon && MatrixNetworkFlow.isSlave(document)) await MatrixNetworkFlow.disconnectNetwork(document);
+        if (document.canBeMatrixIcon && MatrixNetworkFlow.isSlave(document)) {
+            // Don't use disconnectNetwork: a deleted document mustn't be updated or join its last grid again.
+            const master = MatrixNetworkFlow.getMaster(document);
+            await NetworkStorage.removeFromNetworks(document);
+            await MatrixNetworkFlow._triggerUpdateForNetworkConnectionChange(master, null);
+        }
     }
 
     static _currentUserCanModifyDevice(device: SR5Actor | SR5Item): boolean {
@@ -428,15 +433,16 @@ export class MatrixNetworkFlow {
         const updateData = { system: { matrix: { updatedConnections: Date.now() } } } satisfies Actor.UpdateData | Item.UpdateData;
 
         // Players will trigger this workflow as well and likely can't update one of the documents.
-        // Update owned documents directly: relayed to the GM, an update can arrive after the document was deleted.
-        const documentsAsGM: {uuid: string, updateData: typeof updateData}[] = [];
-        for (const document of [slave, master]) {
-            if (!document) continue;
+        if (game.user?.isGM) {
             // Duplicate data, as update will inject id and type fields into it after the first call...
-            if (document.isOwner) await document.update(foundry.utils.duplicate(updateData));
-            else if (document.uuid) documentsAsGM.push({ uuid: document.uuid, updateData });
+            if (slave) await slave.update(foundry.utils.duplicate(updateData));
+            if (master) await master.update(foundry.utils.duplicate(updateData));
+        } else {
+            const documentsData: {uuid: string, updateData: Actor.UpdateData | Item.UpdateData}[] = [];
+            if (slave?.uuid) documentsData.push({uuid: slave.uuid, updateData});
+            if (master?.uuid) documentsData.push({uuid: master.uuid, updateData});
+            if (documentsData) this._triggerUpdatesAsGM(documentsData);
         }
-        if (documentsAsGM.length) MatrixNetworkFlow._triggerUpdatesAsGM(documentsAsGM);
     }
 
     /**
