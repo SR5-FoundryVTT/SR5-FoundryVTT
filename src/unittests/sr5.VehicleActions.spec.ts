@@ -269,6 +269,29 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('PIT Maneuver', () => {
+        it('lowers the Handling of a target that loses by the net hits', async () => {
+            const target = await factory.createDrone({ system: { vehicle_stats: { handling: { base: 5 } } } });
+
+            await rollOpposed(await vehicleAction('PIT Maneuver'), await factory.createDrone(), target, { hits: 3, defenseHits: 1 });
+
+            assert.equal(target.system.vehicle_stats.handling.value, 3);
+        });
+    });
+
+    describe('Capsize', () => {
+        it('lowers the Speed and Acceleration of a target that loses by the net hits', async () => {
+            const target = await factory.createDrone({
+                system: { vehicle_stats: { speed: { base: 5 }, acceleration: { base: 4 } } },
+            });
+
+            await rollOpposed(await vehicleAction('Capsize'), await factory.createDrone(), target, { hits: 3, defenseHits: 1 });
+
+            assert.equal(target.system.vehicle_stats.speed.value, 3);
+            assert.equal(target.system.vehicle_stats.acceleration.value, 2);
+        });
+    });
+
     describe('Actions with a similar name', () => {
         const createAction = (owner: Actor.Stored, name: string) => factory.createItem({
             type: 'action',

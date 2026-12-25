@@ -53,7 +53,7 @@ export class VehiclePrep {
         const { vehicle_stats, isDrone } = system;
 
         for (const [key, stat] of Object.entries(vehicle_stats)) {
-            ModifiableValue.calcTotal(stat);
+            ModifiableValue.calcTotal(stat, { min: 0 });
             stat.label = SR5.vehicle.stats[key];
         }
 

@@ -4,7 +4,56 @@
   "type": "action",
   "flags": {},
   "img": "systems/shadowrun5e/dist/icons/importer/vehicle/boat.svg",
-  "effects": [],
+  "effects": [
+    {
+      "_id": "capsizeSpeedLowr",
+      "name": "Capsize",
+      "type": "base",
+      "img": "systems/shadowrun5e/dist/icons/importer/vehicle/boat.svg",
+      "disabled": false,
+      "transfer": false,
+      "duration": {
+        "value": 1,
+        "units": "rounds",
+        "expiry": "roundStart"
+      },
+      "system": {
+        "targets": [
+          {
+            "id": "target",
+            "applyTo": "targeted_actor"
+          }
+        ],
+        "changes": [
+          {
+            "key": "system.vehicle_stats.speed",
+            "type": "add",
+            "value": "-@data.values.againstNetHits.value",
+            "target": "target"
+          },
+          {
+            "key": "system.vehicle_stats.off_road_speed",
+            "type": "add",
+            "value": "-@data.values.againstNetHits.value",
+            "target": "target"
+          },
+          {
+            "key": "system.vehicle_stats.acceleration",
+            "type": "add",
+            "value": "-@data.values.againstNetHits.value",
+            "target": "target"
+          },
+          {
+            "key": "system.vehicle_stats.off_road_acceleration",
+            "type": "add",
+            "value": "-@data.values.againstNetHits.value",
+            "target": "target"
+          }
+        ]
+      },
+      "_key": "!items.effects!vMhwqID9nauiWVaF.capsizeSpeedLowr"
+    }
+  ],
   "system": {
     "description": {
       "value": "",
@@ -66,7 +115,7 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
+        "type": "",
         "test": "OpposedVehicleTest",
         "attribute": "",
         "attribute2": "",
