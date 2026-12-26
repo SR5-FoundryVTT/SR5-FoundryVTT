@@ -2412,6 +2412,7 @@
                     "label": "의식 유형"
                 }
             },
+            "Lodge": "오두막 등급",
             "MaterialLink": "물질 연결",
             "Minion": "하수인",
             "Spell": "주문",
@@ -3248,6 +3249,7 @@
             },
             "Ritual": {
                 "Force": "의식 강도",
+                "Lodge": "의식에 사용하는 마법 오두막의 등급. 비워 두면 확인하지 않습니다",
                 "ReagentDrams": "드레인 수정에 사용된 시약 드램"
             },
             "SituationalModifier": {

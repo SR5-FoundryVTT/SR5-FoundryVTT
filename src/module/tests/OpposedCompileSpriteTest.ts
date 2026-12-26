@@ -1,6 +1,7 @@
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5Item } from "../item/SR5Item";
 import { ModifiableValue } from "../mods/ModifiableValue";
+import { CompilationRules } from "../rules/CompilationRules";
 import { CompileSpriteTest } from "./CompileSpriteTest";
 import { OpposedTest, OpposedTestData } from "./OpposedTest";
 import { SuccessTestData, TestDocuments, TestOptions } from "./SuccessTest";
@@ -171,8 +172,11 @@ export class OpposedCompileSpriteTest extends OpposedTest<OpposedCompileSpriteTe
         const technomancer = this.against.actor as SR5Actor;
 
         const updateData = {
-            // 'system.services': this.deriveSpriteServices(),
-            system: { technomancerUuid: technomancer.uuid }
+            system: {
+                attributes: { level: { base: this.against.data.level } },
+                services: CompilationRules.spriteTasks(this.against.hits.value, this.hits.value),
+                technomancerUuid: technomancer.uuid
+            }
         };
 
         this._addOwnershipToUpdateData(updateData);

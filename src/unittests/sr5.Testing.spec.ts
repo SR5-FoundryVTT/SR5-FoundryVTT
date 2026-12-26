@@ -9,6 +9,15 @@ import { SuccessTest } from "@/module/tests/SuccessTest";
 import { NaturalRecoveryStunTest } from "@/module/tests/NaturalRecoveryStunTest";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestDialog } from "../module/apps/dialogs/TestDialog";
+import { DrainTest } from "@/module/tests/DrainTest";
+import { FadeTest } from "@/module/tests/FadeTest";
+import { RitualSpellcastingTest } from "@/module/tests/RitualSpellcastingTest";
+import { CompileSpriteTest } from "@/module/tests/CompileSpriteTest";
+import { SummonSpiritTest } from "@/module/tests/SummonSpiritTest";
+import { ComplexFormTest } from "@/module/tests/ComplexFormTest";
+import { SkillTest } from "@/module/tests/SkillTest";
+import { SR5Actor } from "@/module/actor/SR5Actor";
+import { SR5Item } from "@/module/item/SR5Item";
 
 export const shadowrunTesting = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -687,6 +696,390 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             if (test) {
                 await test.toMessage();
             }
+        });
+    });
+
+    describe('Drain and Fade resistance', () => {
+        const options = { showMessage: false, showDialog: false };
+        const createDrain = () => new DrainTest(TestCreator._minimalTestData(), {}, options);
+        const createFade = () => new FadeTest(TestCreator._minimalTestData(), {}, options);
+
+        it('resists a value entered by hand', async () => {
+            const drain = createDrain();
+            new TestDialog(drain, [], {})._updateData({ 'test.data.incomingDrain': 8 });
+            drain.hits.value = 3;
+            await drain.processResults();
+
+            assert.strictEqual(drain.data.incomingDrain.value, 8);
+            assert.strictEqual(drain.data.modifiedDrain.value, 5);
+
+            const fade = createFade();
+            new TestDialog(fade, [], {})._updateData({ 'test.data.incomingFade': 8 });
+            fade.hits.value = 3;
+            await fade.processResults();
+
+            assert.strictEqual(fade.data.incomingFade.value, 8);
+            assert.strictEqual(fade.data.modifiedFade.value, 5);
+        });
+
+        it('resists a value entered by hand again after restoring the test', async () => {
+            const drain = createDrain();
+            new TestDialog(drain, [], {})._updateData({ 'test.data.incomingDrain': 8 });
+            const restoredDrain = new DrainTest(foundry.utils.deepClone(drain.data), {}, options);
+            restoredDrain.calculateBaseValues();
+            restoredDrain.hits.value = 3;
+            await restoredDrain.processResults();
+
+            assert.strictEqual(restoredDrain.data.modifiedDrain.value, 5);
+
+            const fade = createFade();
+            new TestDialog(fade, [], {})._updateData({ 'test.data.incomingFade': 8 });
+            const restoredFade = new FadeTest(foundry.utils.deepClone(fade.data), {}, options);
+            restoredFade.calculateBaseValues();
+            restoredFade.hits.value = 3;
+            await restoredFade.processResults();
+
+            assert.strictEqual(restoredFade.data.modifiedFade.value, 5);
+        });
+
+        /** Choose a damage type in the rendered dialog, as a user would. */
+        const chooseDamageType = async (test: SuccessTest, type: string) => {
+            const dialog = new TestDialog(test);
+            try {
+                await dialog.render({ force: true });
+                const select = Array.from(dialog.element.querySelectorAll('select'))
+                    .find(element => Array.from(element.options).some(option => option.value === 'physical'));
+                assert.exists(select);
+                assert.strictEqual(select!.value, 'stun');
+                select!.value = type;
+                dialog.applyFormData();
+            } finally {
+                await dialog.close();
+            }
+        };
+
+        it('applies the damage type chosen in the dialog', async () => {
+            const drain = createDrain();
+            await chooseDamageType(drain, 'physical');
+            await drain.processResults();
+            assert.strictEqual(drain.data.modifiedDrain.type.value, 'physical');
+
+            const fade = createFade();
+            await chooseDamageType(fade, 'physical');
+            await fade.processResults();
+            assert.strictEqual(fade.data.modifiedFade.type.value, 'physical');
+        });
+
+        it('deals Stun when rolled without a spell or complex form', async () => {
+            const drain = createDrain();
+            drain.calculateBaseValues();
+            await drain.processResults();
+            assert.strictEqual(drain.data.modifiedDrain.type.value, 'stun');
+
+            const fade = createFade();
+            fade.calculateBaseValues();
+            await fade.processResults();
+            assert.strictEqual(fade.data.modifiedFade.type.value, 'stun');
+        });
+    });
+
+    describe('Ritual spellcasting', () => {
+        const createRitual = async (data: { force: number, reagents?: number, lodge?: number }) => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: { special: 'magic', attributes: { magic: { base: 6 } } }
+            });
+            return new RitualSpellcastingTest(
+                { ...TestCreator._minimalTestData(), ...data }, { actor }, { showMessage: false, showDialog: false }
+            );
+        };
+
+        const collectWarnings = async (callback: () => unknown): Promise<string[]> => {
+            const notifications = ui.notifications as any;
+            const warnings: string[] = [];
+            notifications.warn = (message: string) => { warnings.push(message); };
+            try {
+                await callback();
+            } finally {
+                delete notifications.warn;
+            }
+            return warnings;
+        };
+
+        it('takes the Drain type from the hits of the leader and the value from the opposing hits', async () => {
+            const ritual = await createRitual({ force: 4 });
+            ritual.prepareBaseValues();
+
+            ritual.hits.value = 8;
+            ritual.calcDrain(1);
+            assert.strictEqual(ritual.data.drainDamage.type.value, 'physical');
+            assert.strictEqual(ritual.data.drainDamage.value, 2);
+
+            ritual.hits.value = 3;
+            ritual.calcDrain(7);
+            assert.strictEqual(ritual.data.drainDamage.type.value, 'stun');
+            assert.strictEqual(ritual.data.drainDamage.value, 14);
+        });
+
+        it('waits for the opposing test before resisting Drain or Fade', async () => {
+            const original = TestCreator.fromFollowupTest;
+            const followed: string[] = [];
+            TestCreator.fromFollowupTest = async (test) => { followed.push(test.type); return undefined; };
+
+            try {
+                const ritual = await createRitual({ force: 4 });
+                const ritualWarnings = await collectWarnings(() => ritual.executeFollowUpTest());
+                assert.deepEqual(ritualWarnings, ['SR5.Warnings.RitualNotConcluded']);
+
+                const compilation = new CompileSpriteTest(TestCreator._minimalTestData(), {}, { showMessage: false, showDialog: false });
+                const compilationWarnings = await collectWarnings(() => compilation.executeFollowUpTest());
+                assert.deepEqual(compilationWarnings, ['SR5.Warnings.CompilationNotConcluded']);
+                assert.deepEqual(followed, []);
+
+                ritual.data.drainReady = true;
+                await ritual.executeFollowUpTest();
+                compilation.data.fadeReady = true;
+                await compilation.executeFollowUpTest();
+                assert.deepEqual(followed, ['RitualSpellcastingTest', 'CompileSpriteTest']);
+            } finally {
+                TestCreator.fromFollowupTest = original;
+            }
+        });
+
+        it('waits for the opposing test before resisting Drain from summoning', async () => {
+            const original = TestCreator.fromFollowupTest;
+            const followed: string[] = [];
+            TestCreator.fromFollowupTest = async (test) => { followed.push(test.type); return undefined; };
+
+            try {
+                const summoning = new SummonSpiritTest(TestCreator._minimalTestData(), {}, { showMessage: false, showDialog: false });
+                const warnings = await collectWarnings(() => summoning.executeFollowUpTest());
+                assert.deepEqual(warnings, ['SR5.Warnings.SummoningNotConcluded']);
+                assert.deepEqual(followed, []);
+
+                summoning.data.drainReady = true;
+                await summoning.executeFollowUpTest();
+                assert.deepEqual(followed, ['SummonSpiritTest']);
+            } finally {
+                TestCreator.fromFollowupTest = original;
+            }
+        });
+
+        it('warns when Force is higher than the lodge rating', async () => {
+            const warning = 'SR5.Warnings.RitualInvalidForce';
+
+            const lowLodge = await createRitual({ force: 6, lodge: 3 });
+            lowLodge.prepareBaseValues();
+            assert.include(await collectWarnings(() => { lowLodge.validateBaseValues(); }), warning);
+
+            const equalLodge = await createRitual({ force: 6, lodge: 6 });
+            equalLodge.prepareBaseValues();
+            assert.notInclude(await collectWarnings(() => { equalLodge.validateBaseValues(); }), warning);
+
+            const unknownLodge = await createRitual({ force: 6 });
+            unknownLodge.prepareBaseValues();
+            assert.notInclude(await collectWarnings(() => { unknownLodge.validateBaseValues(); }), warning);
+        });
+
+        it('takes the lodge rating from the dialog', async () => {
+            const ritual = await createRitual({ force: 6 });
+            const dialog = new TestDialog(ritual);
+
+            try {
+                await dialog.render({ force: true });
+                const input = dialog.element.querySelector<HTMLInputElement>('input[name="test.data.lodge"]');
+                assert.exists(input);
+                assert.strictEqual(input!.value, '');
+
+                input!.value = '3';
+                const warnings = await collectWarnings(() => { dialog.applyFormData(); });
+                assert.strictEqual(ritual.data.lodge, 3);
+                assert.include(warnings, 'SR5.Warnings.RitualInvalidForce');
+            } finally {
+                await dialog.close();
+            }
+        });
+
+        it('keeps updating the dialog while the lodge rating is empty', async () => {
+            const ritual = await createRitual({ force: 1 });
+            const dialog = new TestDialog(ritual);
+
+            try {
+                await dialog.render({ force: true });
+                const input = (name: string) => dialog.element.querySelector<HTMLInputElement>(`input[name="test.data.${name}"]`)!;
+
+                await collectWarnings(() => {
+                    input('force').value = '2';
+                    dialog.applyFormData();
+                    input('force').value = '5';
+                    dialog.applyFormData();
+                });
+
+                assert.strictEqual(ritual.data.force, 5);
+                assert.isNull(ritual.data.lodge);
+            } finally {
+                await dialog.close();
+            }
+        });
+
+        it('reduces Drain only for complete extra offerings', async () => {
+            const drainFor = { 3: 6, 4: 6, 5: 6, 7: 6, 8: 5 };
+            for (const [drams, drain] of Object.entries(drainFor)) {
+                const ritual = await createRitual({ force: 4, reagents: Number(drams) });
+                ritual.prepareBaseValues();
+                ritual.calcDrain(3);
+
+                assert.strictEqual(ritual.data.reagents, Number(drams));
+                assert.strictEqual(ritual.data.drain, drain, `${drams} drams`);
+            }
+        });
+
+        it('warns about an offering below Force', async () => {
+            const warning = 'SR5.Warnings.RitualNotEnoughReagents';
+
+            const ritual = await createRitual({ force: 4, reagents: 3 });
+            ritual.prepareBaseValues();
+            assert.include(await collectWarnings(() => { ritual.validateBaseValues(); }), warning);
+
+            ritual.data.reagents = 4;
+            ritual.prepareBaseValues();
+            assert.notInclude(await collectWarnings(() => { ritual.validateBaseValues(); }), warning);
+        });
+
+        it('offers reagents equal to Force until the user changes them', async () => {
+            const ritual = await createRitual({ force: 4 });
+            ritual.prepareBaseValues();
+            assert.strictEqual(ritual.data.reagents, 4);
+
+            const dialog = new TestDialog(ritual, [], {});
+            dialog._updateData({ 'test.data.force': 6, 'test.data.reagents': 4 });
+            assert.strictEqual(ritual.data.reagents, 6);
+
+            dialog._updateData({ 'test.data.force': 6, 'test.data.reagents': 13 });
+            dialog._updateData({ 'test.data.force': 5, 'test.data.reagents': 13 });
+            assert.strictEqual(ritual.data.reagents, 13);
+        });
+    });
+
+    describe('Background count', () => {
+        const backgroundCount = (test: SuccessTest) =>
+            test.pool.changes.find(change => change.name === 'SR5.ModifierTypes.BackgroundCount')?.value;
+
+        it('applies to rituals and to skills that need magic', async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: {
+                    special: 'magic',
+                    attributes: { magic: { base: 6 } },
+                    situation_modifiers: { background_count: { active: { value: -3 } } }
+                }
+            });
+            await actor.createEmbeddedDocuments('Item', [
+                { name: 'Assensing', type: 'skill', system: { type: 'skill', skill: { category: 'active', rating: 5, attribute: 'intuition', requirement: 'magic' } } },
+                { name: 'Perception', type: 'skill', system: { type: 'skill', skill: { category: 'active', rating: 5, attribute: 'intuition' } } },
+            ]);
+            const options = { showMessage: false, showDialog: false };
+
+            const ritual = new RitualSpellcastingTest(TestCreator._minimalTestData(), { actor }, options);
+            ritual.prepareBaseValues();
+            assert.strictEqual(backgroundCount(ritual), -3);
+
+            for (const [skill, expected] of [['assensing', -3], ['perception', undefined]] as const) {
+                const action = DataDefaults.createData('action_roll', { test: 'SkillTest', skill, attribute: 'intuition' });
+                const test = await TestCreator.fromAction(action, actor, options) as SkillTest;
+                test.prepareBaseValues();
+                assert.strictEqual(backgroundCount(test), expected, skill);
+            }
+        });
+    });
+
+    describe('Threading complex forms', () => {
+        const createThreading = async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', attributes: { resonance: { base: 2 } }, matrix: { hot_sim: true } }
+            });
+            const [form] = await actor.createEmbeddedDocuments('Item', [{ type: 'complex_form', name: '#QUENCH' }]) as SR5Item[];
+            const threading = await TestCreator.fromItem(form, actor, { showMessage: false, showDialog: false }) as ComplexFormTest;
+            await threading.populateDocuments();
+            return { actor, form, threading };
+        };
+
+        it('limits the level to three times Resonance', async () => {
+            const { form, threading } = await createThreading();
+            const dialog = new TestDialog(threading, [], {});
+
+            dialog._updateData({ 'test.data.level': 6 });
+            assert.strictEqual(threading.data.level, 6);
+
+            dialog._updateData({ 'test.data.level': 7 });
+            assert.strictEqual(threading.data.level, 6);
+            assert.strictEqual(threading.limit.value, 6);
+
+            await form.setLastComplexFormLevel({ value: 9 });
+            await threading.prepareDocumentData();
+            threading.prepareBaseValues();
+            assert.strictEqual(threading.data.level, 6);
+        });
+
+        const modifier = (test: ComplexFormTest, name: string) =>
+            test.pool.changes.find(change => change.name === name)?.value;
+
+        it('takes the penalties of noise and the public grid, without the bonus for hot-sim', async () => {
+            const { actor, threading } = await createThreading();
+            threading.prepareBaseValues();
+            assert.isUndefined(modifier(threading, 'SR5.PublicGrid'));
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.Noise'));
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'));
+
+            await actor.update({ system: { situation_modifiers: { noise: { active: { value: -3 } } } } });
+            await actor.connectNetwork(await factory.createItem({ type: 'grid', system: { category: 'public' } }));
+            threading.prepareBaseValues();
+
+            assert.strictEqual(modifier(threading, 'SR5.PublicGrid'), -2);
+            assert.strictEqual(modifier(threading, 'SR5.ModifierTypes.Noise'), -3);
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'));
+            assert.isUndefined(modifier(threading, 'SR5.HotSim'));
+        });
+
+        it('takes a penalty when the user marks the target as being on another grid', async () => {
+            const { threading } = await createThreading();
+            const dialog = new TestDialog(threading);
+
+            try {
+                await dialog.render({ force: true });
+                const input = dialog.element.querySelector<HTMLInputElement>('input[name="test.data.sameGrid"]');
+                assert.exists(input);
+                assert.isTrue(input!.checked);
+
+                input!.checked = false;
+                dialog.applyFormData();
+                assert.strictEqual(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'), -2);
+            } finally {
+                await dialog.close();
+            }
+        });
+
+        it('compares the grids of the technomancer and the target', async () => {
+            const { actor, threading } = await createThreading();
+            const target = await factory.createActor({ type: 'character', system: { special: 'resonance' } }) as SR5Actor;
+            const publicGrid = await factory.createItem({ type: 'grid', system: { category: 'public' } });
+            const localGrid = await factory.createItem({ type: 'grid', system: { category: 'local' } });
+            threading.targets = [await target.getTokenDocument({ actorLink: true })];
+
+            await actor.connectNetwork(publicGrid);
+            await target.connectNetwork(localGrid);
+            threading.prepareBaseValues();
+            assert.isFalse(threading.data.sameGrid);
+            assert.isTrue(threading.data.sameGridDisabled);
+            assert.strictEqual(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'), -2);
+            assert.strictEqual(modifier(threading, 'SR5.PublicGrid'), -2);
+
+            await actor.connectNetwork(localGrid);
+            threading.prepareBaseValues();
+            assert.isTrue(threading.data.sameGrid);
+            assert.isUndefined(modifier(threading, 'SR5.ModifierTypes.DifferentGrid'));
+            assert.isUndefined(modifier(threading, 'SR5.PublicGrid'));
         });
     });
 

@@ -2413,6 +2413,7 @@
                     "label": "Art"
                 }
             },
+            "Lodge": "Kraft des Refugiums",
             "MaterialLink": "Materielle Verbindung",
             "Minion": "Diener",
             "Spell": "Zauber",
@@ -3290,6 +3291,7 @@
             },
             "Ritual": {
                 "Force": "Kraftstufe des Rituals",
+                "Lodge": "Kraftstufe des magischen Refugiums für das Ritual. Leer lassen, um sie nicht zu prüfen",
                 "ReagentDrams": "Dram aus Reagenzien zur Veränderung des Entzugs"
             },
             "SituationalModifier": {

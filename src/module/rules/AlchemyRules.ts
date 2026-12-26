@@ -48,6 +48,15 @@ export const AlchemyRules = {
     },
 
     /**
+     * Preparations with a healing spell can only use the command trigger.
+     *
+     * As defined in SR5#305 'Step 4: Choose Preparation Trigger'.
+     */
+    validTrigger: (trigger: string, spellCategory?: string): boolean => {
+        return spellCategory !== 'health' || trigger === 'command';
+    },
+
+    /**
      * Additional drain applied by the chosen trigger.
      *
      * As defined in SR5#305 'Step 4: Choose Preparation Trigger'.

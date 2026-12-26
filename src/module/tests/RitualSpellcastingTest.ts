@@ -14,6 +14,9 @@ interface RitualSpellcastingTestData extends SuccessTestData {
     drain: number
     drainDamage: DamageType
 
+    // Rating of the lodge used, as described on SR5#296 'Set up the foundation'. Empty when it isn't known.
+    lodge?: number | null
+
     // Reagent value as described on SR5#296 'Give the offering'
     reagents: number
 
@@ -28,6 +31,8 @@ interface RitualSpellcastingTestData extends SuccessTestData {
  * Ritual Spellcasting uses the default Success Test, Opposed Test and Followup Flow.
  */
 export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestData> {
+    // The offering suggested last, to tell it apart from an amount the user has entered.
+    private suggestedReagents?: number;
 
     override _prepareData(data: DeepPartial<RitualSpellcastingTestData>, options: Partial<TestOptions>): RitualSpellcastingTestData {
         const prepared = super._prepareData(data, options);
@@ -46,6 +51,15 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
 
     override get testCategories(): Shadowrun.ActionCategories[] {
         return ['spell_ritual']
+    }
+
+    /**
+     * Rituals are magic actions and get their modifiers.
+     */
+    override get testModifiers(): Shadowrun.ModifierTypes[] {
+        const modifiers = super.testModifiers;
+        modifiers.push('background_count');
+        return modifiers;
     }
 
     /**
@@ -108,18 +122,21 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
     override async executeFollowUpTest() {
         if (!this.data.drainReady) {
             ui.notifications?.warn('SR5.Warnings.RitualNotConcluded', {localize: true});
+            return;
         }
         await super.executeFollowUpTest();
     }
 
     /**
      * Don't abort execution as there might be some reason users would want to allow 'invalid' values.
+     *
+     * Without a lodge rating, only the Force itself can be checked.
      */
     warnAboutInvalidForce() {
         const force = Number(this.data.force);
+        const lodgeRating = Number(this.data.lodge ?? force);
 
-        //currently we don't check for the lodge, so we always allow it
-        if (!RitualRules.validForce(force, force)) {
+        if (!RitualRules.validForce(force, lodgeRating)) {
             ui.notifications?.warn('SR5.Warnings.RitualInvalidForce', {localize: true});
         }
     }
@@ -141,10 +158,12 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
     }
 
     /**
-     * For rituals reagents must match the force of the ritual at a minimum.
+     * Suggest the smallest valid offering, which follows Force until the user enters another amount.
      */
     prepareReagents() {
-        this.data.reagents = RitualRules.deriveReagents(this.data.force, this.data.reagents);
+        const { force, reagents } = this.data;
+        if (reagents == null || reagents === this.suggestedReagents) this.data.reagents = force;
+        this.suggestedReagents = force;
     }
 
     /**
@@ -156,7 +175,6 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
         // Lower from more to less explicit values being given.
         // Don't let force go below one.
         data.force = Math.max(data.force || 1, 1);
-        data.reagents ||= data.force;
     }
 
     /**
@@ -168,7 +186,7 @@ export class RitualSpellcastingTest extends SuccessTest<RitualSpellcastingTestDa
         if (!this.actor) return DataDefaults.createData('damage');
 
         this.data.drain = RitualRules.drainValue(opposingHits, this.data.reagents, this.data.force);
-        this.data.drainDamage = RitualRules.calcDrainDamage(opposingHits, this.data.drain, this.actor.getAttribute('magic').value);
+        this.data.drainDamage = RitualRules.calcDrainDamage(this.hits.value, this.data.drain, this.actor.getAttribute('magic').value);
         this.data.drainReady = true;
     }
 
