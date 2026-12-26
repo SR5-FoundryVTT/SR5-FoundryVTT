@@ -224,6 +224,21 @@ export const registerSystemSettings = () => {
     });
 
     /**
+     * Only count the best of the recoil accessories that don't stack, like a bipod and a foregrip.
+     *
+     * See RG#53 'Recoil Compensation Compatibility'
+     */
+    game.settings.register(SYSTEM_NAME, FLAGS.RestrictRecoilAccessories, {
+        name: 'SETTINGS.RestrictRecoilAccessories',
+        hint: 'SETTINGS.RestrictRecoilAccessoriesDescription',
+        scope: 'world',
+        config: true,
+        type: Boolean,
+        default: false,
+        requiresReload: true,
+    });
+
+    /**
      * Remember whether the Modify Roll section was expanded last time.
      */
     game.settings.register(SYSTEM_NAME, FLAGS.ModifyRollExpanded, {

@@ -15,6 +15,8 @@
         "AutomateMultiDefenseModifierDescription": "Automatische Anwendung des Verteidigungsmodifikators, wenn man mehrfach pro Runde angegriffen wird.",
         "AutomateProgressiveRecoil": "Automatisiere kumulativen Rückstoß",
         "AutomateProgressiveRecoilDescription": "Kumulativer Rückstoß wird automatisch aufgerechnet.",
+        "RestrictRecoilAccessories": "Rückstoßzubehör einschränken",
+        "RestrictRecoilAccessoriesDescription": "Von Zubehör, das nicht kumulativ ist, wie Zweibein und Frontgriff, zählt nur das mit der höchsten Rückstoßkompensation (Run & Gun S. 53, englische Ausgabe). Waffenmodifikationen müssen neu importiert werden, damit bekannt ist, welche nicht kumulativ sind.",
         "CompendiumBrowserBlacklist": "Kompendium Browser Blacklist",
         "CompendiumBrowserBlacklistDescription": "Im Kompendium Browser auszublendende Kompendien",
         "DefaultOpposedTestActorSelection": "Nutze immer Ziele für Vergleichsproben",

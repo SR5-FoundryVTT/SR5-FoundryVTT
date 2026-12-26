@@ -32,6 +32,7 @@ import { shadowrunMatrixTesting } from './sr5.MatrixTesting.spec';
 import { shadowrunDriver } from './sr5.Driver.spec';
 import { shadowrunNPC } from './sr5.NPC.spec';
 import { itemSkillTesting } from './ItemSkill.spec';
+import { recoilAccessoriesTesting } from './sr5.RecoilAccessories.spec';
 import { shadowrunOpposedCompileSpriteTesting } from './sr5.OpposedCompileSprite.spec';
 import { shadowrunOpposedCallInMessageActionTesting } from './sr5.OpposedCallInMessageAction.spec';
 import { actorArmorFlowTesting } from './sr5.ActorArmorFlow.spec';
@@ -180,6 +181,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.item.skill', itemSkillTesting, {
         displayName: 'SHADOWRUN5e: Item Skill Flow Test',
+    });
+    registerBatch(quench, 'shadowrun5e.item.recoil_accessories', recoilAccessoriesTesting, {
+        displayName: 'SHADOWRUN5e: Recoil Accessories',
     });
     registerBatch(quench, 'shadowrun5e.opposed.compile_sprite', shadowrunOpposedCompileSpriteTesting, {
         displayName: 'SHADOWRUN5e: Opposed Compile Sprite Flow',
