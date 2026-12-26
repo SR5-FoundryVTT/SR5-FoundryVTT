@@ -107,4 +107,89 @@ export const shadowrunFoundryUi = (context: QuenchBatchContext) => {
             assert.deepEqual(actor.temporaryEffects.map(e => e.name), ['tests']);
         });
     });
+
+    describe('compendium browser', () => {
+        const entry = (name: string) => ({
+            name, uuid: name, type: 'weapon', sourcePack: game.packs.contents[0].collection, score: 0,
+        });
+        const names = (browser: any) => browser.scrollState.entries.map(e => e.name);
+        const text = (browser: any) => browser.element.querySelector('.compendium-list').textContent as string;
+        const type = (browser: any, query: string) => browser._onSearch(new Event('input'), { value: query });
+
+        const withBrowser = async (test: (browser: any) => Promise<void>) => {
+            const browser = new CompendiumBrowser() as any;
+            await browser.render({ force: true });
+            try {
+                await test(browser);
+            } finally {
+                await browser.close();
+            }
+        };
+
+        it('shows the results of a search made while an earlier one is loading', async () => {
+            const searches: { query: string; finish: () => void }[] = [];
+            patch(CompendiumBrowser, 'search', {
+                value: async (_type: string, { queryName }: { queryName: string }) => new Promise(resolve => {
+                    searches.push({ query: queryName, finish: () => resolve([entry(queryName || 'everything')]) });
+                }),
+            });
+
+            await withBrowser(async browser => {
+                await waitUntil(() => searches.length === 1);
+                type(browser, 'ares');
+                await waitUntil(() => searches.length === 2);
+                assert.deepEqual(searches.map(s => s.query), ['', 'ares']);
+
+                // The first one answers last.
+                searches[1].finish();
+                await waitUntil(() => text(browser).includes('ares'));
+                searches[0].finish();
+                await new Promise(resolve => setTimeout(resolve, 50));
+
+                assert.deepEqual(names(browser), ['ares']);
+                assert.include(text(browser), 'ares');
+                assert.notInclude(text(browser), 'everything');
+            });
+        });
+
+        it('searches again after a search that failed', async () => {
+            let fail = true;
+            patch(CompendiumBrowser, 'search', {
+                value: async () => {
+                    if (fail) throw new Error('Quench: pack failed');
+                    return [entry('ares')];
+                },
+            });
+
+            await withBrowser(async browser => {
+                // The failure itself is reported to the console, here it only has to be harmless.
+                fail = false;
+                type(browser, 'ares');
+                await waitUntil(() => names(browser).length > 0);
+                assert.deepEqual(names(browser), ['ares']);
+            });
+        });
+
+        it('lists the other packs when one fails to load', async () => {
+            const [broken, ...others] = game.packs.filter(pack => pack.metadata.type === 'Item' && pack.visible);
+            patch(broken, 'getIndex', { value: async () => { throw new Error('Quench: pack failed'); } });
+
+            const packs = [broken, others[0]].map(pack => pack.collection);
+            const found = await CompendiumBrowser.search('Item', { packs });
+            const other = await others[0].getIndex();
+
+            assert.equal(found.length, other.size);
+        });
+
+        it('says so when nothing was found', async () => {
+            patch(CompendiumBrowser, 'search', { value: async () => [] });
+
+            await withBrowser(async browser => {
+                const message = () => browser.element.querySelector('.compendium-list .no-results') as HTMLElement | null;
+                await waitUntil(() => message()?.hidden === false);
+                await new Promise(resolve => setTimeout(resolve, 50));
+                assert.isFalse(message()?.hidden);
+            });
+        });
+    });
 };

@@ -154,10 +154,15 @@ export class CompendiumBrowser extends BaseClass {
                 (!packs?.length || packs.includes(p.collection))
         ) as foundry.documents.collections.CompendiumCollection<DocType>[];
 
-        const indexes = await Promise.all(activePacks.map(async (pack) => pack.getIndex()));
-        let entries = indexes.flatMap((index, idx) => {
+        // A pack that fails to load is left out, the others are still searched.
+        const indexes = await Promise.allSettled(activePacks.map(async (pack) => pack.getIndex()));
+        let entries = indexes.flatMap((result, idx) => {
             const packCollection = activePacks[idx].collection;
-            return [...index.values()].map((entry) => ({ ...entry, sourcePack: packCollection }));
+            if (result.status === "rejected") {
+                console.error(`Shadowrun 5e | Compendium browser couldn't load the index of ${packCollection}`, result.reason);
+                return [];
+            }
+            return [...result.value.values()].map((entry) => ({ ...entry, sourcePack: packCollection }));
         });
 
         if (types && types.length > 0)
@@ -214,7 +219,14 @@ export class CompendiumBrowser extends BaseClass {
 
     /** State for virtual scrolling */
     private readonly scrollState = {
-        throttle: false,
+        /** Number of the latest search. Results of an older one are dropped. */
+        search: 0,
+        /** Number of the latest slice. An older one still rendering is dropped. */
+        slice: 0,
+        /** Set while a search is running, the listed entries are outdated then. */
+        searching: false,
+        /** Set while a slice is rendering, so scrolling doesn't start another one. */
+        rendering: false,
         height: 50, // Estimated height of a single result row
         entries: [] as CompendiumBrowserTypes.SearchResult<CompendiumBrowserTypes.DocType>[],
     };
@@ -283,7 +295,9 @@ export class CompendiumBrowser extends BaseClass {
             void this._renderSettings().then(() => this.settingsListeners(this.element));
         } else {
             // Fetch results and then render the initial visible set
-            void this._refreshEntries().then(async () => this._renderResultSlice(0, 50));
+            void this._refreshEntries().then(async (current) => {
+                if (current && this.scrollState.entries.length > 0) await this._renderResultSlice(0, 50);
+            });
         }
     }
 
@@ -483,15 +497,40 @@ export class CompendiumBrowser extends BaseClass {
     /**
      * Asynchronously refreshes the compendium entries for the browser instance
      * by calling the static search API with the current state.
+     *
+     * @returns false when a newer search was started in the meantime, whose results are shown instead.
      */
-    private async _refreshEntries() {
-        if (this.scrollState.throttle) return;
-        this.scrollState.throttle = true;
+    private async _refreshEntries(): Promise<boolean> {
+        const search = ++this.scrollState.search;
+        this.scrollState.searching = true;
+        // A slice still rendering shows the entries of the previous search.
+        this.scrollState.slice++;
+        this.scrollState.rendering = false;
 
+        try {
+            const entries = await this._searchEntries();
+            if (search !== this.scrollState.search) return false;
+            this.scrollState.entries = entries;
+        } finally {
+            if (search === this.scrollState.search) this.scrollState.searching = false;
+        }
+
+        if (this.scrollState.entries.length === 0) {
+            const loading = this.element.querySelector<HTMLElement>(".compendium-list .loading");
+            const noResults = this.element.querySelector<HTMLElement>(".compendium-list .no-results");
+            if (loading) loading.hidden = true;
+            if (noResults) noResults.hidden = false;
+        }
+
+        return true;
+    }
+
+    /** Searches with the current tab, query, filters and packs and returns the entries in display order. */
+    private async _searchEntries() {
         const selectedTypes = this.allFilters.filter((f) => f.selected).map((f) => f.id);
         const selectedPacks = game.packs.filter(p => !this.packBlackList.includes(p.collection)).map(p => p.collection);
 
-        let entries = await CompendiumBrowser.search(
+        const entries = await CompendiumBrowser.search(
             this.activeTab as 'Actor' | 'Item',
             {
                 queryName: this._searchQuery,
@@ -500,7 +539,7 @@ export class CompendiumBrowser extends BaseClass {
             }
         );
 
-        entries = entries.map(entry => ({
+        return entries.map(entry => ({
             ...entry,
             sourcePack: game.packs.get(entry.sourcePack)!.title,
             type: game.i18n.localize(`TYPES.${this.activeTab}.${entry.type}`),
@@ -508,26 +547,25 @@ export class CompendiumBrowser extends BaseClass {
             right.score - left.score ||
             (left.name ?? "").localeCompare(right.name ?? "", game.i18n.lang),
         );
-
-        this.scrollState.entries = entries;
-        this.scrollState.throttle = false;
-
-        if (entries.length === 0) {
-            const loading = this.element.querySelector<HTMLElement>(".compendium-list .loading");
-            const noResults = this.element.querySelector<HTMLElement>(".compendium-list .no-results");
-            if (loading) loading.hidden = true;
-            if (noResults) noResults.hidden = false;
-        }
     }
 
     /** Renders a slice of the results for virtual scrolling. */
     private async _renderResultSlice(indexStart: number, indexEnd: number) {
-        if (this.scrollState.throttle) return;
-        this.scrollState.throttle = true;
+        const slice = ++this.scrollState.slice;
+        this.scrollState.rendering = true;
 
-        const container = this.element.querySelector<HTMLElement>(".compendium-list");
-        if (!container) return;
+        try {
+            const rows = await this._renderResultRows(indexStart, indexEnd);
+            if (slice !== this.scrollState.slice) return;
+            this.element.querySelector<HTMLElement>(".compendium-list")?.replaceChildren(...rows);
+        } finally {
+            if (slice === this.scrollState.slice) this.scrollState.rendering = false;
+        }
+    }
 
+    /** Renders the rows of a slice, with the padding that stands in for the rows before and after it. */
+    private async _renderResultRows(indexStart: number, indexEnd: number): Promise<Element[]> {
+        const entries = this.scrollState.entries;
         const toRender: Element[] = [];
 
         // Create a top padding div to simulate the height of all items before the rendered slice
@@ -545,9 +583,9 @@ export class CompendiumBrowser extends BaseClass {
         }
 
         indexStart = Math.max(0, indexStart);
-        indexEnd = Math.min(this.scrollState.entries.length, indexEnd);
+        indexEnd = Math.min(entries.length, indexEnd);
         for (let idx = indexStart; idx < indexEnd; idx++) {
-            const entry = this.scrollState.entries[idx];
+            const entry = entries[idx];
             const html = await foundry.applications.handlebars.renderTemplate(
                 "systems/shadowrun5e/dist/templates/apps/compendium-browser/entries.hbs",
                 {
@@ -564,17 +602,16 @@ export class CompendiumBrowser extends BaseClass {
         // Create a bottom padding div to simulate the height of all items after the rendered slice
         const bottomPadDiv = document.createElement("div");
         bottomPadDiv.className = "bottom-pad";
-        bottomPadDiv.style.height = `${(this.scrollState.entries.length - indexEnd) * this.scrollState.height}px`;
+        bottomPadDiv.style.height = `${(entries.length - indexEnd) * this.scrollState.height}px`;
         toRender.push(bottomPadDiv);
 
-        container.replaceChildren(...toRender);
-        this.scrollState.throttle = false;
+        return toRender;
     }
 
     /** Handles scroll events to implement virtual scrolling for the results list. */
     private async _scrollResults(event: Event) {
         const target = event.target as HTMLElement | null;
-        if (this.scrollState.throttle || !target?.matches(".compendium-list")) return;
+        if (this.scrollState.searching || this.scrollState.rendering || !target?.matches(".compendium-list")) return;
         const { scrollTop, clientHeight } = target;
         const entriesPerScreen = Math.ceil(clientHeight / this.scrollState.height);
 
