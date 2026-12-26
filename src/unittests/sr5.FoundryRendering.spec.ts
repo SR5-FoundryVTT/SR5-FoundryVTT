@@ -149,4 +149,35 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
             assert.isFalse(html.querySelector('[data-combat-id="a"]')?.hasAttribute('aria-label'));
         });
     });
+
+    describe('token movement', () => {
+        const move = async (started: boolean | undefined, cost: number) => {
+            const toggled: Record<string, boolean> = {};
+            const token = {
+                actor: {
+                    system: { movement: { walk: { value: 10 }, run: { value: 20 } } },
+                    toggleStatusEffect: async (id: string, { active }: { active: boolean }) => { toggled[id] = active; },
+                },
+                combatant: started === undefined ? null : { combat: { started } },
+                movementHistory: [],
+                measureMovementPath: () => ({ cost }),
+            };
+            const get = game.settings.get.bind(game.settings);
+            patch(game.settings, 'get', (scope: any, key: any) => scope === SYSTEM_NAME && key === FLAGS.TokenAutoRunning ? true : get(scope, key));
+
+            await SR5TokenDocument.moveToken(token as any, {} as any, {}, game.user as any);
+            return toggled;
+        };
+
+        it('leaves a status set by hand alone outside of a started combat', async () => {
+            assert.deepEqual(await move(undefined, 0), {});
+            assert.deepEqual(await move(false, 0), {});
+        });
+
+        it('sets and clears the status by distance in combat', async () => {
+            assert.deepEqual(await move(true, 15), { sr5run: true, sr5sprint: false });
+            assert.deepEqual(await move(true, 25), { sr5run: false, sr5sprint: true });
+            assert.deepEqual(await move(true, 5), { sr5run: false, sr5sprint: false });
+        });
+    });
 };
