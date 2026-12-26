@@ -725,7 +725,7 @@ export type ActorSchema = {
                 long: MaybeEmpty<string>;
                 extreme: MaybeEmpty<string>;
             }>;
-            underbarrel?: ActorSchema['weapons'];
+            underbarrel?: OneOrMany<ActorSchema['weapons']>;
             availableammo: string;
             currentammo: string;
             currentammo_english: string;

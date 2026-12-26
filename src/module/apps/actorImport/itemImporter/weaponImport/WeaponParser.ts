@@ -177,7 +177,13 @@ export class WeaponParser extends Parser<'weapon'> {
     }
 
     async parseWeapons(chummerChar: ActorSchema | Unwrap<NonNullable<ActorSchema['vehicles']>['vehicle']>) {
-        return this.parseItems(IH.getArray(chummerChar.weapons?.weapon))
+        return this.parseItems(IH.getArray(chummerChar.weapons?.weapon).flatMap(weapon => WeaponParser.withUnderbarrel(weapon)));
+    }
+
+    /** A weapon along with those mounted under its barrel, which are weapons of their own. */
+    private static withUnderbarrel(weapon: ExtractItemType<'weapons', 'weapon'>): ExtractItemType<'weapons', 'weapon'>[] {
+        const mounted = IH.getArray(weapon.underbarrel).flatMap(underbarrel => IH.getArray(underbarrel?.weapon));
+        return [weapon, ...mounted.flatMap(mount => WeaponParser.withUnderbarrel(mount))];
     }
 
     parseItem(item: BlankItem<'weapon'>, itemData: ExtractItemType<'weapons', 'weapon'>) {
