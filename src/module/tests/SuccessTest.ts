@@ -134,12 +134,11 @@ export interface SuccessTestData extends TestData {
     targetUuids: string[]
 }
 
-/** Entry of the chat message context menu, using the name based format Foundry hooks still provide. */
+/** Entry of the chat message context menu. */
 interface ChatMessageContextOption {
-    name: string
-    callback: (li: unknown) => unknown
-    condition: boolean | ((li: unknown) => boolean)
+    label: string
     icon: string
+    onClick: (event: PointerEvent, li: HTMLElement) => unknown
 }
 
 export interface TestOptions {
@@ -2256,25 +2255,22 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * @param options The list of options to be shown in the context menu.
      */
     static chatMessageContextOptions(app, options: ChatMessageContextOption[]) {
-        const pushTheLimit = async (li) => {
-            const messageId = $(li).data().messageId;
-            const test = await TestCreator.fromMessage(messageId);
+        const pushTheLimit = async (_event: PointerEvent, li: HTMLElement) => {
+            const test = await TestCreator.fromMessage(li.dataset.messageId!);
             if (!test) return console.error('Shadowrun 5e | Could not restore test from message');
 
             await test.executeWithPushTheLimit();
         }
 
-        const secondChance = async (li) => {
-            const messageId = $(li).data().messageId;
-            const test = await TestCreator.fromMessage(messageId);
+        const secondChance = async (_event: PointerEvent, li: HTMLElement) => {
+            const test = await TestCreator.fromMessage(li.dataset.messageId!);
             if (!test) return console.error('Shadowrun 5e | Could not restore test from message');
 
             await test.executeWithSecondChance();
         };
 
-        const extendTest = async (li) => {
-            const messageId = $(li).data().messageId;
-            const test = await TestCreator.fromMessage(messageId);
+        const extendTest = async (_event: PointerEvent, li: HTMLElement) => {
+            const test = await TestCreator.fromMessage(li.dataset.messageId!);
             if (!test) return console.error('Shadowrun 5e | Could not restore test from message');
 
             if (!test.canBeExtended) {
@@ -2297,23 +2293,20 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         const deleteOption = options.pop() as ChatMessageContextOption;
 
         options.push({
-            name: game.i18n.localize('SR5.PushTheLimit'),
-            callback: pushTheLimit,
-            condition: true,
+            label: game.i18n.localize('SR5.PushTheLimit'),
+            onClick: pushTheLimit,
             icon: '<i class="fas fa-meteor"></i>'
         })
 
         options.push({
-            name: game.i18n.localize('SR5.SecondChance'),
-            callback: secondChance,
-            condition: true,
+            label: game.i18n.localize('SR5.SecondChance'),
+            onClick: secondChance,
             icon: '<i class="fas fa-meteor"></i>'
         });
 
         options.push({
-            name: game.i18n.localize('SR5.Extend'),
-            callback: extendTest,
-            condition: true,
+            label: game.i18n.localize('SR5.Extend'),
+            onClick: extendTest,
             icon: '<i class="fas fa-clock"></i>'
         })
 

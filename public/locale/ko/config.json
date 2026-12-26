@@ -3216,8 +3216,7 @@
                 "OnlyAllFilteredUsed": "전체 선택 사항과 맞는 판정에만 효과가 적용됨",
                 "OnlyFilteredUsed": "최소 하나 이상의 선택 사항과 맞는 판정에만 효과가 적용됨",
                 "OnlyForItemTest": "상위 항목의 판정에만 영향",
-                "OnlyForWireless": "무선 활성화 된 물품에만 효과가 적용됨",
-                "PriorityFieldDisabled": "현재 사용자 지정 우선순위는 지원되지 않음"
+                "OnlyForWireless": "무선 활성화 된 물품에만 효과가 적용됨"
             },
             "Item": {
                 "ActionCategories": "판정의 기본 범주 대신 사용할 행동 범주를 선택합니다. 액티브 이펙트를 사용하여 판정 수치를 수정하는데 범주를 사용 가능",

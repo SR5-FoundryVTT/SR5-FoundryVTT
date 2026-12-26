@@ -231,18 +231,15 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
     private readonly expandedSkills = new Set<string>();
 
+    /** Remove the hooks this sheet listens to while it is open. */
+    #removeHooks?: () => void;
+
     constructor(...args: ConstructorParameters<typeof ActorSheetV2>) {
         super(...args);
 
         // Preselect default inventory.
         this.selectedInventory = this.actor.defaultInventory.name;
         this._setInventoryVisibility(true);
-
-        // List to when a combatant is created for this actor to enable the roll initiative button
-        Hooks.on("createCombatant", this._updateInitiativeButton.bind(this));
-
-        // Listen to when a combatant is deleted for this actor to disable the roll initiative button
-        Hooks.on("deleteCombatant", this._updateInitiativeButton.bind(this));
     }
 
     private _updateInitiativeButton() {
@@ -336,6 +333,11 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             renameInventory: SR5BaseActorSheet.#renameInventory,
             removeInventory: SR5BaseActorSheet.#removeInventory,
             createInventory: SR5BaseActorSheet.#createInventory,
+            collapseAllInventories: SR5BaseActorSheet.#collapseAllInventories,
+            expandAllInventories: SR5BaseActorSheet.#expandAllInventories,
+
+            addOneService: SR5BaseActorSheet.#addOneService,
+            removeOneService: SR5BaseActorSheet.#removeOneService,
 
             addItemQty: SR5BaseActorSheet.#addItemQty,
             removeItemQty: SR5BaseActorSheet.#removeItemQty,
@@ -610,11 +612,11 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     _onDragDropFavorite(event: DragEvent) {
         const target = event.target;
         const favorites = this.actor.system.favorites.slice();
-        const data = TextEditor.getDragEventData(event) as { uuid: string, id: string };
+        const data = TextEditor.getDragEventData(event) as { uuid: string, itemId: string };
         const srcUuid = data.uuid;
         let sourceIndex = favorites.indexOf(srcUuid);
         if (sourceIndex < 0) {
-            const srcItemId = data.id;
+            const srcItemId = data.itemId;
             sourceIndex = favorites.indexOf(srcItemId);
         }
 
@@ -939,6 +941,33 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
         this._setInventoryTypeVisibility(type, !current);
         void this.render();
+    }
+
+    static async #collapseAllInventories(this: SR5BaseActorSheet) {
+        this._setInventoryVisibility(false);
+        await this.render();
+    }
+
+    static async #expandAllInventories(this: SR5BaseActorSheet) {
+        this._setInventoryVisibility(true);
+        await this.render();
+    }
+
+    static async #addOneService(this: SR5BaseActorSheet) {
+        await this.#changeServices(1);
+    }
+
+    static async #removeOneService(this: SR5BaseActorSheet) {
+        await this.#changeServices(-1);
+    }
+
+    /** Change how many services a spirit or sprite owes. */
+    async #changeServices(change: number) {
+        const { actor } = this;
+        if (!this.isEditable || !actor.isType('spirit', 'sprite')) return;
+
+        const services = Math.max(0, actor.system._source.services + change);
+        await actor.update({ system: { services } });
     }
 
     _setInventoryVisibility(this: SR5BaseActorSheet, isOpen: boolean) {
@@ -2150,6 +2179,15 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     override async _onFirstRender(context, options) {
         await super._onFirstRender(context, options);
 
+        // Initiative can only be rolled while the actor is a combatant.
+        const updateInitiativeButton = this._updateInitiativeButton.bind(this);
+        Hooks.on('createCombatant', updateInitiativeButton);
+        Hooks.on('deleteCombatant', updateInitiativeButton);
+        this.#removeHooks = () => {
+            Hooks.off('createCombatant', updateInitiativeButton);
+            Hooks.off('deleteCombatant', updateInitiativeButton);
+        };
+
         this._createContextMenu(this._getItemListContextOptions.bind(this), "[data-item-id][data-context-menu='item']", {
             hookName: "getItemListContextOptions",
             jQuery: false,
@@ -2171,13 +2209,19 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             fixed: true,
         });
     }
+
+    protected override _onClose(...args: Parameters<ActorSheetV2['_onClose']>) {
+        super._onClose(...args);
+        this.#removeHooks?.();
+    }
+
     _getSkillListContextOptions() {
         return [
             SheetFlow._getSourceContextOption(),
             {
                 label: "SR5.ContextOptions.AddSkillEffect",
                 icon: "<i class='fas fa-file-circle-plus'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const skillTarget = this._closestSkillTarget(target)!;
                     const skillId = skillTarget.dataset.skillId!;
 
@@ -2187,14 +2231,14 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.EditSkill",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     await this._editSkill(target);
                 }
             },
             {
                 label: "SR5.ContextOptions.DeleteSkill",
                 icon: "<i class='fas fa-trash'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
 
@@ -2213,7 +2257,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.AddAttributeEffect",
                 icon: "<i class='fas fa-file-circle-plus'></i>",
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const attributeId = (target.closest<HTMLElement>('[data-attribute-id]'))?.dataset.attributeId;
                     if (!attributeId) return;
                     const attribute = this.actor.getAttribute(attributeId);
@@ -2253,7 +2297,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                 // context menu to view items that aren't an embedded item of this actor
                 label: "SR5.ContextOptions.ViewItem",
                 icon: "<i class='fas fa-eye'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     if (item) return false;
@@ -2261,7 +2305,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                     const document = fromUuidSync(uuid);
                     return document && document instanceof SR5Item;
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const uuid = SheetFlow.closestUuid(target);
                     const document = await fromUuid(uuid);
                     if (document instanceof SR5Item) {
@@ -2272,12 +2316,12 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.EditItem",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     return item !== undefined;
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     if (item) {
@@ -2288,25 +2332,25 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.MoveItem",
                 icon: "<i class='fas fa-arrow-right-arrow-left'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     if (!item) return false;
                     return item.isType('equipment', 'weapon', 'ammo', 'modification', 'armor', 'bioware', 'cyberware', 'device');
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     await this._moveItemToInventory(target);
                 }
             },
             {
                 label: "SR5.ContextOptions.DeleteItem",
                 icon: "<i class='fas fa-trash'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestItemId(target);
                     const item = this.actor.items.get(id);
                     return item !== undefined;
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
 
@@ -2326,7 +2370,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.EditEffect",
                 icon: "<i class='fas fa-pen-to-square'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.actor.effects.get(id);
                     if (item) return true;
@@ -2334,7 +2378,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                     const doc = fromUuidSync(uuid);
                     return (doc instanceof SR5ActiveEffect);
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.actor.effects.get(id);
                     if (item) {
@@ -2351,13 +2395,13 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             {
                 label: "SR5.ContextOptions.DeleteEffect",
                 icon: "<i class='fas fa-trash'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const id = SheetFlow.closestEffectId(target);
                     const item = this.actor.effects.get(id);
                     return item !== undefined;
                     // don't check for effects by uuid for deletion
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const userConsented = await Helpers.confirmDeletion();
                     if (!userConsented) return;
 

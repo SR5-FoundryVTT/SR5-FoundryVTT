@@ -281,15 +281,6 @@ export class SR5ActiveEffectConfig extends foundry.applications.sheets.ActiveEff
         }
 
         this._updateConditionTypeOptions();
-
-        // disable and set tooltips on the priority inputs since we don't currently support changing it
-        for (let i = 0; i < this.clone.system.changes.length; i++) {
-            const input = this.element.querySelector<HTMLInputElement>(`input[name="system.changes.${i}.priority"]`);
-            if (input) {
-                input.removeAttribute('disabled');
-                input.setAttribute('data-tooltip', 'SR5.Tooltips.Effect.PriorityFieldDisabled');
-            }
-        }
     }
 
     /**

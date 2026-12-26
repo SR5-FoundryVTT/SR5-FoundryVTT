@@ -33,6 +33,11 @@ export class KarmaManager extends HandlebarsApplicationMixin(ApplicationV2)<Karm
         return this.getKarma() + this.karmaModifier;
     }
 
+    /** Change the modifier, without spending more Karma than the character has. */
+    setKarmaModifier(modifier: number) {
+        this.karmaModifier = Math.max(modifier, -Math.max(this.getKarma(), 0));
+    }
+
     getModifiedCareerKarma() {
         if (this.karmaModifier > 0) {
             return this.getCareerKarma() + this.karmaModifier;
@@ -59,10 +64,7 @@ export class KarmaManager extends HandlebarsApplicationMixin(ApplicationV2)<Karm
         event.stopPropagation();
         if (!isElementInstance(event.target, HTMLElement)) return;
         const amount = Number(event.target.closest<HTMLElement>('[data-amount]')!.dataset.amount);
-        this.karmaModifier += amount;
-        if (this.getModifiedKarma() < 0) {
-            this.karmaModifier = -this.getModifiedKarma();
-        }
+        this.setKarmaModifier(this.karmaModifier + amount);
         await this.render();
     }
 
@@ -71,10 +73,7 @@ export class KarmaManager extends HandlebarsApplicationMixin(ApplicationV2)<Karm
         event.stopPropagation();
         if (!isElementInstance(event.target, HTMLElement)) return;
         const amount = Number(event.target.closest<HTMLElement>('[data-amount]')?.dataset.amount);
-        this.karmaModifier -= amount;
-        if (this.getModifiedKarma() < 0) {
-            this.karmaModifier = -this.getModifiedKarma();
-        }
+        this.setKarmaModifier(this.karmaModifier - amount);
         await this.render();
     }
 
@@ -82,9 +81,8 @@ export class KarmaManager extends HandlebarsApplicationMixin(ApplicationV2)<Karm
         event.preventDefault();
         event.stopPropagation();
         if (!isElementInstance(event.target, HTMLElement)) return;
-        if (this.getModifiedKarma() < 0) {
-            this.karmaModifier = -this.getModifiedKarma();
-        }
+        // The actor's Karma could have changed since the modifier was set.
+        this.setKarmaModifier(this.karmaModifier);
         const finalKarma = this.getModifiedKarma();
         const finalCareerKarma = this.getModifiedCareerKarma();
         await this.actor.update({system: { karma: { value: finalKarma, max: finalCareerKarma } }});
@@ -101,10 +99,7 @@ export class KarmaManager extends HandlebarsApplicationMixin(ApplicationV2)<Karm
     ) {
         this.element.querySelector<HTMLInputElement>('[name="incoming-karma"]')
             ?.addEventListener('change', (event: Event) => {
-                this.karmaModifier = Number((event.target as HTMLInputElement | null)?.value ?? 0);
-                if (this.getModifiedKarma() < 0) {
-                    this.karmaModifier = -this.getModifiedKarma();
-                }
+                this.setKarmaModifier(Number((event.target as HTMLInputElement | null)?.value ?? 0));
                 void this.render();
         })
         return super._onRender(context, options);

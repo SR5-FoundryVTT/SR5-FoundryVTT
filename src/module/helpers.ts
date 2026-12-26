@@ -626,6 +626,19 @@ export class Helpers {
     }
 
     /**
+     * Check if the user holds a key bound to an action of the system.
+     *
+     * The default keys are named after flags of the event, like shiftKey. A key chosen by the user is stored
+     * as its key code instead and can need modifiers.
+     */
+    static isKeybindingHeld(action: string, event: Event): boolean {
+        const keyboard = game.keyboard!;
+        const isModifierHeld = (modifier: string) => keyboard.isModifierActive(modifier as 'SHIFT');
+        return game.keybindings.get(SYSTEM_NAME, action).some(({ key, modifiers }) =>
+            event[key] === true || (keyboard.downKeys.has(key) && !!modifiers?.every(isModifierHeld)));
+    }
+
+    /**
      * Ask user for confirmation if something should be permanantly deleted.
      * @param options.askForConfirmation Wheter not actually ask. This is a unittest switch.
      */
@@ -886,12 +899,12 @@ export class Helpers {
     }
 
     /**
-     * Translates a skill name
+     * Translates a skill id or name, like unarmed_combat
      * @param skill
-     * @returns translation
+     * @returns the translation or the given skill when it is unknown
      */
     static getSkillTranslation(skill: string): string {
-        return game.i18n.localize(`SR5.Skill.${this.capitalizeFirstLetter(skill)}` as Translation)
+        return Helpers.localizeName(skill, 'SR5.Skill');
     }
 
     /**

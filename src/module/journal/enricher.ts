@@ -19,7 +19,7 @@ export class JournalEnrichers {
 
         CONFIG.TextEditor.enrichers.push(
             {
-                pattern: new RegExp(`\\@(${JournalEnrichers.actorKeywords.join("|")})${opening}([a-z]+)${threshold}${closing}`, "g"),
+                pattern: new RegExp(`\\@(${JournalEnrichers.actorKeywords.join("|")})${opening}([a-z_]+)${threshold}${closing}`, "g"),
                 enricher: (match) => {
                     const type = match[1]
                     const rollEntity = match[3]

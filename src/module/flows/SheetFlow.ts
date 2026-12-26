@@ -1,4 +1,5 @@
 import { formatStrict } from '@/module/utils/strings';
+import { Helpers } from '@/module/helpers';
 import { LinksHelpers } from '@/module/utils/links';
 import { SR5Item } from '@/module/item/SR5Item';
 import { isElementInstance } from '@/module/utils/dom';
@@ -132,11 +133,11 @@ export const SheetFlow = {
         return {
             label: "SR5.ContextOptions.Source",
             icon: "<i class='fas fa-page'></i>",
-            condition: (target: HTMLElement) => {
+            visible: (target: HTMLElement) => {
                 const source = this.closestSource(target);
                 return !!source;
             },
-            callback: async (target: HTMLElement) => {
+            onClick: async (_event: PointerEvent, target: HTMLElement) => {
                 const source = this.closestSource(target);
                 if (source) {
                     await LinksHelpers.openSource(source);
@@ -145,21 +146,18 @@ export const SheetFlow = {
         }
     },
 
+    /** How much one click changes a quantity by, depending on the keys held. */
+    _getQuantityStep(event: Event): number {
+        if (Helpers.isKeybindingHeld('add-remove-many-qty', event)) return 20;
+        return Helpers.isKeybindingHeld('add-remove-some-qty', event) ? 5 : 1;
+    },
+
     /**
      * Add Quantity to an item based on the event
      */
     async addToQuantity(item: SR5Item, event: Event) {
         const qty = item.getTechnologyData()?.quantity ?? 0;
-        const someBindings = game.keybindings.get("shadowrun5e", "add-remove-some-qty");
-        const manyBindings = game.keybindings.get("shadowrun5e", "add-remove-many-qty");
-        let change = 1;
-        if (someBindings.some(binding => event[binding.key] === true)) {
-            change = 5;
-        }
-        if (manyBindings.some(binding => event[binding.key] === true)) {
-            change = 20;
-        }
-        const newQty = qty + change;
+        const newQty = qty + this._getQuantityStep(event);
         await item.update({system: { technology: { quantity: Math.max(newQty, 0)}}})
     },
 
@@ -168,16 +166,7 @@ export const SheetFlow = {
      */
     async removeFromQuantity(item: SR5Item, event: Event) {
         const qty = item.getTechnologyData()?.quantity ?? 0;
-        const someBindings = game.keybindings.get("shadowrun5e", "add-remove-some-qty");
-        const manyBindings = game.keybindings.get("shadowrun5e", "add-remove-many-qty");
-        let change = -1;
-        if (someBindings.some(binding => event[binding.key] === true)) {
-            change = -5;
-        }
-        if (manyBindings.some(binding => event[binding.key] === true)) {
-            change = -20;
-        }
-        const newQty = qty + change;
+        const newQty = qty - this._getQuantityStep(event);
         await item.update({system: { technology: { quantity: Math.max(newQty, 0)}}})
     },
 
