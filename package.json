@@ -31,7 +31,7 @@
         "oxlint-tsgolint": "^7.0.2009",
         "playwright": "^1.66.0",
         "prettier": "^3.10.2",
-        "sass": "^1.109.0",
+        "sass": "^2.1.0",
         "timers": "^0.1.1",
         "typescript": "^7.0.2",
         "xml2js": "^0.6.2",
