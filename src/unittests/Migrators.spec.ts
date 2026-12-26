@@ -438,6 +438,7 @@ export const Migrators = (context: QuenchBatchContext) => {
 
             assert.include(text, 'Item: <b>Knife</b>');
             assert.include(text, game.i18n.localize('SR5.MIGRATION.IncompleteDocuments'));
+            assert.include(text, game.i18n.format('SR5.MIGRATION.IncompleteCount', { count: 1 }));
             assert.include(text, game.i18n.localize('SR5.MIGRATION.IncompleteSave'));
             assert.notInclude(text, 'SR5.MIGRATION');
         });

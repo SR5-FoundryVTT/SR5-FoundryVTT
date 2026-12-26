@@ -541,12 +541,16 @@ export class Migrator {
 
         await foundry.applications.api.DialogV2.wait({
             window: { title: 'SR5.MIGRATION.IncompleteTitle' },
+            position: { width: 500 },
+            // One wrapper, so the dialog's gap between its children doesn't add to the paragraph margins.
             content:
+                '<div>' +
                 (failed.length > 0
-                    ? `${paragraph('IncompleteDocuments')}<ul style="max-height: 300px; overflow: auto">${names}</ul>${paragraph('IncompleteEdit')}`
+                    ? `${paragraph('IncompleteDocuments')}<p><b>${game.i18n.format('SR5.MIGRATION.IncompleteCount', { count: failed.length })}</b></p><ul style="max-height: 300px; overflow: auto">${names}</ul>${paragraph('IncompleteEdit')}`
                     : '') +
                 (saved ? '' : paragraph('IncompleteSave')) +
-                paragraph('IncompleteDetails'),
+                paragraph('IncompleteDetails') +
+                '</div>',
             buttons: [{ action: 'ok', label: 'SR5.MIGRATION.SuccessConfirm', default: true }],
         });
         this.progressbar?.remove();

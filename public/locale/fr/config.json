@@ -948,6 +948,7 @@
             "BeginMigration": "Commencer la migration",
             "BeginNotification": "Commencer la migration de cette version du système Shadowrun",
             "DoNotCloseNotification": "Merci de ne pas fermer votre jeu ou éteindre FoundryVTT",
+            "IncompleteCount": "Documents concernés : {count}",
             "IncompleteDetails": "La console du navigateur (F12) liste les erreurs.",
             "IncompleteDocuments": "Ces documents n'ont pas pu être entièrement mis à jour. Leurs données enregistrées n'ont pas été modifiées, et la mise à jour sera retentée au prochain démarrage de ce monde.",
             "IncompleteEdit": "Si l'un d'eux est modifié avant cela, il sera enregistré tel qu'il est affiché et sa mise à jour ne sera pas retentée.",
