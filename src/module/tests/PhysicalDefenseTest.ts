@@ -265,6 +265,8 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
     async applyActorEffectsForDefense() {
         if (!this.actor) return;
         if (this.isUnavoidableContactPreparation) return;
+        // Using Edge on a defense isn't another defense.
+        if (this.beforeEdge) return;
 
         return this.actor.calculateNextDefenseMultiModifier();
     }

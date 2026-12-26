@@ -1512,7 +1512,7 @@
         "Walk": "Marcher",
         "Warnings": {
             "InvalidWeaponRanges": "Les portées d'arme doivent être croissantes et se terminer au-dessus de zéro.",
-            "CantCombineBuyHitsWithEdge": "Acheter des succès ne peut pas être combiné avec Seconde chance.",
+            "CantCombineBuyHitsWithEdge": "Acheter des succès ne peut pas être combiné avec la Chance.",
             "MissingSkillOnActor": "Le personnage selectionné ne connait pas cette compétence",
             "NegativeLimitValue": "Les valeurs des limites doivent être supérieures à 0",
             "RitualNotConcluded": "Le Rituel a échoué. En attente du jeu du rituel pour déterminer le drain.",

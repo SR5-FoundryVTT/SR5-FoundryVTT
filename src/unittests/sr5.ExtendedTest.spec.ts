@@ -8,12 +8,14 @@ import { WorldTimeFlow } from "@/module/flows/WorldTimeFlow";
 import { intervalToSeconds } from "@/module/utils/timeUnits";
 import { documentSelectOptions } from "@/module/utils/folderOptions";
 import { ExtendedTestRecord } from "@/module/types/flows/ExtendedTest";
+import { SocketMessage } from "@/module/sockets";
+import { SuccessTest } from "@/module/tests/SuccessTest";
 import { TestCreator } from "@/module/tests/TestCreator";
 import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { FLAGS, SR, SYSTEM_NAME } from "@/module/constants";
 
 export const shadowrunExtendedTests = (context: QuenchBatchContext) => {
-    const { describe, it, afterEach, after } = context;
+    const { describe, it, beforeEach, afterEach, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
     const factory = new SR5TestFactory();
@@ -645,6 +647,191 @@ export const shadowrunExtendedTests = (context: QuenchBatchContext) => {
             }, undefined as never);
 
             assert.strictEqual(ExtendedTestStorage.get(record.id)!.status, 'failed');
+        });
+    });
+
+    describe('Edge on a managed roll', () => {
+        const randomUniform = CONFIG.Dice.randomUniform;
+        const emitForGM = SocketMessage.emitForGM;
+        const rollRecord = ExtendedTestFlow.roll;
+        const messageIds: string[] = [];
+        let faces: number[] = [];
+        let messageHook = 0;
+
+        const chat = { showDialog: false, showMessage: true };
+
+        beforeEach(() => {
+            faces = [];
+            // Dice show the faces a test has set, and a 2 after that: neither a hit nor a glitch.
+            CONFIG.Dice.randomUniform = () => 1 - ((faces.shift() ?? 2) - 0.5) / 6;
+            messageHook = Hooks.on('createChatMessage', (message: ChatMessage) => { messageIds.push(message.id!); });
+        });
+
+        afterEach(async () => {
+            CONFIG.Dice.randomUniform = randomUniform;
+            SocketMessage.emitForGM = emitForGM;
+            ExtendedTestFlow.roll = rollRecord;
+            delete (game.user as any).hasRole;
+            Hooks.off('createChatMessage', messageHook);
+            await ChatMessage.deleteDocuments(messageIds.splice(0).filter(id => game.messages.has(id)));
+        });
+
+        const createActor = async () => factory.createActor({
+            type: 'character', system: { attributes: { edge: { base: 3, uses: 3 } } } as any,
+        });
+
+        const fromMessage = async (uuid: string | undefined) =>
+            (await TestCreator.fromMessage(foundry.utils.parseUuid(uuid!)!.id))!;
+
+        /** Results are stored by a hook listener, which nothing can wait for. */
+        const until = async (condition: () => boolean) => {
+            for (let i = 0; i < 80 && !condition(); i++) await new Promise(resolve => setTimeout(resolve, 25));
+        };
+
+        const secondChance = async (uuid: string | undefined, ...showing: number[]) => {
+            const test = await fromMessage(uuid);
+            faces = showing;
+            await test.executeWithSecondChance();
+            return test;
+        };
+
+        /** The first roll of an extended test, which registers its own record. */
+        const firstRoll = async (threshold: number, ...showing: number[]) => {
+            const before = new Set(Object.keys(ExtendedTestStorage.getAll()));
+            const actor = await createActor();
+            const test = TestCreator.fromPool({ pool: 10, threshold }, chat);
+            test.actor = actor;
+            test.data.sourceActorUuid = actor.uuid;
+            test.data.extendedInterval = { value: 1, unit: 'hours' };
+            faces = showing;
+            await test.execute();
+
+            const added = () => Object.keys(ExtendedTestStorage.getAll()).filter(id => !before.has(id));
+            await until(() => added().length > 0);
+            createdIds.push(...added());
+            assert.lengthOf(added(), 1);
+            const id = added()[0];
+            const stored = () => game.messages.get(foundry.utils.parseUuid(test.data.messageUuid!)!.id)
+                ?.getFlag(SYSTEM_NAME, FLAGS.Test) as any;
+            await until(() => stored()?.data.extendedManagedId === id);
+            return { test, id, added };
+        };
+
+        it('stores the record on the message of the first roll', async () => {
+            const { test, id } = await firstRoll(20, 5, 5, 5);
+            assert.strictEqual((await fromMessage(test.data.messageUuid)).data.extendedManagedId, id);
+        });
+
+        it('counts the first hits once and keeps the record of the first roll', async () => {
+            const { test, id, added } = await firstRoll(20, 5, 5, 5);
+            const rerolled = await secondChance(test.data.messageUuid, 5, 5);
+            assert.strictEqual(rerolled.hits.value, 5);
+            assert.strictEqual(rerolled.extendedHits.value, 5);
+
+            await until(() => ExtendedTestStorage.get(id)!.accumulatedHits !== 3);
+            const record = ExtendedTestStorage.get(id)!;
+            assert.strictEqual(record.accumulatedHits, 5);
+            assert.strictEqual(record.rollCount, 1);
+            assert.strictEqual(record.cumulativeRollCount, 1);
+            assert.lengthOf(record.rolls, 1);
+            assert.strictEqual(record.rolls[0].hits, 5);
+            assert.strictEqual(record.rolls[0].messageUuid, rerolled.data.messageUuid);
+            assert.strictEqual(record.status, 'active');
+            assert.lengthOf(added(), 1);
+        });
+
+        it('finds the record of a first roll whose message does not name it', async () => {
+            const { test, id, added } = await firstRoll(20, 5, 5, 5);
+            const message = game.messages.get(foundry.utils.parseUuid(test.data.messageUuid!)!.id)!;
+            const data = foundry.utils.deepClone(message.getFlag(SYSTEM_NAME, FLAGS.Test)) as any;
+            data.data.extendedManagedId = null;
+            await message.setFlag(SYSTEM_NAME, FLAGS.Test, data);
+
+            const extended: string[] = [];
+            ExtendedTestFlow.roll = async (recordId: string) => { extended.push(recordId); return undefined; };
+            const extend = SuccessTest.chatMessageContextOptions($(), [{}] as any)
+                .find((option: any) => option.name === game.i18n.localize('SR5.Extend')) as any;
+            const li = document.createElement('li');
+            li.dataset.messageId = message.id!;
+            await extend.callback(li);
+            assert.deepEqual(extended, [id]);
+
+            await secondChance(message.uuid, 5, 5);
+            await until(() => ExtendedTestStorage.get(id)!.accumulatedHits !== 3);
+            assert.strictEqual(ExtendedTestStorage.get(id)!.accumulatedHits, 5);
+            assert.lengthOf(added(), 1);
+        });
+
+        it('updates the record after a later roll, completing it', async () => {
+            const actor = await createActor();
+            const record = await createRecord({ dicePool: 10, threshold: 6, actorUuid: actor.uuid });
+            faces = [5, 5];
+            await ExtendedTestFlow.roll(record.id, chat);
+            faces = [5, 5, 5];
+            const second = (await ExtendedTestFlow.roll(record.id, chat))!;
+            const before = ExtendedTestStorage.get(record.id)!;
+            assert.strictEqual(before.accumulatedHits, 5);
+            assert.strictEqual(before.status, 'active');
+
+            const rerolled = await secondChance(second.data.messageUuid, 5);
+            assert.strictEqual(rerolled.extendedHits.value, 6);
+
+            await until(() => ExtendedTestStorage.get(record.id)!.status !== 'active');
+            const updated = ExtendedTestStorage.get(record.id)!;
+            assert.strictEqual(updated.accumulatedHits, 6);
+            assert.strictEqual(updated.rollCount, 2);
+            assert.deepEqual(updated.rolls.map(roll => roll.hits), [2, 4]);
+            assert.strictEqual(updated.status, 'completed');
+        });
+
+        it('leaves a paused record paused', async () => {
+            const actor = await createActor();
+            const record = await createRecord({ dicePool: 10, threshold: 20, actorUuid: actor.uuid });
+            faces = [5];
+            const test = (await ExtendedTestFlow.roll(record.id, chat))!;
+            await ExtendedTestFlow.pause(record.id);
+
+            await secondChance(test.data.messageUuid, 5, 5);
+            await until(() => ExtendedTestStorage.get(record.id)!.accumulatedHits !== 1);
+            assert.strictEqual(ExtendedTestStorage.get(record.id)!.accumulatedHits, 3);
+            assert.strictEqual(ExtendedTestStorage.get(record.id)!.status, 'paused');
+        });
+
+        it('completes a record that failed for want of dice when Edge reaches the threshold', async () => {
+            const actor = await createActor();
+            const record = await createRecord({ dicePool: 1, threshold: 1, actorUuid: actor.uuid });
+            const test = (await ExtendedTestFlow.roll(record.id, chat))!;
+            assert.strictEqual(ExtendedTestStorage.get(record.id)!.status, 'failed');
+
+            await secondChance(test.data.messageUuid, 5);
+            await until(() => ExtendedTestStorage.get(record.id)!.status !== 'failed');
+            assert.strictEqual(ExtendedTestStorage.get(record.id)!.status, 'completed');
+        });
+
+        it('has the GM store the result of a player', async () => {
+            const actor = await createActor();
+            const record = await createRecord({ dicePool: 10, threshold: 20, actorUuid: actor.uuid });
+            faces = [5, 5, 5];
+            const test = (await ExtendedTestFlow.roll(record.id, chat))!;
+
+            const sent: any[] = [];
+            SocketMessage.emitForGM = ((type: string, data: any) => { sent.push({ type, data }); }) as any;
+            (game.user as any).hasRole = (role: any) => 
+                (typeof role === 'string' ? CONST.USER_ROLES[role] : role) <= CONST.USER_ROLES.PLAYER;
+            await secondChance(test.data.messageUuid, 5, 5);
+            await until(() => sent.some(message => message.type === FLAGS.ApplyExtendedTestRoll));
+            delete (game.user as any).hasRole;
+
+            const messages = sent.filter(message => message.type === FLAGS.ApplyExtendedTestRoll);
+            assert.lengthOf(messages, 1);
+            assert.strictEqual(ExtendedTestStorage.get(record.id)!.accumulatedHits, 3);
+
+            // The same result arriving twice changes nothing.
+            for (let i = 0; i < 2; i++) await ExtendedTestFlow._handleApplyRollSocketMessage(messages[0], game.user.id!);
+            const updated = ExtendedTestStorage.get(record.id)!;
+            assert.strictEqual(updated.accumulatedHits, 5);
+            assert.strictEqual(updated.rollCount, 1);
+            assert.lengthOf(updated.rolls, 1);
         });
     });
 

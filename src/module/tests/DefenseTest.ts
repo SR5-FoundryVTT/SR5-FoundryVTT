@@ -33,6 +33,9 @@ export class DefenseTest<T extends DefenseTestData = DefenseTestData> extends Op
     override _prepareData(data: DeepPartial<T>, options?: Partial<TestOptions>): T {
         const prepared = super._prepareData(data, options);
 
+        // The damage of a restored test already includes what was added to the attack, like the Force of a spell.
+        if (prepared.evaluated && prepared.incomingDamage) return prepared;
+
         const damage = prepared.against ? prepared.against.damage : DataDefaults.createData('damage');
 
         prepared.incomingDamage = foundry.utils.duplicate(damage) as DamageType;
@@ -76,11 +79,11 @@ export class DefenseTest<T extends DefenseTestData = DefenseTestData> extends Op
     
     override canConsumeDocumentResources() {
         // Check if the actor is in active combat situation and has enough initiative score left.
-        if (this.actor && this.data.iniMod && game.combat) {
-            const combatant = game.combat.getActorCombatant(this.actor);
-            if (!combatant?.initiative) return true;
+        // Edge used afterwards doesn't pay for the active defense again.
+        if (!this.evaluated && this.actor && this.data.iniMod && game.combat) {
+            const initiative = game.combat.getActorCombatant(this.actor)?.initiative ?? null;
 
-            if (combatant && combatant.initiative + this.data.iniMod < 0) {
+            if (initiative !== null && initiative + this.data.iniMod < 0) {
                 ui.notifications?.warn('SR5.MissingRessource.Initiative', {localize: true});
                 return false;
             }

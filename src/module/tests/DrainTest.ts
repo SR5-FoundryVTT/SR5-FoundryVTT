@@ -30,7 +30,8 @@ export class DrainTest extends SuccessTest<DrainTestData> {
         const prepared: DeepPartial<DrainTestData> = super._prepareData(data, options);
 
         // Is this test part of a followup test chain? spell => drain
-        if (prepared.against) {
+        // A restored test keeps its own value, as the user can have changed it.
+        if (prepared.against && !prepared.evaluated) {
             prepared.incomingDrain = foundry.utils.duplicate(prepared.against.drainDamage);
             prepared.modifiedDrain = foundry.utils.duplicate(prepared.incomingDrain);
         // This test is part of either a standalone test or created with its own data (i.e. edge reroll).
