@@ -125,8 +125,29 @@ export const shadowrunSR5VehicleDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(vehicle.system.initiative.matrix.constant.value, 7);
             assert.strictEqual(vehicle.system.initiative.matrix.dice.value, 2);
         });
+
+        it('labels the vehicle Body apart from the character Body', async () => {
+            const vehicle = await factory.createActor({ type: 'vehicle' });
+            const character = await factory.createActor({ type: 'character' });
+            const original = game.i18n.localize('SR5.AttrBody');
+            const bodyLabel = async (actor: Actor.Stored) => {
+                await actor.sheet!.render(true);
+                const label = (actor.sheet!.element as HTMLElement).querySelector('[data-attribute-id="body"] label');
+                const text = label?.textContent?.trim();
+                // The skill search filter runs shortly after a render and needs the sheet still open.
+                await new Promise(resolve => setTimeout(resolve, 300));
+                await actor.sheet!.close();
+                return text;
+            };
+
+            // Both read "Body" in English, so give the character's a text of its own.
+            foundry.utils.setProperty(game.i18n.translations, 'SR5.AttrBody', '#QUENCH Constitution');
+            try {
+                assert.strictEqual(await bodyLabel(character), '#QUENCH Constitution');
+                assert.strictEqual(await bodyLabel(vehicle), game.i18n.localize('SR5.Vehicle.Stats.Body'));
+            } finally {
+                foundry.utils.setProperty(game.i18n.translations, 'SR5.AttrBody', original);
+            }
+        });
     });
 };
-
-
-

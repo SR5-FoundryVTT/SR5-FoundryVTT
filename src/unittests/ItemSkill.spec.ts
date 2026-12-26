@@ -5,6 +5,7 @@ import { SkillGroupFlow } from '@/module/actor/flows/SkillGroupFlow';
 import { SkillSetFlow } from '@/module/actor/flows/SkillSetFlow';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { SkillSelectionFlow } from '@/module/flows/SkillSelectionFlow';
+import { SkillSetSyncFlow } from '@/module/flows/SkillSetSyncFlow';
 import { ActionFlow } from '@/module/item/flows/ActionFlow';
 import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import { SkillItemFlow } from '@/module/item/flows/SkillItemFlow';
@@ -1040,6 +1041,20 @@ export const itemSkillTesting = (context: QuenchBatchContext) => {
             });
         });
 
+        it("keeps an actor's own skills out of the cached pack skills", async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('Item', [
+                { type: 'skill', name: '#QUENCH Own Skill', system: { type: 'skill', skill: { category: 'active' } } },
+            ]);
+
+            await PackItemFlow.withSkillPackCache(async () => {
+                await SkillSelectionFlow.getSkillSelection(actor);
+                const skills = await PackItemFlow.getPackSkills();
+
+                assert.notInclude(skills.map(skill => skill.name), '#QUENCH Own Skill');
+            });
+        });
+
         // Each creation gets its own scope, so a pack edited between two of them is picked up.
         it('does not share pack reads between separate creations', async () => {
             await withPackReadCounter(async (reads) => {
@@ -1052,6 +1067,41 @@ export const itemSkillTesting = (context: QuenchBatchContext) => {
                 assert.isAbove(single, 0);
                 assert.strictEqual(reads(), single * 2);
             });
+        });
+    });
+
+    describe('SkillSetSyncFlow.logGlobalActorsDifferences', () => {
+        it('looks each actor and the skill group pack up once', async () => {
+            const skillSet = await factory.createItem({
+                type: 'skill',
+                name: '#QUENCH Synced Set',
+                system: { type: 'set', set: { skills: [{ name: 'Pistols', rating: 6 }], groups: [] } },
+            });
+            const actor = await factory.createActor({ type: 'character', system: { skillset: skillSet.uuid } });
+            const token = (actorLink: boolean) => ({ name: '#QUENCH', actorId: actor.id!, actorLink });
+            await factory.createScene({ tokens: [token(true), token(false)] });
+            await factory.createScene({ tokens: [token(true), token(false)] });
+
+            const uuids: string[] = [];
+            for await (const found of SkillSetSyncFlow.iterateGlobalActors(skillSet)) uuids.push(found.uuid!);
+
+            // The world actor once, plus one synthetic actor for each unlinked token.
+            assert.lengthOf(uuids, 3);
+            assert.lengthOf(new Set(uuids), 3);
+
+            let lookups = 0;
+            const original = PackItemFlow.getSkillGroupsForSkillSet;
+            PackItemFlow.getSkillGroupsForSkillSet = async (set) => {
+                lookups++;
+                return original.call(PackItemFlow, set);
+            };
+            try {
+                await SkillSetSyncFlow.logGlobalActorsDifferences(skillSet);
+            } finally {
+                PackItemFlow.getSkillGroupsForSkillSet = original;
+            }
+
+            assert.strictEqual(lookups, 1);
         });
     });
 };

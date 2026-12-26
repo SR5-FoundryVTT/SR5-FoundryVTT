@@ -3465,6 +3465,7 @@
             "OnRoad": "On Road",
             "Stats": {
                 "Acceleration": "Acceleration",
+                "Body": "Body",
                 "Handling": "Handling",
                 "OffRoadAcceleration": "Acceleration (Off Road)",
                 "OffRoadHandling": "Handling (Off Road)",

@@ -17,22 +17,23 @@ export const SkillSetSyncFlow = {
     async logGlobalActorsDifferences(skillSet: SR5Item<'skill'>) {
         if (!skillSet.isType('skill') || skillSet.system.type !== 'set') return;
 
+        const setGroupItems = await PackItemFlow.getSkillGroupsForSkillSet(skillSet);
+
         for await (const actor of SkillSetSyncFlow.iterateGlobalActors(skillSet)) {
-            await SkillSetSyncFlow.logActorDifferences(actor, skillSet);
+            await SkillSetSyncFlow.logActorDifferences(actor, skillSet, setGroupItems);
         }
     },
 
     /**
      * Validate if the given actor is in sync with the given skillset.
      * 
-     * TODO: this method is inefficient in mass actor comparison as it re-retrieves skillset data for each actor.
-     *       Refactor it to retrieve all necessary skill set data as parameters.
      * TODO: Currently only rating differences are compared. Not skill item configuration differences.      
      * @param actor Actor to validate against the skillset
      * @param skillSet Skillset to validate the actor against
+     * @param setGroupItems The skill set's groups, when already retrieved for comparing several actors.
      * @returns Lists of skill and group differences between actor and skillset.
      */
-    async getActorDifferences(actor: SR5Actor, skillSet: SR5Item<'skill'>) {
+    async getActorDifferences(actor: SR5Actor, skillSet: SR5Item<'skill'>, setGroupItems?: SR5Item<'skill'>[]) {
         const differences = {
             skills: {
                 missing: [] as string[],
@@ -50,7 +51,7 @@ export const SkillSetSyncFlow = {
 
         const setSkills = skillSet.system.set.skills;
         const setGroups = skillSet.system.set.groups;
-        const setGroupItems = await PackItemFlow.getSkillGroupsForSkillSet(skillSet);
+        setGroupItems ??= await PackItemFlow.getSkillGroupsForSkillSet(skillSet);
 
         const actorItems = actor.itemsForType.get('skill') ?? [];
         const actorSkills = actorItems.filter(item => item.system.type === 'skill');
@@ -113,9 +114,10 @@ export const SkillSetSyncFlow = {
      * Console log differences between an actor skill set and an actual skill set.
      * @param actor Actor to validate against the skillset
      * @param skillSet Skillset to validate the actor against
+     * @param setGroupItems The skill set's groups, when already retrieved.
      */
-    async logActorDifferences(actor: SR5Actor, skillSet: SR5Item<'skill'>) {
-        const differences = await SkillSetSyncFlow.getActorDifferences(actor, skillSet);
+    async logActorDifferences(actor: SR5Actor, skillSet: SR5Item<'skill'>, setGroupItems?: SR5Item<'skill'>[]) {
+        const differences = await SkillSetSyncFlow.getActorDifferences(actor, skillSet, setGroupItems);
 
         // Only ouput actors out of sync.
         if (!Object.values(differences.skills).some(category => category.length > 0) && !Object.values(differences.groups).some(category => category.length > 0)) {
@@ -140,20 +142,25 @@ export const SkillSetSyncFlow = {
     },
     
     /**
-     * Iteration helper for all gobal actors matching the given skill set.
+     * Iteration helper for all gobal actors matching the given skill set, each yielded once.
      * @param skillSet Skill Set to retrieve actors for.
      */
     async *iterateGlobalActors(skillSet: SR5Item<'skill'>) {
+        // Linked tokens share their world actor, unlinked ones have a uuid of their own.
+        const seen = new Set<string | null>();
+
         for (const actor of game.actors) {
             if (actor.system.skillset !== skillSet.uuid) continue;
+            seen.add(actor.uuid);
             yield actor;
         }
 
         for (const scene of game.scenes) {
             for (const token of scene.tokens) {
                 const actor = token.actor;
-                if (!actor) continue;
+                if (!actor || seen.has(actor.uuid)) continue;
                 if (actor.system.skillset !== skillSet.uuid) continue;
+                seen.add(actor.uuid);
                 yield actor;
             }
         }

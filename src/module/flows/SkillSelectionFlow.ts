@@ -30,7 +30,8 @@ export const SkillSelectionFlow = {
         actor?: SR5Actor,
         options: GetSkillSelectionOptions = {}
     ) {
-        const skills = await PackItemFlow.getPackSkills();
+        // A copy, as the pack result can be shared between callers.
+        const skills = [...await PackItemFlow.getPackSkills()];
         const getSelectionValue = (skillName: string) =>
             options.valueType === 'key' ? SkillNamingFlow.nameToKey(skillName) : skillName;
 

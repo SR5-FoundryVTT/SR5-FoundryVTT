@@ -1777,6 +1777,10 @@
                         "hint": "해당 물품이 종속화되어 PAN 또는 WAN이 구성된 마스터 장치",
                         "label": "마스터 장치"
                     },
+                    "max_rating": {
+                        "hint": "이 물품을 구입할 수 있는 최고 등급입니다. 0이면 등급 상한이 없습니다.",
+                        "label": "최대 등급"
+                    },
                     "quantity": {
                         "hint": "물품의 보유 수량",
                         "label": "수량"
@@ -3347,6 +3351,7 @@
             "OnRoad": "도로",
             "Stats": {
                 "Acceleration": "가속력",
+                "Body": "신체",
                 "Handling": "조작력",
                 "OffRoadAcceleration": "가속력 (비포장도로)",
                 "OffRoadHandling": "조작력 (비포장도로)",
