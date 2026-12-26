@@ -80,4 +80,31 @@ export const shadowrunFoundryUi = (context: QuenchBatchContext) => {
             }
         });
     });
+
+    describe('effect icons', () => {
+        it('covers every status', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const statuses = CONFIG.statusEffects.filter(status => status.id !== 'dead').map(status => status.id);
+            const effects = await Promise.all(statuses.map(async id => ActiveEffect.implementation.fromStatusEffect(id)));
+            await actor.createEmbeddedDocuments('ActiveEffect', effects.map(effect => effect!.toObject()) as any);
+
+            const shown = new Set(actor.appliedEffects.flatMap(effect => [...effect.statuses]));
+            assert.deepEqual(statuses.filter(id => !shown.has(id)), []);
+        });
+
+        it('covers effects on tests from items, without disabled ones and those meant for a target', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const effect = (name: string, applyTo: string, disabled = false) => ({
+                name, disabled, duration: { value: 1, units: 'rounds' }, system: { targets: [{ id: 'a', applyTo }] },
+            });
+            await actor.createEmbeddedDocuments('Item', [{
+                type: 'equipment',
+                name: 'Drug',
+                effects: [effect('tests', 'test_all'), effect('off', 'test_all', true), effect('target', 'targeted_actor')],
+            }] as any);
+
+            assert.deepEqual(actor.appliedEffects.map(e => e.name), ['tests']);
+            assert.deepEqual(actor.temporaryEffects.map(e => e.name), ['tests']);
+        });
+    });
 };

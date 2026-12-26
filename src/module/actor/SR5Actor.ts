@@ -263,33 +263,24 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     }
 
     /**
-     * All temporary ActiveEffects that should display on the Token
+     * All active effects of this actor and its items, whatever they apply to.
      *
-     * The shadowrun5e system uses a custom application method with different effect application targets. Some of
-     * these effects exist on the actor or one of it's items, however still shouldn't show in their token.
+     * Foundry reads this list to draw the icons on the token and in the combat tracker. Its own version
+     * uses allApplicableEffects, which only returns effects that change the actor itself. Effects on tests or
+     * modifiers, such as Running, need their icon as well.
      *
-     * While default Foundry relies on allApplicableEffects, as it only knows apply-to actor effects, we have to
-     * return all effects that are temporary instead, to include none-actor apply-to effects.
-     *
-     * NOTE: Foundry also shows disabled effects by default. We behave the same.
+     * Effects meant only for another, targeted actor are left out.
+     */
+    override get appliedEffects(): ActiveEffect.Stored[] {
+        const effects = [...allApplicableDocumentEffects(this), ...allApplicableItemsEffects(this)] as ActiveEffect.Stored[];
+        return effects.filter(effect => effect.active && effect.appliesToLocalActor);
+    }
+
+    /**
+     * All active effects with a limited duration, see appliedEffects.
      */
     override get temporaryEffects(): ActiveEffect.Stored[] {
-        const showEffectIcon = (effect: SR5ActiveEffect) => !effect.disabled && !effect.isSuppressed && effect.isTemporary && effect.appliesToLocalActor;
-
-        // Collect actor effects.
-        let effects = this.effects.filter(showEffectIcon);
-
-        // Collect item effects.
-        for (const item of this.items) {
-            effects = effects.concat(item.effects.filter(showEffectIcon));
-
-            // Collect nested item effects.
-            for (const nestedItem of item.items) {
-                effects = effects.concat(nestedItem.effects.filter(showEffectIcon));
-            }
-        }
-
-        return effects;
+        return this.appliedEffects.filter(effect => effect.isTemporary);
     }
 
     /**
