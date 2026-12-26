@@ -1535,6 +1535,7 @@
             }
         },
         "ImportCharacter": "Import Character",
+        "ImportItemsSkipped": "Import skipped these items because of an error: {items}",
         "Incoming": "Incoming",
         "IncomingDamage": "Incoming Damage",
         "IncomingDrain": "Incoming Drain",
