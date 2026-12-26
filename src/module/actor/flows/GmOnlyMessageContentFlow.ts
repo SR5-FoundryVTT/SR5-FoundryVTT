@@ -48,17 +48,17 @@ export const GmOnlyMessageContentFlow = {
         // Directly access test data to avoid unnecessary test creation.
         const testData = TestCreator.getTestDataFromMessage(message.id as string);
         if (!testData?.data) return;
+
+        // Revealed content makes the card taller. Follow it only when the log was at the bottom,
+        // so reading older messages isn't interrupted.
+        const wasAtBottom = ui.chat.isAtBottom;
         const actorUuid = testData.data.sourceActorUuid as string;
         const actor = await fromUuid<Actor>(actorUuid);
 
         // SuccessTest doesn't NEED an actor, if one is cast that way: show gm-only-content
-        if (!actor || !game.user) {
+        if (!actor || !game.user || game.user.isGM || game.user.isTrusted || actor.isOwner) {
             $(html).find('.gm-only-content').removeClass('gm-only-content');
-            void ui.chat.scrollBottom();
-        }
-        else if (game.user.isGM || game.user.isTrusted || actor.isOwner) {
-            $(html).find('.gm-only-content').removeClass('gm-only-content');
-            void ui.chat.scrollBottom();
+            if (wasAtBottom) void ui.chat.scrollBottom();
         }
     }
 };

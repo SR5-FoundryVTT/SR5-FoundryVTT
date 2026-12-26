@@ -1,0 +1,62 @@
+import { QuenchBatchContext } from '@ethaks/fvtt-quench';
+import { SR5TestFactory } from './utils';
+import { GmOnlyMessageContentFlow } from '@/module/actor/flows/GmOnlyMessageContentFlow';
+import { CompendiumBrowser } from '@/module/apps/compendiumBrowser/CompendiumBrowser';
+import { TestCreator } from '@/module/tests/TestCreator';
+
+/**
+ * How the system fits into the parts of the interface Foundry provides: chat log, sheets, tokens and compendiums.
+ */
+export const shadowrunFoundryUi = (context: QuenchBatchContext) => {
+    const { describe, it, after, afterEach } = context;
+    const assert: Chai.AssertStatic = context.assert;
+    const factory = new SR5TestFactory();
+    const restores: (() => void)[] = [];
+
+    /** Replace a property for the current test only. */
+    const patch = (target: object, key: string, descriptor: PropertyDescriptor) => {
+        const own = Object.getOwnPropertyDescriptor(target, key);
+        Object.defineProperty(target, key, { configurable: true, ...descriptor });
+        restores.push(() => {
+            if (own) Object.defineProperty(target, key, own);
+            else delete target[key];
+        });
+    };
+
+    const waitUntil = async (condition: () => boolean, timeout = 3000) => {
+        const started = Date.now();
+        while (!condition() && Date.now() - started < timeout) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+    };
+
+    afterEach(() => {
+        while (restores.length) restores.pop()!();
+    });
+
+    after(async () => { await factory.destroy(); });
+
+    describe('chat log', () => {
+        const revealTestCard = async (isAtBottom: boolean) => {
+            let scrolled = 0;
+            patch(ui.chat, 'isAtBottom', { get: () => isAtBottom });
+            patch(ui.chat, 'scrollBottom', { value: async () => { scrolled++; } });
+            patch(TestCreator, 'getTestDataFromMessage', { value: () => ({ data: { sourceActorUuid: '' } }) });
+
+            const card = document.createElement('div');
+            card.innerHTML = '<span class="gm-only-content">secret</span>';
+            await GmOnlyMessageContentFlow.showGmOnlyContent({ id: 'message' } as ChatMessage, card);
+
+            assert.isNull(card.querySelector('.gm-only-content'), 'the content is revealed');
+            return scrolled;
+        };
+
+        it('keeps the reading position when a test card is rendered', async () => {
+            assert.equal(await revealTestCard(false), 0);
+        });
+
+        it('stays at the bottom when a test card is rendered', async () => {
+            assert.equal(await revealTestCard(true), 1);
+        });
+    });
+};
