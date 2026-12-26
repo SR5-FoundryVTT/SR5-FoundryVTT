@@ -13,7 +13,7 @@
     "skill": {
       "category": "active",
       "rating": 0,
-      "defaulting": false,
+      "defaulting": true,
       "attribute": "agility",
       "specializations": [],
       "group": "",

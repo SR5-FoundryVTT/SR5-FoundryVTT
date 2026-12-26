@@ -11,8 +11,14 @@ export class QualityParser extends Parser<'quality'> {
 
         system.type = jsonData.category._TEXT === 'Positive' ? 'positive' : 'negative';
         system.karma = Number(jsonData.karma._TEXT) || 0;
+        if (this.hasBonusPerRating(jsonData)) system.rating = 1;
 
         return system;
+    }
+
+    /** A quality with a limit above 1 has levels, and Chummer's bonus is the one of a single level. */
+    protected override hasBonusPerRating(jsonData: Quality) {
+        return Number(jsonData.limit?._TEXT) > 1;
     }
 
     protected override async getFolder(jsonData: Quality, compendiumKey: CompendiumKey): Promise<Folder> {
