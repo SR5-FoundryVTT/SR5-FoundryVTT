@@ -580,4 +580,99 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(character.system.attributes.essence.value, SR.attributes.defaults['essence'] - 0.75);
         });
     });
+
+    describe('Character matrix attributes', () => {
+        async function addEffect(actor: Actor.Stored, changes: { key: string; value: string; type?: string }[]) {
+            await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Test Effect',
+                system: { changes: changes.map(change => ({ type: 'add', ...change })) },
+            }]);
+        }
+
+        async function createDecker() {
+            const decker = await factory.createActor({ type: 'character' });
+            await decker.createEmbeddedDocuments('Item', [{
+                type: 'device', name: 'Commlink',
+                system: { category: 'commlink', technology: { rating: 4, equipped: true } },
+            }]);
+            return decker;
+        }
+
+        it('applies effects on the Firewall attribute only to the attribute', async () => {
+            const decker = await createDecker();
+            await addEffect(decker, [{ key: 'system.attributes.firewall', value: '2' }]);
+
+            assert.strictEqual(decker.system.matrix.firewall.value, 4);
+            assert.strictEqual(decker.system.attributes.firewall.value, 6);
+            assert.strictEqual(decker.system.limits.firewall.value, 4);
+        });
+
+        it('applies effects on the Firewall limit only to the limit', async () => {
+            const decker = await createDecker();
+            await addEffect(decker, [{ key: 'system.limits.firewall', value: '2' }]);
+
+            assert.strictEqual(decker.system.matrix.firewall.value, 4);
+            assert.strictEqual(decker.system.attributes.firewall.value, 4);
+            assert.strictEqual(decker.system.limits.firewall.value, 6);
+        });
+
+        it('applies effects on Firewall itself to the attribute and the limit', async () => {
+            const decker = await createDecker();
+            await addEffect(decker, [
+                { key: 'system.matrix.firewall', value: '1' },
+                { key: 'system.attributes.firewall', value: '2', type: 'multiply' },
+            ]);
+
+            assert.strictEqual(decker.system.matrix.firewall.value, 5);
+            assert.strictEqual(decker.system.limits.firewall.value, 5);
+            // Changes apply by priority, multiplying comes before adding.
+            assert.strictEqual(decker.system.attributes.firewall.value, 9);
+        });
+
+        it('applies effects on the Rating attribute', async () => {
+            const decker = await createDecker();
+            await addEffect(decker, [{ key: 'system.attributes.rating', value: '2' }]);
+
+            assert.strictEqual(decker.system.attributes.rating.value, 6);
+        });
+
+        it('gives the same matrix values when prepared again', async () => {
+            const decker = await createDecker();
+            await addEffect(decker, [
+                { key: 'system.matrix.firewall', value: '1' },
+                { key: 'system.attributes.firewall', value: '2' },
+                { key: 'system.limits.firewall', value: '3' },
+            ]);
+
+            decker.prepareData();
+
+            assert.strictEqual(decker.system.matrix.firewall.value, 5);
+            assert.strictEqual(decker.system.attributes.firewall.value, 7);
+            assert.strictEqual(decker.system.limits.firewall.value, 8);
+        });
+
+        it('keeps the minimum of a reduced Firewall as attribute and limit', async () => {
+            const decker = await createDecker();
+            await addEffect(decker, [{ key: 'system.matrix.firewall', value: '-6' }]);
+
+            assert.strictEqual(decker.system.attributes.firewall.value, 0);
+            assert.strictEqual(decker.system.limits.firewall.value, 0);
+        });
+
+        it('keeps the minimum of attributes used by a living persona', async () => {
+            const technomancer = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', attributes: { willpower: { base: 2 }, resonance: { base: 3 } } },
+            });
+            await addEffect(technomancer, [
+                { key: 'system.attributes.willpower', value: '-5' },
+                { key: 'system.attributes.resonance', value: '-5' },
+            ]);
+
+            assert.strictEqual(technomancer.system.attributes.willpower.value, 0);
+            assert.strictEqual(technomancer.system.matrix.firewall.value, 0);
+            assert.strictEqual(technomancer.system.attributes.resonance.value, 0);
+            assert.strictEqual(technomancer.system.matrix.rating, 0);
+        });
+    });
 };

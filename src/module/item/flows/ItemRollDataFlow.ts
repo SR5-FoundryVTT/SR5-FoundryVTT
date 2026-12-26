@@ -3,6 +3,7 @@ import { SR5Actor } from "../../actor/SR5Actor";
 import { SR5Item } from "../SR5Item";
 import { RollDataOptions, RollDataTestAccessor } from "../Types";
 import { AttributeRules } from '@/module/rules/AttributeRules';
+import { SR5 } from '@/module/config';
 
 type ActionCategoryRollDataCallback = (item: SR5Item, rollData: any, action?: ActionRollType, testData?: RollDataTestAccessor) => undefined;
 
@@ -41,22 +42,31 @@ export const ItemRollDataFlow = {
     },
 
     /**
-     * Change a devices ratings by those of the PAN master and device owner.
+     * Change a devices ratings by those of its master and its owner.
      * 
-     * This case implements SR5#233 'PANS and WANS', the PAN section.
+     * This case implements SR5#233 'PANS and WANS'. For each rating, the higher one of device and master is used.
      * 
-     * @param master A PAN master device
+     * @param master The PAN master device or WAN host
+     * @param actor The owner of the slaved device
      * @param rollData The test data to be altered
      * @param directConnection true, a direct connection has been made. false, a wire-less connection is used.
      */
     injectMasterAttributesForPAN: (master: SR5Item, actor: SR5Actor|undefined, rollData: SR5Item['system'], directConnection?: boolean) => {
         // As per SR5#233, slaved devices can't use the masters ratings.
-        if (directConnection) return;
+        if (directConnection) {
+            if (actor) AttributeRules.injectMentalAttributes(actor, rollData);
+            return;
+        }
 
         const injectAttributes = ['data_processing', 'firewall', 'rating'];
-        // use the actor if it exists as they may have actor-targeted effects that change the attributes of the device
-        AttributeRules.injectAttributes(injectAttributes, actor ?? master, rollData, { bigger: true });
-        if (actor) AttributeRules.injectMentalAttributes(actor, rollData);
+        const masterActor = master.actorOwner;
+        // An active persona device uses the ratings of its persona, as actor effects can change them.
+        const masterIcon = masterActor && master.isActivePersonaDevice() ? masterActor : master;
+        AttributeRules.injectAttributes(injectAttributes, masterIcon, rollData, { bigger: true });
+
+        // Mental attributes of a device are those of its owner, see SR5#237.
+        if (actor) AttributeRules.injectAttributes(SR5.mentalAttributes, actor, rollData, { bigger: true });
+        AttributeRules.injectAttributes(SR5.mentalAttributes, masterActor ?? master, rollData, { bigger: true });
     },
 
     /**
@@ -76,7 +86,7 @@ export const ItemRollDataFlow = {
         // CASE - Matrix Device is slaved inside a PAN or WAN
         // => Weapon slaved to owned commlink
         // => Camera slaved to host
-        if (item.isMatrixDevice && item.isSlave) {
+        if (item.isMatrixDevice && item.isSlave && !item.master?.isType('grid')) {
             // don't inject master device data for resist tests
             if (testData?.action?.test === 'MatrixResistTest') return;
             const master = item.master;

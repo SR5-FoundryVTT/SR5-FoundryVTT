@@ -692,10 +692,10 @@ ___________________
      * @param data The update data given.
      * @param id The items id.
      */
-    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, _userId: string) {
+    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, userId: string) {
         // Trigger type specific behaviour.
         if (item.isType('host'))
-            await MatrixICFlow.handleUpdateItemHost(item);
+            await MatrixICFlow.handleUpdateItemHost(item, userId);
     }
 
     static async syncSkillGroupMembership(item: SR5Item) {

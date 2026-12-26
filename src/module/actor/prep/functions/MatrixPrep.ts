@@ -3,6 +3,7 @@ import { AttributesPrep } from "./AttributesPrep";
 import { SR5Item } from 'src/module/item/SR5Item';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { DataDefaults } from '@/module/data/DataDefaults';
+import { ModifiableValueType } from '@/module/types/template/Base';
 
 export class MatrixPrep {
     /**
@@ -54,11 +55,11 @@ export class MatrixPrep {
             }
         } // if we don't have a device, use living persona
         else if (system.special === 'resonance') {
-            matrix.firewall.base = ModifiableValue.calcTotal(attributes.willpower);
-            matrix.data_processing.base = ModifiableValue.calcTotal(attributes.logic);
-            matrix.rating = ModifiableValue.calcTotal(attributes.resonance);
-            matrix.attack.base = ModifiableValue.calcTotal(attributes.charisma);
-            matrix.sleaze.base = ModifiableValue.calcTotal(attributes.intuition);
+            matrix.firewall.base = attributes.willpower.value;
+            matrix.data_processing.base = attributes.logic.value;
+            matrix.rating = attributes.resonance.value;
+            matrix.attack.base = attributes.charisma.value;
+            matrix.sleaze.base = attributes.intuition.value;
             // if we have a Living Persona device, we want to use some of its data to make the sheet sync up best
             if (device?.isLivingPersona()) {
                 matrix.device = device._id!;
@@ -77,33 +78,61 @@ export class MatrixPrep {
             matrix.condition_monitor.value = matrix.condition_monitor.max;
         }
 
-        // Add Rating as an Attribute Field to the actor's Attributes
-        // this should only happen for character's and critters
-        const ratingAtt = DataDefaults.createData('attribute_field', { base: matrix.rating, hidden: true, });
-        AttributesPrep.prepareAttribute('rating', ratingAtt);
-        attributes['rating'] = ratingAtt;
+        MatrixPrep.prepareRatingAttribute(system);
     }
 
     /**
-     * Add Matrix Attributes to Limits and Attributes
-     * @param system
+     * Add the device rating of an actor to its attributes, for tests using it.
+     */
+    static prepareRatingAttribute(system: Actor.SystemOfType<'character' | 'vehicle'>) {
+        const { matrix, attributes } = system;
+        attributes.rating = MatrixPrep.deriveField('rating', { base: matrix.rating, changes: [] }, attributes.rating);
+    }
+
+    /**
+     * Derive the attributes and limits tests use from the matrix attributes.
+     *
+     * Changes to a matrix attribute apply to both. Changes to the attribute or limit only apply to that one.
+     *
+     * Call this after matrix attributes and all other limits are calculated.
      */
     static prepareMatrixToLimitsAndAttributes(system: Actor.SystemOfType<'character' | 'ic' | 'sprite' | 'vehicle'>) {
         const { matrix, attributes, limits } = system;
 
         // add matrix attributes to both limits and attributes as hidden entries
-        for (const attributeName of Object.keys(SR5.matrixAttributes)) {
+        for (const attributeName of Object.keys(SR5.matrixAttributes) as (keyof typeof SR5.matrixAttributes)[]) {
             const attribute = matrix[attributeName];
 
             AttributesPrep.prepareAttribute(attributeName, attribute);
-            const { value, base, changes, label } = attribute;
 
             // Each matrix attribute also functions as a limit.
-            limits[attributeName] = DataDefaults.createData('attribute_field', { value, base, changes, label, hidden: true });
+            limits[attributeName] = {
+                ...MatrixPrep.deriveField(attributeName, attribute, limits[attributeName]),
+                attribute: attributeName
+            };
 
             // Copy matrix attribute data into attributes for ease of access during testing.
-            attributes[attributeName] = DataDefaults.createData('attribute_field', { value, base, changes, label, hidden: true });
+            attributes[attributeName] = MatrixPrep.deriveField(attributeName, attribute, attributes[attributeName]);
         }
+    }
+
+    /**
+     * Build a hidden field with the value of another one, keeping the changes made to the field itself.
+     *
+     * @param name The attribute name of both fields.
+     * @param source The field to take base value and changes from.
+     * @param target The field to be replaced.
+     */
+    private static deriveField(
+        name: string,
+        source: Pick<ModifiableValueType, 'base' | 'changes'>,
+        target: Pick<ModifiableValueType, 'changes'>,
+    ) {
+        // Calculating a total marks changes as masked, so fields can't share them.
+        const changes = foundry.utils.deepClone([...source.changes, ...target.changes]);
+        const field = DataDefaults.createData('attribute_field', { base: source.base, changes, hidden: true });
+        AttributesPrep.prepareAttribute(name, field);
+        return field;
     }
 
     static prepareMatrixAttributesForDevice(system: Actor.SystemOfType<'vehicle'>, rating?: number) {
