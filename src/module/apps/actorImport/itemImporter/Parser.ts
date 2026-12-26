@@ -109,7 +109,7 @@ export abstract class Parser<T extends ItemSystems> {
             Object.assign(technology.availability, ItemAvailabilityFlow.parseAvailabilityString(itemData.avail.replace(/^\+/, '')));
 
         if (itemData.qty != null)
-            technology.quantity = Parser.parseNuyen(itemData.qty);
+            technology.quantity = Parser.parseAmount(itemData.qty);
 
         if (itemData.owncost != null)
             technology.cost.base = Parser.ownCost(itemData);
@@ -150,13 +150,13 @@ export abstract class Parser<T extends ItemSystems> {
      * Chummer 5.226 and similar versions export an own cost of 1 for any gear that isn't inside other gear, so gear
      * uses the total instead. That total covers the whole quantity and the contents of each piece.
      */
-    static ownCost(itemData: BaseType): number {
-        const quantity = Parser.parseNuyen(itemData.qty);
-        if (!quantity || itemData.cost == null) return Parser.parseNuyen(itemData.owncost);
+    private static ownCost(itemData: BaseType): number {
+        const quantity = Parser.parseAmount(itemData.qty);
+        if (!quantity || itemData.cost == null) return Parser.parseAmount(itemData.owncost);
 
         const contents = IH.getArray((itemData.children as { gear?: BaseType | BaseType[] } | null | undefined)?.gear)
-            .reduce((sum, child) => sum + Parser.parseNuyen(child.cost), 0);
-        return Math.max(0, Helpers.roundTo(Parser.parseNuyen(itemData.cost) / quantity - contents, 4));
+            .reduce((sum, child) => sum + Parser.parseAmount(child.cost), 0);
+        return Math.max(0, Helpers.roundTo(Parser.parseAmount(itemData.cost) / quantity - contents, 4));
     }
 
     protected parseCategoryFlags(item: BlankItem<T>, itemData: BaseType) {
@@ -164,12 +164,12 @@ export abstract class Parser<T extends ItemSystems> {
     }
 
     /**
-     * Read an amount of nuyen as Chummer exports it, for example '5,000', '5.000' or '1 234,5'.
+     * Read an amount, such as a price or a quantity, as Chummer exports it, for example '5,000', '5.000' or '1 234,5'.
      *
      * The separators depend on the language of the export. Amounts have two decimals at most, so a
      * separator before three digits separates thousands.
      */
-    static parseNuyen(text: string | null | undefined): number {
+    private static parseAmount(text: string | null | undefined): number {
         const [, sign, whole, decimals] = /^(-?)([\d.,]*?)(?:[.,](\d{1,2}))?$/.exec((text ?? '').replace(/[^\d.,-]/g, '')) ?? [];
         return Number(`${sign ?? ''}${whole?.replace(/\D/g, '') || 0}.${decimals ?? 0}`);
     }
