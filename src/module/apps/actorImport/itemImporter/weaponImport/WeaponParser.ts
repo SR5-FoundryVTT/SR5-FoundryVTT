@@ -6,6 +6,7 @@ import { BlankItem, ExtractItemType, Parser } from "../Parser";
 import { ImportHelper as IH } from "@/module/apps/itemImport/helper/ImportHelper";
 import { AccessoryParser } from "./AccessoryParser";
 import { ClipParser } from "./ClipParser";
+import { WeaponCode } from "@/module/apps/itemImport/helper/WeaponCode";
 import { RangeType } from "@/module/types/item/Weapon";
 import { Constants } from "@/module/apps/itemImport/importer/Constants";
 
@@ -27,7 +28,7 @@ export class WeaponParser extends Parser<'weapon'> {
 
     public parseChummerAP(rawAP?: string | null, fallbackAP?: string | null) {
         for (const ap of [rawAP, fallbackAP]) {
-            const apText = ap?.trim();
+            const apText = ap && WeaponCode.primaryAP(ap);
             if (!apText || apText === '-') continue;
 
             const formula = this.parseAttributeFormula(apText);
@@ -51,7 +52,7 @@ export class WeaponParser extends Parser<'weapon'> {
         if (!damageText) return null;
 
         const blast = this.parseBlast(damageText);
-        const damageCode = blast.damageCode;
+        const damageCode = WeaponCode.primaryDamage(blast.damageCode);
         let damage = 0;
         let type: DamageTypeType = 'physical';
         let element: DamageElement = '';

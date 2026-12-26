@@ -1,3 +1,4 @@
+import { WeaponCode } from '../../helper/WeaponCode';
 import { SR5 } from '../../../../config';
 import { Parser, SystemType } from '../Parser';
 import { Weapon } from '../../schema/WeaponsSchema';
@@ -116,7 +117,7 @@ export class WeaponParserBase extends Parser<'weapon'> {
     public parseDamageData(damageText: string | number, apText: string | number, normalWeapon = false): DamageType {
         const partialDamageData: Partial<DamageType> = { normal_weapon: normalWeapon };
         // Blast dropoff and radius, like '(-1/m)' or '(10m Radius)', are parsed with the blast.
-        const parsedDamageText = String(damageText).replace(/\s*\((?:-?\d+\/m|\d+m(?:\s+radius)?)\)/gi, '').trim();
+        const parsedDamageText = WeaponCode.primaryDamage(String(damageText).replace(/\s*\((?:-?\d+\/m|\d+m(?:\s+radius)?)\)/gi, '').trim());
 
         const attributeDamage = /^(?:\((.+)\)|(.+?))([PSM])?(?:\s*\(([a-zA-Z]+)\))?$/i.exec(parsedDamageText);
         if (attributeDamage) {
@@ -157,7 +158,7 @@ export class WeaponParserBase extends Parser<'weapon'> {
             }
         }
 
-        const parsedApText = String(apText).trim();
+        const parsedApText = WeaponCode.primaryAP(String(apText));
         const apFormula = this.parseAttributeFormula(parsedApText);
         const simpleAP = /^[+-]?\d+(?:\.\d+)?$/.exec(parsedApText);
         if (apFormula) {
