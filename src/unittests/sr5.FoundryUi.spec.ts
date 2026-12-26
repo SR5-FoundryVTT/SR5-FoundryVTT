@@ -59,4 +59,25 @@ export const shadowrunFoundryUi = (context: QuenchBatchContext) => {
             assert.equal(await revealTestCard(true), 1);
         });
     });
+
+    describe('sheets that can not be edited', () => {
+        it('let items be dragged out but nothing dropped in', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('Item', [{ type: 'equipment', name: 'Rope' }]);
+            const sheet = actor.sheet as any;
+            patch(sheet, 'isEditable', { get: () => false });
+
+            await sheet.render({ force: true });
+            try {
+                const rows = [...sheet.element.querySelectorAll('.draggable[data-item-id]')] as HTMLElement[];
+                assert.isNotEmpty(rows);
+                assert.isTrue(rows.every(row => row.draggable && !!row.ondragstart));
+                assert.isFalse(sheet._canDragDrop());
+            } finally {
+                // The skill filter runs delayed after a render and needs the sheet to be open.
+                await new Promise(resolve => setTimeout(resolve, 400));
+                await sheet.close();
+            }
+        });
+    });
 };

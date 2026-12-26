@@ -276,8 +276,12 @@ export function SR5ApplicationMixin<BaseClass extends Identity<typeof AnyApplica
             return this._mode === 'play';
         }
 
+        /**
+         * Dragging only copies a reference, so a sheet that can't be edited allows it.
+         * This includes documents in locked compendiums and those only observed.
+         */
         protected _canDragStart(_selector?: string | null): boolean {
-            return !!this.isEditable;
+            return true;
         }
 
         protected _canDragDrop(_selector?: string | null): boolean {
