@@ -314,7 +314,7 @@ export class Migrator {
      * Apply migrated data to embedded documents that are about to be updated without calling their own update.
      */
     static async updateMigratedEmbeddedDocuments(
-        parent: Actor.Implementation | Combat.Implementation,
+        parent: Actor.Implementation | Combat.Implementation | Item.Implementation,
         embeddedName: string,
         updates: readonly { _id?: unknown }[],
     ) {

@@ -553,6 +553,21 @@ export const Migrators = (context: QuenchBatchContext) => {
             }
         });
 
+        it('saves converted effects before updating several on an item', async () => {
+            const item = await factory.createItem({ type: 'weapon' });
+            const [effect] = await item.createEmbeddedDocuments('ActiveEffect', [{ name: 'Effect' }]) as any[];
+            foundry.utils.setProperty(effect, '_stats.systemVersion', Migrator['_migrationMark']);
+            foundry.utils.setProperty(effect, '_source._stats.systemVersion', Migrator['_migrationMark']);
+            foundry.utils.setProperty(effect, '_source.system.changes', [{ key: 'converted', value: '1', type: 'add' }]);
+
+            await item.updateEmbeddedDocuments('ActiveEffect', [{ _id: effect.id, disabled: true }]);
+
+            const [saved] = await (SR5Item as any).database.get(SR5Item, { query: { _id: item.id } });
+            const savedEffect = saved.effects.get(effect.id);
+            assert.strictEqual(savedEffect.system.changes[0]?.key, 'converted');
+            assert.isTrue(savedEffect.disabled);
+        });
+
         it('saves an edited document as it was converted', async () => {
             const item = await factory.createItem({ type: 'weapon' });
             const actor = await factory.createActor({ type: 'character', items: [{ name: 'Knife', type: 'weapon' }] as any });
