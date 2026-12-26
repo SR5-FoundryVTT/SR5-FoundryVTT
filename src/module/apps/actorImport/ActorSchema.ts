@@ -890,6 +890,7 @@ export type ActorSchema = {
             name_english: string;
             fullname: string;
             fullname_english: string;
+            fullname_noqty?: string;
             category: string;
             category_english: string;
             ispersona: TruthyString;

@@ -15,6 +15,7 @@ export type BaseType = {
     name_english?: string;
     fullname?: string;
     fullname_english?: string;
+    fullname_noqty?: string;
     source?: string | null;
     page?: string | null;
     description?: string | null;
@@ -132,8 +133,13 @@ export abstract class Parser<T extends ItemSystems> {
         return item.type === 'device' || effects.some(effect => effect.system?.onlyForWireless);
     }
 
-    /** The name without the quantity Chummer puts in front of it, as in '5 Slap Patch'. */
-    private static itemName({ fullname, name, qty }: BaseType): string {
+    /**
+     * The name without the quantity Chummer puts in front of it, as in '5× Slap Patch'.
+     * Older versions write '5 Slap Patch' and don't export the name without its quantity.
+     */
+    private static itemName({ fullname, fullname_noqty, name, qty }: BaseType): string {
+        if (fullname_noqty) return fullname_noqty;
+
         const itemName = fullname ?? name ?? Parser.DEFAULT_NAME;
         return qty && qty !== '1' && itemName.startsWith(`${qty} `) ? itemName.slice(qty.length + 1) : itemName;
     }

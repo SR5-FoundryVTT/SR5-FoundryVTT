@@ -65,6 +65,11 @@ export const actorItemParsersTesting = (context: QuenchBatchContext) => {
             const patch = await parseGear(gear('Slap Patch', 'Biotech', { qty: '5', fullname: '5 Slap Patch (Rating: 4)' }));
             assert.equal(patch.name, 'Slap Patch (Rating: 4)');
 
+            const newer = await parseGear(gear('Slap Patch', 'Biotech', {
+                qty: '5', fullname: '5× Slap Patch (Rating: 4)', fullname_noqty: 'Slap Patch (Rating: 4)'
+            }));
+            assert.equal(newer.name, 'Slap Patch (Rating: 4)');
+
             const rounds = await parseGear(gear('1 Year Subscription', 'Contracts/Upkeep'));
             assert.equal(rounds.name, '1 Year Subscription');
         });
