@@ -59,6 +59,15 @@ export class SR5Combat extends Combat<"base"> {
         return super.update(...args);
     }
 
+    override async updateEmbeddedDocuments<EmbeddedName extends Combat.Embedded.Name>(
+        embeddedName: EmbeddedName,
+        updates: foundry.abstract.Document.UpdateDataForName<EmbeddedName>[] = [],
+        operation?: foundry.abstract.Document.Database.UpdateOperationForName<EmbeddedName>,
+    ) {
+        await Migrator.updateMigratedEmbeddedDocuments(this, embeddedName, updates);
+        return super.updateEmbeddedDocuments(embeddedName, updates, operation);
+    }
+
     override _onUpdate(...args: Parameters<Combat["_onUpdate"]>) {
         super._onUpdate(...args);
 

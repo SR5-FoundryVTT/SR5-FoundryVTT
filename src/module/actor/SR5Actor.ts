@@ -175,6 +175,15 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         return super.update(data, operation);
     }
 
+    override async updateEmbeddedDocuments<EmbeddedName extends Actor.Embedded.Name>(
+        embeddedName: EmbeddedName,
+        updates: foundry.abstract.Document.UpdateDataForName<EmbeddedName>[] = [],
+        operation?: foundry.abstract.Document.Database.UpdateOperationForName<EmbeddedName>,
+    ) {
+        await Migrator.updateMigratedEmbeddedDocuments(this, embeddedName, updates);
+        return super.updateEmbeddedDocuments(embeddedName, updates, operation);
+    }
+
     /**
      * General data preparation order.
      * Check base, embeddedEntities and derived methods (see super.prepareData implementation for order)

@@ -1,5 +1,6 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5TestFactory } from './utils';
+import { MigrationStepFixtures } from './migratorFixtures';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { Migrator } from '@/module/migrator/Migrator';
 import { VersionMigration } from '@/module/migrator/VersionMigration';
@@ -10,10 +11,13 @@ import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import { SR5Item } from '@/module/item/SR5Item';
+import { AccessoryParser } from '@/module/apps/actorImport/itemImporter/weaponImport/AccessoryParser';
 
 export const Migrators = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
-    const { describe, it, after } = context;
+    const { describe, it, after, beforeEach, afterEach } = context;
     const assert: Chai.AssertStatic = context.assert;
 
     type LegacySkillTestData = Record<string, unknown>;
@@ -49,6 +53,545 @@ export const Migrators = (context: QuenchBatchContext) => {
 
     after(async () => {
         await factory.destroy();
+    });
+
+    describe('Migration steps', () => {
+        const DocumentNames = ['Actor', 'Item', 'ActiveEffect', 'Combat', 'Combatant'] as const;
+
+        it('lists the steps in ascending version order, without duplicates', () => {
+            const versions = (Migrator['s_Versions'] as readonly VersionMigration[]).map(step => step.TargetVersion);
+
+            for (let i = 1; i < versions.length; i++)
+                assert.equal(Migrator.compareVersion(versions[i], versions[i - 1]), 1, `${versions[i]} after ${versions[i - 1]}`);
+        });
+
+        for (const migrator of Migrator['s_Versions'] as readonly VersionMigration[]) {
+            for (const type of DocumentNames.filter(type => migrator['migrates'][type])) {
+                it(`gives the same ${type} when ${migrator.TargetVersion} runs twice`, () => {
+                    const sources = MigrationStepFixtures[migrator.TargetVersion]?.[type]?.() ?? [];
+                    assert.isNotEmpty(sources, 'the step needs a fixture');
+
+                    for (const source of sources) {
+                        const run = () => {
+                            if (migrator[`handles${type}`](source)) migrator[`migrate${type}`](source);
+                            return foundry.utils.deepClone(source);
+                        };
+
+                        const original = foundry.utils.deepClone(source);
+                        const once = run();
+                        assert.notDeepEqual(once, original, 'the step converts the fixture');
+                        assert.deepEqual(run(), once);
+                    }
+                });
+            }
+        }
+
+        it('leaves items and effects in the current format unchanged', () => {
+            const technology = { wireless: 'offline', cost: { base: 250 }, availability: { base: 4, restriction: 'restricted' } };
+            const target = { id: 'target', applyTo: 'parent_item', conditions: [{ type: 'skills', mode: 'include', values: ['pistols'] }] };
+            const current = {
+                Item: [
+                    { type: 'modification', system: { mod_weapon: { mount_point: 'barrel' }, technology } },
+                    { type: 'cyberware', system: { capacity: { total: 4 }, technology } },
+                ],
+                ActiveEffect: [{ name: 'Effect', system: { targets: [target], changes: [{ key: 'system.range.accuracy', target: 'target' }] } }],
+            };
+
+            for (const migrator of Migrator['s_Versions'] as readonly VersionMigration[]) {
+                for (const type of ['Item', 'ActiveEffect'] as const) {
+                    for (const original of current[type]) {
+                        const source = foundry.utils.deepClone(original);
+                        if (migrator[`handles${type}`](source)) migrator[`migrate${type}`](source);
+                        assert.deepEqual(source, original, `${migrator.TargetVersion} ${type}`);
+                    }
+                }
+            }
+        });
+    });
+
+    describe('Nested items without a version', () => {
+        const effect = () => ({
+            _id: foundry.utils.randomID(),
+            name: 'Accuracy',
+            type: 'base',
+            system: {
+                targets: [{ id: 'target', applyTo: 'parent_item', conditions: [] }],
+                changes: [{ key: 'system.action.limit', type: 'add', value: '1', target: 'target' }],
+            },
+        });
+        const nestedItem = (type: 'modification' | 'ammo', wireless: string) => {
+            const system = DataDefaults.baseSystemData(type) as any;
+            system.technology.cost.base = 250;
+            Object.assign(system.technology.availability, { base: 4, value: 4, restriction: 'restricted', label: '4R' });
+            system.technology.wireless = wireless;
+            return { _id: foundry.utils.randomID(), name: `Imported ${type}`, type, effects: [effect()], flags: { shadowrun5e: {} }, system } as any;
+        };
+        const container = (type: 'weapon' | 'bioware', embeddedItems: any[], systemVersion = '0.38.0') => ({
+            _id: foundry.utils.randomID(),
+            _stats: { systemVersion },
+            name: `Imported ${type}`,
+            type,
+            effects: [],
+            flags: { shadowrun5e: { embeddedItems } },
+            system: DataDefaults.baseSystemData(type),
+        });
+        const pick = (nested: any) => ({
+            cost: nested.system.technology.cost.base,
+            availability: nested.system.technology.availability,
+            wireless: nested.system.technology.wireless,
+            targets: nested.effects[0].system.targets.map((target: any) => target.applyTo),
+            changes: nested.effects[0].system.changes.map((change: any) => [change.key, change.target]),
+        });
+
+        it('keeps an imported accessory, clip and ware mod of an older actor unchanged', () => {
+            const nested = [nestedItem('modification', 'offline'), nestedItem('ammo', 'offline'), nestedItem('modification', 'none')];
+            const expected = foundry.utils.deepClone(nested.map(pick));
+
+            const actor = SR5Actor.fromSource({
+                _id: foundry.utils.randomID(),
+                _stats: { systemVersion: '0.38.0' },
+                name: 'Imported Character',
+                type: 'character',
+                items: [container('weapon', nested.slice(0, 2)), container('bioware', nested.slice(2))],
+                effects: [],
+                system: DataDefaults.baseSystemData('character'),
+            } as any) as SR5Actor;
+
+            const migrated = [...actor.items].flatMap(item => item.getNestedItems());
+            assert.deepEqual(migrated.map(pick) as any, expected);
+        });
+
+        it('keeps an effect without a version unchanged in a nested item with one', () => {
+            const nested = { ...nestedItem('modification', 'offline'), _stats: { systemVersion: '0.38.0' } };
+            const expected = foundry.utils.deepClone(pick(nested));
+            const weapon = container('weapon', [nested]);
+
+            Migrator.migrate('Item', weapon);
+
+            assert.deepEqual(pick(weapon.flags.shadowrun5e.embeddedItems[0]), expected);
+        });
+
+        it('still converts nested data as old as its parent', () => {
+            const nested = {
+                _id: foundry.utils.randomID(),
+                name: 'Old mod',
+                type: 'modification',
+                effects: [{ _id: foundry.utils.randomID(), name: 'Old effect', system: { applyTo: 'test_all', selection_skills: ['pistols'], changes: [] } }],
+                system: { type: 'weapon', technology: { cost: 250, availability: '4R', wireless: 'offline' } },
+            };
+            const weapon = container('weapon', [nested], '0.36.3');
+
+            assert.isTrue(Migrator.migrate('Item', weapon));
+
+            const migrated = weapon.flags.shadowrun5e.embeddedItems[0];
+            assert.strictEqual(migrated.system.technology.cost.base, 250);
+            assert.strictEqual(migrated.system.technology.availability.base, 4);
+            assert.strictEqual(migrated.system.technology.wireless, 'offline');
+            assert.strictEqual(migrated.effects[0].system.targets[0].applyTo, 'test_all');
+            assert.strictEqual(migrated._stats.systemVersion, Migrator.migrationVersion);
+        });
+
+        it('gives imported nested items the current version', async () => {
+            const [accessory] = await new AccessoryParser().parseItems({
+                name: `Unknown accessory ${foundry.utils.randomID()}`,
+                mount: 'Barrel',
+                included: 'False',
+            } as any);
+
+            assert.strictEqual(foundry.utils.getProperty(accessory, '_stats.systemVersion'), Migrator.migrationVersion);
+        });
+    });
+
+    describe('Failed migrations', () => {
+        const ids = new Set<string>();
+        let broken = true;
+
+        /** Fails for the documents of these tests only, as other documents may load meanwhile. */
+        class FailingMigration extends VersionMigration {
+            readonly TargetVersion = '0.38.1' as const;
+
+            private migrate(data: any) {
+                if (broken) throw new Error('Quench migration failure');
+                data.system.description.value = 'retried';
+            }
+
+            override handlesActor(data: any) { return ids.has(data._id); }
+            override migrateActor(data: any) { this.migrate(data); }
+            override handlesItem(data: any) { return ids.has(data._id); }
+            override migrateItem(data: any) { this.migrate(data); }
+        }
+
+        const steps = Migrator['s_Versions'] as unknown as VersionMigration[];
+        const step = new FailingMigration();
+        const errors: unknown[][] = [];
+        const { error: consoleError } = console;
+
+        beforeEach(() => {
+            broken = true;
+            steps.splice(-1, 0, step);
+            errors.length = 0;
+            console.error = (...args: unknown[]) => { errors.push(args); };
+        });
+
+        afterEach(() => {
+            console.error = consoleError;
+            steps.splice(steps.indexOf(step), 1);
+            ids.clear();
+        });
+
+        const failingId = () => {
+            const id = foundry.utils.randomID();
+            ids.add(id);
+            return id;
+        };
+        const itemSource = (_id = foundry.utils.randomID(), embeddedItems: any[] = []) => ({
+            _id,
+            _stats: { systemVersion: '0.38.0' },
+            name: `Item ${_id}`,
+            type: 'weapon',
+            effects: [],
+            flags: { shadowrun5e: { embeddedItems } },
+            system: DataDefaults.baseSystemData('weapon'),
+        }) as any;
+        const actorSource = (items: any[] = [], _id = foundry.utils.randomID()) => ({
+            _id,
+            _stats: { systemVersion: '0.38.0' },
+            name: `Actor ${_id}`,
+            type: 'character',
+            items,
+            effects: [],
+            system: DataDefaults.baseSystemData('character'),
+        }) as any;
+
+        /** Old documents that any step converts are marked to be saved. */
+        const pendingItem = () => {
+            const source = itemSource();
+            source._stats.systemVersion = '0.37.0';
+            return source;
+        };
+        const collection = (documents: any[] = []) => Object.assign(
+            new foundry.utils.Collection(documents.map(document => [document.id, document])),
+            { _source: documents.map(document => document._source) },
+        );
+        const world = ({ items = [], actors = [], scenes = [] }: { items?: any[], actors?: any[], scenes?: any[] }) =>
+            ({ items: collection(items), actors: collection(actors), combats: collection(), scenes: collection(scenes) }) as any;
+
+        /** Run the world migration for some documents only, without writing them. */
+        const saveWorld = async (collections: any, write: (data: any[]) => void = () => {}) => {
+            const classes = [SR5Item, SR5Actor, CONFIG.Token.documentClass] as any[];
+            const saved: string[] = [];
+            for (const cls of classes) {
+                Object.defineProperty(cls, 'updateDocuments', {
+                    configurable: true,
+                    writable: true,
+                    // oxlint-disable-next-line typescript/require-await -- Stands in for a Promise based API.
+                    value: async (data: any[]) => {
+                        write(data);
+                        saved.push(...data.map(document => document._id as string));
+                        return [];
+                    },
+                });
+            }
+            try {
+                return { ...await Migrator['updateWorldDocuments'](collections), ids: saved };
+            } finally {
+                for (const cls of classes) delete cls.updateDocuments;
+                Migrator['progressbar']?.remove();
+                Migrator['progressbar'] = null;
+            }
+        };
+
+        const finish = async (result: { failed: string[]; saved: boolean }) => {
+            const written: unknown[] = [];
+            const pending = Migrator['pendingMigrationCount'];
+            Object.defineProperty(game.settings, 'set', {
+                configurable: true,
+                writable: true,
+                // oxlint-disable-next-line typescript/require-await -- Stands in for a Promise based API.
+                value: async (...args: unknown[]) => { written.push(args); },
+            });
+            try {
+                return { finished: await Migrator['finishMigration'](result), written };
+            } finally {
+                delete (game.settings as any).set;
+                Migrator['pendingMigrationCount'] = pending;
+            }
+        };
+
+        it('reports a failed step and does not mark the document to be saved', () => {
+            const source = itemSource(failingId());
+
+            Migrator.migrate('Item', source);
+
+            assert.lengthOf(errors, 1);
+            assert.include(String(errors[0][0]), '0.38.1');
+            assert.notStrictEqual(source._stats.systemVersion, Migrator['_migrationMark']);
+        });
+
+        it('treats a failing check for a step like a failing step', () => {
+            const source = itemSource(failingId());
+            step.handlesItem = () => { throw new Error('Quench check failure'); };
+
+            try {
+                Migrator.migrate('Item', source);
+            } finally {
+                delete (step as any).handlesItem;
+            }
+
+            assert.lengthOf(errors, 1);
+            assert.notStrictEqual(source._stats.systemVersion, Migrator['_migrationMark']);
+            assert.isTrue(Migrator['hasFailedMigration'](source));
+        });
+
+        it('does not convert a failed document again in the same session', () => {
+            const source = itemSource(failingId());
+            Migrator.migrate('Item', source);
+            const converted = foundry.utils.deepClone(source);
+
+            assert.isFalse(Migrator.migrate('Item', source));
+            assert.deepEqual(source, converted);
+        });
+
+        it('retries the step the next time the saved data is loaded', () => {
+            const saved = itemSource(failingId());
+            Migrator.migrate('Item', foundry.utils.deepClone(saved));
+
+            broken = false;
+            assert.isTrue(Migrator.migrate('Item', saved));
+
+            assert.strictEqual(saved.system.description.value, 'retried');
+            assert.strictEqual(saved._stats.systemVersion, Migrator['_migrationMark']);
+        });
+
+        it('leaves failed documents unsaved and names them', async () => {
+            const converted = SR5Item.fromSource(pendingItem()) as SR5Item;
+            const failed = SR5Item.fromSource(itemSource(failingId())) as SR5Item;
+            const nested = SR5Item.fromSource(itemSource(undefined, [itemSource(failingId())])) as SR5Item;
+
+            const result = await saveWorld(world({ items: [converted, failed, nested] }));
+
+            assert.deepEqual(result.ids, [converted.id]);
+            assert.lengthOf(result.failed, 2);
+            assert.include(result.failed[0], failed.name);
+            assert.include(result.failed[1], nested.name);
+        });
+
+        it('leaves an actor with a failed item unsaved', async () => {
+            const sibling = pendingItem();
+            const actor = SR5Actor.fromSource(actorSource([sibling, itemSource(failingId())])) as SR5Actor;
+
+            const result = await saveWorld(world({ actors: [actor] }));
+
+            assert.isEmpty(result.ids);
+            assert.lengthOf(result.failed, 1);
+            assert.include(result.failed[0], actor.name);
+        });
+
+        it('leaves a token with a failed item in its actor changes unsaved', async () => {
+            const token = (delta: any) => ({ _id: foundry.utils.randomID(), name: 'Token', actorLink: false, actorId: foundry.utils.randomID(), delta });
+            const failed = token({ items: [itemSource(failingId())] });
+            const other = token({ items: [] });
+            const scene = new Scene({ _id: foundry.utils.randomID(), name: 'Scene', tokens: [failed, other] } as any);
+            assert.isNotEmpty(errors, 'the failure is known before the token actor is created');
+
+            const result = await saveWorld(world({ scenes: [scene] }));
+
+            assert.deepEqual(result.ids, [other._id]);
+            assert.lengthOf(result.failed, 1);
+        });
+
+        it('reports documents that could not be saved', async () => {
+            const item = SR5Item.fromSource(pendingItem()) as SR5Item;
+
+            const result = await saveWorld(world({ items: [item] }), () => { throw new Error('Quench save failure'); });
+
+            assert.isFalse(result.saved);
+            assert.isEmpty(result.failed);
+        });
+
+        it('keeps the old world version until everything is migrated and saved', async () => {
+            const failed = await finish({ failed: ['Item'], saved: true });
+            assert.isFalse(failed.finished);
+            assert.isEmpty(failed.written);
+
+            const unsaved = await finish({ failed: [], saved: false });
+            assert.isFalse(unsaved.finished);
+            assert.isEmpty(unsaved.written);
+
+            const done = await finish({ failed: [], saved: true });
+            assert.isTrue(done.finished);
+            assert.deepEqual(done.written, [[game.system.id, 'systemMigrationVersion', Migrator.migrationVersion]]);
+        });
+
+        it('shows the failed documents to the GM', async () => {
+            const { DialogV2 } = foundry.applications.api;
+            const find = () => [...foundry.applications.instances.values()]
+                .find(app => app instanceof DialogV2 && app.title === game.i18n.localize('SR5.MIGRATION.IncompleteTitle'));
+
+            const closed = Migrator['showIncompleteMigration']({ failed: ['Item: <b>Knife</b>'], saved: false });
+            for (let tries = 0; !find()?.rendered && tries < 50; tries++) await new Promise(resolve => { setTimeout(resolve, 20); });
+
+            const dialog = find()!;
+            const text = dialog.element.textContent;
+            await dialog.close();
+            await closed;
+
+            assert.include(text, 'Item: <b>Knife</b>');
+            assert.include(text, game.i18n.localize('SR5.MIGRATION.IncompleteDocuments'));
+            assert.include(text, game.i18n.format('SR5.MIGRATION.IncompleteCount', { count: 1 }));
+            assert.include(text, game.i18n.localize('SR5.MIGRATION.IncompleteSave'));
+            assert.notInclude(text, 'SR5.MIGRATION');
+        });
+
+        it('shows the progress and the completion in the chosen language', async () => {
+            const migrator = Migrator as any;
+            const messages: string[] = [];
+            const sleep = async () => new Promise(resolve => { setTimeout(resolve, 20); });
+            const stubs = [
+                [migrator, 'updateWorldDocuments', async () => ({ failed: [], saved: true })],
+                [migrator, 'finishMigration', async () => true],
+                [migrator, 'progressbar', null],
+                [migrator, 'completedMigrations', 0],
+                [migrator, 'totalMigrations', 2],
+                [ui.notifications, 'info', (message: string) => {
+                    messages.push(message);
+                    return { update: (data: { message: string }) => messages.push(data.message), remove: () => {} };
+                }],
+            ] as const;
+            const originals = stubs.map(([object, key]) => Object.getOwnPropertyDescriptor(object, key));
+            const title = game.i18n.localize('SR5.MIGRATION.SuccessHeader');
+            const find = () => [...foundry.applications.instances.values()]
+                .find(app => app instanceof foundry.applications.api.DialogV2 && app.title === title) as any;
+
+            let text = '';
+            try {
+                for (const [object, key, value] of stubs)
+                    Object.defineProperty(object, key, { value, configurable: true, writable: true });
+
+                migrator.updateProgressbar();
+                const closed = migrator.updateAllMigratableDocuments();
+                for (let tries = 0; !find()?.rendered && tries < 50; tries++) await sleep();
+
+                text = find().element.textContent;
+                find().element.querySelector('button[data-action="ok"]').click();
+                await closed;
+            } finally {
+                stubs.forEach(([object, key], index) => {
+                    const original = originals[index];
+                    if (original) Object.defineProperty(object, key, original);
+                    else delete (object as any)[key];
+                });
+            }
+
+            assert.include(messages, game.i18n.format('SR5.MIGRATION.Progress', { done: 1, total: 2 }));
+            assert.include(messages, game.i18n.localize('SR5.MIGRATION.Migrated'));
+            const duration = new Intl.NumberFormat(game.i18n.lang, { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(0);
+            assert.include(text, game.i18n.format('SR5.MIGRATION.Duration', { duration }));
+            assert.notInclude(text + messages.join(), 'SR5.MIGRATION');
+        });
+
+        it('reports documents that fail again on the next start', () => {
+            const migrator = Migrator as any;
+            const { pendingMigrationCount } = migrator;
+            const reports: unknown[] = [];
+            const world = [
+                [migrator, 'getFailedDocuments', () => ['Item: Knife']],
+                [migrator, 'showIncompleteMigration', (result: unknown) => { reports.push(result); }],
+                [game.settings, 'get', () => '0.38.0'],
+            ] as const;
+            const originals = world.map(([target, key]) => Object.getOwnPropertyDescriptor(target, key));
+
+            for (const [target, key, value] of world) Object.defineProperty(target, key, { value, configurable: true, writable: true });
+            migrator.pendingMigrationCount = 0;
+            try {
+                Migrator.BeginMigration();
+            } finally {
+                migrator.pendingMigrationCount = pendingMigrationCount;
+                world.forEach(([target, key], index) => {
+                    delete (target as any)[key];
+                    if (originals[index]) Object.defineProperty(target, key, originals[index]);
+                });
+            }
+
+            assert.deepEqual(reports, [{ failed: ['Item: Knife'], saved: true }]);
+        });
+
+        it('keeps the mark of a failed document out of its nested items', () => {
+            const effect = { _id: foundry.utils.randomID(), name: 'Effect', type: 'base', system: { changes: [] } };
+            const nested = { ...itemSource(failingId()), effects: [effect] };
+            const source = itemSource(undefined, [nested]);
+
+            Migrator.migrate('Item', source);
+
+            assert.isTrue(Migrator['hasFailedMigration'](source));
+            assert.strictEqual(nested._stats.systemVersion, Migrator.migrationVersion);
+        });
+
+        it('saves converted documents before updating several at once', async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                items: [{ name: 'Failed', type: 'weapon' }, { name: 'Converted', type: 'weapon' }] as any,
+            }, { skipDefaultSkills: true });
+            const mark = Migrator['_migrationMark'];
+            for (const item of actor.items) {
+                const version = item.name === 'Failed' ? `${mark}.0` : mark;
+                foundry.utils.setProperty(item, '_stats.systemVersion', version);
+                foundry.utils.setProperty(item, '_source._stats.systemVersion', version);
+                foundry.utils.setProperty(item, '_source.system.description.source', 'converted');
+            }
+
+            await actor.updateEmbeddedDocuments('Item', actor.items.map(item => ({
+                _id: item.id!,
+                system: { technology: { equipped: true } },
+            })));
+
+            const [saved] = await (SR5Actor as any).database.get(SR5Actor, { query: { _id: actor.id } });
+            for (const name of ['Failed', 'Converted']) {
+                const item = saved.items.getName(name);
+                assert.strictEqual(item.system.description.source, 'converted', name);
+                assert.isTrue(item.system.technology.equipped, name);
+            }
+        });
+
+        it('saves converted effects before updating several on an item', async () => {
+            const item = await factory.createItem({ type: 'weapon' });
+            const [effect] = await item.createEmbeddedDocuments('ActiveEffect', [{ name: 'Effect' }]) as any[];
+            foundry.utils.setProperty(effect, '_stats.systemVersion', Migrator['_migrationMark']);
+            foundry.utils.setProperty(effect, '_source._stats.systemVersion', Migrator['_migrationMark']);
+            foundry.utils.setProperty(effect, '_source.system.changes', [{ key: 'converted', value: '1', type: 'add' }]);
+
+            await item.updateEmbeddedDocuments('ActiveEffect', [{ _id: effect.id, disabled: true }]);
+
+            const [saved] = await (SR5Item as any).database.get(SR5Item, { query: { _id: item.id } });
+            const savedEffect = saved.effects.get(effect.id);
+            assert.strictEqual(savedEffect.system.changes[0]?.key, 'converted');
+            assert.isTrue(savedEffect.disabled);
+        });
+
+        it('saves an edited document as it was converted', async () => {
+            const item = await factory.createItem({ type: 'weapon' });
+            const actor = await factory.createActor({ type: 'character', items: [{ name: 'Knife', type: 'weapon' }] as any });
+            const mark = Migrator['_migrationMark'];
+            const failure = `${mark}.0`;
+            for (const [document, version] of [[item, failure], [actor, mark], [actor.items.contents[0], failure]] as const) {
+                foundry.utils.setProperty(document, '_stats.systemVersion', version);
+                foundry.utils.setProperty(document, '_source._stats.systemVersion', version);
+                foundry.utils.setProperty(document, '_source.system.description.source', 'converted');
+            }
+
+            await item.update({ name: 'Edited' });
+            await actor.update({ name: 'Edited' });
+
+            const load = async (cls: any, _id: string) => (await cls.database.get(cls, { query: { _id } }))[0];
+            const savedItem = await load(SR5Item, item.id);
+            const savedActor = await load(SR5Actor, actor.id);
+            const savedKnife = savedActor.items.contents[0];
+            assert.strictEqual(savedItem.name, 'Edited');
+            assert.strictEqual(savedItem.system.description.source, 'converted');
+            assert.strictEqual(savedKnife.system.description.source, 'converted');
+            for (const document of [savedItem, savedActor, savedKnife])
+                assert.strictEqual(document._source._stats.systemVersion, game.system.version);
+        });
     });
 
     describe('Version0_37_9 skill group cleanup', () => {

@@ -54,6 +54,10 @@ export class Version0_36_0 extends VersionMigration {
 
             if (baseDice == null) continue;
 
+            // Only this version stores a constant, so without legacy modifiers the mode is already converted.
+            const hasLegacyModifiers = hasProperty(system, `modifiers.${constantKey}`) || hasProperty(system, `modifiers.${diceKey}`);
+            if (!hasLegacyModifiers && hasProperty(system, `${modePath}.constant`)) continue;
+
             const diceModifier = Number(getProperty(system, `modifiers.${diceKey}`) ?? 0);
             const constantModifier = Number(getProperty(system, `modifiers.${constantKey}`) ?? 0);
 
@@ -124,8 +128,10 @@ export class Version0_36_0 extends VersionMigration {
 
         const system = actor.system;
         if (!system || typeof system !== 'object') return;
-        setProperty(system, 'attributes.level.base', getProperty(system, 'level'));
-        delete system.level;
+        if ('level' in system) {
+            setProperty(system, 'attributes.level.base', system.level);
+            delete system.level;
+        }
 
         const spriteType = typeof system.spriteType === 'string' ? system.spriteType : '';
         const profile = PRESET_SPRITE_PROFILES[spriteType];

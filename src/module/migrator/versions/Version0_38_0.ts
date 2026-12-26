@@ -2,7 +2,7 @@ import { ItemAvailabilityFlow } from '@/module/item/flows/ItemAvailabilityFlow';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { VersionMigration } from '../VersionMigration';
 
-const { randomID } = foundry.utils;
+const { getType, randomID } = foundry.utils;
 
 /** Migrate data changes from every branch that ships in 0.38.0. */
 export class Version0_38_0 extends VersionMigration {
@@ -41,8 +41,11 @@ export class Version0_38_0 extends VersionMigration {
         const cost = Number(technology.cost ?? 0) || 0;
         const availability = String(technology.availability ?? '');
 
-        technology.cost = { base: cost, value: cost, changes: [] };
-        technology.availability = { ...ItemAvailabilityFlow.parseAvailabilityString(availability), changes: [] };
+        // Objects are already converted.
+        if (getType(technology.cost) !== 'Object')
+            technology.cost = { base: cost, value: cost, changes: [] };
+        if (getType(technology.availability) !== 'Object')
+            technology.availability = { ...ItemAvailabilityFlow.parseAvailabilityString(availability), changes: [] };
 
         if (!calculated) return;
 

@@ -1,7 +1,7 @@
 import { SR } from "@/module/constants";
 import { VersionMigration } from "../VersionMigration";
 
-const { hasProperty, setProperty, getProperty } = foundry.utils;
+const { hasProperty, setProperty, getProperty, getType } = foundry.utils;
 
 /**
  * Migrate initiative to have a blitz field, and vehicle stats to have off-road acceleration.
@@ -59,10 +59,12 @@ export class Version0_34_0 extends VersionMigration {
         if ((item.type === 'bioware' || item.type === 'cyberware') && item.system !== undefined) {
             const oldCapacity = getProperty(item.system, 'capacity');
 
-            // Remove the legacy numeric "capacity" before setting the new object structure,
-            // otherwise code that checks `in` will fail on a number.
-            delete item.system.capacity;
-            setProperty(item.system, 'capacity.total', oldCapacity);
+            if (getType(oldCapacity) !== 'Object') {
+                // Remove the legacy numeric "capacity" before setting the new object structure,
+                // otherwise code that checks `in` will fail on a number.
+                delete item.system.capacity;
+                setProperty(item.system, 'capacity.total', oldCapacity);
+            }
         }
     }
 
