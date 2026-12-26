@@ -2,6 +2,7 @@ import {ModifiableValue} from "../mods/ModifiableValue";
 import {CombatRules} from "../rules/CombatRules";
 import {MeleeRules} from "../rules/MeleeRules";
 import {MeleeAttackData} from "./MeleeAttackTest";
+import {RangedAttackTestData} from "./RangedAttackTest";
 import {TestCreator} from "./TestCreator";
 import {DefenseTest, DefenseTestData} from "./DefenseTest";
 import ModifierTypes = Shadowrun.ModifierTypes;
@@ -9,7 +10,8 @@ import { Translation } from '../utils/strings';
 import { ActiveDefenseRules } from "../rules/ActiveDefenseRules";
 import { DeepPartial } from "fvtt-types/utils";
 import { TestOptions } from "./SuccessTest";
-import { MinimalActionType } from "../types/item/Action";
+import { SR5Item } from "../item/SR5Item";
+import { MinimalActionType, OpposedTestType } from "../types/item/Action";
 import { CombatSpellRules } from "../rules/CombatSpellRules";
 import { SpellCastingTestData } from "./SpellCastingTest";
 import { AlchemyRules } from "../rules/AlchemyRules";
@@ -56,6 +58,7 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
 
     override prepareBaseValues() {
         super.prepareBaseValues();
+        this.applyActiveDefenseLimit();
 
         // Keep the defense link in the chain so damage can continue to its resistance test, but
         // don't permit dodge dice.
@@ -75,6 +78,22 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
 
     static override _getDefaultTestAction(): DeepPartial<MinimalActionType> {
         return { attribute: 'reaction', attribute2: 'intuition' };
+    }
+
+    /**
+     * Should the attributes and skill configured on the attack be used to defend against it?
+     *
+     * Indirect combat spells are always dodged. Their configuration can still hold how to resist the spell
+     * from when it was a direct or non-combat spell.
+     */
+    static _usesConfiguredDefense(attackItem?: SR5Item): boolean {
+        const spell = attackItem?.asType('spell', 'preparation')?.system;
+        return !(spell?.category === 'combat' && spell.combat.type === 'indirect');
+    }
+
+    static override _getConfiguredOpposedAction(opposed: OpposedTestType, attackItem?: SR5Item): DeepPartial<MinimalActionType> {
+        if (this._usesConfiguredDefense(attackItem)) return opposed;
+        return { ...opposed, skill: '', attribute: '', attribute2: '', armor: false };
     }
 
     override get testCategories(): Shadowrun.ActionCategories[] {
@@ -167,6 +186,20 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
         ModifiableValue.setUnique(this.data.pool, 'SR5.ActiveDefense', defense.value);
     }
 
+    /**
+     * Defending without a skill has no limit, so it depends on the active defense selected.
+     */
+    applyActiveDefenseLimit() {
+        const limit = this.actor?.getLimit('physical');
+        if (!limit) return;
+
+        const defense = this.data.activeDefenses[this.data.activeDefense];
+        ModifiableValue.setUnique(
+            this.data.limit, limit.label, defense?.limit === 'physical' ? limit.value : 0,
+            { priority: ModifiableValue.Priority.BASE }
+        );
+    }
+
     applyPoolMeleeReachModifier() {
         if (!this.data.isMeleeAttack) return;
 
@@ -180,7 +213,9 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
         if (!this.against.item) return;
         if (!this.against.item.isRangedWeapon()) return;
 
-        const fireMode = this.against.item.getLastFireMode();
+        // The weapon can have been fired in another mode since. Only attacks saved without a mode depend on it.
+        const attackFireMode = (this.against.data as Partial<RangedAttackTestData>).fireMode;
+        const fireMode = attackFireMode?.label ? attackFireMode : this.against.item.getLastFireMode();
 
         if (!fireMode.defense) return;
 

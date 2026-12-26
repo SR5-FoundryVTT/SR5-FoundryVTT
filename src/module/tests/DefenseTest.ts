@@ -15,7 +15,7 @@ export interface DefenseTestData extends OpposedTestData {
     modifiedDamage: DamageType
     // Dialog input for active defense modifier
     activeDefense: string
-    activeDefenses: Record<string, { label: Translation, value: number|undefined, initMod: number, weapon?: string, disabled?: boolean }>
+    activeDefenses: Record<string, { label: Translation, value: number|undefined, initMod: number, weapon?: string, limit?: 'physical', disabled?: boolean }>
 
     // Should this defense test cause an initiative modifier to be applied, use this value
     // It's also used for display in chat.
@@ -57,6 +57,12 @@ export class DefenseTest<T extends DefenseTestData = DefenseTestData> extends Op
         return ['defense'];
     }
     
+    override prepareBaseValues() {
+        // The active defense can have been deselected. Restored tests don't prepare again and keep their cost.
+        this.data.iniMod = undefined;
+        super.prepareBaseValues();
+    }
+
     override calculateBaseValues() {
         super.calculateBaseValues();
         this.applyIniModFromActiveDefense();
