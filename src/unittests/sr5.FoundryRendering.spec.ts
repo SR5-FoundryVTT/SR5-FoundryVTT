@@ -75,4 +75,23 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
             assert.notInclude(messages[0], 'SR5.');
         });
     });
+
+    describe('tours', () => {
+        it('finds an element for every step of the Condition Monitor tour', async () => {
+            const tour = [...game.tours].find(tour => tour.id === 'ConditionMonitor') as any;
+            assert.exists(tour);
+
+            const config = await foundry.utils.fetchJsonWithTimeout('systems/shadowrun5e/dist/tours/ConditionMonitor.json') as any;
+            await tour._preStep();
+            try {
+                const missing = config.steps.map(step => step.selector).filter(selector => !tour._getTargetElement(selector));
+                assert.isNotEmpty(config.steps);
+                assert.deepEqual(missing, []);
+            } finally {
+                // The skill filter runs delayed after a render and needs the sheet to be open.
+                await new Promise(resolve => setTimeout(resolve, 400));
+                await tour.actor?.sheet?.close();
+            }
+        });
+    });
 };

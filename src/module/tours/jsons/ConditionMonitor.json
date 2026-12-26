@@ -7,7 +7,7 @@
     "steps": [
       {
         "id": "General",
-        "selector": "#tracks",
+        "selector": ".condition-monitors",
         "title": "SR5.Tours.ConditionMonitor.GeneralTitle",
         "content": "SR5.Tours.ConditionMonitor.GeneralContent"
       },
@@ -19,13 +19,13 @@
       },
       {
         "id": "ApplyDamage",
-        "selector": "#tracks",
+        "selector": ".condition-monitors",
         "title": "SR5.Tours.ConditionMonitor.ApplyDamageTitle",
         "content": "SR5.Tours.ConditionMonitor.ApplyDamageContent"
       },
       {
         "id": "Recovery",
-        "selector": "#stun",
+        "selector": ".condition-monitors [data-id='stun'] .icon-container",
         "title": "SR5.Tours.ConditionMonitor.RecoveryTitle",
         "content": "SR5.Tours.ConditionMonitor.RecoveryContent"
       }
