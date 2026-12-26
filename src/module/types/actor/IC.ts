@@ -61,5 +61,3 @@ export class IC extends ActorBase<ReturnType<typeof ICData>> {
     }
     static override LOCALIZATION_PREFIXES = ["SR5.IC", "SR5.Actor"];
 }
-
-console.log("ICData", ICData(), new IC());

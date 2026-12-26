@@ -73,7 +73,6 @@ export class NuyenManager extends HandlebarsApplicationMixin(ApplicationV2)<Nuye
     ) {
         this.element.querySelector<HTMLInputElement>('[name="incoming-nuyen"]')
             ?.addEventListener('change', (event: Event) => {
-                console.log(event);
                 this.nuyenModifier = Number((event.target as HTMLInputElement | null)?.value ?? 0);
                 void this.render();
             }

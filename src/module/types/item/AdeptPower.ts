@@ -25,5 +25,3 @@ export class AdeptPower extends ItemBase<ReturnType<typeof AdeptPowerData>> {
     }
     static override LOCALIZATION_PREFIXES = ["SR5.AdeptPower", "SR5.Armor", "SR5.Item"];
 }
-
-console.log("AdeptPowerData", AdeptPowerData(), new AdeptPower());

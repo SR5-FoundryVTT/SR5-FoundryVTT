@@ -681,7 +681,6 @@ ___________________
     static renderActorDirectory(app: foundry.applications.sidebar.tabs.ActorDirectory, html: HTMLElement) {
         if (!game.user?.can("ACTOR_CREATE"))
             return;
-
         // A render of single parts keeps the header, along with the button added before.
         if (html.querySelector('.header-actions .sr5.import-button')) return;
 
@@ -719,7 +718,7 @@ ___________________
      */
     static registerSocketListeners() {
         if (!game.socket || !game.user) return;
-        console.log('Registering Shadowrun5e system socket messages...');
+        console.debug('Shadowrun 5e | Registering system socket messages');
         const hooks = {
             [FLAGS.DoCombatFunction]: [SR5Combat._handleSocketMessage.bind(SR5Combat)],
             [FLAGS.DoCombatantFunction]: [SR5Combatant._handleCombatantSocketMessage.bind(SR5Combatant)],
@@ -732,13 +731,13 @@ ___________________
         } as const;
 
         game.socket.on(SYSTEM_SOCKET, async (message: Shadowrun.SocketMessageData, senderId?: string) => {
-            console.log('Shadowrun 5e | Received system socket message.', message);
+            console.debug('Shadowrun 5e | Received system socket message.', message);
 
             const handlers = hooks[message.type] as typeof hooks[keyof typeof hooks] | undefined;
             if (!handlers?.length) return console.warn('Shadowrun 5e | System socket message has no registered handler!', message);
             // In case of targeted socket message only execute with target user (intended for GM usage)
             if (message.userId && game.user?.id !== message.userId) return;
-            if (message.userId && game.user?.id) console.log('Shadowrun 5e | GM is handling system socket message');
+            if (message.userId && game.user?.id) console.debug('Shadowrun 5e | GM is handling system socket message');
 
             for (const handler of handlers) {
                 console.debug(`Shadowrun 5e | Handover system socket message to handler: ${handler.name}`);

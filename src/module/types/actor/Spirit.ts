@@ -84,5 +84,3 @@ export class Spirit extends ActorBase<ReturnType<typeof SpiritData>> {
     }
     static override LOCALIZATION_PREFIXES = ["SR5.Spirit", "SR5.Actor"];
 }
-
-console.log("SpiritData", SpiritData(), new Spirit());
