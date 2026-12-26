@@ -7,6 +7,7 @@ import { ImportHelper as IH } from "@/module/apps/itemImport/helper/ImportHelper
 import { AccessoryParser } from "./AccessoryParser";
 import { ClipParser } from "./ClipParser";
 import { RangeType } from "@/module/types/item/Weapon";
+import { SkillNamingFlow } from "@/module/flows/SkillNamingFlow";
 import { Constants } from "@/module/apps/itemImport/importer/Constants";
 
 type DamageElement = DamageType['element']['base'];
@@ -205,10 +206,10 @@ export class WeaponParser extends Parser<'weapon'> {
         // Transform Chummer skill naming schema to shadowrun5e naming schema.
         // NOTE: chummerWeapon.skill CAN be null. Don't rely on it.
         if (itemData.skill) {
-            action.skill = itemData.skill.toLowerCase().replace(/\s/g, '_');
+            action.skill = SkillNamingFlow.nameToKey(itemData.skill);
         // Instead of direct skill, rely on a category mapping by the rules.
         } else if (itemData.category_english?.toLowerCase().includes('exotic')) {
-            action.skill = itemData.category_english.toLowerCase().replace(/\s/g, '_');
+            action.skill = itemData.category_english.toLowerCase().includes('melee') ? 'exotic_melee_weapon' : 'exotic_ranged_weapon';
         } else if (itemData.category_english?.toLowerCase().includes('laser weapons')) {
             action.skill = 'exotic_ranged_weapon';
         }
