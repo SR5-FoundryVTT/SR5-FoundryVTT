@@ -58,6 +58,13 @@ export const Migrators = (context: QuenchBatchContext) => {
     describe('Migration steps', () => {
         const DocumentNames = ['Actor', 'Item', 'ActiveEffect', 'Combat', 'Combatant'] as const;
 
+        it('lists the steps in ascending version order, without duplicates', () => {
+            const versions = (Migrator['s_Versions'] as readonly VersionMigration[]).map(step => step.TargetVersion);
+
+            for (let i = 1; i < versions.length; i++)
+                assert.equal(Migrator.compareVersion(versions[i], versions[i - 1]), 1, `${versions[i]} after ${versions[i - 1]}`);
+        });
+
         for (const migrator of Migrator['s_Versions'] as readonly VersionMigration[]) {
             for (const type of DocumentNames.filter(type => migrator['migrates'][type])) {
                 it(`gives the same ${type} when ${migrator.TargetVersion} runs twice`, () => {
