@@ -90,6 +90,8 @@ export class CharacterImporter {
 
         const actor = (await SR5Actor.create(character))! as SR5Actor<'character'>;
 
+        await this.fixReputation(actor, chummerCharacter);
+
         await this.fixAttributes(actor, chummerCharacter);
 
         let createdVehicles: SR5Actor<'vehicle'>[] = [];
@@ -135,9 +137,10 @@ export class CharacterImporter {
             system.metatype = chummerChar.metatype_english.toLowerCase() as typeof system.metatype;
         }
 
-        system.street_cred = Number(chummerChar.calculatedstreetcred) || 0;
-        system.notoriety = Number(chummerChar.calculatednotoriety) || 0;
-        system.public_awareness = Number(chummerChar.calculatedpublicawareness) || 0;
+        // The totals also hold what the qualities add, see fixReputation.
+        system.street_cred = Number(chummerChar.totalstreetcred) || 0;
+        system.notoriety = Number(chummerChar.totalnotoriety) || 0;
+        system.public_awareness = Number(chummerChar.totalpublicawareness) || 0;
         system.karma.value = Number(chummerChar.karma) || 0;
         system.karma.max = Number(chummerChar.totalkarma) || 0;
         system.nuyen = parseInt(chummerChar.nuyen.replace(/[,.]/g, ''));
@@ -197,6 +200,26 @@ export class CharacterImporter {
 
             system.attributes[attName].base = parseInt(att.base);
         }
+    }
+
+    /**
+     * Take what the imported items add to the reputation out of its stored values, so the character ends up with
+     * Chummer's totals.
+     */
+    private static async fixReputation(actor: SR5Actor<'character'>, chummerChar: ActorSchema) {
+        const totals = {
+            street_cred: Number(chummerChar.totalstreetcred) || 0,
+            notoriety: Number(chummerChar.totalnotoriety) || 0,
+            public_awareness: Number(chummerChar.totalpublicawareness) || 0,
+        };
+
+        const system: Partial<typeof totals> = {};
+        for (const key of ['street_cred', 'notoriety', 'public_awareness'] as const) {
+            const excess = actor.system[key] - totals[key];
+            if (excess !== 0) system[key] = actor.system._source[key] - excess;
+        }
+
+        if (!foundry.utils.isEmpty(system)) await actor.update({ system });
     }
 
     private static async fixAttributes(actor: SR5Actor, chummerChar: ActorSchema) {
