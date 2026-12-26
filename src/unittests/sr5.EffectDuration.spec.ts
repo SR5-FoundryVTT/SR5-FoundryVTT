@@ -514,4 +514,29 @@ export const shadowrunEffectDuration = (context: QuenchBatchContext) => {
             assert.isBelow(endIndex, startIndex, 'sr5ActionPhaseEnd must fire before the next sr5ActionPhaseStart');
         });
     });
+
+    describe('Item effects given a duration after creation', () => {
+        const addDuration = async (owned: boolean, applyTo = 'actor') => {
+            const data = { type: 'quality' as const, name: '#QuenchDuration' };
+            const item = owned
+                ? (await (await factory.createActor({ type: 'character' })).createEmbeddedDocuments('Item', [data]))[0]
+                : await factory.createItem({ type: 'quality' });
+            const [effect] = await item.createEmbeddedDocuments('ActiveEffect', [{
+                name: '#QuenchDuration',
+                system: { targets: [{ id: 'target', name: 'Target', applyTo }] },
+            }] as any) as SR5ActiveEffect[];
+            await effect.update({ duration: { value: 60, units: 'seconds' } });
+            return effect;
+        };
+
+        it('starts the clock on an owned item', async () => {
+            const effect = await addDuration(true);
+            assert.strictEqual(effect.start?.time, game.time.worldTime);
+        });
+
+        it('leaves an item without an owner and a target template alone', async () => {
+            assert.notExists((await addDuration(false)).start);
+            assert.notExists((await addDuration(true, 'targeted_actor')).start);
+        });
+    });
 };

@@ -253,11 +253,11 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * NOTE: FoundryVTT applyActiveEffects will check for disabled effects.
      */
     override *allApplicableEffects() {
-        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['actor', 'targeted_actor'] })) {
+        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['actor', 'targeted_actor'], includeInactive: true })) {
             yield effect;
         }
 
-        for (const effect of allApplicableItemsEffects(this, { applyTo: ['actor'] })) {
+        for (const effect of allApplicableItemsEffects(this, { applyTo: ['actor'], includeInactive: true })) {
             yield effect;
         }
     }

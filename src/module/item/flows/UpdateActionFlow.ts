@@ -57,8 +57,9 @@ export const UpdateActionFlow = {
      * @param changeData The _update changes given by the event
      * @param item The item as context of what's being changed.
      */
-    onSkillUpdateAlterAttribute2(changeData: Item.UpdateData, _item: SR5Item) {
-        if (!foundry.utils.getProperty(changeData, 'system.action.skill')) return;
+    onSkillUpdateAlterAttribute2(changeData: Item.UpdateData, item: SR5Item) {
+        const skill = foundry.utils.getProperty(changeData, 'system.action.skill');
+        if (!skill || skill === item.getAction()?.skill) return;
 
         changeData['system.action.attribute2'] = '';
     },

@@ -269,11 +269,11 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
      * Nested items only change their parent while equipped.
      */
     private applyItemActiveEffects() {
-        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['item'] }))
+        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['item'], includeInactive: true }))
             this.applyEffectChanges(effect, effect.changesForApplyTo('item'));
 
         for (const item of this.items) {
-            for (const effect of allApplicableDocumentEffects(item, { applyTo: ['parent_item'] }))
+            for (const effect of allApplicableDocumentEffects(item, { applyTo: ['parent_item'], includeInactive: true }))
                 this.applyEffectChanges(effect, effect.changesForApplyTo('parent_item'), item.isEquipped());
         }
     }
@@ -565,7 +565,7 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         const available = ammo?.system.technology.quantity ?? max;
 
         // Validate ammunition and clip availability.
-        if (weapon.system.ammo.spare_clips.value === 0 && weapon.system.ammo.spare_clips.max > 0) {
+        if (!isPartial && weapon.system.ammo.spare_clips.value === 0 && weapon.system.ammo.spare_clips.max > 0) {
             // Should this ever be enforced, change info to warn.
             ui.notifications?.info('SR5.Warnings.CantReloadWithoutSpareClip', { localize: true });
         }
@@ -593,7 +593,8 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
             system: {
                 ammo: {
                     current: { value: current + reloaded },
-                    ...(weapon.system.ammo.spare_clips.max > 0 && {
+                    // Adding single rounds, or reloading a full weapon, takes no clip.
+                    ...(!isPartial && reloaded > 0 && weapon.system.ammo.spare_clips.max > 0 && {
                         spare_clips: { value: Math.max(0, weapon.system.ammo.spare_clips.value - 1) },
                     }),
                 },
@@ -1643,7 +1644,9 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         // differential approach of action test injection. (NOTE: Changing ownership of a document)
         if (options.diff && options.recursive) {
             // Change used action test implementation when necessary.
-            UpdateActionFlow.injectActionTestsIntoChangeData(this.type, changed, changed, this);
+            // Sheets submit every field, so only values that differ count as changes.
+            const differences = foundry.utils.diffObject(this.toObject(), foundry.utils.expandObject(changed));
+            UpdateActionFlow.injectActionTestsIntoChangeData(this.type, differences, changed, this);
             await UpdateActionFlow.onUpdateAlterActionData(changed, this);
             UpdateSkillFlow.injectSkillCategoryDefaults(changed, this);
         }

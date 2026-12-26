@@ -1,4 +1,5 @@
 import { SR5TestFactory } from "./utils";
+import { SINFlow } from "@/module/item/flows/SINFlow";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import type { SR5ItemSheet } from "@/module/item/SR5ItemSheet";
 
@@ -174,6 +175,56 @@ export const shadowrunSR5Item = (context: QuenchBatchContext) => {
                 await item.update({'name': 'Test'}, {recursive: true});
                 assert.equal(item.system.action.skill, ''); // Check if system data still exists
             });
+        });
+    });
+
+    describe('Editing a spell sheet', () => {
+        /** The sheet submits every field on each change, not only the edited one. */
+        const submit = async (item: any, change: Record<string, unknown>) => {
+            const system = foundry.utils.mergeObject(item.toObject().system, change, { inplace: false });
+            await item.update({ system });
+        };
+
+        it('keeps the chosen skill, attribute and opposed test', async () => {
+            const item = await factory.createItem({ type: 'spell', system: { category: 'combat', combat: { type: 'direct' } } });
+            // One field per submit, as on the sheet.
+            await submit(item, { action: { skill: 'ritual_spellcasting' } });
+            await submit(item, { action: { attribute: 'logic' } });
+            await submit(item, { action: { attribute2: 'body' } });
+            await submit(item, { action: { opposed: { test: 'OpposedTest' } } });
+            await submit(item, { drain: 2 });
+
+            assert.strictEqual(item.system.action!.skill, 'ritual_spellcasting');
+            assert.strictEqual(item.system.action!.attribute, 'logic');
+            assert.strictEqual(item.system.action!.attribute2, 'body');
+            assert.strictEqual(item.system.action!.opposed.test, 'OpposedTest');
+        });
+
+        it('still reconfigures the tests when the category or alchemical flag changes', async () => {
+            const item = await factory.createItem({ type: 'spell', system: { category: 'combat', combat: { type: 'direct' } } });
+
+            await submit(item, { category: 'detection' });
+            assert.notStrictEqual(item.system.action!.opposed.test, 'CombatSpellDefenseTest');
+
+            await submit(item, { alchemical: true });
+            assert.strictEqual(item.system.action!.skill, 'alchemy');
+        });
+    });
+
+    describe('SIN with a deleted network', () => {
+        it('still opens its sheet', async () => {
+            const grid = await factory.createItem({ type: 'grid' });
+            const host = await factory.createItem({ type: 'host' });
+            const sin = await factory.createItem({ type: 'sin', system: { networks: [host.uuid, grid.uuid] } });
+            await host.delete();
+            factory.items.splice(factory.items.indexOf(host), 1);
+
+            assert.deepEqual((await SINFlow.getNetworks(sin)).map(network => network.uuid), [grid.uuid]);
+
+            const sheet = sin.sheet as unknown as ItemSheetFixture;
+            await sheet.render({ force: true });
+            assert.exists(sheet.element);
+            await sheet.close();
         });
     });
 };

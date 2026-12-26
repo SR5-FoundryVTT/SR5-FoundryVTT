@@ -142,4 +142,34 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
             assert.strictEqual(ammo.system.technology?.quantity, 9);
         });
     });
+
+    describe('Spare clips on reload', () => {
+        const weaponWithSpareClip = async (current: number, clip_type: string) => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { agility: { base: 3 } } } });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'weapon',
+                system: { category: 'range', ammo: { clip_type, current: { value: current, max: 6 }, spare_clips: { value: 1, max: 1 } } },
+            }] as any) as SR5Item<'weapon'>[];
+            return weapon;
+        };
+
+        it('adding single rounds uses none', async () => {
+            const weapon = await weaponWithSpareClip(1, 'cylinder');
+            await weapon.reloadAmmo(true);
+            assert.strictEqual(weapon.system.ammo.current.value, 4);
+            assert.strictEqual(weapon.system.ammo.spare_clips.value, 1);
+        });
+
+        it('reloading a full weapon uses none', async () => {
+            const weapon = await weaponWithSpareClip(6, 'removable_clip');
+            await weapon.reloadAmmo(false);
+            assert.strictEqual(weapon.system.ammo.spare_clips.value, 1);
+        });
+
+        it('swapping the clip uses one, also from the partial reload button', async () => {
+            const weapon = await weaponWithSpareClip(1, 'removable_clip');
+            await weapon.reloadAmmo(true);
+            assert.strictEqual(weapon.system.ammo.spare_clips.value, 0);
+        });
+    });
 }
