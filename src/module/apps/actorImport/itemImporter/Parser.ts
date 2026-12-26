@@ -122,6 +122,17 @@ export abstract class Parser<T extends ItemSystems> {
         return itemData.category_english ?? '';
     }
 
+    /**
+     * Read an amount of nuyen as Chummer exports it, for example '5,000', '5.000' or '1 234,5'.
+     *
+     * The separators depend on the language of the export. Amounts have two decimals at most, so a
+     * separator before three digits separates thousands.
+     */
+    static parseNuyen(text: string | null | undefined): number {
+        const [, sign, whole, decimals] = /^(-?)([\d.,]*?)(?:[.,](\d{1,2}))?$/.exec((text ?? '').replace(/[^\d.,-]/g, '')) ?? [];
+        return Number(`${sign ?? ''}${whole?.replace(/\D/g, '') || 0}.${decimals ?? 0}`);
+    }
+
     protected parseImportFlags(item: BlankItem<T>, itemData: BaseType) {
         item.system.importFlags = {
             isFreshImport: true,

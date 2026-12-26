@@ -19,6 +19,7 @@ export type ImportOptionsType = Partial<{
     equipment: boolean;
     lifestyles: boolean;
     metamagics: boolean;
+    echoes: boolean;
     powers: boolean;
     qualities: boolean;
     rituals: boolean;
@@ -91,6 +92,7 @@ export class CharacterImporter {
         const actor = (await SR5Actor.create(character))! as SR5Actor<'character'>;
 
         await this.fixAttributes(actor, chummerCharacter);
+        await this.fixInitiative(actor, chummerCharacter);
 
         let createdVehicles: SR5Actor<'vehicle'>[] = [];
         if (importOptions.vehicles) {
@@ -223,10 +225,40 @@ export class CharacterImporter {
     }
 
     private static importInitiative(system: BlankCharacter['system'], chummerChar: ActorSchema) {
-        // Chummer fields store final initiative constants/dice, so import directly into initiative config fields.
-        system.initiative.meatspace.dice.base = Number(chummerChar.initdice) || 1;
+        // Meatspace initiative keeps its base values, as the imported items add their own bonuses.
+        // See fixInitiative for what no item provides.
         system.initiative.astral.dice.base = Number(chummerChar.astralinitdice) || 2;
-        system.initiative.matrix.dice.base = Number(chummerChar.matrixarinitdice) || 3;
-        system.initiative.meatspace.constant.base = Number(chummerChar.initbonus) || 0;
+        // Chummer's cold-sim dice don't include augmentations of the physical initiative.
+        system.initiative.matrix.dice.base = Number(chummerChar.matrixcoldinitdice) || 3;
+    }
+
+    /**
+     * Chummer's meatspace initiative dice and bonus are totals. Add what neither the base values
+     * nor the imported items account for, such as a critter's metatype bonus or an item without
+     * a compendium entry.
+     */
+    private static async fixInitiative(actor: SR5Actor<'character'>, chummerChar: ActorSchema) {
+        const { dice, constant } = actor.system.initiative.meatspace;
+        const { reaction, intuition } = actor.system.attributes;
+
+        // The constant also holds Reaction and Intuition, which Chummer's bonus leaves out.
+        const itemBonus = constant.value - reaction.value - intuition.value;
+
+        const chummerDice = Number(chummerChar.initdice) || dice.value;
+        // Chummer exports a penalty as 0, so keep a penalty from the items in that case.
+        const chummerBonus = Number(chummerChar.initbonus) || Math.min(itemBonus, 0);
+
+        const changes = [
+            { key: 'system.initiative.meatspace.dice', missing: chummerDice - dice.value },
+            { key: 'system.initiative.meatspace.constant', missing: chummerBonus - itemBonus },
+        ]
+            .filter(({ missing }) => missing !== 0)
+            .map(({ key, missing }) => ({ key, value: String(missing), type: 'add' }));
+        if (changes.length === 0) return;
+
+        await actor.createEmbeddedDocuments('ActiveEffect', [{
+            name: `Initiative Fixes on Import`,
+            system: { changes },
+        }]);
     }
 }

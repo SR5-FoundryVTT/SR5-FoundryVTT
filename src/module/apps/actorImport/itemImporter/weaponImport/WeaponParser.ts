@@ -305,7 +305,9 @@ export class WeaponParser extends Parser<'weapon'> {
         if (itemData.clips?.clip) {
             const clipsArray = IH.getArray(itemData.clips.clip);
             const currentClip = clipsArray.find(clip => clip.name === itemData.currentammo);
-            system.ammo.current.value = Number(currentClip?.count) || system.ammo.current.value;
+            // A clip can be loaded and empty.
+            if (currentClip)
+                system.ammo.current.value = Number(currentClip.count) || 0;
         }
 
         if (system.ammo.current.max) {

@@ -12,7 +12,7 @@ export class AmmoParser extends Parser<'ammo'> {
             system.ap = Number(itemData.weaponbonusap_english) || 0;
 
         if (itemData.weaponbonusdamage_english) {
-            system.damage = Number(itemData.weaponbonusdamage_english) || 0;
+            system.damage = Number(/^\s*([+-]?\d+)/.exec(itemData.weaponbonusdamage_english)?.[1]) || 0;
 
             if (itemData.weaponbonusdamage_english.includes('S'))
                 system.damageType = 'stun';
