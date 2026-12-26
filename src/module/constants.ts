@@ -41,6 +41,7 @@ export const FLAGS = {
     addNetworkController: 'addNetworkController',
     SetDataStorage: 'setDataStorage',
     UnsetDataStorage: 'unsetDataStorage',
+    UpdateDataStorage: 'updateDataStorage',
     TokenHealthBars: 'tokenHealthBars',
     Test: 'TestData',
     HideGMOnlyChatContent: 'HideGMOnlyChatContent',

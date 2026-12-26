@@ -16,9 +16,7 @@ export const OverwatchStorage = {
         if (isNaN(score)) return;
         if (!actor.uuid) return;
         const uuid = Helpers.uuidForStorage(actor.uuid);
-        const ow = OverwatchStorage.getStorage();
-        ow[uuid] = { score };
-        await DataStorage.set(OverwatchStorage.key, ow);
+        await DataStorage.set(`${OverwatchStorage.key}.${uuid}`, { score });
     },
 
     /**
@@ -37,9 +35,7 @@ export const OverwatchStorage = {
     async trackActor(actor: SR5Actor) {
         if (!actor.uuid) return;
         const uuid = Helpers.uuidForStorage(actor.uuid);
-        const ow = OverwatchStorage.getStorage();
-        ow[uuid] = { score: 0 };
-        return DataStorage.set(OverwatchStorage.key, ow);
+        return DataStorage.set(`${OverwatchStorage.key}.${uuid}`, { score: 0 });
     },
 
     /**
@@ -48,9 +44,7 @@ export const OverwatchStorage = {
     async untrackActor(actor: SR5Actor) {
         if (!actor.uuid) return;
         const uuid = Helpers.uuidForStorage(actor.uuid);
-        const ow = OverwatchStorage.getStorage();
-        delete ow[uuid];
-        return DataStorage.set(OverwatchStorage.key, ow);
+        return DataStorage.unset(`${OverwatchStorage.key}.${uuid}`);
     },
 
     /**
@@ -61,18 +55,15 @@ export const OverwatchStorage = {
         const uuids = Object.keys(ow).map(uuid => Helpers.uuidFromStorage(uuid));
         const documents = uuids.map(uuid => ({uuid, document: fromUuidSync(uuid)}));
         
-        // Remove any deleted actors.
-        const deletedActors = documents.filter(({document}) => document === null);
-        if (deletedActors.length > 0) {
-            deletedActors.forEach(({uuid}) => {
-                const uuidStorage = Helpers.uuidForStorage(uuid);
-                delete ow[uuidStorage];
-            });
+        // Remove any deleted actors, in one write and only where no socket round trip is needed.
+        const deletedActors = documents.filter(({document}) => !document);
+        if (deletedActors.length > 0 && game.user?.isGM) {
+            for (const {uuid} of deletedActors) delete ow[Helpers.uuidForStorage(uuid)];
             // Ignore promise, as this can be handled in background.
             void DataStorage.set(OverwatchStorage.key, ow);
         }
 
-        return documents.filter(document => document !== null).map(({document}) => document) as SR5Actor[];
+        return documents.filter(({document}) => document).map(({document}) => document) as SR5Actor[];
     },
 
     /**

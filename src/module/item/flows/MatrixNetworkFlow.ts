@@ -164,15 +164,23 @@ export class MatrixNetworkFlow {
     static async removeAllSlaves(master: SR5Item) {
         console.debug(`Shadowrun 5e | Removing all devices from network ${master.name}`);
 
+        // Check the stored entry, as it can be empty or only list devices that don't exist anymore.
+        if (!master.uuid || !NetworkStorage.getStorage()[Helpers.uuidForStorage(master.uuid)!]) return;
+
         const slaves = NetworkStorage.getSlaves(master);
-        // if we don't have any slaves, skip the next parts
-        if (slaves.length === 0) return;
         await NetworkStorage.removeSlaves(master);
+        // Without any device left, there are no sheets to update.
+        if (slaves.length === 0) return;
 
         // Since no document update occured, we have to trigger a update for cross session sheet re-render.
-        await master.update({system: {matrix: {updatedConnections: Date.now()}}});
-        for (const slave of slaves)
-            await slave.update({system: {matrix: {updatedConnections: Date.now()}}});
+        const updateData = { system: { matrix: { updatedConnections: Date.now() } } };
+        const documentsAsGM: {uuid: string, updateData: typeof updateData}[] = [];
+        for (const document of [master, ...slaves]) {
+            // Players can't update a device of someone else.
+            if (document.isOwner) await document.update(updateData);
+            else if (document.uuid) documentsAsGM.push({ uuid: document.uuid, updateData });
+        }
+        if (documentsAsGM.length) MatrixNetworkFlow._triggerUpdatesAsGM(documentsAsGM);
     }
 
     /**
@@ -231,9 +239,14 @@ export class MatrixNetworkFlow {
     static async handleOnDeleteDocument(document: SR5Actor | SR5Item) {
         console.debug(`Shadowrun 5e | Checking for network on deleted item ${document.name}`, document);
         // A deleted master must be removed from all its devices.
-        if (document instanceof SR5Item && document.canBeMaster) return MatrixNetworkFlow.removeAllSlaves(document);
-        // A deleted device must be removed from its master.
-        if (document.canBeMatrixIcon) return MatrixNetworkFlow.disconnectNetwork(document);
+        if (document instanceof SR5Item && document.canBeMaster) await MatrixNetworkFlow.removeAllSlaves(document);
+        // A deleted device must be removed from its master. A device can be both master and slave.
+        if (document.canBeMatrixIcon && MatrixNetworkFlow.isSlave(document)) {
+            // Don't use disconnectNetwork: a deleted document mustn't be updated or join its last grid again.
+            const master = MatrixNetworkFlow.getMaster(document);
+            await NetworkStorage.removeFromNetworks(document);
+            await MatrixNetworkFlow._triggerUpdateForNetworkConnectionChange(master, null);
+        }
     }
 
     static _currentUserCanModifyDevice(device: SR5Actor | SR5Item): boolean {

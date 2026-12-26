@@ -1,8 +1,10 @@
 import { SR5Actor } from '../actor/SR5Actor';
+import { FLAGS } from '../constants';
 import { DataStorage } from '../data/DataStorage';
 import { SR5Item } from '../item/SR5Item';
 import { MatrixRules } from '../rules/MatrixRules';
 import { MatrixMarksType } from '../types/template/Matrix';
+import { SocketMessage } from '../sockets';
 import { Helpers } from '@/module/helpers';
 
 /**
@@ -105,14 +107,9 @@ export const MarksStorage = {
         const uuidForStorage = Helpers.uuidForStorage(uuid);
         const marks = marksData.map(({uuid}) => uuid);
 
-        if (marks.length === 0) {
-            const storage = MarksStorage.getStorage();
-            delete storage[uuidForStorage];
-            await DataStorage.set(MarksStorage.key, storage);
-        } else {
-            const key = `${MarksStorage.key}.${uuidForStorage}`;
-            await DataStorage.set(key, marks);
-        }
+        const key = `${MarksStorage.key}.${uuidForStorage}`;
+        if (marks.length === 0) await DataStorage.unset(key);
+        else await DataStorage.set(key, marks);
 
         await MarksStorage.cleanupOrphanedRelations();
     },
@@ -139,36 +136,48 @@ export const MarksStorage = {
     async clearRelations(uuid: string) {
         const storage = MarksStorage.getStorage();
 
-        let changed = false;
+        const set: Record<string, string[]> = {};
+        const unset: string[] = [];
+        const placers: string[] = [];
+
         // Remove marks placed by.
         const uuidForStorage = Helpers.uuidForStorage(uuid);
-        if (storage[uuidForStorage]) {
-            changed = true;
-            delete storage[uuidForStorage];
-        }
+        if (storage[uuidForStorage]) unset.push(`${MarksStorage.key}.${uuidForStorage}`);
 
         // Remove marks placed on.
-        for (const [uuidForStorage, markRelations] of Object.entries(storage)) {
+        for (const [placer, markRelations] of Object.entries(storage)) {
             // if we don't include the id, skip this object
             if (!markRelations.includes(uuid)) continue;
-            changed = true;
+            placers.push(placer);
+
+            const key = `${MarksStorage.key}.${placer}`;
             const updatedRelations = markRelations.filter(markedUuid => markedUuid !== uuid);
-            if (updatedRelations.length === 0) {
-                delete storage[uuidForStorage];
-            } else {
-                storage[uuidForStorage] = updatedRelations;
-            }
-
-            // Update lokal marks placed on the main uuid.
-            const document = fromUuidSync(Helpers.uuidFromStorage(uuidForStorage)) as SR5Actor | SR5Item;
-            if (!document) continue;
-
-            await document.clearMark(uuid);
+            if (updatedRelations.length === 0) unset.push(key);
+            else set[key] = updatedRelations;
         }
 
-        if (changed) {
-            await DataStorage.set(MarksStorage.key, storage);
+        // Store before touching documents, as clearMark stores relations again and reads the storage.
+        await DataStorage.update({ set, unset });
+
+        // Update lokal marks placed on the main uuid.
+        for (const placer of placers) {
+            const actor = fromUuidSync(Helpers.uuidFromStorage(placer)) as SR5Actor;
+            if (!actor) continue;
+
+            if (actor.isOwner) await actor.clearMark(uuid);
+            else MarksStorage._clearMarkAsGM(actor, uuid);
         }
+    },
+
+    /**
+     * Have a GM remove a mark from a document the current user can't update.
+     */
+    _clearMarkAsGM(actor: SR5Actor, uuid: string) {
+        const marks = actor.marksData?.filter(mark => mark.uuid !== uuid);
+        if (!actor.uuid || !marks) return;
+
+        const updateData = { system: { matrix: { marks } } };
+        SocketMessage.emitForGM(FLAGS.UpdateDocumentsAsGM, [{ uuid: actor.uuid, updateData }]);
     },
 
     /**
