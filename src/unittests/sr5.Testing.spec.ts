@@ -900,6 +900,28 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             }
         });
 
+        it('keeps updating the dialog while the lodge rating is empty', async () => {
+            const ritual = await createRitual({ force: 1 });
+            const dialog = new TestDialog(ritual);
+
+            try {
+                await dialog.render({ force: true });
+                const input = (name: string) => dialog.element.querySelector<HTMLInputElement>(`input[name="test.data.${name}"]`)!;
+
+                await collectWarnings(() => {
+                    input('force').value = '2';
+                    dialog.applyFormData();
+                    input('force').value = '5';
+                    dialog.applyFormData();
+                });
+
+                assert.strictEqual(ritual.data.force, 5);
+                assert.isNull(ritual.data.lodge);
+            } finally {
+                await dialog.close();
+            }
+        });
+
         it('reduces Drain only for complete extra offerings', async () => {
             const drainFor = { 3: 6, 4: 6, 5: 6, 7: 6, 8: 5 };
             for (const [drams, drain] of Object.entries(drainFor)) {
