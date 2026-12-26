@@ -1660,7 +1660,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         if (!this.isType('vehicle')) return;
         // don't allow adding yourself
         if (uuid === this.uuid) {
-            ui.notifications?.warn('SR5.Notifications.VehicleCannotBeOwnDriver');
+            ui.notifications?.warn('SR5.Notifications.VehicleCannotBeOwnDriver', { localize: true });
             return;
         }
 

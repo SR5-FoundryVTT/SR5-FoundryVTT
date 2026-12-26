@@ -48,4 +48,31 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
             });
         }
     });
+
+    describe('warnings', () => {
+        const messages: string[] = [];
+        const capture = () => {
+            messages.length = 0;
+            const notify = (message: string, options?: { localize?: boolean }) => {
+                messages.push(options?.localize ? game.i18n.localize(message) : message);
+            };
+            patch(ui.notifications!, 'error', notify);
+            patch(ui.notifications!, 'warn', notify);
+        };
+
+        it('names the reason when a link-locked persona is rebooted', async () => {
+            capture();
+            await MatrixRebootFlow.rebootPersona({ isLinkLocked: true } as any);
+            assert.deepEqual(messages, [game.i18n.localize('SR5.Errors.LinkLockedReboot')]);
+            assert.notInclude(messages[0], 'SR5.');
+        });
+
+        it('names the reason when a vehicle is to drive itself', async () => {
+            const vehicle = await factory.createActor({ type: 'vehicle' });
+            capture();
+            await vehicle.addVehicleDriver(vehicle.uuid);
+            assert.deepEqual(messages, [game.i18n.localize('SR5.Notifications.VehicleCannotBeOwnDriver')]);
+            assert.notInclude(messages[0], 'SR5.');
+        });
+    });
 };
