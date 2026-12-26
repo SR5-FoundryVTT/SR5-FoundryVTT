@@ -1,6 +1,7 @@
 import { Parser } from '../Parser';
 import { CompendiumKey } from '../../importer/Constants';
 import { ImportHelper as IH } from '../../helper/ImportHelper';
+import { ChummerFormulaParser } from '../../helper/ChummerFormula';
 import { Bioware, BiowareSchema } from '../../schema/BiowareSchema';
 import { Cyberware, CyberwareSchema } from '../../schema/CyberwareSchema';
 
@@ -22,7 +23,8 @@ export class WareParser extends Parser<'bioware' | 'cyberware'> {
         if (Number.isFinite(essence))
             system.technology.essence.base = essence;
 
-        const capacity = Number(jsonData.capacity._TEXT.replace(/^\[|\]$/g, ''));
+        // Only the capacity the item provides is its own. The bracketed capacity is what it uses in a parent.
+        const capacity = Number(ChummerFormulaParser.splitCapacity(jsonData.capacity._TEXT).own);
         if (Number.isFinite(capacity))
             system.capacity.total = capacity;
 

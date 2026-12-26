@@ -147,13 +147,15 @@ export abstract class MetatypeParserBase<TResult extends ('character' | 'spirit'
         const result: Item.Source[] = [];
         for (const itemData of IH.getArray(itemsData)) {
             const name = itemData._TEXT;
-            const item = itemMap.get(name);
+            const found = itemMap.get(name);
 
-            if (!item) {
+            if (!found) {
                 console.warn(`[${msg_field.type} Missing]\nCritter: ${msg_field.critter}\n${msg_field.type}: ${name}`);
                 continue;
             }
 
+            // A critter can list one item several times, each with its own selection and rating.
+            const item = foundry.utils.deepClone(found);
             item._id = foundry.utils.randomID();
             const system = item.system;
 

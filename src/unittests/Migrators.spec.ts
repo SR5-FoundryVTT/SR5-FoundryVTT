@@ -1177,4 +1177,25 @@ export const Migrators = (context: QuenchBatchContext) => {
             assert.isFalse(migrator.handlesActor({ type: 'character', system: { attributes: { essence: { base: 0, applies_special: false } } } }));
         });
     });
+
+    describe('Version0_38_2 spell resistance test migration', () => {
+        const migrate = (type: string, category: string, test: string) => {
+            const item: any = { type, system: { category, action: { opposed: { test } } } };
+            const migrator = new Version0_38_2();
+            if (migrator.handlesItem(item)) migrator.migrateItem(item);
+            return item.system.action.opposed.test;
+        };
+
+        it('moves resisted spells and preparations to the spell resistance test', () => {
+            for (const type of ['spell', 'preparation'])
+                for (const category of ['manipulation', 'illusion', 'detection', 'health'])
+                    assert.strictEqual(migrate(type, category, 'OpposedTest'), 'SpellResistTest', `${type} ${category}`);
+        });
+
+        it('leaves combat spells, chosen tests and other items alone', () => {
+            assert.strictEqual(migrate('spell', 'combat', 'OpposedTest'), 'OpposedTest');
+            assert.strictEqual(migrate('spell', 'illusion', 'PhysicalDefenseTest'), 'PhysicalDefenseTest');
+            assert.strictEqual(migrate('complex_form', 'illusion', 'OpposedTest'), 'OpposedTest');
+        });
+    });
 };
