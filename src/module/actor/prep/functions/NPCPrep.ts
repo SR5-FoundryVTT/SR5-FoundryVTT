@@ -28,5 +28,8 @@ export class NPCPrep {
                 AttributesPrep.calculateAttribute(name, attribute);
             }
         }
+
+        if ('general' in metatypeModifier)
+            ModifiableValue.addUnique(system.armor.rating, METATYPEMODIFIER, metatypeModifier.general.armor);
     }
 }

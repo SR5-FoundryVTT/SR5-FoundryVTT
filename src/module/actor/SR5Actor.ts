@@ -1406,9 +1406,19 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
         const trackField = this.system?.track?.[track] as TrackType | undefined;
         if (!trackField) return;
-        const current = Math.max(trackField.value - healing, 0);
+        const update: { value: number, overflow?: { value: number } } = { value: 0 };
 
-        await this.update({ system: { track: { [track]: { value: current } } } });
+        // Overflow boxes are the last damage taken and heal first.
+        if (track === 'physical') {
+            const overflow = (trackField as OverflowTrackType).overflow.value;
+            const healedOverflow = Math.min(overflow, healing);
+            update.overflow = { value: overflow - healedOverflow };
+            healing -= healedOverflow;
+        }
+        update.value = Math.max(trackField.value - healing, 0);
+
+        await this.update({ system: { track: { [track]: update } } });
+        await this.applyDefeatedStatus();
     }
 
     async healStunDamage(healing: number) {
@@ -1488,7 +1498,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Depending on this actors defeated status, apply the correct effect and status.
      *
-     * This will only work when the actor is connected to a token.
+     * A status is only added when the actor is connected to a token.
      *
      * @param defeated Optional defeated status to be used. Will be determined if not given.
      */
@@ -1496,13 +1506,14 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // TODO: combat-utility-belt seems to replace the default status effects, causing some issue I don't yet understand.
         // thus a setting is added so GMs can turn it off if they handle it in another way
 
-        const token = this.getToken();
-        if (!token || !game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition)) return;
+        if (!game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition)) return;
 
         defeated ??= ConditionRules.determineDefeatedStatus(this);
 
-        // Remove unapplicable defeated token status.
+        // Remove unapplicable defeated status, also from actors without a token on the viewed scene.
         await this.removeDefeatedStatus(defeated);
+
+        if (!this.getToken()) return;
 
         // Apply the appropriate combatant status.
         if (defeated.unconscious || defeated.dying || defeated.dead) {
@@ -2071,19 +2082,21 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
     /**
      * Add a flat value on top of existing progressive recoil
-     * @param additional New recoil to be added
+     * @param additional New recoil to be added, negative to reduce it
      */
-    async addRecoil(additional: number) {
-        const base = this.recoil() + additional;
+    async addRecoil(this: SR5Actor, additional: number) {
+        if (!this.system.values || !('recoil' in this.system.values)) return;
+        // Build on the stored value, as effects apply on top of it.
+        const base = Math.max(this.system.values.recoil.base + additional, 0);
         await this.update({ system: { values: { recoil: { base } } } });
     }
 
     /**
      * Clear whatever progressive recoil this actor holds.
      */
-    async clearProgressiveRecoil() {
+    async clearProgressiveRecoil(this: SR5Actor) {
         if (!this.hasPhysicalBody) return;
-        if (this.recoil() === 0) return;
+        if (!this.system.values || !('recoil' in this.system.values) || this.system.values.recoil.base === 0) return;
         await this.update({ system: { values: { recoil: { base: 0 } } } });
     }
 
@@ -2118,7 +2131,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         }
 
         if (this.isMatrixActor) await this.setMatrixDamage(0);
+        if (this.hasPhysicalBody) {
+            updateData['system.values.recoil.base'] = 0;
+        }
+
         if (updateData) await this.update(updateData);
+        await this.applyDefeatedStatus();
 
         return this.clearMarks();
     }
