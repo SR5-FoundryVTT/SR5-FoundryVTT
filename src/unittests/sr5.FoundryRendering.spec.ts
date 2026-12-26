@@ -126,4 +126,27 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
             }
         });
     });
+
+    describe('combat tracker', () => {
+        const header = async (combat: object, context: object = {}) => toElement(await renderTemplate(
+            'systems/shadowrun5e/dist/templates/apps/tabs/combat-tracker/header.hbs',
+            { user: { isGM: true }, combat, hasCombat: true, ...context },
+        ));
+
+        it('shows the name of an encounter', async () => {
+            const combat = { id: 'a', name: 'Ambush', label: '1', turns: [] };
+            const html = await header(combat, { combats: [combat] });
+
+            assert.equal(html.querySelector('.encounter-name')?.textContent, 'Ambush');
+            assert.equal(html.querySelector('[data-combat-id="a"]')?.getAttribute('aria-label'), 'Ambush');
+        });
+
+        it('shows nothing for an encounter without a name', async () => {
+            const combat = { id: 'a', name: '', label: '1', turns: [] };
+            const html = await header(combat, { combats: [combat] });
+
+            assert.isNull(html.querySelector('.encounter-name'));
+            assert.isFalse(html.querySelector('[data-combat-id="a"]')?.hasAttribute('aria-label'));
+        });
+    });
 };
