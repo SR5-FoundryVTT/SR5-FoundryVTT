@@ -25,6 +25,7 @@ import { weaponParserBaseTesting } from './sr5.WeaponParser.spec';
 import { spiritParserTesting } from './sr5.SpiritParser.spec';
 import { characterImporterTesting } from './actorImport/sr5.CharacterImporter.spec';
 import { spiritImporterTesting } from './actorImport/sr5.SpiritImporter.spec';
+import { actorItemParsersTesting } from './actorImport/sr5.ActorItemParsers.spec';
 import { spriteImporterTesting } from './actorImport/sr5.SpriteImporter.spec';
 import { shadowrunSR5ItemDataPrep } from './sr5.ItemDataPrep.spec';
 import { shadowrunMatrixTesting } from './sr5.MatrixTesting.spec';
@@ -93,6 +94,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.characterImporter', characterImporterTesting, {
         displayName: 'SHADOWRUN5e: Chummer Character Importer',
+    });
+    registerBatch(quench, 'shadowrun5e.characterImporterItems', actorItemParsersTesting, {
+        displayName: 'SHADOWRUN5e: Chummer Character Importer Items',
     });
     registerBatch(quench, 'shadowrun5e.spiritImporter', spiritImporterTesting, {
         displayName: 'SHADOWRUN5e: Chummer Spirit Importer',
