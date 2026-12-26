@@ -149,9 +149,7 @@ export class Migrator {
     }
 
     private static formatElapsedUnit(value: number, unit: 'second' | 'minute' | 'hour'): string {
-        const roundedValue = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
-        const label = roundedValue === 1 ? unit : `${unit}s`;
-        return `${roundedValue} ${label}`;
+        return new Intl.NumberFormat(game.i18n.lang, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
     }
 
     /**
@@ -369,14 +367,11 @@ export class Migrator {
     private static completedMigrations = 0;
     private static progressbar: foundry.applications.ui.Notifications.Notification | null = null;
     private static updateProgressbar() {
-        if (!this.progressbar)
-            this.progressbar = ui.notifications.info("Migrating Documents...", { progress: true });
-
         this.completedMigrations++;
-        this.progressbar.update({
-            pct: this.completedMigrations / this.totalMigrations,
-            message: `Migrating Documents... (${this.completedMigrations}/${this.totalMigrations})`
-        });
+        const message = game.i18n.format('SR5.MIGRATION.Progress', { done: this.completedMigrations, total: this.totalMigrations });
+
+        this.progressbar ??= ui.notifications.info(message, { progress: true });
+        this.progressbar.update({ pct: this.completedMigrations / this.totalMigrations, message });
     }
 
     /** Max serialized length per update request, well below Foundry's 100MB socket message limit. */
@@ -565,19 +560,19 @@ export class Migrator {
         if (!await this.finishMigration(result)) return this.showIncompleteMigration(result);
 
         await foundry.applications.api.DialogV2.wait({
-            window: { title: 'Migration Complete' },
+            window: { title: 'SR5.MIGRATION.SuccessHeader' },
             content: `
-                <h2 style="color: red; text-align: center">Migration Complete</h2>
-                <p style="text-align: center">It took ${this.formatElapsedTime(performance.now() - start)}.</p>
+                <h2 style="color: red; text-align: center">${game.i18n.localize('SR5.MIGRATION.SuccessHeader')}</h2>
+                <p style="text-align: center">${game.i18n.format('SR5.MIGRATION.Duration', { duration: this.formatElapsedTime(performance.now() - start) })}</p>
             `,
             buttons: [
                 {
                     action: 'ok',
-                    label: 'OK',
+                    label: 'SR5.MIGRATION.SuccessConfirm',
                     default: true,
                     callback: () => {
                         this.progressbar?.remove();
-                        ui.notifications.info('Documents have been migrated!');
+                        ui.notifications.info(game.i18n.localize('SR5.MIGRATION.Migrated'));
                     },
                 },
             ],

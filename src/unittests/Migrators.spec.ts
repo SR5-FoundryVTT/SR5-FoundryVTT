@@ -443,6 +443,53 @@ export const Migrators = (context: QuenchBatchContext) => {
             assert.notInclude(text, 'SR5.MIGRATION');
         });
 
+        it('shows the progress and the completion in the chosen language', async () => {
+            const migrator = Migrator as any;
+            const messages: string[] = [];
+            const sleep = async () => new Promise(resolve => { setTimeout(resolve, 20); });
+            const stubs = [
+                [migrator, 'updateWorldDocuments', async () => ({ failed: [], saved: true })],
+                [migrator, 'finishMigration', async () => true],
+                [migrator, 'progressbar', null],
+                [migrator, 'completedMigrations', 0],
+                [migrator, 'totalMigrations', 2],
+                [ui.notifications, 'info', (message: string) => {
+                    messages.push(message);
+                    return { update: (data: { message: string }) => messages.push(data.message), remove: () => {} };
+                }],
+            ] as const;
+            const originals = stubs.map(([object, key]) => Object.getOwnPropertyDescriptor(object, key));
+            const title = game.i18n.localize('SR5.MIGRATION.SuccessHeader');
+            const find = () => [...foundry.applications.instances.values()]
+                .find(app => app instanceof foundry.applications.api.DialogV2 && app.title === title) as any;
+
+            let text = '';
+            try {
+                for (const [object, key, value] of stubs)
+                    Object.defineProperty(object, key, { value, configurable: true, writable: true });
+
+                migrator.updateProgressbar();
+                const closed = migrator.updateAllMigratableDocuments();
+                for (let tries = 0; !find()?.rendered && tries < 50; tries++) await sleep();
+
+                text = find().element.textContent;
+                find().element.querySelector('button[data-action="ok"]').click();
+                await closed;
+            } finally {
+                stubs.forEach(([object, key], index) => {
+                    const original = originals[index];
+                    if (original) Object.defineProperty(object, key, original);
+                    else delete (object as any)[key];
+                });
+            }
+
+            assert.include(messages, game.i18n.format('SR5.MIGRATION.Progress', { done: 1, total: 2 }));
+            assert.include(messages, game.i18n.localize('SR5.MIGRATION.Migrated'));
+            const duration = new Intl.NumberFormat(game.i18n.lang, { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(0);
+            assert.include(text, game.i18n.format('SR5.MIGRATION.Duration', { duration }));
+            assert.notInclude(text + messages.join(), 'SR5.MIGRATION');
+        });
+
         it('reports documents that fail again on the next start', () => {
             const migrator = Migrator as any;
             const { pendingMigrationCount } = migrator;
