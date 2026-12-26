@@ -18,6 +18,7 @@ import { shadowrunSR5VehicleDataPrep } from './sr5.VehicleDataPrep.spec';
 import { shadowrunSR5ActiveEffect } from './sr5.ActiveEffect.spec';
 import { shadowrunDynamicValueEvaluator } from './sr5.DynamicValueEvaluator.spec';
 import { shadowrunEffectDuration } from './sr5.EffectDuration.spec';
+import { shadowrunFoundryRendering } from './sr5.FoundryRendering.spec';
 import { shadowrunExtendedTests } from './sr5.ExtendedTest.spec';
 import { shadowrunTesting } from './sr5.Testing.spec';
 import { shadowrunInventoryFlow } from './sr5.Inventory.spec';
@@ -109,6 +110,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.effect.dynamic_values', shadowrunDynamicValueEvaluator, {
         displayName: 'SHADOWRUN5e: Dynamic Value Evaluator Test',
+    });
+    registerBatch(quench, 'shadowrun5e.foundry_rendering', shadowrunFoundryRendering, {
+        displayName: 'SHADOWRUN5e: Foundry Rendering',
     });
     registerBatch(quench, 'shadowrun5e.flows.extended_test', shadowrunExtendedTests, {
         displayName: 'SHADOWRUN5e: Extended Test Test',
