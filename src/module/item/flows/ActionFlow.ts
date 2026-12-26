@@ -26,7 +26,7 @@ export class ActionFlow {
         if (!actor) return damage;
 
         if (item)
-            damage.source = ActionFlow._damageSource(actor, item);
+            damage.source = ActionFlow._damageSource(item);
 
         this._applyModifiableValue(damage, actor);
         damage.value = ModifiableValue.calcTotal(damage, { min: 0 });
@@ -71,15 +71,14 @@ export class ActionFlow {
     /**
      * Damage that's caused by an item can later be used to determine how that damage should be applied
      *
-     * @param actor The actor used to determine damage
      * @param item The item from which damage's been determined from.
      */
-    static _damageSource(actor: SR5Actor, item: SR5Item): DamageType['source'] {
+    static _damageSource(item: SR5Item): DamageType['source'] {
+        const ammo = item.items?.find(nested => nested.type === 'ammo' && nested.isEquipped());
+
         return {
-            actorId: actor.id || '',
-            itemId: item.id || '',
-            itemName: item.name || '',
-            itemType: item.type
+            itemUuid: item.uuid ?? '',
+            ammoUuid: ammo?.uuid ?? ''
         }
     }
 
