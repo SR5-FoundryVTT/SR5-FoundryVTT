@@ -66,10 +66,11 @@ export class SR5Combat extends Combat<"base"> {
         // the initiative order (so the turn index moves), but combat.combatant may be unchanged from
         // Foundry's perspective. Drive the registry on turn/round changes after the acting combatant
         // has been selected; pass-only updates still point at the previous combatant.
+        // Going back doesn't start an action phase.
         if (!game.user?.isActiveGM) return;
-        const [changed] = args;
+        const [changed, options] = args;
         const advanced = ('turn' in changed) || ('round' in changed);
-        if (advanced) {
+        if (advanced && options.direction !== -1) {
             void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseStart', { combat: this });
         }
     }
@@ -206,6 +207,7 @@ export class SR5Combat extends Combat<"base"> {
         }
 
         await this._recordCurrentMovementPhase();
+        this._endActionPhase();
 
         // Foundry nextRound mainly advances round/turn; SR5 also persists state, clears pass padding, and resets initiative pass.
         await this.createHistorySnapshot();
@@ -253,6 +255,7 @@ export class SR5Combat extends Combat<"base"> {
         }
 
         await this._recordCurrentMovementPhase();
+        this._endActionPhase();
 
         // Foundry has no initiative pass concept; SR5 creates a pass transition and reduces initiatives for all combatants.
         // Determine if any combatant has enough initiative for another pass
@@ -295,10 +298,9 @@ export class SR5Combat extends Combat<"base"> {
             return this;
         }
 
-        if (!passedPass) await this._recordCurrentMovementPhase();
-
-        if (!passedPass && this.combatant?.actor) {
-            void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseEnd', { combat: this });
+        if (!passedPass) {
+            await this._recordCurrentMovementPhase();
+            this._endActionPhase();
         }
 
         const nextTurn = this.turns.findIndex(combatant => {
@@ -338,6 +340,12 @@ export class SR5Combat extends Combat<"base"> {
     private async _recordCurrentMovementPhase(): Promise<void> {
         if (!this.combatant?.token || this.combatant.system.pad || !this.id) return;
         await this.combatant.token.recordMovementPhaseMarker(this.id, this.round, this.pass);
+    }
+
+    /** Expire effects that last until the end of the current action phase. */
+    private _endActionPhase(): void {
+        if (!this.combatant?.actor) return;
+        void foundry.documents.ActiveEffect.registry.refresh('sr5ActionPhaseEnd', { combat: this });
     }
 
     override async previousRound(): Promise<this> {
@@ -537,7 +545,8 @@ export class SR5Combat extends Combat<"base"> {
             turn: this.turn,
             pass: this.pass,
             round: this.round,
-            combatants: this.combatants.map((combatant) => ({
+            // Listed in turn order, so that the turn can still be found after a combatant was removed.
+            combatants: this.turns.map((combatant) => ({
                 _id: combatant.id,
                 initiative: combatant.initiative ?? null,
                 system: structuredClone(combatant.system),
@@ -565,20 +574,65 @@ export class SR5Combat extends Combat<"base"> {
         if (padsToDelete.length > 0)
             await this.deleteEmbeddedDocuments("Combatant", padsToDelete);
 
-        const advanceTime = this.getTimeDelta(this.round, this.turn, snapshot.round, snapshot.turn);
+        // Combatants removed since the snapshot stay removed, as it doesn't hold their token or actor.
+        const isRemoved = ({ _id, system }: typeof snapshot.combatants[number]) => !system.pad && !this.combatants.has(_id);
+        const combatants = snapshot.combatants.filter(combatant => !isRemoved(combatant));
+        let turn = snapshot.turn;
+        if (turn !== null) {
+            const removedBefore = snapshot.combatants.slice(0, turn).filter(isRemoved).length;
+            const lastTurn = snapshotPads.length + this.combatants.filter(({ system }) => !system.pad).length - 1;
+            turn = Math.clamp(turn - removedBefore, 0, Math.max(lastTurn, 0));
+        }
+
+        const advanceTime = this.getTimeDelta(this.round, this.turn, snapshot.round, turn);
+        const seizeCosts = this._getSeizeCostsSince(this.system.history.slice(history.length));
 
         // Now restore the state safely
         await this.update(
             {
-                turn: snapshot.turn,
+                turn,
                 round: snapshot.round,
-                combatants: snapshot.combatants,
+                combatants,
                 system: { pass: snapshot.pass, history }
             },
             { diff: false, direction: -1, worldTime: { delta: advanceTime } }
         );
 
+        for (const [actor, cost] of seizeCosts) {
+            const { uses, value } = actor.getEdge();
+            await actor.update({ system: { attributes: { edge: { uses: Math.clamp(uses + cost, 0, value) } } } });
+        }
+
         return this;
+    }
+
+    /**
+     * The Edge each actor spent on Seize the Initiative since a snapshot. It is negative when undoing it
+     * returned a point that had been spent before the snapshot.
+     * @param snapshots - All snapshots from that moment until now, oldest first.
+     * @private
+     */
+    private _getSeizeCostsSince(snapshots: SR5Combat['system']['history']): Map<SR5Actor, number> {
+        const costs = new Map<SR5Actor, number>();
+
+        for (const { id, actor, system } of this.combatants) {
+            const states = snapshots.map(({ round, combatants }) => ({
+                round,
+                seize: combatants.find(({ _id }) => _id === id)?.system.seize,
+            }));
+            // A combatant who joined later isn't part of what is restored.
+            if (!actor || states[0]?.seize === undefined) continue;
+            states.push({ round: this.round, seize: system.seize });
+
+            for (const [index, { round, seize }] of states.slice(1).entries()) {
+                const previous = states[index];
+                // A new Combat Turn ends it without returning the Edge.
+                if (previous.seize === seize || (previous.seize && previous.round !== round)) continue;
+                costs.set(actor, (costs.get(actor) ?? 0) + (seize ? 1 : -1));
+            }
+        }
+
+        return costs;
     }
 
 

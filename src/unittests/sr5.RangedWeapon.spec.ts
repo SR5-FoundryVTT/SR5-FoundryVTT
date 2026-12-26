@@ -1,5 +1,8 @@
 import { SR5TestFactory } from './utils';
 import { SR5Item } from '../module/item/SR5Item';
+import { Helpers } from '../module/helpers';
+import { TestCreator } from '../module/tests/TestCreator';
+import { RangedAttackTest } from '../module/tests/RangedAttackTest';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 /**
@@ -26,6 +29,68 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
 
         return item;
     };
+
+    describe('Distance between tokens', () => {
+        /** Measure from a token on the first square to another one. */
+        const measure = (grid: { distance: number, units: string }, target: { x: number, y?: number, width?: number, height?: number }) => {
+            const token = { y: 0, width: 1, height: 1 };
+            const scene = new CONFIG.Scene.documentClass({
+                name: '#QUENCH',
+                grid: { type: CONST.GRID_TYPES.SQUARE, size: 100, ...grid },
+                tokens: [{ ...token, x: 0 }, { ...token, ...target }],
+            });
+            const [origin, destination] = scene.tokens.contents;
+            return Helpers.measureTokenDistance(origin, destination);
+        };
+
+        it('is measured to the center of a large token', () => {
+            assert.strictEqual(measure({ distance: 1, units: 'm' }, { x: 1000 }), 10);
+            assert.strictEqual(measure({ distance: 1, units: 'm' }, { x: 1000, y: -200, width: 5, height: 5 }), 12);
+        });
+
+        it('is in meters on maps in feet and kilometers', () => {
+            assert.strictEqual(measure({ distance: 5, units: 'ft' }, { x: 1000 }), 15);
+            assert.strictEqual(measure({ distance: 0.1, units: 'km' }, { x: 200 }), 200);
+            assert.strictEqual(measure({ distance: 0.1, units: 'KM' }, { x: 2300 }), 2300);
+        });
+
+        it('reads a missing or unknown unit as meters', () => {
+            assert.strictEqual(measure({ distance: 2, units: '' }, { x: 1000 }), 20);
+            assert.strictEqual(measure({ distance: 2, units: 'squares' }, { x: 1000 }), 20);
+        });
+    });
+
+    describe('Recoil of heavy weapons', () => {
+        /** The modifier for firing five rounds with 2 points of recoil compensation. */
+        const recoilModifier = async (subcategory: string, skill: string) => {
+            const actor = await factory.createActor({ type: 'character', system: { attributes: { strength: { base: 1 } } } });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon',
+                name: '#QUENCH',
+                system: { category: 'range', subcategory, action: { skill, attribute: 'agility' }, ammo: { current: { value: 50, max: 50 } } },
+            }]);
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false }) as RangedAttackTest;
+            test.data.fireMode = { ...test.data.fireMode, value: 5, recoil: true };
+            return actor.getSituationModifiers().getTotalFor('recoil', { reapply: true, test });
+        };
+
+        it('doubles the uncompensated part, whatever skill fires them', async () => {
+            assert.strictEqual(await recoilModifier('heavy machine guns', 'heavy_weapons'), -6);
+            assert.strictEqual(await recoilModifier('light machine guns', 'gunnery'), -6);
+            assert.strictEqual(await recoilModifier('assault cannons', 'heavy_weapons'), -6);
+        });
+
+        it('leaves other weapons at a single modifier', async () => {
+            assert.strictEqual(await recoilModifier('assault rifles', 'automatics'), -3);
+            assert.strictEqual(await recoilModifier('assault rifles', 'gunnery'), -3);
+            assert.strictEqual(await recoilModifier('laser weapons', 'heavy_weapons'), -3);
+        });
+
+        it('goes by the skill for a weapon without a subcategory', async () => {
+            assert.strictEqual(await recoilModifier('', 'heavy_weapons'), -6);
+            assert.strictEqual(await recoilModifier('', 'automatics'), -3);
+        });
+    });
 
     describe('Handle recoil, recoil compensation and recoil modifier', () => {
         it('Item recoil compensation', async () => {

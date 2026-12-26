@@ -1,3 +1,5 @@
+import { LENGTH_UNIT } from '../constants';
+import { Helpers } from '../helpers';
 import { RangesTemplateType } from '../types/template/Weapon';
 
 const RANGE_KEYS = ['short', 'medium', 'long', 'extreme'] as const;
@@ -25,21 +27,20 @@ export type WeaponRangeCircleLayout = {
  */
 export const getWeaponRangeCircleLayout = (
     ranges: RangesTemplateType,
-    distancePixels: number,
-    unit: string,
+    pixelsPerMeter: number,
 ): WeaponRangeCircleLayout[] => {
     let previousRadius = 0;
 
     return RANGE_KEYS.map(key => {
         const range = ranges[key];
-        const radius = range.distance * distancePixels;
+        const radius = range.distance * pixelsPerMeter;
         const modifierRadius = previousRadius + ((radius - previousRadius) / 2);
         previousRadius = radius;
 
         return {
             key,
             radius,
-            borderLabel: `${range.label ?? key}: ${range.distance} ${unit}`,
+            borderLabel: `${range.label ?? key}: ${range.distance} ${LENGTH_UNIT}`,
             borderPositions: CARDINAL_DIRECTIONS.map(direction => ({
                 x: radius * direction.x,
                 y: radius * direction.y,
@@ -94,7 +95,7 @@ export class WeaponRangeOverlay extends PIXI.Container {
 
     #refresh() {
         const scale = canvas.dimensions!.uiScale;
-        const layout = getWeaponRangeCircleLayout(this.ranges, canvas.dimensions!.distancePixels, canvas.grid?.units ?? '');
+        const layout = getWeaponRangeCircleLayout(this.ranges, Helpers.getPixelsPerMeter());
         const graphics = this.#rangeGraphics.clear();
 
         for (const [index, circle] of layout.entries()) {
@@ -125,7 +126,7 @@ export class WeaponRangeOverlay extends PIXI.Container {
             if (event.button !== 2) return;
 
             const position = event.getLocalPosition(canvas.interface);
-            const radius = this.ranges.extreme.distance * canvas.dimensions!.distancePixels;
+            const radius = this.ranges.extreme.distance * Helpers.getPixelsPerMeter();
             const distance = Math.hypot(position.x - this.position.x, position.y - this.position.y);
             if (distance > radius) return;
 

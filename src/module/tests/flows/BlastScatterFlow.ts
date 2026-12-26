@@ -1,4 +1,5 @@
 import { GmOnlyMessageContentFlow } from '../../actor/flows/GmOnlyMessageContentFlow';
+import { Helpers } from '../../helpers';
 import { getItemScatterKind, getScatterLaunchAngle, getScatterOffset, resolveScatterRoll, ScatterKind, ScatterRollResult, ScatterRules } from '../../rules/ScatterRules';
 import { SR5Roll } from '../../rolls/SR5Roll';
 import { SpellCastingTest } from '../SpellCastingTest';
@@ -74,7 +75,7 @@ export const BlastScatterFlow = {
 
         const offset = getScatterOffset(
             result,
-            canvas.dimensions.distancePixels,
+            Helpers.getPixelsPerMeter(),
             this.getLaunchAngle(scatterTest, blastTemplateFlow),
         );
         await blastTemplateFlow.movePlacedRegion(offset);
