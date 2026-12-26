@@ -27,6 +27,8 @@ const ModificationData = () => ({
         dice_pool: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
         accuracy: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
         rc: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+        // Accessories of the same group don't stack their recoil compensation, 0 is no group. RG#53.
+        rc_group: new NumberField({ required: true, nullable: false, integer: true, initial: 0, min: 0 }),
         conceal: new NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
     }),
     mod_armor: new SchemaField({

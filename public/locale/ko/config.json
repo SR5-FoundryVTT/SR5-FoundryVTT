@@ -15,6 +15,8 @@
         "AutomateMultiDefenseModifierDescription": "다중 공격에 대한 방어 수정치를 자동으로 적용함",
         "AutomateProgressiveRecoil": "자동 점진적 반동",
         "AutomateProgressiveRecoilDescription": "초기화 전까지 캐릭터에게 점진적 반동이 누적됨",
+        "RestrictRecoilAccessories": "반동 액세서리 제한",
+        "RestrictRecoilAccessoriesDescription": "양각대와 전방 손잡이처럼 중첩되지 않는 액세서리 중에서는 반동 보정이 가장 높은 것만 적용됩니다 (Run & Gun 53쪽). 어떤 것이 중첩되지 않는지 알려면 무기 개조를 다시 가져와야 합니다.",
         "CompendiumBrowserBlacklist": "컨펜디움 탐색기 블랙리스트",
         "CompendiumBrowserBlacklistDescription": "컨펜디움 탐색기에서 숨긴 컨펜디움 목록",
         "DefaultOpposedTestActorSelection": "경쟁 판정 토큰 선택 덮어쓰기",

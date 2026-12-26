@@ -15,6 +15,8 @@
         "AutomateMultiDefenseModifierDescription": "Will automatically apply defense mod for multiple attacks",
         "AutomateProgressiveRecoil": "Automate progressive recoil",
         "AutomateProgressiveRecoilDescription": "Characters accrue progressive recoil until reset",
+        "RestrictRecoilAccessories": "Restrict recoil accessories",
+        "RestrictRecoilAccessoriesDescription": "Of the accessories that don't stack, like a bipod and a foregrip, only the one with the most recoil compensation counts (Run & Gun p. 53). Weapon modifications need to be imported again to know which ones don't stack.",
         "CompendiumBrowserBlacklist": "Compendium Browser Blacklist",
         "CompendiumBrowserBlacklistDescription": "List of compendiums to hide from the compendium browser",
         "DefaultOpposedTestActorSelection": "Overwrite opposed test token selections",

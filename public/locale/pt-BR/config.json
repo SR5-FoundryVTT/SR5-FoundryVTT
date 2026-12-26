@@ -15,6 +15,8 @@
         "AutomateMultiDefenseModifierDescription": "Aplicará automaticamente o modificador de defesa para múltiplos ataques",
         "AutomateProgressiveRecoil": "Automatizar recuo progressivo",
         "AutomateProgressiveRecoilDescription": "Personagens acumulam recuo progressivo até serem reiniciados",
+        "RestrictRecoilAccessories": "Restringir acessórios de recuo",
+        "RestrictRecoilAccessoriesDescription": "Entre os acessórios que não se acumulam, como um bipé e uma empunhadura frontal, só conta o que mais compensa o recuo (Run & Gun p. 53). As modificações de armas precisam ser importadas de novo para saber quais não se acumulam.",
         "CompendiumBrowserBlacklist": "Lista Negra do Navegador de Compêndio",
         "CompendiumBrowserBlacklistDescription": "Lista de compêndios a serem ocultados no navegador de compêndios",
         "DefaultOpposedTestActorSelection": "Sobrescrever seleções de token de testes de oposição",

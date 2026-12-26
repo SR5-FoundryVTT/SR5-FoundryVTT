@@ -21,6 +21,7 @@ export class WeaponModParser extends Parser<'modification'> {
         
         system.type = 'weapon';
         system.mod_weapon.rc = Number(jsonData.rc?._TEXT) || 0;
+        system.mod_weapon.rc_group = Number(jsonData.rcgroup?._TEXT) || 0;
         system.mod_weapon.accuracy = Number(jsonData.accuracy?._TEXT) || 0;
 
         return system;
