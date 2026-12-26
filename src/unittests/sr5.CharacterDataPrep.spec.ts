@@ -190,7 +190,7 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             // Check default values.
             assert.strictEqual(character.system.track.stun.max, 9); // 8 + round_up(1 / 2)
             assert.strictEqual(character.system.track.physical.max, 9); // 8 + round_up(1 / 2)
-            assert.strictEqual(character.system.track.physical.overflow.max, 1); // body value
+            assert.strictEqual(character.system.track.physical.overflow.max, 2); // body value + 1
 
             // Check calculated values after update.
             await character.update({
@@ -204,7 +204,7 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
 
             assert.strictEqual(character.system.track.stun.max, 11); // 8 + round_up(6 / 2)
             assert.strictEqual(character.system.track.physical.max, 11); // 8 + round_up(6 / 2)
-            assert.strictEqual(character.system.track.physical.overflow.max, 6); // body value
+            assert.strictEqual(character.system.track.physical.overflow.max, 7); // body value + 1
         });
 
         it('Matrix condition monitor track calculation with modifiers', async () => {

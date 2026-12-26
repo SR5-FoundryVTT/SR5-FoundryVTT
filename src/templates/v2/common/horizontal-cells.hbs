@@ -10,7 +10,11 @@
     Stun [XX] [XX] [XX(-1)] [  ] # tolerance 3
 
     If a 'toleranceBase' is provided the wound modifier should shift upwards
-    Stun [XX] [XX] [XX] [-1]     # tolernace 3, toleranceBase 1    
+    Stun [XX] [XX] [XX] [-1]     # tolernace 3, toleranceBase 1
+
+    If 'deathBox' is set, the last box of the track is the one that kills and shows a skull.
+    Tooltips count only the boxes before it:
+    Overflow [XX] [  ] [  ] [☠]  # tooltips 1/3, 2/3, 3/3, Dead
 --}}
 {{#if (not disabled)}}
 <div class="horizontal-cell-input {{id}}"
@@ -35,7 +39,7 @@
         </a>
     </div>
     <div class="clear-container">
-        <a data-tooltip="{{localize tooltip}}:&nbsp;0/{{max}}"
+        <a data-tooltip="{{localize tooltip}}:&nbsp;0/{{#if deathBox}}{{sum max -1}}{{else}}{{max}}{{/if}}"
            data-action="clearConditionMonitor"
            data-id="{{id}}">
             <i class="fas fa-ban"></i>
@@ -51,10 +55,14 @@
     {{else}}
     <div class="cell-container">
         {{#for 1 (sum max 1)}}
-            <div class="cell {{#iflte this ../value}}filled{{/iflte}}"
+            <div class="cell {{#iflte this ../value}}filled{{/iflte}} {{#if (and ../deathBox (eq this ../max))}}death-box{{/if}}"
                  data-action="modifyConditionMonitor"
                  data-id="{{../id}}"
-                 data-tooltip="{{localize ../tooltip}}:&nbsp;{{this}}/{{../max}}"
+                 {{#if (and ../deathBox (eq this ../max))}}
+                 data-tooltip="{{localize 'EFFECT.StatusDead'}}"
+                 {{else}}
+                 data-tooltip="{{localize ../tooltip}}:&nbsp;{{this}}/{{#if ../deathBox}}{{sum ../max -1}}{{else}}{{../max}}{{/if}}"
+                 {{/if}}
                  data-value="{{this}}">
                 {{#if (isDefined ../tolerance)}}
                     {{#if (showWoundModifier this ../toleranceBase ../tolerance)}}
@@ -62,6 +70,9 @@
                             {{woundModifier this ../toleranceBase ../tolerance}}
                         </div>
                     {{/if}}
+                {{/if}}
+                {{#if (and ../deathBox (eq this ../max))}}
+                    <i class="fas fa-skull"></i>
                 {{/if}}
             </div>
         {{/for}}
