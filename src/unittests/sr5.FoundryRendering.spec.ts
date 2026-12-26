@@ -94,4 +94,36 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
             }
         });
     });
+
+    describe('sidebar', () => {
+        it('adds the system links to a popped out settings tab', () => {
+            const popout = toElement(`
+                <header class="window-header"></header>
+                <section class="window-content"><section class="info"><div class="system">Shadowrun</div></section></section>
+            `);
+            Hooks.call('renderSettings' as any, {}, popout);
+            Hooks.call('renderSettings' as any, {}, popout);
+
+            assert.lengthOf(popout.querySelectorAll('.system-links'), 1);
+            assert.lengthOf(popout.querySelectorAll('.system-links a'), 3);
+        });
+
+        it('leaves a settings tab without system information alone', () => {
+            const part = toElement('<section></section>');
+            assert.doesNotThrow(() => Hooks.call('renderSettings' as any, {}, part));
+            assert.isNull(part.querySelector('.system-links'));
+        });
+
+        it('adds its directory buttons once', () => {
+            for (const render of ['renderActorDirectory', 'renderCompendiumDirectory'] as const) {
+                const directory = toElement('<header><div class="header-actions"></div></header>');
+                HooksManager[render]({} as any, directory);
+                const added = directory.querySelectorAll('.import-button').length;
+                HooksManager[render]({} as any, directory);
+
+                assert.isAbove(added, 0);
+                assert.lengthOf(directory.querySelectorAll('.import-button'), added);
+            }
+        });
+    });
 };

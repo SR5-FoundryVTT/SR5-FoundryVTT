@@ -663,6 +663,9 @@ ___________________
      * @returns 
      */
     static renderCompendiumDirectory(app: foundry.applications.sidebar.tabs.CompendiumDirectory, html: HTMLElement) {
+        // A render of single parts keeps the header, along with the buttons added before.
+        if (html.querySelector('.header-actions .sr5.import-button')) return;
+
         const browser = $('<button class="sr5 import-button"><i class="fa-solid fa-book-open-reader"></i><span>Open Compendium Browser</span></button>');
         $(html).find('.header-actions').append(browser);
         browser.on('click', () => { void new CompendiumBrowser().render({ force: true }); });
@@ -678,6 +681,9 @@ ___________________
     static renderActorDirectory(app: foundry.applications.sidebar.tabs.ActorDirectory, html: HTMLElement) {
         if (!game.user?.can("ACTOR_CREATE"))
             return;
+
+        // A render of single parts keeps the header, along with the button added before.
+        if (html.querySelector('.header-actions .sr5.import-button')) return;
 
         const button = $('<button class="sr5 import-button"><i class="fa-solid fa-file-import"></i><span>Import Actor</span></button>');
         $(html).find('.header-actions').append(button);
