@@ -1,4 +1,3 @@
-import { WeaponCode } from '../../helper/WeaponCode';
 import { SR5 } from '../../../../config';
 import { Parser, SystemType } from '../Parser';
 import { Weapon } from '../../schema/WeaponsSchema';
@@ -6,14 +5,8 @@ import { RangeType } from 'src/module/types/item/Weapon';
 import { DataDefaults } from '../../../../data/DataDefaults';
 import { ImportHelper as IH } from '../../helper/ImportHelper';
 import { CompendiumKey, Constants } from '../../importer/Constants';
-import { DamageType, DamageTypeType } from 'src/module/types/item/Action';
-type DamageElement = DamageType['element']['base'];
-type AttributeFormulaOperator = DamageType['base_formula_operator'];
-type ParsedAttributeFormula = {
-    base: number;
-    attribute: DamageType['attribute'];
-    base_formula_operator: AttributeFormulaOperator;
-};
+import { DamageType } from 'src/module/types/item/Action';
+import { WeaponHelper } from '../../helper/WeaponHelper';
 
 export class WeaponParserBase extends Parser<'weapon'> {
     protected readonly parseType = 'weapon';
@@ -117,16 +110,16 @@ export class WeaponParserBase extends Parser<'weapon'> {
     public parseDamageData(damageText: string | number, apText: string | number, normalWeapon = false): DamageType {
         const partialDamageData: Partial<DamageType> = { normal_weapon: normalWeapon };
         // Blast dropoff and radius, like '(-1/m)' or '(10m Radius)', are parsed with the blast.
-        const parsedDamageText = WeaponCode.primaryDamage(String(damageText).replace(/\s*\((?:-?\d+\/m|\d+m(?:\s+radius)?)\)/gi, '').trim());
+        const parsedDamageText = WeaponHelper.primaryDamage(WeaponHelper.parseBlast(String(damageText).trim()).damageCode);
 
         const attributeDamage = /^(?:\((.+)\)|(.+?))([PSM])?(?:\s*\(([a-zA-Z]+)\))?$/i.exec(parsedDamageText);
         if (attributeDamage) {
             const formulaText = attributeDamage[1] ?? attributeDamage[2];
             if (formulaText.includes('{')) {
-                const formula = this.parseAttributeFormula(formulaText);
+                const formula = WeaponHelper.parseAttributeFormula(formulaText);
                 if (formula) {
-                    const damageType = this.parseDamageType(attributeDamage[3]);
-                    const damageElement = this.parseDamageElement(attributeDamage[4]);
+                    const damageType = WeaponHelper.parseDamageType(attributeDamage[3]);
+                    const damageElement = WeaponHelper.parseDamageElement(attributeDamage[4]);
 
                     partialDamageData.base = formula.base;
                     partialDamageData.value = formula.base;
@@ -137,8 +130,8 @@ export class WeaponParserBase extends Parser<'weapon'> {
                 }
             } else if (/\bRating\b/i.test(formulaText)) {
                 // A rating formula's value is an item effect, but its type and element are fixed.
-                const damageType = this.parseDamageType(attributeDamage[3]);
-                const damageElement = this.parseDamageElement(attributeDamage[4]);
+                const damageType = WeaponHelper.parseDamageType(attributeDamage[3]);
+                const damageElement = WeaponHelper.parseDamageElement(attributeDamage[4]);
                 partialDamageData.type = { base: damageType, value: damageType };
                 partialDamageData.element = { base: damageElement, value: damageElement };
             }
@@ -147,8 +140,8 @@ export class WeaponParserBase extends Parser<'weapon'> {
         if (partialDamageData.base === undefined) {
             const simpleDamage = /^([+-]?\d+(?:\.\d+)?)([PSM])?(?:\s*\(([a-zA-Z]+)\))?$/i.exec(parsedDamageText);
             if (simpleDamage) {
-                const damageType = this.parseDamageType(simpleDamage[2]);
-                const damageElement = this.parseDamageElement(simpleDamage[3]);
+                const damageType = WeaponHelper.parseDamageType(simpleDamage[2]);
+                const damageElement = WeaponHelper.parseDamageElement(simpleDamage[3]);
                 const damageBase = Number(simpleDamage[1]) || 0;
 
                 partialDamageData.base = damageBase;
@@ -158,8 +151,8 @@ export class WeaponParserBase extends Parser<'weapon'> {
             }
         }
 
-        const parsedApText = WeaponCode.primaryAP(String(apText));
-        const apFormula = this.parseAttributeFormula(parsedApText);
+        const parsedApText = WeaponHelper.primaryAP(String(apText));
+        const apFormula = WeaponHelper.parseAttributeFormula(parsedApText);
         const simpleAP = /^[+-]?\d+(?:\.\d+)?$/.exec(parsedApText);
         if (apFormula) {
             partialDamageData.ap = {
@@ -174,62 +167,6 @@ export class WeaponParserBase extends Parser<'weapon'> {
         }
 
         return DataDefaults.createData('damage', partialDamageData);
-    }
-
-    public parseAttributeFormula(val: string): ParsedAttributeFormula | null {
-        const expression = val.replace(/\s/g, '');
-        const attributeFormula = /^(-)?\{([A-Z]+)\}(?:(\+|-|\*|\/)([+-]?\d+(?:\.\d+)?))?$/i.exec(expression);
-        if (!attributeFormula) return null;
-
-        const mappedAttribute = Constants.attributeTable[attributeFormula[2].toUpperCase() as keyof typeof Constants.attributeTable];
-        if (!mappedAttribute) return null;
-        const attribute = mappedAttribute as DamageType['attribute'];
-
-        const sign = attributeFormula[1] === '-' ? -1 : 1;
-        const operator = attributeFormula[3];
-        const operand = Number(attributeFormula[4]) || 0;
-
-        switch (operator) {
-            case '+':
-                return { base: operand, attribute, base_formula_operator: 'add' };
-            case '-':
-                return { base: -operand, attribute, base_formula_operator: 'add' };
-            case '*':
-                return { base: sign * operand, attribute, base_formula_operator: 'multiply' };
-            case '/':
-                return null;
-            default:
-                return { base: 0, attribute, base_formula_operator: sign === -1 ? 'subtract' : 'add' };
-        }
-    }
-
-    protected parseDamageType(parsedType: string | undefined): DamageTypeType {
-        switch(parsedType) {
-            case 'S':
-                return 'stun';
-            case 'M':
-                return 'matrix';
-            case 'P':
-            default:
-                return 'physical';
-        }
-    }
-
-    /** Chummer's '(f)' marks flechette damage, which has no element. */
-    protected parseDamageElement(parsedElement: string | undefined): DamageElement {
-        switch(parsedElement?.toLowerCase()) {
-            case 'e':
-            case '(e)':
-                return 'electricity';
-            case 'fire':
-            case '(fire)':
-                return 'fire';
-            case 'acid':
-            case '(acid)':
-                return 'acid';
-            default:
-                return '';
-        }
     }
 
     protected getRangeData(category: string): RangeType {
