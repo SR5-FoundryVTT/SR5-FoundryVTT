@@ -2509,6 +2509,7 @@
             "Submit": "Submit",
             "Title": "Reputation Manager"
         },
+        "ResetRunDataConfirmation": "Reset {name} for a new run? This clears damage and recoil and restores Edge.",
         "Resist": "Resist",
         "RestoreDefaultSkills": "Restore Default Skills",
         "ResultOverrideGlitches": "Glitches",

@@ -1111,6 +1111,7 @@
         "RecklessSpellButton": "Précipité",
         "Recoil": "Recul",
         "RecoilCompensation": "CR",
+        "ResetRunDataConfirmation": "Réinitialiser {name} pour un nouveau run ? Les dégâts et le recul sont supprimés et l'Edge est restauré.",
         "Resist": "Resister",
         "RestoreDefaultSkills": "Restaurer compétences par défaut",
         "ResultOverrideGlitches": "Glitches",

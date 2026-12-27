@@ -2411,6 +2411,7 @@
             "Submit": "Bestätigen",
             "Title": "Rufmanager"
         },
+        "ResetRunDataConfirmation": "{name} für einen neuen Run zurücksetzen? Schaden und Rückstoß werden entfernt und Edge wird wiederhergestellt.",
         "Resist": "Widerstehen",
         "RestoreDefaultSkills": "Standardfertigkeiten wiederherstellen",
         "ResultOverrideGlitches": "Patzer",

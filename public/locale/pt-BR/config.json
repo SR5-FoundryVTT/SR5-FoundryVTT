@@ -1610,6 +1610,7 @@
         "RecoilCompensation": "CR",
         "RemoveBonus": "Remover Bônus",
         "RemoveSpecialization": "Remover Especialização",
+        "ResetRunDataConfirmation": "Resetar {name} para uma nova corrida? Isso remove o dano e o recuo e restaura o Trunfo.",
         "Resist": "Resistir",
         "RestoreDefaultSkills": "Restaurar Perícias Padrão",
         "ResultOverrideGlitches": "Falhas",

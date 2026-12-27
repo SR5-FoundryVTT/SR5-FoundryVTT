@@ -2151,8 +2151,11 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      */
     static async #resetActorRunData(this: SR5BaseActorSheet, event: PointerEvent) {
         event.preventDefault();
-        const userConsented = await Helpers.confirmDeletion();
-        if (!userConsented) return;
+        const confirmed = await foundry.applications.api.DialogV2.confirm({
+            window: { title: game.i18n.localize('SR5.Labels.ActorSheet.ResetActorForNewRun') },
+            content: game.i18n.format('SR5.ResetRunDataConfirmation', { name: foundry.utils.escapeHTML(this.actor.name) }),
+        });
+        if (!confirmed) return;
         await this.actor.resetRunData()
     }
 

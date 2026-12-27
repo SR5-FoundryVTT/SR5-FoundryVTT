@@ -2410,6 +2410,7 @@
             "Submit": "적용",
             "Title": "명성 관리"
         },
+        "ResetRunDataConfirmation": "{name}을(를) 신규 런을 위해 초기화할까요? 피해와 반동이 제거되고 엣지가 회복됩니다.",
         "Resist": "저항",
         "RestoreDefaultSkills": "기본 기술 복구",
         "ResultOverrideGlitches": "글리치",
