@@ -6,6 +6,7 @@ import { SR5Item } from "@/module/item/SR5Item";
 import { ConditionRules } from "@/module/rules/ConditionRules";
 import type { SR5BaseActorSheet } from "@/module/actor/sheets/SR5BaseActorSheet";
 import { SR5Actor } from "@/module/actor/SR5Actor";
+import { DamageApplicationFlow } from "@/module/actor/flows/DamageApplicationFlow";
 import { FLAGS, SYSTEM_NAME } from "@/module/constants";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestCreator } from "@/module/tests/TestCreator";
@@ -22,6 +23,45 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
     const createDamage = (type: DamageTypeType, value: number) => {
         return DataDefaults.createData('damage', {type: {base: type, value: type}, base: value, value});
     }
+
+    describe('Damage to several targets', () => {
+        const createCharacter = async () => await factory.createActor({ type: 'character' }) as unknown as SR5Actor<'character'>;
+
+        it('is over when everybody has taken it', async () => {
+            const targets = [await createCharacter(), await createCharacter()];
+
+            await new DamageApplicationFlow().applyDamageToTargets(targets, createDamage('stun', 2));
+
+            assert.deepEqual(targets.map(target => target.system.track.stun.value), [2, 2]);
+        });
+
+        it('is done once to somebody with two tokens', async () => {
+            const target = await createCharacter();
+
+            await new DamageApplicationFlow().applyDamageToTargets([target, target], createDamage('stun', 2));
+
+            assert.equal(target.system.track.stun.value, 2);
+        });
+
+        it('names a target that can not take it, and is still done to the others', async () => {
+            const [broken, other] = [await createCharacter(), await createCharacter()];
+            await broken.update({ name: '#QUENCH Broken' });
+            // eslint-disable-next-line @typescript-eslint/require-await
+            broken.addDamage = async () => { throw new Error('#QUENCH no damage for this one'); };
+            const errors: string[] = [];
+            Object.defineProperty(ui.notifications, 'error', { value: (text: string) => errors.push(text), configurable: true });
+
+            try {
+                await new DamageApplicationFlow().applyDamageToTargets([broken, other], createDamage('stun', 2));
+            } finally {
+                delete (ui.notifications as { error?: unknown }).error;
+            }
+
+            assert.lengthOf(errors, 1);
+            assert.include(errors[0], '#QUENCH Broken');
+            assert.equal(other.system.track.stun.value, 2);
+        });
+    });
 
     describe('Meat Damage', () => {
         it('apply stun damage', async () => {

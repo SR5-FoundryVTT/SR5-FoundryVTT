@@ -1166,6 +1166,7 @@
         "DamageApplication": {
             "ApplyDamage": "피해 적용",
             "ApplyUnmodifiedDamage": "보정치 제외 피해 적용",
+            "Failed": "{target}에게 피해를 적용하지 못했습니다.",
             "Title": "피해 적용"
         },
         "DamageReplace": "피해 대체",

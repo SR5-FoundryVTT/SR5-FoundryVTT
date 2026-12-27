@@ -23,6 +23,9 @@ export class DamageApplicationFlow {
      * @param damage The damage the actors will receive
      */
     async runApplyDamage(targets: (SR5Actor | SR5Item)[], damage: DamageType) {
+        // Several tokens can share an actor, who is only damaged once.
+        targets = this._uniqueTargets(targets);
+
         // Show user the affected actors and the damage values
         const damageApplicationDialog = new DamageApplicationDialog(targets, damage);
         await damageApplicationDialog.select();
@@ -30,8 +33,27 @@ export class DamageApplicationFlow {
         if (damageApplicationDialog.canceled)
             return;
 
-        for (const target of targets)
-            void this.applyDamageToActor(target, damage);
+        await this.applyDamageToTargets(targets, damage);
+    }
+
+    /**
+     * Apply damage to all targets at once, as some have to answer a dialog first.
+     *
+     * A target that can't be damaged doesn't keep the others from it.
+     */
+    async applyDamageToTargets(targets: (SR5Actor | SR5Item)[], damage: DamageType) {
+        targets = this._uniqueTargets(targets);
+        const results = await Promise.allSettled(targets.map(async target => this.applyDamageToActor(target, damage)));
+
+        for (const [index, result] of results.entries()) {
+            if (result.status === 'fulfilled') continue;
+            console.error('Shadowrun 5e | Applying damage failed', targets[index], result.reason);
+            ui.notifications.error(game.i18n.format('SR5.DamageApplication.Failed', { target: targets[index].name }));
+        }
+    }
+
+    _uniqueTargets(targets: (SR5Actor | SR5Item)[]) {
+        return [...new Map(targets.map(target => [target.uuid, target])).values()];
     }
 
     /** Apply all types of damage to the actor.

@@ -1166,6 +1166,7 @@
         "DamageApplication": {
             "ApplyDamage": "Schaden anwenden",
             "ApplyUnmodifiedDamage": "Unmod. Schaden anwenden",
+            "Failed": "Der Schaden konnte {target} nicht zugefügt werden.",
             "Title": "Schaden anwenden"
         },
         "DamageReplace": "Ersetze Waffenschaden",

@@ -1166,6 +1166,7 @@
         "DamageApplication": {
             "ApplyDamage": "Apply Damage",
             "ApplyUnmodifiedDamage": "Apply Unmod. Damage",
+            "Failed": "The damage could not be applied to {target}.",
             "Title": "Damage Application"
         },
         "DamageReplace": "Replace Damage",
