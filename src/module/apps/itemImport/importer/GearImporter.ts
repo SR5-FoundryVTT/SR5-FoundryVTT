@@ -26,17 +26,19 @@ export class GearImporter extends DataImporter {
             this.equipmentParser = new EquipmentParser(this.categories);
         }
 
-        public async Parse(jsonData: Gear, compendiumKey: CompendiumKey): Promise<Item.CreateData> {
+        public parserFor(jsonData: Gear) {
             const category = jsonData.category._TEXT;
             const programTypes = ['Hacking Programs', 'Common Programs'];
             const deviceTypes = ['Commlinks', 'Cyberdecks', 'Rigger Command Consoles'];
 
-            const selectedParser = category === "Ammunition"       ? this.ammoParser
-                                 : deviceTypes.includes(category)  ? this.deviceParser
-                                 : programTypes.includes(category) ? this.programParser
-                                                                   : this.equipmentParser;
+            return category === "Ammunition"                                          ? this.ammoParser
+                 : deviceTypes.includes(category)                                     ? this.deviceParser
+                 : programTypes.includes(category) || ProgramParser.isAgent(jsonData) ? this.programParser
+                                                                                      : this.equipmentParser;
+        }
 
-            return selectedParser.Parse(jsonData, compendiumKey) as Promise<Item.CreateData>;
+        public async Parse(jsonData: Gear, compendiumKey: CompendiumKey): Promise<Item.CreateData> {
+            return this.parserFor(jsonData).Parse(jsonData, compendiumKey) as Promise<Item.CreateData>;
         }
     };
 

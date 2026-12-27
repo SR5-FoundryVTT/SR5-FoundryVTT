@@ -5,6 +5,7 @@ import { IconAssign } from "../../iconAssigner/IconAssign";
 import { DataDefaults, SystemEntityType } from "src/module/data/DataDefaults";
 import { ImportHelper as IH } from "@/module/apps/itemImport/helper/ImportHelper";
 import { ItemAvailabilityFlow } from "@/module/item/flows/ItemAvailabilityFlow";
+import { Migrator } from "@/module/migrator/Migrator";
 
 export type ItemSystems = SystemEntityType & Item.ConfiguredSubType;
 
@@ -56,6 +57,8 @@ export abstract class Parser<T extends ItemSystems> {
             type: this.parseType,
             img: null as string | null,
             _id: foundry.utils.randomID(),
+            // Foundry doesn't add a version to nested items, as they are stored in a flag.
+            _stats: { systemVersion: Migrator.migrationVersion },
             flags: { shadowrun5e: {} as FlagType },
             system: DataDefaults.baseSystemData(this.parseType),
         } satisfies Item.CreateData;
@@ -169,7 +172,7 @@ export abstract class Parser<T extends ItemSystems> {
      * The separators depend on the language of the export. Amounts have two decimals at most, so a
      * separator before three digits separates thousands.
      */
-    private static parseAmount(text: string | null | undefined): number {
+    static parseAmount(text: string | null | undefined): number {
         const [, sign, whole, decimals] = /^(-?)([\d.,]*?)(?:[.,](\d{1,2}))?$/.exec((text ?? '').replace(/[^\d.,-]/g, '')) ?? [];
         return Number(`${sign ?? ''}${whole?.replace(/\D/g, '') || 0}.${decimals ?? 0}`);
     }

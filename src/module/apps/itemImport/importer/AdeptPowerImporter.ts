@@ -11,7 +11,7 @@ export class AdeptPowerImporter extends DataImporter {
             {
                 compendiumKey: () => "Adept_Power",
                 parser: new AdeptPowerParser(),
-                documentType: "Complex Form"
+                documentType: "Adept Power"
             }
         );
     }
