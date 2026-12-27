@@ -23,6 +23,7 @@ import { Version0_37_0 } from './versions/Version0_37_0';
 import { Version0_37_4 } from './versions/Version0_37_4';
 import { Version0_37_9 } from './versions/Version0_37_9';
 import { Version0_38_0 } from './versions/Version0_38_0';
+import { Version0_38_2 } from './versions/Version0_38_2';
 import { Version0_39_0 } from './versions/Version0_39_0';
 import { VersionMigration, MigratableDocument, MigratableDocumentName, MigratableDocumentType } from "./VersionMigration";
 
@@ -75,6 +76,7 @@ export class Migrator {
         new Version0_37_4(),
         new Version0_37_9(),
         new Version0_38_0(),
+        new Version0_38_2(),
         new Version0_39_0(),
     ] as const;
 

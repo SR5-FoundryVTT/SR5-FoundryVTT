@@ -114,6 +114,25 @@ export class SR5ActiveEffect extends ActiveEffect {
     }
 
     /**
+     * Store the targets effectiveTargets and targetForChange resolve to: the default actor target
+     * when there's none, and the first target on changes without one.
+     */
+    seedTargets() {
+        let targetId = this.system.targets[0]?.id;
+        if (!targetId) {
+            const { id, name, applyTo } = SR5ActiveEffect.defaultTarget;
+            targetId = id;
+            this.updateSource({ system: { targets: [{ id, name, applyTo }] } });
+        }
+
+        const sourceChanges = this.system.toObject().changes;
+        if (sourceChanges.some(change => !change.target)) {
+            const changes = sourceChanges.map(change => ({ ...change, target: change.target || targetId }));
+            this.updateSource({ system: { changes } });
+        }
+    }
+
+    /**
      * Ensure every effect is created with at least one target, so the config sheet always shows a
      * target and changes have a concrete destination. Effects created with explicit targets (tests,
      * imports, migration) keep theirs.
@@ -122,17 +141,7 @@ export class SR5ActiveEffect extends ActiveEffect {
         const allowed = await super._preCreate(...args);
         if (allowed === false) return false;
 
-        let targetId = this.system.targets[0]?.id;
-        if (!targetId) {
-            targetId = 'actor';
-            this.updateSource({ system: { targets: [{ id: targetId, name: game.i18n.localize('SR5.ActiveEffect.Target'), applyTo: 'actor' }] } });
-        }
-
-        const sourceChanges = this.system.toObject().changes;
-        if (sourceChanges.some(change => !change.target)) {
-            const changes = sourceChanges.map(change => ({ ...change, target: change.target || targetId }));
-            this.updateSource({ system: { changes } });
-        }
+        this.seedTargets();
 
         // Core only anchors `start` for Actor-owned effects. Item-owned temporary effects need an
         // anchor too, otherwise isExpiryTrackable (requires !!start) will never be true for them.

@@ -23,6 +23,7 @@ import { shadowrunExtendedTests } from './sr5.ExtendedTest.spec';
 import { shadowrunTesting } from './sr5.Testing.spec';
 import { shadowrunInventoryFlow } from './sr5.Inventory.spec';
 import { weaponParserBaseTesting } from './sr5.WeaponParser.spec';
+import { spiritParserTesting } from './sr5.SpiritParser.spec';
 import { characterImporterTesting } from './actorImport/sr5.CharacterImporter.spec';
 import { spiritImporterTesting } from './actorImport/sr5.SpiritImporter.spec';
 import { spriteImporterTesting } from './actorImport/sr5.SpriteImporter.spec';
@@ -167,6 +168,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.parser.weapon', weaponParserBaseTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Weapon Parsing',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.spirit', spiritParserTesting, {
+        displayName: 'SHADOWRUN5e: Data Importer Spirit Parsing',
     });
     registerBatch(quench, 'shadowrun5e.flow.damage', shadowrunDamage, {
         displayName: 'SHADOWRUN5e: Damage Application',
