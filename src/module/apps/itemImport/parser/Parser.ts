@@ -150,6 +150,10 @@ export abstract class Parser<SubType extends SystemEntityType> {
         const cost = 'cost' in jsonData ? jsonData.cost?._TEXT : undefined;
         technology.cost.base = Number.isFinite(Number(cost)) ? Number(cost)
             : ChummerFormulaParser.variableMinimum(cost ?? '') ?? 0;
+        // Gear sold in packs has the price of the whole pack.
+        const packSize = Parser.packSize(jsonData);
+        technology.quantity = packSize;
+        technology.cost.base /= packSize;
         // Chummer's data files store the item's *maximum* rating in <rating>. An item starts out at
         // rating 1, as it does in Chummer when added to a character. A rating read from the character,
         // like {STRMaximum}, has no value here, so such an item starts at rating 1 too.
@@ -163,6 +167,10 @@ export abstract class Parser<SubType extends SystemEntityType> {
             if (Number.isInteger(deviceRating) && deviceRating > 0) technology.rating = deviceRating;
         }
         technology.conceal.base = 'conceal' in jsonData && jsonData.conceal ? Number(jsonData.conceal._TEXT) || 0 : 0;
+    }
+
+    private static packSize(jsonData: ParseData): number {
+        return Number('costfor' in jsonData && jsonData.costfor?._TEXT) || 1;
     }
 
     private getMinRating(jsonData: ParseData): number | undefined {
@@ -211,6 +219,9 @@ export abstract class Parser<SubType extends SystemEntityType> {
     private technologyFormulas(system: object, jsonData: ParseData, options: ChummerFormulaOptions): FormulaChange[] {
         if (!('technology' in system && system.technology)) return [];
         const changes = Parser.ownFormula('system.technology.cost', 'cost' in jsonData ? jsonData.cost?._TEXT : undefined, options);
+        const packSize = Parser.packSize(jsonData);
+        if (packSize > 1)
+            for (const change of changes) change.value = `(${change.value}) / ${packSize}`;
 
         const avail = ChummerFormulaParser.firstAlternative('avail' in jsonData ? jsonData.avail?._TEXT ?? '' : '');
         if (!ChummerFormulaParser.isRelative(avail))

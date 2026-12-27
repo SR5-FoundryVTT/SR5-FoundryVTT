@@ -37,6 +37,7 @@ import { shadowrunCombat } from './sr5.Combat.spec';
 import { shadowrunTeamwork } from './sr5.Teamwork.spec';
 import { shadowrunNPC } from './sr5.NPC.spec';
 import { itemSkillTesting } from './ItemSkill.spec';
+import { itemImportValuesTesting } from './sr5.ItemImportValues.spec';
 import { shadowrunOpposedCompileSpriteTesting } from './sr5.OpposedCompileSprite.spec';
 import { shadowrunOpposedCallInMessageActionTesting } from './sr5.OpposedCallInMessageAction.spec';
 import { actorArmorFlowTesting } from './sr5.ActorArmorFlow.spec';
@@ -206,6 +207,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.item.skill', itemSkillTesting, {
         displayName: 'SHADOWRUN5e: Item Skill Flow Test',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.values', itemImportValuesTesting, {
+        displayName: 'SHADOWRUN5e: Data Importer Values',
     });
     registerBatch(quench, 'shadowrun5e.opposed.compile_sprite', shadowrunOpposedCompileSpriteTesting, {
         displayName: 'SHADOWRUN5e: Opposed Compile Sprite Flow',

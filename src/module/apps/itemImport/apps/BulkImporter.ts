@@ -98,8 +98,8 @@ export class BulkImporter extends BaseClass {
     private static readonly githubConfig = {
         owner: "chummer5a",
         repo: "chummer5a",
-        version: "v5.226.216",
-        branch: "908afb5b751f5d15cee0f5fb42c521932ea02fac",
+        version: "v5.226.275",
+        branch: "98e58852bf29c3a79f206d8bf54abf78e709390b",
     } as const;
 
     static readonly SUPPORTED_LANGUAGES = [
