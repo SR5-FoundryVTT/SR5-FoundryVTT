@@ -12,6 +12,7 @@ import {DataDefaults} from "../data/DataDefaults";
 import {ModifiableValue} from "../mods/ModifiableValue";
 import {SkillRules} from "../rules/SkillRules";
 import {FLAGS, SYSTEM_NAME} from "../constants";
+import { Helpers } from "../helpers";
 import {SR5Roll} from "../rolls/SR5Roll";
 import {OpposedTest, OpposedTestData} from "./OpposedTest";
 import {SR5} from "../config";
@@ -796,8 +797,7 @@ export const TestCreator = {
      */
     shouldHideDialog(event?: Event): boolean {
         if (!event) return false;
-        const bindings = game.keybindings.get("shadowrun5e", "hide-test-dialog");
-        return bindings.some(binding => event[binding.key] === true);
+        return Helpers.isKeybindingHeld('hide-test-dialog', event);
     },
 
     /**
@@ -816,7 +816,6 @@ export const TestCreator = {
      */
     shouldPostItemDescription(event?: Event): boolean {
         if (!event) return false;
-        const bindings = game.keybindings.get("shadowrun5e", "show-item-card");
-        return bindings.some(binding => event[binding.key] === true);
+        return Helpers.isKeybindingHeld('show-item-card', event);
     }
 };
