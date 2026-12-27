@@ -202,6 +202,22 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Matrix sheet parts', () => {
+        it('name the persona or say that no device is active', async () => {
+            const mundane = await factory.createActor({ type: 'character' });
+            const technomancer = await factory.createActor({
+                type: 'character', system: { special: 'resonance', attributes: { resonance: { base: 4 } } },
+            });
+
+            const header = async (actor: SR5Actor) => {
+                const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+                return sheet.element.querySelector('[data-tab="matrix"] .list-item-header')!.textContent;
+            };
+            assert.include(await header(mundane), game.i18n.localize('SR5.Labels.ActorSheet.NoActiveDevice'));
+            assert.include(await header(technomancer), game.i18n.localize('SR5.LivingPersona'));
+        });
+    });
+
     describe('Item sheets', () => {
         it('hide the details of a host from limited viewers', async () => {
             const host = new SR5Item<'host'>({ type: 'host', name: '#QUENCH Host', system: { rating: 7 } });

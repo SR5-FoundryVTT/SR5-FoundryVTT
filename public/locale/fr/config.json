@@ -907,6 +907,7 @@
                 "DisabledOptionSpritePowers": "Pouvoirs Optionels - Désactivés",
                 "EnabledOptionCritterPowers": "Pouvoirs Optionels - Activés",
                 "EnabledOptionSpritePowers": "Pouvoirs Optionels - Activés",
+                "NoActiveDevice": "Aucun appareil actif",
                 "Rituals": "Rituels",
                 "RollDroneInfiltration": "Infiltration du drone",
                 "RollDronePerception": "Perception du drone",
@@ -949,6 +950,7 @@
         "LimitMental": "Mentale",
         "LimitPhysical": "Physique",
         "LimitSocial": "Sociale",
+        "LivingPersona": "Persona vivante",
         "Load": "Charger",
         "Loaded": "Chargé",
         "MIGRATION": {
