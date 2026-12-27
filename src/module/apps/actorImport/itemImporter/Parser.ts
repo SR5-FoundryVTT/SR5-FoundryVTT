@@ -4,6 +4,7 @@ import { IconAssign } from "../../iconAssigner/IconAssign";
 import { DataDefaults, SystemEntityType } from "src/module/data/DataDefaults";
 import { ImportHelper as IH } from "@/module/apps/itemImport/helper/ImportHelper";
 import { ItemAvailabilityFlow } from "@/module/item/flows/ItemAvailabilityFlow";
+import { Migrator } from "@/module/migrator/Migrator";
 
 export type ItemSystems = SystemEntityType & Item.ConfiguredSubType;
 
@@ -51,6 +52,8 @@ export abstract class Parser<T extends ItemSystems> {
             type: this.parseType,
             img: null as string | null,
             _id: foundry.utils.randomID(),
+            // Foundry doesn't add a version to nested items, as they are stored in a flag.
+            _stats: { systemVersion: Migrator.migrationVersion },
             flags: { shadowrun5e: {} as FlagType },
             system: DataDefaults.baseSystemData(this.parseType),
         } satisfies Item.CreateData;

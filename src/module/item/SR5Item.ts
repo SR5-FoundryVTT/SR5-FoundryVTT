@@ -1325,6 +1325,15 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         return super.update(data, options);
     }
 
+    override async updateEmbeddedDocuments<EmbeddedName extends Item.Embedded.Name>(
+        embeddedName: EmbeddedName,
+        updates: foundry.abstract.Document.UpdateDataForName<EmbeddedName>[] = [],
+        operation?: foundry.abstract.Document.Database.UpdateOperationForName<EmbeddedName>,
+    ) {
+        await Migrator.updateMigratedEmbeddedDocuments(this, embeddedName, updates);
+        return super.updateEmbeddedDocuments(embeddedName, updates, operation);
+    }
+
     isWireless(this: SR5Item): boolean {
         return this.isMatrixDevice &&
             (this.system.technology?.wireless === 'online' || this.isRunningSilent());
