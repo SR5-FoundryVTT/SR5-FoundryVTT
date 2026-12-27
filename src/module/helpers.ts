@@ -252,29 +252,30 @@ export class Helpers {
     }
 
     /**
-     * Measure the distance between two tokens on the canvas in length units,
+     * Measure the distance between the centers of two tokens of a scene in length units,
      * factoring in both 2D distance and 3D elevation difference.
      *
-     * Depending on the scene distance unit the result will be converted.
+     * The scene's distance unit is converted to meters.
      *
      * If wall-height is installed and using tokenHeight, it will be used for elevation.
      *
      * @param tokenOrigin
      * @param tokenDest
-     * @returns Distance in scene distance unit
+     * @returns Distance in whole meters
      */
     static measureTokenDistance(tokenOrigin: TokenDocument, tokenDest: TokenDocument): number {
-        if (!canvas || !canvas.ready || !canvas.scene || !canvas.grid) return 0;
-
-        if (!tokenOrigin || !tokenDest) return 0;
+        const scene = tokenOrigin?.parent;
+        if (!scene || !tokenDest) return 0;
 
         // 2d coordinates and distance
-        const origin2D = canvas.grid.getCenterPoint({ x: tokenOrigin.x, y: tokenOrigin.y });
-        const dest2D = canvas.grid.getCenterPoint({ x: tokenDest.x, y: tokenDest.y });
+        const { x: originX, y: originY } = tokenOrigin.getCenterPoint();
+        const { x: destX, y: destY } = tokenDest.getCenterPoint();
+        const origin2D = { x: originX, y: originY };
+        const dest2D = { x: destX, y: destY };
 
         // Use gridSpace to measure in grids instead of distance. This will give results parity to FoundryVTTs canvas ruler.
         // all three declare the same signature, so measure through one of them no matter the scene's grid type.
-        const grid = canvas.grid as foundry.grid.SquareGrid;
+        const grid = scene.grid as foundry.grid.SquareGrid;
         const distanceInGridUnits2D = grid.measurePath([origin2D, dest2D]);
 
         // 3d coordinates and distance
@@ -284,10 +285,9 @@ export class Helpers {
         const origin3D = new PIXI.Point(0, 0);
         const dest3D = new PIXI.Point(distanceInGridUnits2D.distance, elevationDifference);
 
-        const distanceInGridUnits3D = Math.round(Helpers.measurePointDistance(origin3D, dest3D));
+        const distanceInGridUnits3D = Helpers.measurePointDistance(origin3D, dest3D);
 
-        const sceneUnit = canvas.scene.grid.units;
-        return Helpers.convertLengthUnit(distanceInGridUnits3D, sceneUnit);
+        return Helpers.convertLengthUnit(distanceInGridUnits3D, grid.units);
     }
 
     /**
@@ -317,17 +317,27 @@ export class Helpers {
         return (token.flags['wall-height'] as { tokenHeight?: number } | undefined)?.tokenHeight ?? 0;
     }
 
+    /**
+     * How many meters one grid distance unit of a scene has.
+     *
+     * A missing or unknown unit is read as meters, the default unit of the system.
+     */
+    static getMetersPerUnit(unit: string): number {
+        const multiplier = LENGTH_UNIT_TO_METERS_MULTIPLIERS[unit.trim().toLowerCase()];
+        if (multiplier === undefined)
+            console.debug(`Shadowrun 5e | Distance can't be converted from ${unit} to ${LENGTH_UNIT}. If empty, the scene unit configuration is missing.`);
+
+        return multiplier ?? 1;
+    }
+
+    /** How many pixels one meter takes up on the viewed scene. */
+    static getPixelsPerMeter(): number {
+        return canvas.dimensions!.distancePixels / Helpers.getMetersPerUnit(canvas.grid!.units);
+    }
+
+    /** Convert a length to whole meters. */
     static convertLengthUnit(length: number, fromUnit: string): number {
-        fromUnit = fromUnit.toLowerCase();
-
-        if (!Object.hasOwn(LENGTH_UNIT_TO_METERS_MULTIPLIERS, fromUnit)) {
-            console.debug(`Shadowrun 5e | Distance can't be converted from ${fromUnit} to ${LENGTH_UNIT}. If empty, the scene unit configuration is missing.`);
-            return 0;
-        }
-
-        // Note: length is a grid distance. To avoid suddenly feeding floats, still round in case
-        //       of a later API change somewhere.
-        return Math.round(length * LENGTH_UNIT_TO_METERS_MULTIPLIERS[fromUnit]);
+        return Math.round(length * Helpers.getMetersPerUnit(fromUnit));
     }
 
     static getControlledTokens(): foundry.canvas.placeables.Token[] {
@@ -431,6 +441,7 @@ export class Helpers {
             if (document instanceof TokenDocument) {
                 if (!document.actor) continue;
                 documents.push(document.actor);
+                continue;
             }
 
             // Inform about unexpected document types.

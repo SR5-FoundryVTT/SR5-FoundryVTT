@@ -52,6 +52,26 @@ export const shadowrunDriver = (context: QuenchBatchContext) => {
             assert.isFalse(vehicle.isControlledByDriver('remote'));
         });
 
+        it('explains that a vehicle cannot drive itself', async () => {
+            const vehicle = await createVehicle();
+            const notifications = ui.notifications as any;
+            const warnings: [string, { localize?: boolean } | undefined][] = [];
+            notifications.warn = (message: string, options?: { localize?: boolean }) => { warnings.push([message, options]); };
+
+            try {
+                await vehicle.addVehicleDriver(vehicle.uuid);
+            } finally {
+                delete notifications.warn;
+            }
+
+            assert.isFalse(vehicle.hasDriver());
+            assert.lengthOf(warnings, 1);
+            const [message, options] = warnings[0];
+            const text = options?.localize ? game.i18n.localize(message) : message;
+            assert.strictEqual(text, game.i18n.localize('SR5.Notifications.VehicleCannotBeOwnDriver'));
+            assert.notStrictEqual(text, 'SR5.Notifications.VehicleCannotBeOwnDriver');
+        });
+
         it('Drive a Vehicle Remotely', async () => {
             const driver = await createDriver();
             const vehicle = await createVehicle();

@@ -142,7 +142,7 @@ export const ResistTestDataFlow = {
 
         for (const document of documents) {
             const data = await testCls._getResistActionTestData(againstData, document, messageId);
-            if (!data) return;
+            if (!data) continue;
 
             const test = new testCls(data, { source: document }, options);
 

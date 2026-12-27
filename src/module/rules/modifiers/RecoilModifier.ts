@@ -1,5 +1,6 @@
 import { RangedAttackTest } from './../../tests/RangedAttackTest';
 import { FireModeRules } from './../FireModeRules';
+import { RangedWeaponRules } from './../RangedWeaponRules';
 import { SR5Actor } from './../../actor/SR5Actor';
 import { SituationalModifierApplyOptions, SituationModifier } from './SituationModifier';
 
@@ -29,6 +30,8 @@ export class RecoilModifier extends SituationModifier  {
             return 0;
         }
 
-        return FireModeRules.recoilModifierAfterAttack(fireMode, testItem.totalRecoilCompensation, testActor.recoil(), testItem.ammoLeft());
+        const modifier = FireModeRules.recoilModifierAfterAttack(fireMode, testItem.totalRecoilCompensation, testActor.recoil(), testItem.ammoLeft());
+        const weapon = testItem.asType('weapon');
+        return weapon ? modifier * RangedWeaponRules.uncompensatedRecoilMultiplier(weapon) : modifier;
     }
 }
