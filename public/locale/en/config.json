@@ -2527,6 +2527,7 @@
                     "label": "Ritual Type"
                 }
             },
+            "Lodge": "Lodge Rating",
             "MaterialLink": "Material Link",
             "Minion": "Minion",
             "Spell": "Spell",
@@ -3379,6 +3380,7 @@
             },
             "Ritual": {
                 "Force": "Force of the ritual",
+                "Lodge": "Rating of the magical lodge used for the ritual. Leave empty to skip the check",
                 "ReagentDrams": "Drams of reagents used for altering drain"
             },
             "SituationalModifier": {

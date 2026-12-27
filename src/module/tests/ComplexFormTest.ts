@@ -3,6 +3,8 @@ import {DataDefaults} from "../data/DataDefaults";
 import {ComplexFormRules} from "../rules/ComplexFormRules";
 import {ModifiableValue} from "../mods/ModifiableValue";
 import {FadeRules} from "../rules/FadeRules";
+import { MatrixRules } from "../rules/MatrixRules";
+import { SR5Actor } from "../actor/SR5Actor";
 import ModifierTypes = Shadowrun.ModifierTypes;
 import { DamageType, MinimalActionType } from "../types/item/Action";
 import { DeepPartial } from "fvtt-types/utils";
@@ -11,6 +13,11 @@ export interface ComplexFormTestData extends SuccessTestData {
     fade: number;
 
     fadeDamage: DamageType;
+
+    // If the technomancer and the target reside on the same grid.
+    sameGrid: boolean;
+    // Disallow changing sameGrid in the dialog, when it's known from their networks.
+    sameGridDisabled: boolean;
 }
 
 /**
@@ -25,6 +32,8 @@ export class ComplexFormTest extends SuccessTest<ComplexFormTestData> {
         prepared.level ||= 0;
         prepared.fade ||= 0;
         prepared.fadeDamage ||= DataDefaults.createData('damage');
+        prepared.sameGrid ??= true;
+        prepared.sameGridDisabled ??= false;
 
         return prepared;
     }
@@ -52,9 +61,20 @@ export class ComplexFormTest extends SuccessTest<ComplexFormTestData> {
         return ['complex_form'];
     }
 
-    // TODO: Add missing modifiers (grid) // SR5#251
     override get testModifiers(): ModifierTypes[] {
-        return ['global', 'wounds'];
+        return ['global', 'wounds', 'noise'];
+    }
+
+    /**
+     * Threading takes the penalties for grids, but not the bonus for hot-sim. See SR5#250-251.
+     */
+    prepareGridModifiers() {
+        const pool = new ModifiableValue(this.data.pool);
+        const publicGridModifier = this.actor?.network?.isPublicGrid() ? this.actor.getPublicGridModifier() : 0;
+        const differentGridModifier = this.data.sameGrid ? 0 : MatrixRules.differentGridModifier();
+
+        pool.setUnique('SR5.PublicGrid', publicGridModifier);
+        pool.setUnique('SR5.ModifierTypes.DifferentGrid', differentGridModifier);
     }
 
     override async prepareDocumentData() {
@@ -75,15 +95,34 @@ export class ComplexFormTest extends SuccessTest<ComplexFormTestData> {
 
     override prepareBaseValues() {
         super.prepareBaseValues();
+        // The general flow clears the modifiers of Matrix actions, so these come after it.
+        this.prepareSameGrid();
+        this.prepareGridModifiers();
         this.prepareLevelValue();
         this.prepareLimitValue();
+    }
+
+    /**
+     * Compare the grids of the technomancer and a single target, when both are connected to one.
+     */
+    prepareSameGrid() {
+        if (this.targets.length !== 1) return;
+
+        const target = this.targets[0] instanceof TokenDocument ? this.targets[0].actor : this.targets[0];
+        const grid = this.actor?.network;
+        const targetGrid = target instanceof SR5Actor ? target.network : null;
+        if (!grid?.isType('grid') || !targetGrid?.isType('grid')) return;
+
+        this.data.sameGrid = grid.uuid === targetGrid.uuid;
+        this.data.sameGridDisabled = true;
     }
 
     /**
      * Assert user input doesn't create unusable level values.
      */
     prepareLevelValue() {
-        this.data.level = ComplexFormRules.calculateLevel(this.data.level);
+        const resonance = this.actor?.getAttribute('resonance')?.value;
+        this.data.level = ComplexFormRules.calculateLevel(this.data.level, resonance);
     }
 
     /**

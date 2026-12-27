@@ -7,6 +7,8 @@ import { VersionMigration } from '../VersionMigration';
  *
  * Correct the defense of IC attacks taken from the compendium with wrong values. These had no effect
  * while opposed tests ignored the configured attributes. Changed defenses are left alone.
+ *
+ * Thread imported complex forms with Software instead of Compiling. See SR5#250.
  */
 export class Version0_38_2 extends VersionMigration {
     readonly TargetVersion = '0.38.2';
@@ -43,11 +45,21 @@ export class Version0_38_2 extends VersionMigration {
             && item.system.action?.opposed?.test === 'OpposedTest';
     }
 
+    private static compiledComplexForm(item: Readonly<any>) {
+        return item?.type === 'complex_form' && item.system?.action?.skill === 'compiling';
+    }
+
     override handlesItem(item: Readonly<any>) {
-        return Version0_38_2.resistedSpell(item) || !!Version0_38_2.outdatedICDefense(item);
+        return Version0_38_2.compiledComplexForm(item) || Version0_38_2.resistedSpell(item)
+            || !!Version0_38_2.outdatedICDefense(item);
     }
 
     override migrateItem(item: any): void {
+        if (Version0_38_2.compiledComplexForm(item)) {
+            item.system.action.skill = 'software';
+            return;
+        }
+
         if (Version0_38_2.resistedSpell(item)) {
             item.system.action.opposed.test = 'SpellResistTest';
             return;

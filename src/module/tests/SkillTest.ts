@@ -46,6 +46,16 @@ export class SkillTest extends SuccessTest<SkillTestData> {
     }
 
     /**
+     * A background count hinders all tests linked to magic. See SG#32 'Background count rules'
+     */
+    override get testModifiers(): Shadowrun.ModifierTypes[] {
+        const modifiers = super.testModifiers;
+        const skill = this.actor?.getSkill(this.data.action.skill);
+        if (skill?.requirement === 'magic') modifiers.push('background_count');
+        return modifiers;
+    }
+
+    /**
      * A SkillTest has the need to store attribute and limit selections
      */
     override _prepareData(data: DeepPartial<SkillTestData>, options: Partial<TestOptions>): SkillTestData {

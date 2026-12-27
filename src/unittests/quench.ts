@@ -25,6 +25,7 @@ import { shadowrunEdgeReroll } from './sr5.EdgeReroll.spec';
 import { shadowrunInventoryFlow } from './sr5.Inventory.spec';
 import { weaponParserBaseTesting } from './sr5.WeaponParser.spec';
 import { spiritParserTesting } from './sr5.SpiritParser.spec';
+import { complexFormParserTesting } from './sr5.ComplexFormParser.spec';
 import { itemImportTesting } from './sr5.ItemImport.spec';
 import { characterImporterTesting } from './actorImport/sr5.CharacterImporter.spec';
 import { spiritImporterTesting } from './actorImport/sr5.SpiritImporter.spec';
@@ -196,6 +197,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.parser.spirit', spiritParserTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Spirit Parsing',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.complex_form', complexFormParserTesting, {
+        displayName: 'SHADOWRUN5e: Data Importer Complex Form Parsing',
     });
     registerBatch(quench, 'shadowrun5e.parser.gear', importedGearTesting, {
         displayName: 'SHADOWRUN5e: Imported Gear Test',

@@ -1772,6 +1772,22 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Version0_38_2 complex form skill migration', () => {
+        it('threads complex forms imported with Compiling using Software', () => {
+            const migrator = new Version0_38_2();
+            const form = (skill: string): any => ({ type: 'complex_form', system: { action: { skill, attribute: 'resonance' } } });
+
+            const imported = form('compiling');
+            assert.isTrue(migrator.handlesItem(imported));
+            migrator.migrateItem(imported);
+
+            assert.strictEqual(imported.system.action.skill, 'software');
+            assert.isFalse(migrator.handlesItem(imported));
+            assert.isFalse(migrator.handlesItem(form('')));
+            assert.isFalse(migrator.handlesItem({ type: 'action', system: { action: { skill: 'compiling' } } }));
+        });
+    });
+
     describe('Version0_38_2 spell resistance test migration', () => {
         const migrate = (type: string, category: string, test: string) => {
             const item: any = { type, system: { category, action: { opposed: { test } } } };
