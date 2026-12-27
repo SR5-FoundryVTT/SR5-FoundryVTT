@@ -1729,7 +1729,8 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     }
 
     #filterActiveSkillsElements() {
-        const skillContainer = this.element.querySelector<HTMLElement>('#active-skills-scroll');
+        // The filter runs with a delay, and the sheet can be closed by then.
+        const skillContainer = this.element?.querySelector<HTMLElement>('#active-skills-scroll');
         if (!skillContainer) return;
 
         const activeSkillRows = Array.from(
