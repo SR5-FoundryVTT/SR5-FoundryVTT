@@ -282,6 +282,8 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
         if (limit) {
             await this.actor.rollVehiclePilotByLimit(limit, { event });
+        } else if (attribute === 'rating') {
+            await this.actor.rollDeviceRating({ event });
         } else {
             // fallback to normal attribute roll if no limit could be found
             await this.actor.rollAttribute(attribute, { event });
