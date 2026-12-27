@@ -1246,8 +1246,11 @@
                 "EnabledOptionCritterPowers": "Poderes de Criatura Opcionais - Ativado",
                 "EnabledOptionSpritePowers": "Poderes de Sprite Opcionais - Ativado",
                 "ICConfiguration": "Configuração de GELO",
+                "MarkedIcons": "Ícones Marcados",
                 "Matrix": "Matriz",
+                "MatrixActions": "Ações da Matriz",
                 "NoActiveDevice": "Nenhum Dispositivo Ativo",
+                "OwnedIcons": "Ícones Próprios",
                 "PersonalInventory": "Pessoal",
                 "Preparations": "Preparados",
                 "ResetActorForNewRun": "Resetar Ator para Nova Corrida",
@@ -1261,7 +1264,8 @@
                 "SpriteConfiguration": "Configuração de Sprite",
                 "SpritePowers": "Poderes de Sprite",
                 "TestKBoardModifiers": "{skip}: pular diálogo. {descr}: mostrar apenas descrição.",
-                "VehicleConfiguration": "Configuração de Veículo"
+                "VehicleConfiguration": "Configuração de Veículo",
+                "VisibleIcons": "Ícones Visíveis"
             },
             "Inventory": {
                 "All": "Todos",
@@ -2482,6 +2486,12 @@
             "Weapon": "Arma"
         },
         "Tabs": {
+            "Actor": {
+                "MarkedIcons": "Marcados",
+                "MatrixActions": "Ações da Matriz",
+                "NetworkIcons": "Visíveis",
+                "OwnedIcons": "Próprios"
+            },
             "Item": {
                 "Mods": "Mods"
             }

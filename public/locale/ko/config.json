@@ -1947,7 +1947,8 @@
                 "StreetCredShort": "SC",
                 "StunTrack": "기절 추적기",
                 "TestKBoardModifiers": "{skip}: 결과창 생략. {descr}: 설명만 표시.",
-                "VehicleConfiguration": "탑승물 설정"
+                "VehicleConfiguration": "탑승물 설정",
+                "VisibleIcons": "보이는 아이콘"
             },
             "Inventory": {
                 "All": "전체",
@@ -3045,10 +3046,10 @@
                 "Magic": "마법",
                 "MarkedIcons": "마크",
                 "Matrix": "매트릭스",
-                "MatrixActions": "행동",
+                "MatrixActions": "매트릭스 행동",
                 "Mods": "부착물",
                 "Network": "네트워크",
-                "NetworkIcons": "아이콘",
+                "NetworkIcons": "보임",
                 "Networks": "테트워크",
                 "OwnedIcons": "소유함",
                 "Social": "사교",

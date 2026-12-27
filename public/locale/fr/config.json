@@ -907,7 +907,10 @@
                 "DisabledOptionSpritePowers": "Pouvoirs Optionels - Désactivés",
                 "EnabledOptionCritterPowers": "Pouvoirs Optionels - Activés",
                 "EnabledOptionSpritePowers": "Pouvoirs Optionels - Activés",
+                "MarkedIcons": "Icônes marquées",
+                "MatrixActions": "Actions matricielles",
                 "NoActiveDevice": "Aucun appareil actif",
+                "OwnedIcons": "Icônes possédées",
                 "Rituals": "Rituels",
                 "RollDroneInfiltration": "Infiltration du drone",
                 "RollDronePerception": "Perception du drone",
@@ -917,7 +920,8 @@
                 "SpiritConfiguration": "Configuration d'esprit",
                 "SpriteConfiguration": "Configuration de sprite",
                 "SpritePowers": "Pouvoirs",
-                "VehicleConfiguration": "Configuration véhicule"
+                "VehicleConfiguration": "Configuration véhicule",
+                "VisibleIcons": "Icônes visibles"
             },
             "Item": {
                 "Network": "Réseau"
@@ -1677,6 +1681,12 @@
             "Weapon": "Arme"
         },
         "Tabs": {
+            "Actor": {
+                "MarkedIcons": "Marquées",
+                "MatrixActions": "Actions matricielles",
+                "NetworkIcons": "Visibles",
+                "OwnedIcons": "Possédées"
+            },
             "Item": {
                 "Mods": "Mods"
             }

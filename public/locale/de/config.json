@@ -1948,7 +1948,8 @@
                 "StreetCredShort": "SR",
                 "StunTrack": "Geistiger Monitor",
                 "TestKBoardModifiers": "{skip}: überspringe Dialog. {descr}: zeige nur Beschreibung.",
-                "VehicleConfiguration": "Fahrzeug-Konfiguration"
+                "VehicleConfiguration": "Fahrzeug-Konfiguration",
+                "VisibleIcons": "Sichtbare Icons"
             },
             "Inventory": {
                 "All": "Alle",
@@ -3040,14 +3041,14 @@
                 "Inventory": "Inventar",
                 "Licenses": "Lizenzen",
                 "Magic": "Magie",
-                "MarkedIcons": "Markierte Icons",
+                "MarkedIcons": "Markiert",
                 "Matrix": "Matrix",
                 "MatrixActions": "Matrix Handlungen",
                 "Mods": "Modifikationen",
                 "Network": "Netzwerk",
-                "NetworkIcons": "Netzwerk-Icons",
+                "NetworkIcons": "Sichtbar",
                 "Networks": "Netzwerke",
-                "OwnedIcons": "Eigene Icons",
+                "OwnedIcons": "Im Besitz",
                 "Social": "Sozial",
                 "Spirit": "Geist",
                 "Sprite": "Sprite",
