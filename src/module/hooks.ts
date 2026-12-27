@@ -64,6 +64,8 @@ import { NaturalRecoveryPhysicalTest } from "./tests/NaturalRecoveryPhysicalTest
 import { FadeTest } from "./tests/FadeTest";
 import { ThrownAttackTest } from "./tests/ThrownAttackTest";
 import { PilotVehicleTest } from "./tests/PilotVehicleTest";
+import { BailoutTest } from "./tests/BailoutTest";
+import { ZenControlTest } from "./tests/ZenControlTest";
 import { CutOffTest } from "./tests/CutOffTest";
 import { EvadeDetectionTest } from "./tests/EvadeDetectionTest";
 import { NoiseReductionTest } from "./tests/NoiseReductionTest";
@@ -307,6 +309,8 @@ ___________________
                 NaturalRecoveryStunTest,
                 NaturalRecoveryPhysicalTest,
                 PilotVehicleTest,
+                BailoutTest,
+                ZenControlTest,
                 CutOffTest,
                 EvadeDetectionTest,
                 NoiseReductionTest,
@@ -354,6 +358,8 @@ ___________________
                 DrainTest,
                 FadeTest,
                 PilotVehicleTest,
+                BailoutTest,
+                ZenControlTest,
                 CutOffTest,
                 EvadeDetectionTest,
                 NoiseReductionTest,

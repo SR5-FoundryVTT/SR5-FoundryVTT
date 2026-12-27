@@ -9,7 +9,7 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "SR5 204"
     },
     "action": {
       "type": "complex",
@@ -28,7 +28,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "speed",
+        "attribute": "",
         "mod": []
       },
       "threshold": {
@@ -66,8 +66,8 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "OpposedVehicleTest",
+        "type": "",
+        "test": "",
         "attribute": "",
         "attribute2": "",
         "skill": "",

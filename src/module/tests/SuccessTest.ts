@@ -365,6 +365,15 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Get the actor who rolls this test when somebody uses an action for it.
+     *
+     * @returns undefined when nobody can roll it. The user has to be told why.
+     */
+    static _getTestingActor(actor: SR5Actor): SR5Actor | undefined {
+        return actor;
+    }
+
+    /**
      * Get a possible globally defined default action set for this test class.
      */
     static _getDefaultTestAction(): DeepPartial<MinimalActionType> {

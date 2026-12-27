@@ -1,15 +1,15 @@
 {
-  "_id": "y2UxGiuckS7Ne7Cb",
-  "name": "Bootlegger Turn",
+  "_id": "HQXJsi2HtScMiHCk",
+  "name": "Drift",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/boot.svg",
+  "img": "systems/shadowrun5e/dist/icons/redist/swirl.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "R5 178"
     },
     "action": {
       "type": "complex",
@@ -123,5 +123,5 @@
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!y2UxGiuckS7Ne7Cb"
+  "_key": "!items!HQXJsi2HtScMiHCk"
 }

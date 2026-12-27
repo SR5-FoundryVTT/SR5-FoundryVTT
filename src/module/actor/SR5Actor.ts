@@ -1021,7 +1021,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param options Success Test options
      */
     async vehicleActionTest(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
-        return this.packActionTest(SR5.packNames.VehicleActionsPack as Shadowrun.PackName, actionName, options);
+        return this.packActionTest(PackItemFlow.getVehicleActionsPackName(), actionName, options);
     }
 
     /**
@@ -1052,7 +1052,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param options Success Test options
      */
     async rollVehicleAction(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
-        return this.rollPackAction(SR5.packNames.VehicleActionsPack as Shadowrun.PackName, actionName, options);
+        return this.rollPackAction(PackItemFlow.getVehicleActionsPackName(), actionName, options);
     }
 
     /**

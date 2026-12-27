@@ -94,9 +94,11 @@ export const TestCreator = {
 
         // Any action item will return a list of values to create the test pool from.
         const cls = TestCreator._getTestClass(action.test) || SuccessTest;
-        const data = await TestCreator._getTestDataFromItemAction(cls, item, document);
-        const documents = {item, actor: document};
-        return new cls(data, documents, options);
+        const actor = cls._getTestingActor(document);
+        if (!actor) return;
+
+        const data = await TestCreator._getTestDataFromItemAction(cls, item, actor);
+        return new cls(data, { item, actor }, options);
     },
 
     /**

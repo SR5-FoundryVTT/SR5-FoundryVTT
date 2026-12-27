@@ -1,10 +1,13 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import type { SR5Actor } from '@/module/actor/SR5Actor';
 import type { DefenseTestData } from '@/module/tests/DefenseTest';
+import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import type { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import {
-    asPlayer, cardOf, collectTests, opposingTest, RiggerTestFactory, rollOpposed, setHits, testOptions, vehicleAction
+    asPlayer, cardOf, collectTests, collectWarnings, opposingTest, RiggerTestFactory, rollOpposed, setHits, testOptions,
+    vehicleAction
 } from './RiggerTestFactory';
 
 export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
@@ -27,8 +30,9 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
 
     describe('A stunt', () => {
         const stunts = [
-            'Bootlegger Turn', 'Clear the Way', 'Crazy Ivan', 'Drifting', 'Falling Leaf', 'Leaf on the Wind', 'Like a Glove',
-            'Pickup', 'Shake Things Up a Bit', 'Strafing Run',
+            'Bootleg Turn', 'Catch Up or Break Away', 'Clear Exit', 'Crazy Ivan', 'Discreet Pursuit', 'Drift',
+            'Drive-By Shooting', 'Falling Leaf', 'Leaf on the Wind', 'Like a Glove', 'Make a Hole', 'Make Vehicle Test',
+            'Pickup', 'Shake Things Up a Bit', 'Strafe', 'Stunt',
         ];
 
         for (const stunt of stunts) {
@@ -40,8 +44,241 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
 
                 assert.equal(test.threshold.value, 4);
                 assert.equal(test.pool.value, 3);
+                assert.isFalse(test.opposed);
             });
         }
+
+        for (const stunt of ['Catch Up or Break Away', 'Make Vehicle Test', 'Stunt']) {
+            it(`like ${stunt} is limited by what the environment asks for`, async () => {
+                const drone = await factory.createDrone({
+                    system: { environment: 'speed', vehicle_stats: { speed: { base: 5 } } },
+                });
+
+                const test = (await TestCreator.fromItem(await vehicleAction(stunt), drone, testOptions))!;
+                await test.execute();
+
+                assert.equal(test.limit.value, 5);
+            });
+        }
+    });
+
+    describe('Switch the Six', () => {
+        it('is opposed by the vehicle of the target', async () => {
+            const drone = await factory.createDrone({ system: { terrain: 'tight' } });
+
+            const { test, defense } = await rollOpposed(
+                await vehicleAction('Switch the Six'), drone, await factory.createDrone(), { hits: 3, defenseHits: 1 }
+            );
+
+            assert.equal(test.threshold.value, 0);
+            assert.equal(defense.type, 'OpposedVehicleTest');
+            assert.isTrue(defense.failure);
+        });
+    });
+
+    describe('Grapple or Board', () => {
+        it('is Gymnastics and Strength of the character, without a defense', async () => {
+            const character = await factory.createRigger({
+                skills: { gymnastics: 2 }, system: { attributes: { strength: { base: 4 } } },
+            });
+
+            const test = (await TestCreator.fromItem(await vehicleAction('Grapple or Board'), character, testOptions))!;
+            await test.execute();
+
+            assert.equal(test.pool.value, 6);
+            assert.equal(test.limit.value, character.system.limits.physical.value);
+            assert.isFalse(test.opposed);
+        });
+    });
+
+    describe('Bailout', () => {
+        const bailOut = async (character: SR5Actor) => {
+            const test = (await TestCreator.fromItem(await vehicleAction('Bailout'), character, testOptions))!;
+            return test.execute();
+        };
+
+        it('makes a driver resist three times the Speed of the vehicle as Stun damage', async () => {
+            const driver = await factory.createRigger({ system: { attributes: { body: { base: 4 } } } });
+            await factory.createDrone({
+                system: { controlMode: 'manual', driver: driver.uuid, vehicle_stats: { speed: { base: 5 } } },
+            });
+
+            const test = await bailOut(driver);
+
+            assert.equal(damageOf(test).value, 15);
+            assert.equal(damageOf(test).type.value, 'stun');
+            assert.equal(test.pool.value, 4);
+        });
+
+        it('leaves the damage of a passenger to the user', async () => {
+            const test = await bailOut(await factory.createRigger());
+
+            assert.equal(damageOf(test).value, 0);
+            assert.equal(damageOf(test).type.value, 'stun');
+        });
+    });
+
+    describe('Control Vehicle', () => {
+        it('is an action without a roll', async () => {
+            assert.isFalse((await vehicleAction('Control Vehicle')).hasRoll);
+        });
+    });
+
+    describe('Zen Control', () => {
+        const createJumpedIn = async (edge: number) => {
+            const rigger = await factory.createRigger({ system: { attributes: { edge: { base: 4, uses: edge } } } });
+            const drone = await factory.createDrone({ system: { controlMode: 'rigger', driver: rigger.uuid } });
+            await rigger.setFlag(SYSTEM_NAME, 'jumpedInVehicleUuid', drone.uuid);
+            return { rigger, drone };
+        };
+
+        const useZenControl = async (actor: SR5Actor) => {
+            const action = await vehicleAction('Zen Control');
+            const tests: (SuccessTest | undefined)[] = [];
+            const warnings = await collectWarnings(async () => {
+                tests.push(await (await TestCreator.fromItem(action, actor, testOptions))?.execute());
+            });
+            return { test: tests[0], warnings };
+        };
+
+        for (const from of ['rigger', 'drone'] as const) {
+            it(`costs a jumped-in rigger one Edge instead of a roll, used from the ${from}`, async () => {
+                const actors = await createJumpedIn(3);
+
+                const { test, warnings } = await useZenControl(actors[from]);
+
+                assert.isEmpty(warnings);
+                assert.equal(actors.rigger.system.attributes.edge.uses, 2);
+                assert.isEmpty(test?.rolls ?? []);
+            });
+        }
+
+        it('needs Edge', async () => {
+            const { rigger } = await createJumpedIn(0);
+
+            const { warnings } = await useZenControl(rigger);
+
+            assert.lengthOf(warnings, 1);
+            assert.equal(rigger.system.attributes.edge.uses, 0);
+        });
+
+        it('needs somebody who is jumped in', async () => {
+            const rigger = await factory.createRigger({ system: { attributes: { edge: { base: 4, uses: 4 } } } });
+            const drone = await factory.createDrone({ system: { controlMode: 'manual', driver: rigger.uuid } });
+
+            for (const actor of [rigger, drone]) assert.lengthOf((await useZenControl(actor)).warnings, 1);
+            assert.equal(rigger.system.attributes.edge.uses, 4);
+        });
+    });
+
+    describe('A character who rolls a vehicle action', () => {
+        const rollStunt = async (character: SR5Actor) => {
+            const action = await vehicleAction('Stunt');
+            const tests: (SuccessTest | undefined)[] = [];
+            const warnings = await collectWarnings(async () => {
+                tests.push(await TestCreator.fromItem(action, character, testOptions));
+            });
+            return { test: tests[0], warnings };
+        };
+
+        it('uses the vehicle they drive', async () => {
+            const driver = await factory.createRigger({ skills: { pilot_ground_craft: 4 } });
+            const vehicle = await factory.createDrone({ system: { controlMode: 'manual', driver: driver.uuid } });
+
+            const { test } = await rollStunt(driver);
+            await test?.execute();
+
+            assert.equal(test?.actor?.id, vehicle.id);
+            assert.equal(test?.pool.value, 7);
+            assert.equal(test?.limit.value, 3);
+        });
+
+        it('uses the vehicle they are jumped into before any other', async () => {
+            const driver = await factory.createRigger();
+            await factory.createDrone({ system: { controlMode: 'manual', driver: driver.uuid } });
+            const rigged = await factory.createDrone({ system: { controlMode: 'rigger', driver: driver.uuid } });
+
+            assert.equal((await rollStunt(driver)).test?.actor?.id, rigged.id);
+        });
+
+        it('is warned when they drive nothing, and a drone on autopilot does not count', async () => {
+            const driver = await factory.createRigger();
+            await factory.createDrone({ system: { controlMode: 'autopilot', driver: driver.uuid } });
+
+            const { test, warnings } = await rollStunt(driver);
+
+            assert.isUndefined(test);
+            assert.lengthOf(warnings, 1);
+        });
+
+        it('is warned when it could be more than one vehicle', async () => {
+            const driver = await factory.createRigger();
+            for (let i = 0; i < 2; i++) {
+                await factory.createDrone({ system: { controlMode: 'remote', driver: driver.uuid } });
+            }
+
+            const { test, warnings } = await rollStunt(driver);
+
+            assert.isUndefined(test);
+            assert.lengthOf(warnings, 1);
+        });
+    });
+
+    describe('The actions on a sheet', () => {
+        const namesFor = async (actor: SR5Actor) => (await PackItemFlow.getActorSheetActions(actor)).map(action => action.name);
+
+        it('of a vehicle include what the vehicle can do', async () => {
+            const names = await namesFor(await factory.createDrone());
+
+            assert.includeMembers(names, ['Stunt', 'Ramming', 'Control Vehicle', 'Zen Control', 'Evade Detection']);
+            for (const name of ['Bailout', 'Grapple or Board', 'E-War Noise Reduction']) assert.notInclude(names, name);
+        });
+
+        it('of a character include what people do in and around vehicles', async () => {
+            const names = await namesFor(await factory.createRigger());
+
+            assert.includeMembers(names, ['Bailout', 'Grapple or Board', 'E-War Noise Reduction']);
+            assert.notInclude(names, 'Stunt');
+        });
+
+        it('come from the pack in the settings', async () => {
+            const drone = await factory.createDrone();
+            const before = game.settings.get(SYSTEM_NAME, FLAGS.VehicleActionsPack);
+            await game.settings.set(SYSTEM_NAME, FLAGS.VehicleActionsPack, 'sr5e-ic-actions');
+            try {
+                assert.notInclude(await namesFor(drone), 'Stunt');
+                assert.isUndefined(await drone.vehicleActionTest('Stunt' as Shadowrun.PackActionName, testOptions as never));
+            } finally {
+                await game.settings.set(SYSTEM_NAME, FLAGS.VehicleActionsPack, before);
+            }
+        });
+    });
+
+    describe('A vehicle with a driver at the wheel', () => {
+        const generalAction = async (name: string) =>
+            (await PackItemFlow.getPackAction(PackItemFlow.getGeneralActionsPackName(), name))!;
+
+        const roll = async (name: string) => {
+            const driver = await factory.createRigger({ skills: { sneaking: 4, perception: 2 } });
+            const drone = await factory.createDrone({
+                system: { controlMode: 'manual', driver: driver.uuid, vehicle_stats: { handling: { base: 4 }, sensor: { base: 6 } } },
+            });
+            return (await TestCreator.fromItem(await generalAction(name), drone, testOptions))!.execute();
+        };
+
+        it('sneaks with Reaction and Sneaking, limited by Handling', async () => {
+            const test = await roll('Drone Infiltration');
+
+            assert.equal(test.pool.value, 7);
+            assert.equal(test.limit.value, 4);
+        });
+
+        it('perceives with Intuition and Perception, limited by its Sensor', async () => {
+            const test = await roll('Drone Perception');
+
+            assert.equal(test.pool.value, 7);
+            assert.equal(test.limit.value, 6);
+        });
     });
 
     describe('Ramming', () => {

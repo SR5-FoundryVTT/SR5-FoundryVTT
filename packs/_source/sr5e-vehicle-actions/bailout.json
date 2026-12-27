@@ -1,26 +1,26 @@
 {
-  "_id": "wQrIDb2LScxTPERf",
-  "name": "Unobtrusive Tracking",
+  "_id": "vehicleBailout00",
+  "name": "Bailout",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/invisible.svg",
+  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 177"
+      "source": "R5 179"
     },
     "action": {
-      "type": "complex",
-      "test": "PilotVehicleTest",
+      "type": "simple",
+      "test": "BailoutTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "",
+      "attribute": "body",
       "attribute2": "",
       "skill": "",
-      "armor": false,
+      "armor": true,
       "spec": false,
       "mod": 0,
       "mod_description": "",
@@ -28,7 +28,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "handling",
+        "attribute": "",
         "mod": []
       },
       "threshold": {
@@ -66,11 +66,11 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "OpposedVehicleTest",
-        "attribute": "intuition",
+        "type": "",
+        "test": "",
+        "attribute": "",
         "attribute2": "",
-        "skill": "perception",
+        "skill": "",
         "armor": false,
         "mod": 0,
         "description": "",
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728574,
+    "modifiedTime": 1789061728575,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!wQrIDb2LScxTPERf"
+  "_key": "!items!vehicleBailout00"
 }

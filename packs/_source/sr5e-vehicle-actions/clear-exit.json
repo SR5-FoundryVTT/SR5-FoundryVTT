@@ -1,9 +1,9 @@
 {
-  "_id": "SRRzFj51pyzRuOg7",
-  "name": "Zen Driving",
+  "_id": "crOluF36867RLGsf",
+  "name": "Clear Exit",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/duality.svg",
+  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
   "effects": [],
   "system": {
     "description": {
@@ -12,12 +12,12 @@
       "source": "R5 177"
     },
     "action": {
-      "type": "free",
-      "test": "SuccessTest",
+      "type": "complex",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "edge",
+      "attribute": "",
       "attribute2": "",
       "skill": "",
       "armor": false,
@@ -28,12 +28,12 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "",
+        "attribute": "handling",
         "mod": []
       },
       "threshold": {
-        "value": 0,
-        "base": 0
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728574,
+    "modifiedTime": 1789061728575,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!SRRzFj51pyzRuOg7"
+  "_key": "!items!crOluF36867RLGsf"
 }

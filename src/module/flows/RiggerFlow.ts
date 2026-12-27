@@ -277,12 +277,23 @@ export const RiggerFlow = {
      * Get all vehicles a rigger is jumped into. This should be one at most, but control modes can also be set by hand.
      */
     _getVehiclesRiggedBy(rigger: SR5Actor): SR5Actor[] {
+        return this.getDrivenVehicles(rigger).filter(vehicle => this.getJumpedInRigger(vehicle));
+    },
+
+    /**
+     * Get the vehicles somebody controls in any way. Those on autopilot only belong to them.
+     *
+     * The vehicle they are jumped into comes first.
+     */
+    getDrivenVehicles(driver: SR5Actor): SR5Actor[] {
         const actors = [
-            this.getJumpedInVehicle(rigger),
+            this.getJumpedInVehicle(driver),
             ...game.actors,
             ...(canvas.scene?.tokens.map(token => token.actor) ?? []),
         ];
-        const vehicles = actors.filter(actor => !!actor && this.getJumpedInRigger(actor)?.uuid === rigger.uuid) as SR5Actor[];
+        const vehicles = actors.filter((actor): actor is SR5Actor =>
+            !!actor?.isType('vehicle') && actor.system.controlMode !== 'autopilot' && actor.getVehicleDriver()?.uuid === driver.uuid
+        );
         return [...new Map(vehicles.map(vehicle => [vehicle.uuid, vehicle])).values()];
     },
 

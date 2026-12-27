@@ -9,11 +9,11 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "SR5 203"
     },
     "action": {
-      "type": "complex",
-      "test": "PilotVehicleTest",
+      "type": "",
+      "test": "SuccessTest",
       "categories": [
         "rigging"
       ],
@@ -28,7 +28,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "handling",
+        "attribute": "",
         "mod": []
       },
       "threshold": {

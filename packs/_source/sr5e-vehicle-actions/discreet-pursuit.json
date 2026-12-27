@@ -1,15 +1,15 @@
 {
-  "_id": "HQXJsi2HtScMiHCk",
-  "name": "Drifting",
+  "_id": "wQrIDb2LScxTPERf",
+  "name": "Discreet Pursuit",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/swirl.svg",
+  "img": "systems/shadowrun5e/dist/icons/invisible.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 175"
+      "source": "R5 176"
     },
     "action": {
       "type": "complex",
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 0,
-        "value": 0
+        "value": 0,
+        "base": 0
       },
       "extended": {
         "value": 0,
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728575,
+    "modifiedTime": 1789061728574,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!HQXJsi2HtScMiHCk"
+  "_key": "!items!wQrIDb2LScxTPERf"
 }

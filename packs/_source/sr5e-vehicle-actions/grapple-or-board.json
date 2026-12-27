@@ -1,25 +1,25 @@
 {
-  "_id": "5vY9qMQrjNXmAWKE",
-  "name": "Strafing Run",
+  "_id": "YhYYKAlO4SWRKfJ3",
+  "name": "Grapple or Board",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/importer/vehicle/vtol.svg",
+  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 177"
+      "source": "R5 179"
     },
     "action": {
       "type": "complex",
-      "test": "PilotVehicleTest",
+      "test": "SuccessTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "",
+      "attribute": "strength",
       "attribute2": "",
-      "skill": "",
+      "skill": "gymnastics",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -28,12 +28,12 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "handling",
+        "attribute": "physical",
         "mod": []
       },
       "threshold": {
-        "base": 0,
-        "value": 0
+        "value": 0,
+        "base": 0
       },
       "extended": {
         "value": 0,
@@ -123,5 +123,5 @@
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!5vY9qMQrjNXmAWKE"
+  "_key": "!items!YhYYKAlO4SWRKfJ3"
 }

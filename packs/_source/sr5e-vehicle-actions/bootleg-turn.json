@@ -1,9 +1,9 @@
 {
-  "_id": "fOSe2yU8Hx01bI1q",
-  "name": "Clear the Way",
+  "_id": "y2UxGiuckS7Ne7Cb",
+  "name": "Bootleg Turn",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/importer/vehicle/truck.svg",
+  "img": "systems/shadowrun5e/dist/icons/redist/boot.svg",
   "effects": [],
   "system": {
     "description": {
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728574,
+    "modifiedTime": 1789061728575,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!fOSe2yU8Hx01bI1q"
+  "_key": "!items!y2UxGiuckS7Ne7Cb"
 }

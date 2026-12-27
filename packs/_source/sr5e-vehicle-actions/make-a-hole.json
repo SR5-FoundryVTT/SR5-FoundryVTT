@@ -1,25 +1,25 @@
 {
-  "_id": "YhYYKAlO4SWRKfJ3",
-  "name": "Boarding",
+  "_id": "fOSe2yU8Hx01bI1q",
+  "name": "Make a Hole",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
+  "img": "systems/shadowrun5e/dist/icons/importer/vehicle/truck.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 179"
+      "source": "R5 178"
     },
     "action": {
       "type": "complex",
-      "test": "SuccessTest",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "agility",
+      "attribute": "",
       "attribute2": "",
-      "skill": "gymnastics",
+      "skill": "",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -28,12 +28,12 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "physical",
+        "attribute": "handling",
         "mod": []
       },
       "threshold": {
-        "value": 0,
-        "base": 0
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,
@@ -66,8 +66,8 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "OpposedVehicleTest",
+        "type": "",
+        "test": "",
         "attribute": "",
         "attribute2": "",
         "skill": "",
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728575,
+    "modifiedTime": 1789061728574,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!YhYYKAlO4SWRKfJ3"
+  "_key": "!items!fOSe2yU8Hx01bI1q"
 }
