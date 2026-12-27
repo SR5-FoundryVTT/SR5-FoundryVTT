@@ -923,8 +923,8 @@
             }
         },
         "ComplexForms": "Complex Forms",
-        "Conceal": "Conceal",
-        "ConditionMonitor": "Con. Mon.",
+        "Conceal": "Concealability",
+        "ConditionMonitor": "Condition Monitor",
         "ConnectToNetwork": "Connect to Network",
         "Connection": "Connection",
         "Contact": {
@@ -1095,8 +1095,8 @@
             },
             "Range": "Range",
             "Ranges": {
-                "LineOfSight": "Line Of Sight",
-                "LineOfSightArea": "Line Of Sight (A)",
+                "LineOfSight": "Line of Sight",
+                "LineOfSightArea": "Line of Sight (Area)",
                 "Self": "Self",
                 "Special": "Special",
                 "Touch": "Touch"
@@ -1784,7 +1784,7 @@
                     "conceal": {
                         "base": {
                             "hint": "How hidden this device is to other people",
-                            "label": "Conceal"
+                            "label": "Concealability"
                         }
                     },
                     "condition_monitor": {
@@ -2128,7 +2128,7 @@
         "MarkImportsTooltip": "Marks all items on this actor that were imported as having been reviewed.",
         "Marks": "Marks",
         "MatrixAttrAttack": "Attack",
-        "MatrixAttrDataProc": "Data Proc.",
+        "MatrixAttrDataProc": "Data Processing",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Sleaze",
         "MatrixDefense": "Matrix Defense",
@@ -2915,8 +2915,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physical",
             "Range": "Range",
-            "RangeLos": "LOS",
-            "RangeLosA": "LOS (A)",
+            "RangeLos": "Line of Sight",
+            "RangeLosA": "Line of Sight (Area)",
             "RangeTouch": "Touch",
             "Spell": "Spell",
             "Spells": "Spells",

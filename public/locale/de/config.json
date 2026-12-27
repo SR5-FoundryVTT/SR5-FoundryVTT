@@ -1080,7 +1080,7 @@
             "Range": "Reichweite",
             "Ranges": {
                 "LineOfSight": "Blickfeld",
-                "LineOfSightArea": "Blickfeld (F)",
+                "LineOfSightArea": "Blickfeld (Fläche)",
                 "Self": "Selbst",
                 "Special": "Speziell",
                 "Touch": "Berührung"
@@ -2100,7 +2100,7 @@
         "MarkImportsTooltip": "Markiert alle importierten Items dieses Akteurs als überprüft.",
         "Marks": "Marken",
         "MatrixAttrAttack": "Angriff",
-        "MatrixAttrDataProc": "Datenverarb.",
+        "MatrixAttrDataProc": "Datenverarbeitung",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Schleicher",
         "MatrixDefense": "Matrix Verteidigung",
@@ -2814,8 +2814,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physisch",
             "Range": "Reichweite",
-            "RangeLos": "BF",
-            "RangeLosA": "BF (F)",
+            "RangeLos": "Blickfeld",
+            "RangeLosA": "Blickfeld (Fläche)",
             "RangeTouch": "B",
             "Spell": "Zauber",
             "Spells": "Zauber",

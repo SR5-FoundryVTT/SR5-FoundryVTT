@@ -350,7 +350,7 @@
         "ComplexForm": "Forme complexe",
         "ComplexForms": "Formes complexes",
         "Conceal": "Dissimulation",
-        "ConditionMonitor": "Mon. Cond.",
+        "ConditionMonitor": "Moniteur de condition",
         "Contact": {
             "Blackmail": "Chantage",
             "Connection": "Connection",
@@ -394,7 +394,7 @@
             "Range": "Portée",
             "Ranges": {
                 "LineOfSight": "Champ de vision",
-                "LineOfSightArea": "Champ de vision (Z)",
+                "LineOfSightArea": "Champ de vision (Zone)",
                 "Self": "Soi-même",
                 "Special": "Spécial",
                 "Touch": "Contact (C)"
@@ -987,7 +987,7 @@
         "ManualOverride": "Substitution du résultat",
         "Matrix": "Matrice",
         "MatrixAttrAttack": "Attaque",
-        "MatrixAttrDataProc": "Trait. Données",
+        "MatrixAttrDataProc": "Traitement de données",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Corruption",
         "MatrixDice": "Dés init. Matricielle",
@@ -1271,8 +1271,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physique",
             "Range": "Portée",
-            "RangeLos": "CDV",
-            "RangeLosA": "CDV (Z)",
+            "RangeLos": "Champ de vision",
+            "RangeLosA": "Champ de vision (Zone)",
             "RangeTouch": "Touché",
             "Spell": "Sort",
             "Spells": "Sorts",

@@ -1079,7 +1079,7 @@
             "Range": "사거리",
             "Ranges": {
                 "LineOfSight": "시야 범위 내",
-                "LineOfSightArea": "시야 범위 내 (A)",
+                "LineOfSightArea": "시야 범위 내 (광역)",
                 "Self": "시전자 적용",
                 "Special": "특수",
                 "Touch": "접촉"
@@ -2813,8 +2813,8 @@
             "ManipulationMental": "정신",
             "ManipulationPhysical": "물리",
             "Range": "사거리",
-            "RangeLos": "시선 방향",
-            "RangeLosA": "시선 방향 (A)",
+            "RangeLos": "시야 범위 내",
+            "RangeLosA": "시야 범위 내 (광역)",
             "RangeTouch": "접촉",
             "Spell": "주문",
             "Spells": "주문",
