@@ -1688,6 +1688,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     }
 
     #filterActiveSkillsElements() {
+        // The search is delayed and can run after the sheet was closed.
+        if (this.state < foundry.applications.api.ApplicationV2.RENDER_STATES.RENDERING) return;
+
         const skillContainer = this.element.querySelector<HTMLElement>('#active-skills-scroll');
         if (!skillContainer) return;
 
