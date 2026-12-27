@@ -199,6 +199,12 @@ export const MigrationStepFixtures: Record<string, StepFixtures> = {
     },
     '0.38.2': {
         Actor: () => [{ type: 'spirit', system: { attributes: { essence: { base: 0, applies_special: false } } } }],
-        Item: () => [{ type: 'spell', system: { category: 'illusion', action: { opposed: { test: 'OpposedTest' } } } }],
+        Item: () => [
+            { type: 'spell', system: { category: 'illusion', action: { opposed: { test: 'OpposedTest' } } } },
+            { type: 'action', name: 'Blaster IC', system: { action: {
+                attribute: 'rating', attribute2: 'rating',
+                opposed: { test: 'MatrixDefenseTest', attribute: 'intuition', attribute2: 'firewall' },
+            } } },
+        ],
     },
 };
