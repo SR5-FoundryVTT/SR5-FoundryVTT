@@ -70,6 +70,8 @@ export abstract class Parser<SubType extends SystemEntityType> {
     }
 
     protected getBonus(jsonData: ParseData) { return 'bonus' in jsonData ? jsonData.bonus : undefined; }
+    /** Whether an item has its bonus once for each point of its rating. */
+    protected hasBonusPerRating(_jsonData: ParseData) { return false; }
     protected abstract getFolder(jsonData: ParseData, compendiumKey: CompendiumKey): Promise<Folder>;
     // oxlint-disable-next-line typescript/require-await -- Default for an async hook that subclasses override with awaiting implementations.
     protected async getItems(_jsonData: ParseData): Promise<Item.Source[]> { return []; }
@@ -114,7 +116,7 @@ export abstract class Parser<SubType extends SystemEntityType> {
 
         entity.img = IconAssign.iconAssign(entity);
 
-        BH.addBonus(entity, this.getBonus(jsonData));
+        BH.addBonus(entity, this.getBonus(jsonData), { perRating: this.hasBonusPerRating(jsonData) });
         if (!this.isActor()) {
             this.addFormulaEffects(entity as Item.CreateData, jsonData);
             if ('wirelessbonus' in jsonData && jsonData.wirelessbonus)

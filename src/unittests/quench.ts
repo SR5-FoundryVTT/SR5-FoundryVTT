@@ -42,6 +42,7 @@ import { scatterRulesTesting } from './ScatterRules.spec';
 import { shadowrunDataStorage } from './sr5.DataStorage.spec';
 import { shadowrunChatMessageLayoutTesting } from './sr5.ChatMessageLayout.spec';
 import { shadowrunAlchemy } from './sr5.Alchemy.spec';
+import { importedGearTesting } from './sr5.ImportedGear.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -176,6 +177,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.parser.spirit', spiritParserTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Spirit Parsing',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.gear', importedGearTesting, {
+        displayName: 'SHADOWRUN5e: Imported Gear Test',
     });
     registerBatch(quench, 'shadowrun5e.parser.item_import', itemImportTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Items',
