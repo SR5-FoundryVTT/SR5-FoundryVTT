@@ -1,5 +1,6 @@
 import { RollDataOptions } from "../../item/Types";
 import { SR5Actor } from "../SR5Actor";
+import { SR5Item } from "../../item/SR5Item";
 import { RiggingRules } from '@/module/rules/RiggingRules';
 
 /**
@@ -18,7 +19,18 @@ export const ActorRollDataFlow = {
      * @param options
      */
     getRollData: function(actor: SR5Actor, rollData: any, options: RollDataOptions) {
-        if (actor.isType('vehicle')) ActorRollDataFlow.injectVehicleDriverRollData(actor, rollData, options);
+        if (actor.isType('vehicle')) {
+            ActorRollDataFlow.injectVehicleDriverRollData(actor, rollData, options);
+            if (actor.system.controlMode === 'autopilot') {
+                const sourceItemUuid = (options?.testData as { sourceItemUuid?: string } | undefined)?.sourceItemUuid;
+                const doc = sourceItemUuid ? foundry.utils.fromUuidSync(sourceItemUuid) : null;
+                const weaponItem = doc instanceof SR5Item && doc.isType('weapon') ? doc : undefined;
+                RiggingRules.injectAutosoftSkills(actor, rollData, {
+                    weaponItem,
+                    localize: (key: string) => game.i18n.localize(key),
+                });
+            }
+        }
         return rollData;
     },
 

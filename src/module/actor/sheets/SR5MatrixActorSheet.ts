@@ -11,6 +11,7 @@ import { SheetFlow } from '@/module/flows/SheetFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
 import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import ActorAttribute = Shadowrun.ActorAttribute;
@@ -39,6 +40,16 @@ export interface MatrixActorSheetData extends SR5ActorSheetData {
     matrixTargets: Shadowrun.MatrixTargetDocument[];
     // the master device being used to connect to the matrix
     matrixDevice: SR5Item | undefined;
+    rccInfo?: {
+        rccItemId?: string;
+        deviceRating: number;
+        sharing: number;
+        noiseReduction: number;
+        isOverAllocated: boolean;
+        loadedAutosoftsCount: number;
+        isOverSharingLimit: boolean;
+        loadedAutosofts: SR5Item[];
+    };
     // Matrix ICONs that are owned by this actor
     ownedIcons: MatrixTargetDocument[];
 
@@ -51,6 +62,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     // We accept this selection to not be persistant across Foundry sessions.
     selectedMatrixTarget: string | undefined;
     _connectedIconsOpenClose: Record<string, boolean> = {};
+    _rccAllocationDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     override async _prepareContext(options: Parameters<SR5BaseActorSheet["_prepareContext"]>[0]) {
         const data = await super._prepareContext(options);
@@ -258,7 +270,18 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
      * @param data
      */
     _prepareMatrixDevice(data: MatrixActorSheetData) {
-        data.matrixDevice = this.actor?.getMatrixDevice();
+        const device = this.actor?.getMatrixDevice();
+        data.matrixDevice = device;
+
+        const rccItem = this.actor ? RiggingRules.getActiveRCC(this.actor) : undefined;
+        if (rccItem) {
+            const info = RiggingRules.getRCCSharingInfo(rccItem);
+            data.rccInfo = {
+                ...info,
+                rccItemId: rccItem.id || undefined,
+                loadedAutosofts: RiggingRules.getLoadedRCCAutosofts(rccItem)
+            };
+        }
     }
 
     _prepareOwnedIcons(data: MatrixActorSheetData) {
@@ -858,5 +881,104 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
         await this.actor.disconnectNetwork();
         void this.render();
+    }
+
+    static async #updateRccAllocation(this: SR5MatrixActorSheet, event: Event) {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const rccItemId = event.target.dataset.rccItemId;
+        const newSharing = parseInt(event.target.value, 10);
+        if (isNaN(newSharing)) return;
+
+        const rccItem = rccItemId
+            ? (this.actor.items.get(rccItemId)
+                ?? (this.actor.master?.id === rccItemId || this.actor.master?.uuid === rccItemId ? this.actor.master : null))
+            : this.actor.getMatrixDevice();
+        if (!rccItem || !rccItem.isType('device') || rccItem.system.category !== 'rcc') return;
+        if (!rccItem.isOwner && !game.user?.isGM) return;
+
+        const deviceRating = rccItem.getRating();
+        const { sharing: boundedSharing, noise_reduction: newNoiseReduction } = RiggingRules.clampRCCAllocation(
+            deviceRating,
+            newSharing,
+            deviceRating - newSharing,
+            'sharing'
+        );
+
+        await rccItem.update({
+            system: {
+                sharing: boundedSharing,
+                noise_reduction: newNoiseReduction
+            }
+        });
+
+        if (this.actor.isType('vehicle')) {
+            void this.render();
+        }
+
+        if (this.isPlayMode) {
+            if (this._rccAllocationDebounceTimer) {
+                clearTimeout(this._rccAllocationDebounceTimer);
+            }
+            this._rccAllocationDebounceTimer = setTimeout(() => {
+                void this._sendRccReconfigureMessage(boundedSharing, newNoiseReduction);
+                this._rccAllocationDebounceTimer = null;
+            }, 600);
+        }
+    }
+
+    protected async _sendRccReconfigureMessage(sharing: number, noiseReduction: number) {
+        const speaker = ChatMessage.getSpeaker({ actor: this.actor as Actor.Stored });
+        const inCombat = this.actor.inCombat;
+        const actionLabel = inCombat
+            ? game.i18n.localize('SR5.RCC.SimpleActionInCombat')
+            : game.i18n.localize('SR5.RCC.SimpleAction');
+
+        const content = await foundry.applications.handlebars.renderTemplate(
+            'systems/shadowrun5e/dist/templates/chat/rcc-reconfigure-card.hbs',
+            {
+                actorName: this.actor.name || '',
+                actionLabel,
+                noiseReduction,
+                sharing,
+            }
+        );
+
+        await ChatMessage.create({
+            speaker,
+            content,
+            style: CONST.CHAT_MESSAGE_STYLES.OTHER,
+        });
+    }
+
+    override async _onRender(
+        ...[context, options]: Parameters<SR5BaseActorSheet<T>["_onRender"]>
+    ) {
+        await super._onRender(context, options);
+
+        const rccSliders = this.element.querySelectorAll<HTMLInputElement>('input.rcc-allocation-input');
+        for (const slider of rccSliders) {
+            slider.addEventListener('input', (event) => {
+                if (!(event.target instanceof HTMLInputElement)) return;
+                const container = event.target.closest('.rcc-allocation-slider');
+                if (!container) return;
+
+                const max = Number(event.target.max) || 0;
+                const parsedSharing = parseInt(event.target.value, 10);
+                if (isNaN(parsedSharing)) return;
+
+                const { sharing, noise_reduction: noiseReduction } = RiggingRules.clampRCCAllocation(
+                    max,
+                    parsedSharing,
+                    max - parsedSharing,
+                    'sharing'
+                );
+
+                const noiseEl = container.querySelector<HTMLElement>('.rcc-noise-reduction-value');
+                const sharingEl = container.querySelector<HTMLElement>('.rcc-sharing-value');
+                if (noiseEl) noiseEl.textContent = String(noiseReduction);
+                if (sharingEl) sharingEl.textContent = String(sharing);
+            });
+            slider.addEventListener('change', (event) => void SR5MatrixActorSheet.#updateRccAllocation.call(this, event));
+        }
     }
 }

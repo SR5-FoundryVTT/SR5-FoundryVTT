@@ -657,6 +657,28 @@
         "AttrWillpower": "Vontade",
         "Attribute": "Atributo",
         "Attributes": "Atributos",
+        "Autosoft": "Autosoft",
+        "AutosoftConfigManager": {
+            "Cancel": "Cancelar",
+            "Configured": "Configuração do autosoft {name} salva.",
+            "NoDrones": "Nenhum drone ou veículo próprio encontrado",
+            "NoWeapons": "Nenhuma arma montada no alvo",
+            "Submit": "Salvar Configuração",
+            "TargetActor": "Drone / Veículo Alvo",
+            "TargetModel": "Modelo Alvo",
+            "TargetModelPlaceholder": "ex.: Ares Roadmaster",
+            "TargetWeapon": "Arma Alvo (Artilharia)",
+            "Title": "Configurar Autosoft"
+        },
+        "AutosoftType": "Tipo de Autosoft",
+        "AutosoftTypes": {
+            "Clearsight": "Clearsight",
+            "ElectronicWarfare": "Guerra Eletrônica",
+            "Evasion": "Evasão",
+            "Maneuvering": "Manobra",
+            "Stealth": "Furtividade",
+            "Targeting": "Mira"
+        },
         "Availability": "Disponibilidade",
         "AvailabilityRestriction": "Restrição de disponibilidade",
         "AvailabilityRestrictionSuffixes": {
@@ -1133,6 +1155,7 @@
         "DamageReplace": "Substituir Dano",
         "DamageType": "Tipo",
         "DamageValue": "Valor do Dano",
+        "Default": "Padrão",
         "DefaultCategoryVisibility": "Mostrar categorias vazias",
         "Defaulting": "Teste-Padrão",
         "Defender": "Defensor",
@@ -1162,6 +1185,14 @@
                 "category": {
                     "hint": "O tipo de Dispositivo",
                     "label": "Tipo de Dispositivo"
+                },
+                "noise_reduction": {
+                    "hint": "Redução de Ruído fornecida por este RCC",
+                    "label": "Redução de Ruído"
+                },
+                "sharing": {
+                    "hint": "Número de autosofts que podem ser compartilhados com drones escravos",
+                    "label": "Compartilhamento"
                 }
             },
             "label": "Dispositivo"
@@ -2452,6 +2483,22 @@
         },
         "Program": {
             "FIELDS": {
+                "autosoftType": {
+                    "hint": "O tipo de programa Autosoft",
+                    "label": "Tipo de Autosoft"
+                },
+                "skill": {
+                    "hint": "A perícia ativa associada a este Autosoft",
+                    "label": "Perícia"
+                },
+                "targetModel": {
+                    "hint": "Modelo de drone ou veículo para o qual este Autosoft foi projetado",
+                    "label": "Modelo Alvo"
+                },
+                "targetWeapon": {
+                    "hint": "Arma montada específica visada por este Autosoft de Mira",
+                    "label": "Arma Alvo"
+                },
                 "type": {
                     "hint": "Tipo de Programa, apenas para organização visual",
                     "label": "Tipo de Programa"
@@ -2489,6 +2536,17 @@
         "Quantity": "Quantidade",
         "QuickInfo": {
             "DrainForce": "Dreno F{sign}{drain}"
+        },
+        "RCC": {
+            "LoadedOnRCC": "Carregado no RCC",
+            "NoiseReduction": "Redução de Ruído",
+            "ReconfigureTitle": "RCC Reconfigurado",
+            "ReconfiguredMessage": "reconfigurou os atributos do RCC",
+            "SharedAutosofts": "Autosofts Compartilhados do RCC",
+            "SharedFromRCC": "Compartilhado do RCC",
+            "Sharing": "Compartilhamento",
+            "SimpleAction": "Ação Simples",
+            "SimpleActionInCombat": "Ação Simples de Combate"
         },
         "Radius": "Raio",
         "Range": "Alcance",
@@ -3215,10 +3273,12 @@
         "Target": "Alvo",
         "TargetDevice": "Dispositivo",
         "TargetFile": "Arquivo",
+        "TargetModel": "Modelo Alvo",
         "TargetOther": "Outro",
         "TargetPersona": "Persona",
         "TargetSelf": "Próprio",
         "TargetSprite": "Sprite",
+        "TargetWeapon": "Arma Alvo",
         "TargetingNeedsActorWithToken": "O ator atual precisa de um token vinculado para o direcionamento funcionar",
         "Temporary": "Temporário",
         "TemporaryModifiers": "Modificadores Temporários",
@@ -3464,6 +3524,24 @@
         "Top": "Topo",
         "Total": "Total",
         "Tours": {
+            "Autosofts": {
+                "AutosoftEffectsContent": "Efeitos Ativos em um Autosoft ou veículo podem modificar ainda mais as paradas de dados e atributos na aba Efeitos.",
+                "AutosoftEffectsTitle": "Efeitos de Autosoft",
+                "AutosoftItemCreationContent": "Para criar um Autosoft, crie um item Programa e defina seu Tipo de Programa como Autosoft na aba Detalhes.",
+                "AutosoftItemCreationTitle": "Criando um Autosoft",
+                "AutosoftPlayModeContent": "No Modo de Jogo, você pode revisar rapidamente o nível e a configuração do Autosoft sem alterar sua configuração acidentalmente.",
+                "AutosoftPlayModeTitle": "Visão Geral do Modo de Jogo",
+                "AutosoftTypesContent": "Escolha o Tipo de Autosoft (Clearsight, Evasão, Manobra, Furtividade, Mira ou Guerra Eletrônica) e configure qualquer perícia, modelo alvo ou arma alvo necessários.",
+                "AutosoftTypesTitle": "Tipos de Autosoft",
+                "Description": "Aprenda a configurar itens Autosoft, equipá-los em drones, gerenciar limites de espaço e compartilhar Autosofts por meio de um RCC.",
+                "DroneSlotLimitsContent": "Um drone pode executar até teto(Piloto / 2) Autosofts locais. Exceder esse limite exibe um aviso.",
+                "DroneSlotLimitsTitle": "Limites de Espaços de Autosoft do Drone",
+                "EquipAutosoftOnDroneContent": "Na aba Matriz da ficha de um veículo ou drone, em Programas, equipe um Autosoft para executá-lo localmente no drone.",
+                "EquipAutosoftOnDroneTitle": "Equipando Autosofts em um Drone",
+                "RCCOverrideHierarchyContent": "Quando um drone é escravizado a um Console de Comando de Rigger (RCC), os Autosofts vinculados e compartilhados pelo RCC aparecem em Autosofts Compartilhados do RCC e substituem os Autosofts locais do drone.",
+                "RCCOverrideHierarchyTitle": "Compartilhando Autosofts de um RCC",
+                "Title": "Autosofts e Programas de Drone"
+            },
             "CharacterImport": {
                 "Description": "Este tour dará uma visão geral de como importar um personagem do Chummer. Para detalhes, consulte https://github.com/SR5-FoundryVTT/SR5-FoundryVTT/wiki/Chummer-Character-Import",
                 "GeneralContent": "Para importar um personagem, você precisa do json de exportação do chummer 5e.",
@@ -3481,6 +3559,18 @@
                 "Title": "Tour do Monitor de Condição",
                 "WoundModifierContent": "Esta célula indica que preenchê-la aumenta o seu modificador de ferimento pelo número escrito na célula",
                 "WoundModifierTitle": "Modificador de Ferimento"
+            },
+            "MatrixNoise": {
+                "CalculationContent": "No Modo de Jogo na aba Matriz, use o controle deslizante de alocação do RCC para reequilibrar dinamicamente Compartilhamento e Redução de Ruído.",
+                "CalculationTitle": "Controle Deslizante de Alocação do RCC",
+                "Description": "Aprenda como funcionam a Redução de Ruído e o Compartilhamento do Console de Comando de Rigger (RCC) e como os avisos alertam sobre alocação excessiva.",
+                "OverviewContent": "Defina a categoria de um Dispositivo como Console de Comando de Rigger (RCC) para desbloquear os controles de Compartilhamento e Redução de Ruído.",
+                "OverviewTitle": "Categoria de Dispositivo RCC",
+                "RCCNoiseVsSharingContent": "Um RCC divide seu Nível de Dispositivo entre Compartilhamento (para Autosofts) e Redução de Ruído. A soma não pode exceder o Nível de Dispositivo do RCC.",
+                "RCCNoiseVsSharingTitle": "Compartilhamento vs. Redução de Ruído",
+                "SoftWarningBadgesContent": "Quando mais Autosofts estão vinculados a um RCC do que sua capacidade de Compartilhamento permite, um aviso alerta você logo acima da aba Matriz.",
+                "SoftWarningBadgesTitle": "Avisos de Alerta",
+                "Title": "Redução de Ruído e Compartilhamento do RCC"
             }
         },
         "UnderBarrel": "Sob o Cano",
@@ -3513,6 +3603,12 @@
             "Environments": {
                 "Handling": "Manuseio",
                 "Speed": "Velocidade"
+            },
+            "FIELDS": {
+                "model": {
+                    "hint": "Nome específico de fabricante ou modelo usado para correspondência de Autosoft",
+                    "label": "Modelo"
+                }
             },
             "IsDrone": "É Drone",
             "IsOffRoad": "Está Fora de Estrada",
@@ -3592,10 +3688,13 @@
             "NoActorCreatePermission": "Você não tem permissão para criar atores.",
             "NoFireModeConfigured": "A arma à distância não tem modo de disparo configurado. Usará Tiro Simples.",
             "OnlyGMCanDoThis": "Somente um Mestre pode fazer isso",
+            "OverAutosoftSlots": "Slots de programa Autosoft excedidos para este drone",
+            "OverSharingLimit": "Autosofts carregados excedem a capacidade do RCC",
             "PreparationDepleted": "Esta preparação não tem mais potência. Seu feitiço foi perdido.",
             "PreparationForceTooHigh": "A Força da preparação é inválida ou maior que o dobro do seu atributo Magia.",
             "PreparationNotConcluded": "A preparação ainda não está pronta. Deixe a Força dela resistir primeiro.",
             "PreparationTriggerTimeTooLong": "O gatilho de tempo está além da potência da preparação em horas. Ela será ativada antes do previsto.",
+            "RCCOverAllocated": "Compartilhamento RCC + Redução de Ruído excede o Nível do Dispositivo",
             "RitualInvalidForce": "A Força do ritual é inválida ou maior do que o Nível da sua Loja.",
             "RitualNotConcluded": "Ritual incompleto. Aguarde o ritual se opor à conjuração para determinar o dreno.",
             "RitualNotEnoughReagents": "Não foram oferecidos reagentes suficientes.",

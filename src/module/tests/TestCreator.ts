@@ -376,6 +376,7 @@ export const TestCreator = {
     _getTestDataFromItemAction: async function(testCls: typeof SuccessTest, item: SR5Item, actor: SR5Actor): Promise<TestData> {
         // Prepare general data structure with labeling.
         const data = TestCreator._minimalTestData();
+        data.sourceItemUuid = item.uuid ?? undefined;
 
         // Get user defined action configuration.
         let action = item.getAction() as ActionRollType;
@@ -508,7 +509,7 @@ export const TestCreator = {
      */
     _prepareTestDataWithActionForActor: function(action: ActionRollType, actor: SR5Actor, data: SuccessTestData, againstData?: SuccessTestData) {
         // @ts-expect-error Both Success and Opposed Test data is used, though not typed here.
-        const rollData = actor.getRollData({againstData: againstData ?? data.following?.against, copySystem: true});
+        const rollData = actor.getRollData({action, testData: data, againstData: againstData ?? data.following?.against, copySystem: true});
 
         const pool = new ModifiableValue(data.pool);
 

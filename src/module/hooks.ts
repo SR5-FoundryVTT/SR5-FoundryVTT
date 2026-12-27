@@ -96,6 +96,7 @@ import { AutocompleteInlineHooksFlow } from './effect/autoinline/AutocompleteInl
 import { DocumentSituationModifiers } from './rules/DocumentSituationModifiers';
 import { RenderSettings } from './systemLinks';
 import registerSR5Tours from './tours/tours';
+import Sr5Tour from './tours/sr5Tours';
 import { SuccessTestEffectsFlow } from './effect/flows/SuccessTestEffectsFlow';
 import { JournalEnrichers } from './journal/enricher';
 import { DataStorage } from './data/DataStorage';
@@ -581,6 +582,7 @@ ___________________
         await IconAssign.refreshIconFiles();
 
         if (game.user?.isGM) {
+            void Sr5Tour.cleanupOrphanedTourDocuments();
             Migrator.BeginMigration();
 
             await WorldTimeFlow.initialize();

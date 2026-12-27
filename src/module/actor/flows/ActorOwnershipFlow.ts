@@ -44,6 +44,18 @@ export const ActorOwnershipFlow = {
             return sprite.getTechnomancer() === actor;
         }
         return false;
+    },
+
+    /**
+     * Return all world vehicle actors owned by or slaved to the given actor.
+     */
+    getOwnedVehicles(owner: SR5Actor): SR5Actor<'vehicle'>[] {
+        return (game.actors as unknown as SR5Actor[]).filter((actor): actor is SR5Actor<'vehicle'> => {
+            if (!actor.isType('vehicle') || actor.compendium) return false;
+            return this._isOwnerOfActor(owner, actor)
+                || actor.getVehicleDriver()?.uuid === owner.uuid
+                || actor.master?.actorOwner?.uuid === owner.uuid;
+        });
     }
 
 }

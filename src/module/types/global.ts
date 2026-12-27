@@ -200,6 +200,7 @@ declare module "fvtt-types/configuration" {
                 jumpedInEffectId?: string;
                 previousInitiativeMode?: string;
                 hasRiggerInterface?: boolean;
+                isTourDocument?: boolean;
             }
         };
         ActiveEffect: {
@@ -236,6 +237,7 @@ declare module "fvtt-types/configuration" {
                 lastFireRange?: FireRangeType;
                 embeddedItems: Item.Source[];
                 isRiggerInterface?: boolean;
+                isTourDocument?: boolean;
             };
         };
         Macro: {

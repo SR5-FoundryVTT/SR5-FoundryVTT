@@ -10,6 +10,8 @@ import { SR5ActiveEffect } from '../../effect/SR5ActiveEffect';
 import { SituationModifiersApplication } from '../../apps/SituationModifiersApplication';
 import { MoveInventoryDialog } from '../../apps/dialogs/MoveInventoryDialog';
 import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
+import { AutosoftConfigManager } from '@/module/apps/actor/AutosoftConfigManager';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 
 import { SituationModifier } from '../../rules/modifiers/SituationModifier';
 import { prepareSortedEffects, prepareSortedItemEffects } from '../../effects';
@@ -333,6 +335,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             addItem: SR5BaseActorSheet.#createItem,
             editItem: SR5BaseActorSheet.#editItem,
             repairMatrixDevice: SR5BaseActorSheet.#repairMatrixDevice,
+            openAutosoftConfigManager: SR5BaseActorSheet.#openAutosoftConfigManager,
             moveItem: SR5BaseActorSheet.#moveItem,
             deleteItem: SR5BaseActorSheet.#deleteItem,
             favoriteItem: SR5BaseActorSheet.#favoriteItem,
@@ -1138,6 +1141,22 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         if (item) await item.sheet?.render(true, { mode: 'edit' } as any);
     }
 
+    static async #openAutosoftConfigManager(this: SR5BaseActorSheet, event: PointerEvent) {
+        event.preventDefault();
+        if (!(event.target instanceof HTMLElement)) return;
+        const id = SheetFlow.closestItemId(event.target);
+        let item = this.actor.items.get(id);
+        if (!item) {
+            const uuid = SheetFlow.closestUuid(event.target);
+            // @ts-expect-error typing clashes between items.get and fromUuid
+            item = (await fromUuid(uuid)) as SR5Item | null;
+        }
+        if (item && item.isType('program')) {
+            const app = new AutosoftConfigManager(this.actor, item as SR5Item<'program'>);
+            await app.render(true);
+        }
+    }
+
     static async #moveItem(this: SR5BaseActorSheet, event: PointerEvent) {
         event.preventDefault();
         if (!isElementInstance(event.target, HTMLElement)) return;
@@ -1616,10 +1635,25 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      */
     _prepareProgramCount(itemTypes: Record<string, SR5Item[]>): string {
         if (!itemTypes.program) return '';
+
+        if (this.actor.isType('vehicle')) {
+            const maxSlots = RiggingRules.getMaxAutosoftSlots(this.actor);
+            const runningCount = RiggingRules.getRunningLocalAutosofts(this.actor).length;
+            return `(${runningCount}/${maxSlots})`;
+        }
+
         if (!this.actor.hasDevicePersona()) return '';
 
-        const active = itemTypes.program.filter(program => program.system.technology?.equipped).length;
         const activeDevice = this.actor.getMatrixDevice();
+        if (!activeDevice) return '';
+
+        if (activeDevice.isType('device') && activeDevice.system.category === 'rcc') {
+            const sharing = Number(activeDevice.system.sharing || 0);
+            const loaded = RiggingRules.getLoadedRCCAutosofts(activeDevice).length;
+            return `(${loaded}/${sharing})`;
+        }
+
+        const active = itemTypes.program.filter(program => program.system.technology?.equipped).length;
         const max = activeDevice?.system.programs ?? 0;
 
         return `(${active}/${max})`;
@@ -1647,7 +1681,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      * @param sheetData What is to be displayed on sheet.
      */
     _prepareSkills(sheetData: SR5ActorSheetData) {
-        const skills = this.actor.isType('vehicle') && this.actor.isControlledByDriver()
+        const skills = this.actor.isType('vehicle') && !this.isEditMode
             ? this.actor.getRollData({ copySystem: true }).skills
             : this.document.system.skills;
         sheetData.system.skills = this._sortSkills(sheetData, skills);
@@ -1978,7 +2012,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             if (item.isType('device')) {
                 await this.document.equipOnlyOneItemOfType(item);
             } else {
-                await item.update({ system: { technology: { equipped: !item.isEquipped() } } })
+                await item.update({ system: { technology: { equipped: !item.isEquipped() } } });
             }
             this.actor.render(false);
         }
