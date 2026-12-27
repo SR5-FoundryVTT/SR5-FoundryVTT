@@ -296,11 +296,17 @@ export class BulkImporter extends BaseClass {
                                 const key = nameNode.textContent?.trim();
                                 const text = translateNode.textContent?.trim();
                                 if (key && text) {
-                                    ImportHelper.translationMap.files[fileName].names[key] = text;
+                                    const altPageNode = parent.getElementsByTagName("altpage")[0];
+                                    // Some entries have an empty <altpage>; leave the page unset so the English one is used.
+                                    const page = altPageNode?.textContent?.trim() || undefined;
+                                    const translationData = { name: text, page };
+
+                                    ImportHelper.translationMap.files[fileName].names[key] = translationData;
+
                                     const idNode = parent.getElementsByTagName("id")[0];
                                     const id = idNode?.textContent?.trim();
                                     if (id) {
-                                        ImportHelper.translationMap.files[fileName].ids[id] = text;
+                                        ImportHelper.translationMap.files[fileName].ids[id] = translationData;
                                     }
                                     dataKeysCount++;
                                 }
