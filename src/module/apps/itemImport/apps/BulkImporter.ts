@@ -161,6 +161,13 @@ export class BulkImporter extends BaseClass {
     ] as const satisfies readonly DataImporter[];
 
     /**
+     * The number of Chummer files all importers read, which is what the progress counts.
+     */
+    static get totalFiles() {
+        return BulkImporter.Importers.reduce((total, importer) => total + importer.files.length, 0);
+    }
+
+    /**
      * Prepares the context data for rendering the template.
      */
     override async _prepareContext(...args: Parameters<BaseClassType["_prepareContext"]>) {
@@ -360,7 +367,7 @@ export class BulkImporter extends BaseClass {
             DataImporter.importMode = BulkImporter.importMode;
 
             // Set total progress count
-            BulkImporter.progress.total = BulkImporter.Importers.length;
+            BulkImporter.progress.total = BulkImporter.totalFiles;
             await this.render();
 
             // Process each importer

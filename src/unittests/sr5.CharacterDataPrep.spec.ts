@@ -580,4 +580,13 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(character.system.attributes.essence.value, SR.attributes.defaults['essence'] - 0.75);
         });
     });
+
+    describe('Essence modifier', () => {
+        it('keeps a fraction', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { modifiers: { essence: -0.5 } } });
+
+            assert.strictEqual(actor.system.modifiers.essence, -0.5);
+            assert.strictEqual(actor.system.attributes.essence.value, SR.attributes.defaults['essence'] - 0.5);
+        });
+    });
 };

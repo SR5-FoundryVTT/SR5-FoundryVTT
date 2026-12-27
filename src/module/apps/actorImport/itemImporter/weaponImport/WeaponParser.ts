@@ -8,6 +8,7 @@ import { ImportHelper as IH } from "@/module/apps/itemImport/helper/ImportHelper
 import { AccessoryParser } from "./AccessoryParser";
 import { ClipParser } from "./ClipParser";
 import { RangeType } from "@/module/types/item/Weapon";
+import { SkillNamingFlow } from "@/module/flows/SkillNamingFlow";
 
 type DamageElement = DamageType['element']['base'];
 type AttributeFormulaOperator = DamageType['base_formula_operator'];
@@ -96,7 +97,13 @@ export class WeaponParser extends Parser<'weapon'> {
     }
 
     async parseWeapons(chummerChar: ActorSchema | Unwrap<NonNullable<ActorSchema['vehicles']>['vehicle']>) {
-        return this.parseItems(IH.getArray(chummerChar.weapons?.weapon))
+        return this.parseItems(IH.getArray(chummerChar.weapons?.weapon).flatMap(weapon => WeaponParser.withUnderbarrel(weapon)));
+    }
+
+    /** A weapon along with those mounted under its barrel, which are weapons of their own. */
+    private static withUnderbarrel(weapon: ExtractItemType<'weapons', 'weapon'>): ExtractItemType<'weapons', 'weapon'>[] {
+        const mounted = IH.getArray(weapon.underbarrel).flatMap(underbarrel => IH.getArray(underbarrel?.weapon));
+        return [weapon, ...mounted.flatMap(mount => WeaponParser.withUnderbarrel(mount))];
     }
 
     parseItem(item: BlankItem<'weapon'>, itemData: ExtractItemType<'weapons', 'weapon'>) {
@@ -118,10 +125,10 @@ export class WeaponParser extends Parser<'weapon'> {
         // Transform Chummer skill naming schema to shadowrun5e naming schema.
         // NOTE: chummerWeapon.skill CAN be null. Don't rely on it.
         if (itemData.skill) {
-            action.skill = itemData.skill.toLowerCase().replace(/\s/g, '_');
+            action.skill = SkillNamingFlow.nameToKey(itemData.skill);
         // Instead of direct skill, rely on a category mapping by the rules.
         } else if (itemData.category_english?.toLowerCase().includes('exotic')) {
-            action.skill = itemData.category_english.toLowerCase().replace(/\s/g, '_');
+            action.skill = itemData.category_english.toLowerCase().includes('melee') ? 'exotic_melee_weapon' : 'exotic_ranged_weapon';
         } else if (itemData.category_english?.toLowerCase().includes('laser weapons')) {
             action.skill = 'exotic_ranged_weapon';
         }
@@ -224,7 +231,9 @@ export class WeaponParser extends Parser<'weapon'> {
         if (itemData.clips?.clip) {
             const clipsArray = IH.getArray(itemData.clips.clip);
             const currentClip = clipsArray.find(clip => clip.name === itemData.currentammo);
-            system.ammo.current.value = Number(currentClip?.count) || system.ammo.current.value;
+            // A clip can be loaded and empty.
+            if (currentClip)
+                system.ammo.current.value = Number(currentClip.count) || 0;
         }
 
         if (system.ammo.current.max) {
