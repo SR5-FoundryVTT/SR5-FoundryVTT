@@ -723,7 +723,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
         event.preventDefault();
         const type = SheetFlow.closestAction(event.target)?.dataset.itemType as Item.ConfiguredSubType;
         const itemData = {
-            name: `${game.i18n.localize('SR5.New')} ${Helpers.label(game.i18n.localize(SR5.itemTypes[type]))}`,
+            name: `${game.i18n.localize('SR5.New')} ${game.i18n.localize(SR5.itemTypes[type])}`,
             type,
         } satisfies Item.CreateData;
 

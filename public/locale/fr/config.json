@@ -286,6 +286,10 @@
         "BulletCount": "Nombre de balles",
         "Bullets": "Balles",
         "BuyHits": "Acheter des succès",
+        "CallInAction": {
+            "Compilation": "Compilation",
+            "Summoning": "Invocation"
+        },
         "COMBAT": {
             "CannotSeizeAgain": "Vous ne pouvez pas reprendre l'initiative avant le debut de votre prochain tour.",
             "InitiativeChangedLabel": "Initiative mise a jour",

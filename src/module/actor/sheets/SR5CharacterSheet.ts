@@ -213,9 +213,9 @@ export class SR5CharacterSheet extends SR5MatrixActorSheet<CharacterSheetData> {
         const actor_type = typeToActorType[type];
         if (!actor_type) return console.error('Shadowrun 5e | Call In Action Unknown actor type during creation');
 
-        // TODO: Add translation for item names...
+        const label = type === 'summoning' ? 'SR5.CallInAction.Summoning' : 'SR5.CallInAction.Compilation';
         const itemData: Item.CreateData = {
-            name: `${game.i18n.localize('SR5.New')} ${Helpers.label(type)}`,
+            name: `${game.i18n.localize('SR5.New')} ${game.i18n.localize(label)}`,
             type: 'call_in_action',
             system: { actor_type }
         };
