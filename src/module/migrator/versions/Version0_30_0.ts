@@ -39,7 +39,7 @@ export class Version0_30_0 extends VersionMigration {
         }
 
         // Matrix 1.0 changes wireless from a checkbox to a choice.
-        if (_item.system?.technology?.wireless) {
+        if (typeof _item.system?.technology?.wireless === 'boolean') {
             _item.system.technology.wireless = _item.system.technology.wireless ? 'online' : 'offline';
         }
     }

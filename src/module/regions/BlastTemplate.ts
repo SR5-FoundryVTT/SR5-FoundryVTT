@@ -12,7 +12,7 @@ export type BlastCircleLayout = {
 
 export const getBlastCircleLayout = (
     blast: BlastTemplateData,
-    distancePixels: number,
+    pixelsPerMeter: number,
 ): BlastCircleLayout[] => {
     const dropoff = Math.abs(blast.dropoff);
     const damageValue = blast.damageValue ?? 0;
@@ -21,7 +21,7 @@ export const getBlastCircleLayout = (
     const effectiveRadius = Math.min(blast.radius, Math.floor(damageValue / dropoff));
     return Array.from({ length: effectiveRadius }, (_, index) => {
         const distance = index + 1;
-        const radius = distance * distancePixels;
+        const radius = distance * pixelsPerMeter;
         return {
             distance,
             radius,

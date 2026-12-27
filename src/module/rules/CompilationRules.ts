@@ -7,6 +7,17 @@ import { DataDefaults } from "../data/DataDefaults";
  */
 export const CompilationRules = {
     /**
+     * Determine the amount of tasks a compiled sprite owes the technomancer.
+     * 
+     * See SR5#254 'Compiling a sprite'
+     * 
+     * @param hitsTechnomancer Hits of the compiling test.
+     * @param hitsSprite Hits of the opposing sprite.
+     */
+    spriteTasks: (hitsTechnomancer: number, hitsSprite: number): number => {
+        return Math.max(hitsTechnomancer - hitsSprite, 0);
+    },
+    /**
      * Determine the amount of fade value a technomancer has to resist against.
      * 
      * See SR5#254 'Compiling a sprite'

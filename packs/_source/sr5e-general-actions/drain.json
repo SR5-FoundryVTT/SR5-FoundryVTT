@@ -48,8 +48,8 @@
       },
       "damage": {
         "type": {
-          "value": "",
-          "base": ""
+          "value": "stun",
+          "base": "stun"
         },
         "element": {
           "value": "",

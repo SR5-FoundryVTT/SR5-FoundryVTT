@@ -3,7 +3,8 @@ import { WeaponParserBase } from './WeaponParserBase';
 
 export class RangedParser extends WeaponParserBase {
     protected GetAmmo(weaponJson: Weapon) {
-        const jsonAmmo = weaponJson.ammo._TEXT;
+        // A leading count, as in '2x10(c)', is the number of magazines and not what they hold.
+        const jsonAmmo = weaponJson.ammo._TEXT.replace(/^\d+x(?=\d)/, '');
         const match = jsonAmmo.match(/([0-9]+)/g)?.[0];
         return match ? parseInt(match) : 0;
     }

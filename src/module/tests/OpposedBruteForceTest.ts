@@ -7,6 +7,7 @@ import { OpposedMatrixTestData } from './MatrixTest';
 import { DamageType } from '@/module/types/item/Action';
 import { OpposedMatrixTest } from '@/module/tests/OpposedMatrixTest';
 import { ModifiableValue } from '../mods/ModifiableValue';
+import { SR5Item } from '../item/SR5Item';
 
 type OpposedBruteForceTestData = OpposedMatrixTestData & {
     incomingDamage: DamageType;
@@ -69,7 +70,9 @@ export class OpposedBruteForceTest extends OpposedMatrixTest<OpposedBruteForceTe
         await super.afterFailure();
 
         // Don't resist if no damage was taken.
-        if (this.data.damage.value === 0) return;
+        if (!this.data.modifiedDamage?.value) return;
+        // Hosts have no Matrix Condition Monitor (SR5#229), and neither do grids.
+        if (this.icon instanceof SR5Item && this.icon.isType('host', 'grid')) return;
         const test = await TestCreator.fromOpposedTestResistTest(this, this.data.options);
         if (!test) return;
         await test.execute();

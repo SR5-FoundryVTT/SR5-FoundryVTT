@@ -111,5 +111,3 @@ export class Character extends ActorBase<ReturnType<typeof CharacterData>> {
     }
     static override LOCALIZATION_PREFIXES = ["SR5.Character", "SR5.Actor"];
 }
-
-console.log("CharacterData:", CharacterData(), new Character());

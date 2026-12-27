@@ -1,6 +1,7 @@
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5Item } from "../item/SR5Item";
 import { ModifiableValue } from "../mods/ModifiableValue";
+import { CompilationRules } from "../rules/CompilationRules";
 import { CompileSpriteTest } from "./CompileSpriteTest";
 import { OpposedTest, OpposedTestData } from "./OpposedTest";
 import { SuccessTestData, TestDocuments, TestOptions } from "./SuccessTest";
@@ -95,9 +96,11 @@ export class OpposedCompileSpriteTest extends OpposedTest<OpposedCompileSpriteTe
      * Resolve prepared sprite context without creating a new actor.
      */
     override async populateDocuments() {
-        const preparedSpriteUuid = this.against.data.preparedSpriteUuid || '';
-        this.data.sourceActorUuid = preparedSpriteUuid;
-        this.data.sourceUuid = preparedSpriteUuid;
+        // When Edge is used on this test, the sprite has already been compiled.
+        const compiledSprite = this.data.compiledSpriteUuid ? await fromUuid(this.data.compiledSpriteUuid) : null;
+        const spriteUuid = compiledSprite?.uuid || this.against.data.preparedSpriteUuid || '';
+        this.data.sourceActorUuid = spriteUuid;
+        this.data.sourceUuid = spriteUuid;
 
         await super.populateDocuments();
     }
@@ -144,6 +147,7 @@ export class OpposedCompileSpriteTest extends OpposedTest<OpposedCompileSpriteTe
         if (!this.data.compiledSpriteUuid) return;
         const actor = await fromUuid(this.data.compiledSpriteUuid) as SR5Actor;
         await actor?.delete();
+        this.data.compiledSpriteUuid = '';
         delete this.actor;
         await super._cleanUpAfterDialogCancel();
     }
@@ -171,8 +175,11 @@ export class OpposedCompileSpriteTest extends OpposedTest<OpposedCompileSpriteTe
         const technomancer = this.against.actor as SR5Actor;
 
         const updateData = {
-            // 'system.services': this.deriveSpriteServices(),
-            system: { technomancerUuid: technomancer.uuid }
+            system: {
+                attributes: { level: { base: this.against.data.level } },
+                services: CompilationRules.spriteTasks(this.against.hits.value, this.hits.value),
+                technomancerUuid: technomancer.uuid
+            }
         };
 
         this._addOwnershipToUpdateData(updateData);
@@ -211,6 +218,8 @@ export class OpposedCompileSpriteTest extends OpposedTest<OpposedCompileSpriteTe
         if (!this.against.actor) return;
 
         if (!this.against.data.preparedSpriteUuid) return;
+        // Edge used on this test doesn't create the sprite again.
+        if (this.data.compiledSpriteUuid && this.actor?.uuid === this.data.compiledSpriteUuid) return;
 
         const preparedActor = await this.getPreparedSpriteActor();
         if (!preparedActor) return console.error('Shadowrun 5e | Could not find prepared sprite actor');

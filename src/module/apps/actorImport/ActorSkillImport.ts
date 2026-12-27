@@ -104,6 +104,7 @@ export class ActorSkillImport {
         isNative?: boolean;
         group?: string;
         packSkill?: SR5Item<'skill'>;
+        keepName?: boolean;
         sourceUuid?: string;
     }): ImportedSkillItem {
         const skillItem: ImportedSkillItem = options.packSkill
@@ -144,11 +145,12 @@ export class ActorSkillImport {
         isNative?: boolean;
         group?: string;
         packSkill?: SR5Item<'skill'>;
+        keepName?: boolean;
         sourceUuid?: string;
     }) {
         const languageData = skillItem.system.skill.language ?? { isNative: false };
 
-        skillItem.name = options.packSkill?.name ?? skillItem.name ?? options.name;
+        skillItem.name = options.keepName ? options.name : options.packSkill?.name ?? skillItem.name ?? options.name;
         skillItem.system.skill.category = options.category;
         skillItem.system.skill.attribute = options.attribute ?? skillItem.system.skill.attribute ?? '';
         skillItem.system.skill.defaulting = options.defaulting ?? skillItem.system.skill.defaulting ?? false;
@@ -266,6 +268,14 @@ export class ActorSkillImport {
         }
     }
 
+    /**
+     * An exotic skill is learned per weapon, but its English name leaves the weapon out. Take it from the
+     * displayed name, like 'Exotic Melee Weapon (Monofilament Whip)', which is also what weapons refer to.
+     */
+    private static exoticWeapon(skill: ImportedSkillData): string {
+        return skill.exotic === 'True' ? /\s*(\(.+\))\s*$/.exec(skill.name)?.[1] ?? '' : '';
+    }
+
     private static handleActiveSkills(
         items: ImportedActorWithSkills['items'],
         activeSkills: ActorSchema['skills']['skill'],
@@ -273,11 +283,14 @@ export class ActorSkillImport {
         skillSet?: SR5Item<'skill'>,
     ) {
         for (const skill of activeSkills) {
-            const skillName = skill.name_english || skill.name;
-            const normalizedSkillName = skillName.trim().toLowerCase();
-            const packSkill = packSkillsByName.get(normalizedSkillName);
-            const sourceUuid = skillSet?.uuid && this.isSkillInSkillSet(skillSet, packSkill?.name ?? skillName) ? skillSet.uuid : undefined;
-            const existingSkill = this.findSkillItem(items, packSkill?.name ?? skillName, 'active');
+            const baseName = skill.name_english || skill.name;
+            const packSkill = packSkillsByName.get(baseName.trim().toLowerCase());
+            const exoticWeapon = this.exoticWeapon(skill);
+            const keepName = exoticWeapon !== '' && !baseName.includes('(');
+            const skillName = keepName ? `${baseName} ${exoticWeapon}` : baseName;
+            const itemName = keepName ? skillName : packSkill?.name ?? skillName;
+            const sourceUuid = skillSet?.uuid && this.isSkillInSkillSet(skillSet, itemName) ? skillSet.uuid : undefined;
+            const existingSkill = this.findSkillItem(items, itemName, 'active');
             // skillgroup_english names the group of the rules, even if the character doesn't own it, or 'None' without one.
             const group = skill.grouped === 'True' ? skill.skillgroup_english : '';
             if (existingSkill) {
@@ -289,6 +302,7 @@ export class ActorSkillImport {
                     defaulting: skill.default === 'True',
                     group,
                     packSkill,
+                    keepName,
                     sourceUuid,
                 });
                 continue;
@@ -302,6 +316,7 @@ export class ActorSkillImport {
                 defaulting: skill.default === 'True',
                 group,
                 packSkill,
+                keepName,
                 sourceUuid,
             });
 

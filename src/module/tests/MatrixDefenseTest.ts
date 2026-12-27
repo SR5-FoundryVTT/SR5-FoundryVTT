@@ -79,16 +79,14 @@ export class MatrixDefenseTest<T extends MatrixDefenseTestData = MatrixDefenseTe
     }
 
     /**
-     * Depending on the weapon used for attack different active defenses are available.
+     * Offer active defenses against attacks made with an item.
      */
     prepareActiveDefense() {
         if (!this.actor) return;
 
-        const actor = this.actor;
-        const weapon = this.against.item;
-        if (weapon === undefined) return;
+        if (this.against.item === undefined) return;
 
-        this.data.activeDefenses = MatrixRules.availableActiveDefenses(weapon, actor);
+        this.data.activeDefenses = MatrixRules.availableActiveDefenses(this.actor);
 
         // Filter available active defenses by available ini score.
         this._filterActiveDefenses();

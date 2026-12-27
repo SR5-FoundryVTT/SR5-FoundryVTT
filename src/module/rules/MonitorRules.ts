@@ -16,7 +16,8 @@ export const MonitorRules = {
      * @param baseDamage The amount of damage boxes taken before applying a wound modifier.
      */
     woundModifierBoxesThreshold(damageTolerance=0, baseDamage=3): number {
-        return baseDamage + damageTolerance;
+        // A tolerance that reaches zero would divide by zero in the wound calculation.
+        return Math.max(baseDamage + damageTolerance, 1);
     },
 
     /**

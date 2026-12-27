@@ -76,13 +76,13 @@
         "normal_weapon": false
       },
       "opposed": {
-        "test": "",
+        "test": "MatrixDefenseTest",
         "type": "",
         "description": "",
         "mod": 0,
         "skill": "",
-        "attribute": "",
-        "attribute2": "",
+        "attribute": "willpower",
+        "attribute2": "firewall",
         "armor": false,
         "resist": {
           "test": "",

@@ -92,6 +92,12 @@ export interface TestData {
     // Edge related triggers
     pushTheLimit: boolean
     secondChance: boolean
+    // Edge has been used on this roll, which rules out using it again. See SR5#56
+    edgeSpent?: boolean
+    // The glitch rolled before using second chance, which can't negate it. See SR5#56
+    keptGlitch?: 'glitch' | 'critical'
+    // The message with the result this one replaces, after using Edge on it.
+    replacesMessageUuid?: string
 
     // When true this test is an extended test
     extended: boolean
@@ -134,12 +140,11 @@ export interface SuccessTestData extends TestData {
     targetUuids: string[]
 }
 
-/** Entry of the chat message context menu, using the name based format Foundry hooks still provide. */
+/** Entry of the chat message context menu. */
 interface ChatMessageContextOption {
-    name: string
-    callback: (li: unknown) => unknown
-    condition: boolean | ((li: unknown) => boolean)
+    label: string
     icon: string
+    onClick: (event: PointerEvent, li: HTMLElement) => unknown
 }
 
 export interface TestOptions {
@@ -207,6 +212,9 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     public effects: SuccessTestEffectsFlow<this>;
 
     public ignoreUserPermission: boolean;
+
+    // The result Edge is used on, while that result is replaced. Not set on any other roll.
+    public beforeEdge?: { hits: number, success: boolean };
 
     // Stands in for a failure label when the test can't name an outcome, as extended tests can't.
     static readonly NO_VERDICT_LABEL: Translation = 'SR5.TestResults.Results';
@@ -989,6 +997,20 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         return this.data.values.hits;
     }
 
+    /**
+     * The hits that haven't been applied yet. When Edge is used after a roll, the hits of that roll have been.
+     */
+    get unappliedHits(): number {
+        return Math.max(this.hits.value - (this.beforeEdge?.hits ?? 0), 0);
+    }
+
+    /**
+     * Edge was used on this roll without changing its outcome, so what the outcome causes has already happened.
+     */
+    get repeatsOutcome(): boolean {
+        return this.beforeEdge?.success === this.success;
+    }
+
     get extendedHits(): ValueFieldType {
         // Return a default value field, for when no extended hits have been derived yet (or ever).
         return this.data.values.extendedHits || DataDefaults.createData('value_field', { label: 'SR5.ExtendedHits' });
@@ -1016,10 +1038,16 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             .filter(change => !ModifiableValue.isBaseChange(change))
             .reduce((total, change) => total + change.value, 0);
 
-        if (modifierHits === 0) return `${this.hits.value}`;
+        let rolled = this.hits.value - modifierHits;
+        let added = modifierHits;
 
-        const baseHits = this.hits.value - modifierHits;
-        return `${baseHits} + ${modifierHits}`;
+        // The limit or the floor of 0 changed the total: rolled hits count up to it, modifiers only fill what's left.
+        if (this.hits.base + modifierHits !== this.hits.value) {
+            rolled = Math.min(this.hits.base, this.hits.value);
+            added = this.hits.value - rolled;
+        }
+
+        return added === 0 ? `${this.hits.value}` : `${rolled} + ${added}`;
     }
 
     // Hide dice pool and roll results as they are not relevant to the success of the test
@@ -1052,7 +1080,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!this.extended) return DataDefaults.createData('value_field', { label: 'SR5.ExtendedHits' });
 
         const extendedHits = this.extendedHits;
-        ModifiableValue.addBase(extendedHits, 'SR5.Hits', this.hits.value);
+        ModifiableValue.addBase(extendedHits, 'SR5.Hits', this.unappliedHits);
 
         ModifiableValue.calcTotal(extendedHits, { min: 0 });
 
@@ -1094,14 +1122,14 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * Helper to check if the current test state is glitched.
      */
     get glitched(): boolean {
-        return TestRules.glitched(this.glitches.value, this.pool.value);
+        return !!this.data.keptGlitch || TestRules.glitched(this.glitches.value, this.pool.value);
     }
 
     /**
      * Helper to check if the current test state is critically glitched.
      */
     get criticalGlitched(): boolean {
-        return TestRules.criticalGlitched(this.hits.value, this.glitched);
+        return this.data.keptGlitch === 'critical' || TestRules.criticalGlitched(this.hits.value, this.glitched);
     }
 
     /**
@@ -1260,6 +1288,29 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Has Edge been used on this roll, before or after rolling?
+     *
+     * A second roll only comes from Edge, and is all that shows its use on older messages.
+     */
+    get hasSpentEdge(): boolean {
+        return this.hasPushTheLimit || this.hasSecondChance || !!this.data.edgeSpent || this.rolls.length > 1;
+    }
+
+    /**
+     * Rule out using Edge again, both for this test and the message it has been restored from.
+     */
+    async markEdgeSpent() {
+        this.data.edgeSpent = true;
+        this.data.replacesMessageUuid = this.data.messageUuid;
+
+        if (!this.data.messageUuid || !game.user) return;
+        const message = await fromUuid(this.data.messageUuid) as ChatMessage | null;
+        if (!message?.canUserModify(game.user, 'update')) return;
+
+        await message.update({ [`flags.${SYSTEM_NAME}.${FLAGS.Test}.data.edgeSpent`]: true });
+    }
+
+    /**
      * Determine if this test can use second chance rules.
      * 
      * Use this property to check if a existing test can use this edge rule.
@@ -1276,18 +1327,37 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             console.error('Shadowrun5e | Second chance edge rules should not be applicable on initial cast');
             return false;
         }
-        // According to rules, second chance can't be used on glitched tests.
-        if (this.glitched) {
-            ui.notifications?.warn('SR5.Warnings.CantSecondChanceAGlitch', { localize: true });
-            return false;
-        }
-
-        if (this.hasPushTheLimit || this.hasSecondChance) {
+        if (this.hasSpentEdge) {
             ui.notifications?.warn('SR5.Warnings.CantSpendMulitplePointsOfEdge', { localize: true });
             return false;
         }
 
+        if (this.secondChanceDice <= 0) {
+            ui.notifications?.warn('SR5.Warnings.CantSecondChanceWithoutNoneHits', { localize: true });
+            return false;
+        }
+
         return true;
+    }
+
+    /**
+     * The dice of the last roll without a hit, which second chance would roll again.
+     *
+     * Since only ONE edge can be spent on a roll, the last roll is always the original one.
+     */
+    get secondChanceDice(): number {
+        const lastRoll = this.rolls[this.rolls.length - 1];
+        return lastRoll ? lastRoll.poolThrown - lastRoll.hits : 0;
+    }
+
+    /**
+     * Mark the dice second chance rolls again, so only the dice replacing them count towards a glitch.
+     */
+    markRerolledDice() {
+        const die = this.rolls[this.rolls.length - 1]?.dice[0];
+        if (!die) return;
+
+        die.results = die.results.map(result => result.success ? result : { ...result, rerolled: true });
     }
 
     /**
@@ -1298,7 +1368,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * SR5#56.
      */
     get canPushTheLimit(): boolean {
-        if (this.hasPushTheLimit || this.hasSecondChance) {
+        // Before rolling, the dialog can still turn off buying hits.
+        if (this.evaluated && this.hasBuyHits) {
+            ui.notifications?.warn('SR5.Warnings.CantCombineBuyHitsWithEdge', { localize: true });
+            return false;
+        }
+
+        if (this.hasSpentEdge) {
             ui.notifications?.warn('SR5.Warnings.CantSpendMulitplePointsOfEdge', { localize: true });
             return false;
         }
@@ -1362,19 +1438,11 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return;
         }
 
-        // Since only ONE edge can be spent on a test, last roll will either be a
-        // - the original dice pool
-        // - an extending dice pool
-        const lastRoll = this.rolls[this.rolls.length - 1];
-        const dice = lastRoll.poolThrown - lastRoll.hits;
-        if (dice <= 0) {
-            ui.notifications?.warn('SR5.Warnings.CantSecondChanceWithoutNoneHits', { localize: true });
-            return this;
-        }
+        const dice = this.secondChanceDice;
+        if (dice <= 0) return;
 
-        // Apply second chance modifiers.
-        // Overwrite existing, as only ONE edge per test is allowed, therefore stacking is not possible.
-        parts.addUniqueBase('SR5.SecondChance', dice);
+        if (this.glitched) this.data.keptGlitch = this.criticalGlitched ? 'critical' : 'glitch';
+        this.markRerolledDice();
 
         // Add new dice as fully separate Roll.
         const formula = `${dice}ds`;
@@ -1533,6 +1601,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!this.canSecondChance) return this;
 
         // Fetch documents.
+        await this.populateTests();
         await this.populateDocuments();
 
         if (!this.userCanExecute()) {
@@ -1545,6 +1614,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return this;
         }
 
+        this.beforeEdge = this._resultBeforeEdge();
+
         //  Trigger edge consumption.
         this.data.secondChance = true;
         this.applySecondChance();
@@ -1555,6 +1626,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         const actorConsumedResources = await this.consumeDocumentRessoucesWhenNeeded();
         if (!actorConsumedResources) return this;
+
+        await this.markEdgeSpent();
 
         // Remove second chance to avoid edge consumption on any kind of re-rolls.
         this.data.secondChance = false;
@@ -1568,6 +1641,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * What to know about the current result, to only apply what using Edge changes about it.
+     */
+    _resultBeforeEdge(): NonNullable<SuccessTest['beforeEdge']> {
+        return { hits: this.hits.value, success: this.success };
+    }
+
+    /**
      * A execute method alternative to handle Edge rule 'push the limit' within this test.
      */
     async executeWithPushTheLimit(): Promise<this> {
@@ -1576,6 +1656,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!this.canPushTheLimit) return this;
 
         // Fetch documents.
+        await this.populateTests();
         await this.populateDocuments();
 
         if (!this.userCanExecute()) {
@@ -1588,6 +1669,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             return this;
         }
 
+        this.beforeEdge = this._resultBeforeEdge();
+
         this.data.pushTheLimit = true;
         this.applyPushTheLimit();
 
@@ -1597,6 +1680,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         const actorConsumedResources = await this.consumeDocumentRessoucesWhenNeeded();
         if (!actorConsumedResources) return this;
+
+        await this.markEdgeSpent();
 
         // Keep push the limit active, to have remove limit during derived value calculation.
         await this.evaluate();
@@ -1756,6 +1841,10 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         if (!testCls) return;
         // The new test will be incomplete.
         data.evaluated = false;
+        // Edge can be used on every roll of an extended test.
+        delete data.edgeSpent;
+        delete data.keptGlitch;
+        delete data.replacesMessageUuid;
         const test = new testCls(data as DeepPartial<T>, { actor: this.actor, item: this.item }, this.data.options);
 
         // Remove previous edge usage.
@@ -2256,25 +2345,22 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * @param options The list of options to be shown in the context menu.
      */
     static chatMessageContextOptions(app, options: ChatMessageContextOption[]) {
-        const pushTheLimit = async (li) => {
-            const messageId = $(li).data().messageId;
-            const test = await TestCreator.fromMessage(messageId);
+        const pushTheLimit = async (_event: PointerEvent, li: HTMLElement) => {
+            const test = await TestCreator.fromMessage(li.dataset.messageId!);
             if (!test) return console.error('Shadowrun 5e | Could not restore test from message');
 
             await test.executeWithPushTheLimit();
         }
 
-        const secondChance = async (li) => {
-            const messageId = $(li).data().messageId;
-            const test = await TestCreator.fromMessage(messageId);
+        const secondChance = async (_event: PointerEvent, li: HTMLElement) => {
+            const test = await TestCreator.fromMessage(li.dataset.messageId!);
             if (!test) return console.error('Shadowrun 5e | Could not restore test from message');
 
             await test.executeWithSecondChance();
         };
 
-        const extendTest = async (li) => {
-            const messageId = $(li).data().messageId;
-            const test = await TestCreator.fromMessage(messageId);
+        const extendTest = async (_event: PointerEvent, li: HTMLElement) => {
+            const test = await TestCreator.fromMessage(li.dataset.messageId!);
             if (!test) return console.error('Shadowrun 5e | Could not restore test from message');
 
             if (!test.canBeExtended) {
@@ -2282,10 +2368,11 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             }
 
             // Managed extended tests roll through their record, keeping its state current.
-            if (test.data.extendedManagedId) {
-                // Avoid a module cycle: ExtendedTestFlow already imports SuccessTest.
-                const { ExtendedTestFlow } = await import('../flows/ExtendedTestFlow');
-                await ExtendedTestFlow.roll(test.data.extendedManagedId);
+            // Avoid a module cycle: ExtendedTestFlow already imports SuccessTest.
+            const { ExtendedTestFlow } = await import('../flows/ExtendedTestFlow');
+            const managedId = ExtendedTestFlow.managedId(test, test.data.messageUuid);
+            if (managedId) {
+                await ExtendedTestFlow.roll(managedId);
                 return;
             }
 
@@ -2297,23 +2384,20 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         const deleteOption = options.pop() as ChatMessageContextOption;
 
         options.push({
-            name: game.i18n.localize('SR5.PushTheLimit'),
-            callback: pushTheLimit,
-            condition: true,
+            label: game.i18n.localize('SR5.PushTheLimit'),
+            onClick: pushTheLimit,
             icon: '<i class="fas fa-meteor"></i>'
         })
 
         options.push({
-            name: game.i18n.localize('SR5.SecondChance'),
-            callback: secondChance,
-            condition: true,
+            label: game.i18n.localize('SR5.SecondChance'),
+            onClick: secondChance,
             icon: '<i class="fas fa-meteor"></i>'
         });
 
         options.push({
-            name: game.i18n.localize('SR5.Extend'),
-            callback: extendTest,
-            condition: true,
+            label: game.i18n.localize('SR5.Extend'),
+            onClick: extendTest,
             icon: '<i class="fas fa-clock"></i>'
         })
 
@@ -2453,7 +2537,7 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             const source = document instanceof TokenDocument ? document.actor! : document;
 
             const data = await this._getOpposedActionTestData(againstData, source, messageId);
-            if (!data) return;
+            if (!data) continue;
 
             const test = new this(data, { source }, options);
 

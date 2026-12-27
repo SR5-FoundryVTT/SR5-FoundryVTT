@@ -1,6 +1,7 @@
 import { SR5Actor } from "@/module/actor/SR5Actor";
 import { MarksStorage, SetMarksOptions } from "../../storage/MarksStorage";
 import { SR5Item } from "../SR5Item";
+import { MatrixNetworkFlow } from "./MatrixNetworkFlow";
 
 /**
  * This flow handles everything around matrix mark management.
@@ -54,7 +55,14 @@ export const ItemMarksFlow = {
 
         if (!target?.uuid) return;
 
-        if (target.hasMaster && !target.master?.isType('grid')) {
+        if (target instanceof SR5Item) {
+            const masters = options.skipMasters ? [] : MatrixNetworkFlow.getMasterChain(target);
+            for (const master of masters) {
+                // Hosts don't mark themselves for devices in their WAN.
+                if (master.uuid === host.uuid) continue;
+                await host.setMarks(master, marks, { ...options, skipMasters: true });
+            }
+        } else if (target.hasMaster && !target.master?.isType('grid')) {
             const master = target.master;
             if (master) await host.setMarks(master, marks, options);
         }
