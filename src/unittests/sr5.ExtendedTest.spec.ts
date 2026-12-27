@@ -750,10 +750,10 @@ export const shadowrunExtendedTests = (context: QuenchBatchContext) => {
             const extended: string[] = [];
             ExtendedTestFlow.roll = async (recordId: string) => { extended.push(recordId); return undefined; };
             const extend = SuccessTest.chatMessageContextOptions($(), [{}] as any)
-                .find((option: any) => option.name === game.i18n.localize('SR5.Extend')) as any;
+                .find((option: any) => option.label === game.i18n.localize('SR5.Extend')) as any;
             const li = document.createElement('li');
             li.dataset.messageId = message.id!;
-            await extend.callback(li);
+            await extend.onClick(new PointerEvent('click'), li);
             assert.deepEqual(extended, [id]);
 
             await secondChance(message.uuid, 5, 5);

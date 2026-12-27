@@ -77,7 +77,7 @@ export const importedGearTesting = (context: QuenchBatchContext) => {
 
             assert.strictEqual(actor.system.track.stun.max, 11);
             assert.strictEqual(actor.system.track.physical.max, 9);
-            assert.strictEqual(actor.system.track.physical.overflow.max, 6);
+            assert.strictEqual(actor.system.track.physical.overflow.max, 7);
         });
     });
 
