@@ -16,7 +16,7 @@ export class LifestyleParser extends Parser<'lifestyle'> {
             system.type = 'other';
         }
 
-        system.cost = Parser.parseNuyen(itemData.totalmonthlycost);
+        system.cost = Parser.parseAmount(itemData.totalmonthlycost);
         system.permanent = itemData.purchased === 'True';
 
         // The name of the lifestyle is optional, so we use a fallback here.

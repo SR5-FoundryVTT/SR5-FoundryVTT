@@ -926,6 +926,7 @@
             }
         },
         "ImportCharacter": "Importar Personagem",
+        "ImportItemsSkipped": "A importação ignorou estes itens por causa de um erro: {items}",
         "Incoming": "Recebido",
         "IncomingDamage": "Dano Recebido",
         "IncomingDrain": "Dreno Recebido",

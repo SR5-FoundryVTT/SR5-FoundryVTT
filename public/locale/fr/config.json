@@ -680,6 +680,7 @@
         "Hits": "Succès",
         "HotSim": "Hot Sim",
         "ImportCharacter": "Importer personnage via Chummer5a",
+        "ImportItemsSkipped": "L'import a ignoré ces objets à cause d'une erreur : {items}",
         "Incoming": "En approche",
         "IncomingDamage": "Dégâts en approche",
         "Information": "Info",

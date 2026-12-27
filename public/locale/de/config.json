@@ -1511,6 +1511,7 @@
             }
         },
         "ImportCharacter": "Charakter importieren",
+        "ImportItemsSkipped": "Der Import hat diese Gegenstände wegen eines Fehlers übersprungen: {items}",
         "Incoming": "Ankommend",
         "IncomingDamage": "Schaden",
         "IncomingDrain": "Entzug",

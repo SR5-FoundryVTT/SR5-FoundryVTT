@@ -1510,6 +1510,7 @@
             }
         },
         "ImportCharacter": "캐릭터 불러오기",
+        "ImportItemsSkipped": "오류로 인해 다음 아이템을 불러오지 못했습니다: {items}",
         "Incoming": "기본",
         "IncomingDamage": "기본 피해",
         "IncomingDrain": "기본 드레인",
