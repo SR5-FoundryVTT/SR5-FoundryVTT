@@ -33,5 +33,3 @@ export class Ammo extends ItemBase<ReturnType<typeof AmmoData>> {
     }
     static override LOCALIZATION_PREFIXES = ["SR5.Item", "SR5.Ammo"];
 }
-
-console.log("AmmoData", AmmoData(), new Ammo());

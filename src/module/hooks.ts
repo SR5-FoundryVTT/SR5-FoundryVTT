@@ -1,6 +1,7 @@
 import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
 import { OpposedRitualTest } from './tests/OpposedRitualTest';
+import { SpellResistTest } from './tests/SpellResistTest';
 import { RitualSpellcastingTest } from './tests/RitualSpellcastingTest';
 import { PreparationCreationTest } from './tests/PreparationCreationTest';
 import { OpposedPreparationForceTest } from './tests/OpposedPreparationForceTest';
@@ -278,6 +279,7 @@ ___________________
                 OpposedPreparationForceTest,
                 PreparationTriggerTest,
                 CombatSpellDefenseTest,
+                SpellResistTest,
                 DrainTest,
                 FadeTest,
                 ComplexFormTest,
@@ -348,6 +350,7 @@ ___________________
                 MatrixDefenseTest,
                 SuppressionDefenseTest,
                 CombatSpellDefenseTest,
+                SpellResistTest,
                 OpposedSummonSpiritTest,
                 OpposedCompileSpriteTest,
                 OpposedRitualTest,
@@ -665,6 +668,9 @@ ___________________
      * @returns 
      */
     static renderCompendiumDirectory(app: foundry.applications.sidebar.tabs.CompendiumDirectory, html: HTMLElement) {
+        // A render of single parts keeps the header, along with the buttons added before.
+        if (html.querySelector('.header-actions .sr5.import-button')) return;
+
         const browser = $('<button class="sr5 import-button"><i class="fa-solid fa-book-open-reader"></i><span>Open Compendium Browser</span></button>');
         $(html).find('.header-actions').append(browser);
         browser.on('click', () => { void new CompendiumBrowser().render({ force: true }); });
@@ -680,6 +686,8 @@ ___________________
     static renderActorDirectory(app: foundry.applications.sidebar.tabs.ActorDirectory, html: HTMLElement) {
         if (!game.user?.can("ACTOR_CREATE"))
             return;
+        // A render of single parts keeps the header, along with the button added before.
+        if (html.querySelector('.header-actions .sr5.import-button')) return;
 
         const button = $('<button class="sr5 import-button"><i class="fa-solid fa-file-import"></i><span>Import Actor</span></button>');
         $(html).find('.header-actions').append(button);
@@ -694,10 +702,10 @@ ___________________
      * @param data The update data given.
      * @param id The items id.
      */
-    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, _userId: string) {
+    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, userId: string) {
         // Trigger type specific behaviour.
         if (item.isType('host'))
-            await MatrixICFlow.handleUpdateItemHost(item);
+            await MatrixICFlow.handleUpdateItemHost(item, userId);
     }
 
     static async syncSkillGroupMembership(item: SR5Item) {
@@ -715,7 +723,7 @@ ___________________
      */
     static registerSocketListeners() {
         if (!game.socket || !game.user) return;
-        console.log('Registering Shadowrun5e system socket messages...');
+        console.debug('Shadowrun 5e | Registering system socket messages');
         const hooks = {
             [FLAGS.DoCombatFunction]: [SR5Combat._handleSocketMessage.bind(SR5Combat)],
             [FLAGS.DoCombatantFunction]: [SR5Combatant._handleCombatantSocketMessage.bind(SR5Combatant)],
@@ -728,13 +736,13 @@ ___________________
         } as const;
 
         game.socket.on(SYSTEM_SOCKET, async (message: Shadowrun.SocketMessageData, senderId?: string) => {
-            console.log('Shadowrun 5e | Received system socket message.', message);
+            console.debug('Shadowrun 5e | Received system socket message.', message);
 
             const handlers = hooks[message.type] as typeof hooks[keyof typeof hooks] | undefined;
             if (!handlers?.length) return console.warn('Shadowrun 5e | System socket message has no registered handler!', message);
             // In case of targeted socket message only execute with target user (intended for GM usage)
             if (message.userId && game.user?.id !== message.userId) return;
-            if (message.userId && game.user?.id) console.log('Shadowrun 5e | GM is handling system socket message');
+            if (message.userId && game.user?.id) console.debug('Shadowrun 5e | GM is handling system socket message');
 
             for (const handler of handlers) {
                 console.debug(`Shadowrun 5e | Handover system socket message to handler: ${handler.name}`);

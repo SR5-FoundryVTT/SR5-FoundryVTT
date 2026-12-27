@@ -267,7 +267,7 @@ export class ModifiableValue<Field extends ModifiableValueType = ModifiableValue
      */
     static isModifiableValue(list: any): list is ModifiableValueType {
         const keys = ['base', 'changes', 'value'] satisfies ReadonlyArray<keyof ModifiableValueType>;
-        return typeof list === 'object' && keys.every(key => Object.hasOwn(list, key));
+        return typeof list === 'object' && list !== null && keys.every(key => Object.hasOwn(list, key));
     }
 
     /**

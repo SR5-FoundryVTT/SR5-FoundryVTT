@@ -1,4 +1,5 @@
 import { DamageType, DamageTypeType } from "src/module/types/item/Action";
+import { WeaponHelper } from "@/module/apps/itemImport/helper/WeaponHelper";
 import { DataDefaults } from "src/module/data/DataDefaults";
 import { ActorSchema } from "../../ActorSchema";
 import { Unwrap } from "../ItemsParser";
@@ -7,7 +8,7 @@ import { ImportHelper as IH } from "@/module/apps/itemImport/helper/ImportHelper
 import { AccessoryParser } from "./AccessoryParser";
 import { ClipParser } from "./ClipParser";
 import { RangeType } from "@/module/types/item/Weapon";
-import { Constants } from "@/module/apps/itemImport/importer/Constants";
+import { SkillNamingFlow } from "@/module/flows/SkillNamingFlow";
 
 type DamageElement = DamageType['element']['base'];
 type AttributeFormulaOperator = DamageType['base_formula_operator'];
@@ -27,10 +28,10 @@ export class WeaponParser extends Parser<'weapon'> {
 
     public parseChummerAP(rawAP?: string | null, fallbackAP?: string | null) {
         for (const ap of [rawAP, fallbackAP]) {
-            const apText = ap?.trim();
+            const apText = ap && WeaponHelper.primaryAP(ap);
             if (!apText || apText === '-') continue;
 
-            const formula = this.parseAttributeFormula(apText);
+            const formula = WeaponHelper.parseAttributeFormula(apText);
             if (formula) return formula;
 
             const simpleAP = /^[+-]?\d+(?:\.\d+)?$/.exec(apText);
@@ -50,8 +51,8 @@ export class WeaponParser extends Parser<'weapon'> {
         const damageText = val?.trim();
         if (!damageText) return null;
 
-        const blast = this.parseBlast(damageText);
-        const damageCode = blast.damageCode;
+        const blast = WeaponHelper.parseBlast(damageText);
+        const damageCode = WeaponHelper.primaryDamage(blast.damageCode);
         let damage = 0;
         let type: DamageTypeType = 'physical';
         let element: DamageElement = '';
@@ -63,12 +64,12 @@ export class WeaponParser extends Parser<'weapon'> {
         if (attributeDamage) {
             const formulaText = attributeDamage[1] ?? attributeDamage[2];
             if (formulaText.includes('{')) {
-                const formula = this.parseAttributeFormula(formulaText);
+                const formula = WeaponHelper.parseAttributeFormula(formulaText);
                 if (!formula) return null;
 
                 damage = formula.base;
-                type = this.parseDamageType(attributeDamage[3]);
-                element = this.parseDamageElement(attributeDamage[4]);
+                type = WeaponHelper.parseDamageType(attributeDamage[3]);
+                element = WeaponHelper.parseDamageElement(attributeDamage[4]);
                 attribute = formula.attribute;
                 base_formula_operator = formula.base_formula_operator;
                 parsed = true;
@@ -80,8 +81,8 @@ export class WeaponParser extends Parser<'weapon'> {
             if (!simpleDamage) return null;
 
             damage = Number(simpleDamage[1]) || 0;
-            type = this.parseDamageType(simpleDamage[2]);
-            element = this.parseDamageElement(simpleDamage[3]);
+            type = WeaponHelper.parseDamageType(simpleDamage[2]);
+            element = WeaponHelper.parseDamageElement(simpleDamage[3]);
         }
 
         return {
@@ -91,93 +92,18 @@ export class WeaponParser extends Parser<'weapon'> {
             attribute,
             base_formula_operator,
             dropoff: blast.dropoff,
-            radius: blast.dropoff && !blast.radius ? damage / Math.abs(blast.dropoff) : blast.radius,
+            radius: WeaponHelper.blastRadius(blast, damage),
         } as const;
     }
 
-    public parseAttributeFormula(val: string) {
-        const expression = val.replace(/\s/g, '');
-        const attributeFormula = /^(-)?\{([A-Z]+)\}(?:(\+|-|\*|\/)([+-]?\d+(?:\.\d+)?))?$/i.exec(expression);
-        if (!attributeFormula) return null;
-
-        const attribute = Constants.attributeTable[attributeFormula[2].toUpperCase()] as DamageType['attribute'] | undefined;
-        if (!attribute) return null;
-
-        const sign = attributeFormula[1] === '-' ? -1 : 1;
-        const operator = attributeFormula[3];
-        const operand = Number(attributeFormula[4]) || 0;
-
-        switch (operator) {
-            case '+':
-                return { base: operand, attribute, base_formula_operator: 'add' } as const;
-            case '-':
-                return { base: -operand, attribute, base_formula_operator: 'add' } as const;
-            case '*':
-                return { base: sign * operand, attribute, base_formula_operator: 'multiply' } as const;
-            case '/':
-                return null;
-            default:
-                return { base: 0, attribute, base_formula_operator: sign === -1 ? 'subtract' : 'add' } as const;
-        }
-    }
-
-    private parseBlast(damageText: string) {
-        let damageCode = damageText;
-        let radius = 0;
-        let dropoff = 0;
-
-        const dropoffMatch = /\((-?\d+)\/m\)/i.exec(damageCode);
-        if (dropoffMatch) {
-            dropoff = Number(dropoffMatch[1]) || 0;
-            damageCode = damageCode.replace(dropoffMatch[0], '').trim();
-        }
-
-        const radiusMatch = /\((\d+)m(?:\s+radius)?\)/i.exec(damageCode);
-        if (radiusMatch) {
-            radius = Number(radiusMatch[1]) || 0;
-            damageCode = damageCode.replace(radiusMatch[0], '').trim();
-        }
-
-        return { damageCode, radius, dropoff } as const;
-    }
-
-    private parseDamageType(parsedType?: string): DamageTypeType {
-        switch (parsedType?.toUpperCase()) {
-            case 'S':
-                return 'stun';
-            case 'M':
-                return 'matrix';
-            case 'P':
-            default:
-                return 'physical';
-        }
-    }
-
-    /** Chummer's '(f)' marks flechette damage, which has no element. */
-    private parseDamageElement(parsedElement?: string): DamageElement {
-        switch (parsedElement?.toLowerCase()) {
-            case 'e':
-            case 'electricity':
-                return 'electricity';
-            case 'fire':
-                return 'fire';
-            case 'cold':
-                return 'cold';
-            case 'acid':
-                return 'acid';
-            case 'pollutant':
-                return 'pollutant';
-            case 'radiation':
-                return 'radiation';
-            case 'water':
-                return 'water';
-            default:
-                return '';
-        }
-    }
-
     async parseWeapons(chummerChar: ActorSchema | Unwrap<NonNullable<ActorSchema['vehicles']>['vehicle']>) {
-        return this.parseItems(IH.getArray(chummerChar.weapons?.weapon))
+        return this.parseItems(IH.getArray(chummerChar.weapons?.weapon).flatMap(weapon => WeaponParser.withUnderbarrel(weapon)));
+    }
+
+    /** A weapon along with those mounted under its barrel, which are weapons of their own. */
+    private static withUnderbarrel(weapon: ExtractItemType<'weapons', 'weapon'>): ExtractItemType<'weapons', 'weapon'>[] {
+        const mounted = IH.getArray(weapon.underbarrel).flatMap(underbarrel => IH.getArray(underbarrel?.weapon));
+        return [weapon, ...mounted.flatMap(mount => WeaponParser.withUnderbarrel(mount))];
     }
 
     parseItem(item: BlankItem<'weapon'>, itemData: ExtractItemType<'weapons', 'weapon'>) {
@@ -199,10 +125,10 @@ export class WeaponParser extends Parser<'weapon'> {
         // Transform Chummer skill naming schema to shadowrun5e naming schema.
         // NOTE: chummerWeapon.skill CAN be null. Don't rely on it.
         if (itemData.skill) {
-            action.skill = itemData.skill.toLowerCase().replace(/\s/g, '_');
+            action.skill = SkillNamingFlow.nameToKey(itemData.skill);
         // Instead of direct skill, rely on a category mapping by the rules.
         } else if (itemData.category_english?.toLowerCase().includes('exotic')) {
-            action.skill = itemData.category_english.toLowerCase().replace(/\s/g, '_');
+            action.skill = itemData.category_english.toLowerCase().includes('melee') ? 'exotic_melee_weapon' : 'exotic_ranged_weapon';
         } else if (itemData.category_english?.toLowerCase().includes('laser weapons')) {
             action.skill = 'exotic_ranged_weapon';
         }
@@ -305,7 +231,9 @@ export class WeaponParser extends Parser<'weapon'> {
         if (itemData.clips?.clip) {
             const clipsArray = IH.getArray(itemData.clips.clip);
             const currentClip = clipsArray.find(clip => clip.name === itemData.currentammo);
-            system.ammo.current.value = Number(currentClip?.count) || system.ammo.current.value;
+            // A clip can be loaded and empty.
+            if (currentClip)
+                system.ammo.current.value = Number(currentClip.count) || 0;
         }
 
         if (system.ammo.current.max) {

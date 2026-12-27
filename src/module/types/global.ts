@@ -198,6 +198,11 @@ declare module "fvtt-types/configuration" {
     }
 
     interface FlagConfig {
+        ActiveEffect: {
+            shadowrun5e: {
+                appliedByMessage?: string;
+            }
+        };
         Actor: {
             shadowrun5e: {
                 overwatchScore?: number;

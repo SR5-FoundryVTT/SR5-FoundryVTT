@@ -2,30 +2,17 @@
  * Add a few system links to the settings sidebar menu for easier access and better visibility by users.
  */
 import { Translation } from './utils/strings';
-import { isElementInstance } from '@/module/utils/dom';
 
 export const RenderSettings = {
     /**
-     * Insert the system link, depending on Foundry VTT version.
+     * Insert the system links below the system's row, in the sidebar and in a popped out settings tab.
      */
     listen: () => {
         Hooks.on("renderSettings", (_app, html: HTMLElement) => {
-            // try v13 HTML structure first
-            const infoElement = html.firstChild as HTMLElement;
-            let systemRow = infoElement?.querySelector('.system');
-            if (!systemRow) {
-                // try <v13 HTML structure
-                html = html[0]!;
-                systemRow = html?.querySelector('.settings-sidebar li.system');
-            }
+            const systemRow = html.querySelector<HTMLElement>('.info .system');
+            if (!systemRow || html.querySelector('.system-links')) return;
 
-            const systemInfo = systemRow?.cloneNode(false);
-
-            // v13 => div element \ v12 => li element
-            if (!((isElementInstance(systemInfo, HTMLDivElement)) || (isElementInstance(systemInfo, HTMLLIElement)))) {
-                throw Error("Unexpected error attach system information to settings sidebar");
-            }
-
+            const systemInfo = systemRow.cloneNode(false) as HTMLElement;
             systemInfo.classList.remove('system');
             systemInfo.classList.add('system-links');
 
@@ -51,7 +38,7 @@ export const RenderSettings = {
                 return anchor;
             });
             systemInfo.append(...anchorLinks);
-            systemRow?.after(systemInfo);
+            systemRow.after(systemInfo);
         });
     }
 }

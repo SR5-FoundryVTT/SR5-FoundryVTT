@@ -30,8 +30,11 @@ export const GmOnlyMessageContentFlow = {
         if (!testData?.data) return;
 
         if (GmOnlyMessageContentFlow.canSeeGmOnlyContent(message)) {
+            // Revealed content makes the card taller. Follow it only when the log was at the bottom,
+            // so reading older messages isn't interrupted.
+            const wasAtBottom = ui.chat.isAtBottom;
             html.querySelectorAll('.gm-only-content').forEach(element => element.classList.remove('gm-only-content'));
-            void ui.chat.scrollBottom();
+            if (wasAtBottom) void ui.chat.scrollBottom();
         }
     },
 

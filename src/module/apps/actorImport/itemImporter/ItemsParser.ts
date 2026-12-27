@@ -100,8 +100,11 @@ export class ItemsParser {
 
         if (importOptions.metamagics) {
             const metamagics = IH.getArray(chummerChar.metamagics?.metamagic).filter(meta => meta.improvementsource === "Metamagic");
-            const echoes = IH.getArray(chummerChar.metamagics?.metamagic).filter(meta => meta.improvementsource === "Echo");
             items.push(...await new SimpleParser("metamagic").parseItems(metamagics));
+        }
+
+        if (importOptions.echoes) {
+            const echoes = IH.getArray(chummerChar.metamagics?.metamagic).filter(meta => meta.improvementsource === "Echo");
             items.push(...await new SimpleParser("echo").parseItems(echoes));
         }
 

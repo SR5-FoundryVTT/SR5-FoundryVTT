@@ -23,5 +23,3 @@ export class Ritual extends ItemBase<ReturnType<typeof RitualData>> {
 
     static override LOCALIZATION_PREFIXES = ["SR5.Ritual", "SR5.Item"];
 }
-
-console.log("Ritual", RitualData(), new Ritual());

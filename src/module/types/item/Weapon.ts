@@ -92,7 +92,6 @@ export class Weapon extends ItemBase<ReturnType<typeof WeaponData>> {
     static override LOCALIZATION_PREFIXES = ["SR5.Weapon", "SR5.Item"];
 }
 
-console.log("WeaponData", WeaponData(), new Weapon());
 
 export type RangeType = foundry.data.fields.SchemaField.InitializedData<ReturnType<typeof RangeData>>;
 export type BlastType = foundry.data.fields.SchemaField.InitializedData<ReturnType<typeof BlastData>>;

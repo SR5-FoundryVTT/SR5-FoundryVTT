@@ -175,6 +175,15 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         return super.update(data, operation);
     }
 
+    override async updateEmbeddedDocuments<EmbeddedName extends Actor.Embedded.Name>(
+        embeddedName: EmbeddedName,
+        updates: foundry.abstract.Document.UpdateDataForName<EmbeddedName>[] = [],
+        operation?: foundry.abstract.Document.Database.UpdateOperationForName<EmbeddedName>,
+    ) {
+        await Migrator.updateMigratedEmbeddedDocuments(this, embeddedName, updates);
+        return super.updateEmbeddedDocuments(embeddedName, updates, operation);
+    }
+
     /**
      * General data preparation order.
      * Check base, embeddedEntities and derived methods (see super.prepareData implementation for order)
@@ -253,43 +262,34 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * NOTE: FoundryVTT applyActiveEffects will check for disabled effects.
      */
     override *allApplicableEffects() {
-        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['actor', 'targeted_actor'] })) {
+        for (const effect of allApplicableDocumentEffects(this, { applyTo: ['actor', 'targeted_actor'], includeInactive: true })) {
             yield effect;
         }
 
-        for (const effect of allApplicableItemsEffects(this, { applyTo: ['actor'] })) {
+        for (const effect of allApplicableItemsEffects(this, { applyTo: ['actor'], includeInactive: true })) {
             yield effect;
         }
     }
 
     /**
-     * All temporary ActiveEffects that should display on the Token
+     * All active effects of this actor and its items, whatever they apply to.
      *
-     * The shadowrun5e system uses a custom application method with different effect application targets. Some of
-     * these effects exist on the actor or one of it's items, however still shouldn't show in their token.
+     * Foundry reads this list to draw the icons on the token and in the combat tracker. Its own version
+     * uses allApplicableEffects, which only returns effects that change the actor itself. Effects on tests or
+     * modifiers, such as Running, need their icon as well.
      *
-     * While default Foundry relies on allApplicableEffects, as it only knows apply-to actor effects, we have to
-     * return all effects that are temporary instead, to include none-actor apply-to effects.
-     *
-     * NOTE: Foundry also shows disabled effects by default. We behave the same.
+     * Effects meant only for another, targeted actor are left out.
+     */
+    override get appliedEffects(): ActiveEffect.Stored[] {
+        const effects = [...allApplicableDocumentEffects(this), ...allApplicableItemsEffects(this)] as ActiveEffect.Stored[];
+        return effects.filter(effect => effect.active && effect.appliesToLocalActor);
+    }
+
+    /**
+     * All active effects with a limited duration, see appliedEffects.
      */
     override get temporaryEffects(): ActiveEffect.Stored[] {
-        const showEffectIcon = (effect: SR5ActiveEffect) => !effect.disabled && !effect.isSuppressed && effect.isTemporary && effect.appliesToLocalActor;
-
-        // Collect actor effects.
-        let effects = this.effects.filter(showEffectIcon);
-
-        // Collect item effects.
-        for (const item of this.items) {
-            effects = effects.concat(item.effects.filter(showEffectIcon));
-
-            // Collect nested item effects.
-            for (const nestedItem of item.items) {
-                effects = effects.concat(nestedItem.effects.filter(showEffectIcon));
-            }
-        }
-
-        return effects;
+        return this.appliedEffects.filter(effect => effect.isTemporary);
     }
 
     /**
@@ -312,7 +312,8 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         else if (this.isType('vehicle'))
             VehiclePrep.prepareDerivedData(this.system, items);
         else if (this.isType('ic'))
-            ICPrep.prepareDerivedData(this.system, items);
+            // The network only knows the actor an unlinked token was made from.
+            ICPrep.prepareDerivedData(this.system, items, this.hasHost() || !!this.token?.baseActor?.hasHost());
     }
 
     /**
@@ -1164,10 +1165,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
             ModifiableValue.addBase(action.limit, 'Teamwork', teamworkData.additionalLimit);
         }
 
+        // Assistants add at most as many dice as the leader's skill rating, see SR5#49.
+        const rating = this.getSkill(skillId, { byLabel: options.byLabel })?.value ?? 0;
         action.dice_pool_mod.push(
             DataDefaults.createData('change_entry', {
                 name: "Teamwork",
-                value: teamworkData.additionalDice,
+                value: Math.min(teamworkData.additionalDice ?? 0, rating),
             })
         );
 
@@ -1406,9 +1409,19 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
         const trackField = this.system?.track?.[track] as TrackType | undefined;
         if (!trackField) return;
-        const current = Math.max(trackField.value - healing, 0);
+        const update: { value: number, overflow?: { value: number } } = { value: 0 };
 
-        await this.update({ system: { track: { [track]: { value: current } } } });
+        // Overflow boxes are the last damage taken and heal first.
+        if (track === 'physical') {
+            const overflow = (trackField as OverflowTrackType).overflow.value;
+            const healedOverflow = Math.min(overflow, healing);
+            update.overflow = { value: overflow - healedOverflow };
+            healing -= healedOverflow;
+        }
+        update.value = Math.max(trackField.value - healing, 0);
+
+        await this.update({ system: { track: { [track]: update } } });
+        await this.applyDefeatedStatus();
     }
 
     async healStunDamage(healing: number) {
@@ -1488,7 +1501,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Depending on this actors defeated status, apply the correct effect and status.
      *
-     * This will only work when the actor is connected to a token.
+     * A status is only added when the actor is connected to a token.
      *
      * @param defeated Optional defeated status to be used. Will be determined if not given.
      */
@@ -1496,13 +1509,14 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // TODO: combat-utility-belt seems to replace the default status effects, causing some issue I don't yet understand.
         // thus a setting is added so GMs can turn it off if they handle it in another way
 
-        const token = this.getToken();
-        if (!token || !game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition)) return;
+        if (!game.settings.get(SYSTEM_NAME, FLAGS.UseDamageCondition)) return;
 
         defeated ??= ConditionRules.determineDefeatedStatus(this);
 
-        // Remove unapplicable defeated token status.
+        // Remove unapplicable defeated status, also from actors without a token on the viewed scene.
         await this.removeDefeatedStatus(defeated);
+
+        if (!this.getToken()) return;
 
         // Apply the appropriate combatant status.
         if (defeated.unconscious || defeated.dying || defeated.dead) {
@@ -1557,7 +1571,11 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // No change needed for nothing to change.
         if (modifier === 0) return;
 
-        const combat = game.combat!;
+        const { combat } = game;
+        if (!combat) {
+            console.debug(`Shadowrun 5e | ${this.name} is in no active combat, so their initiative score stays as it is.`);
+            return;
+        }
         const combatant = combat.getActorCombatant(this);
 
         // Token might not be part of active combat.
@@ -1660,7 +1678,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         if (!this.isType('vehicle')) return;
         // don't allow adding yourself
         if (uuid === this.uuid) {
-            ui.notifications?.warn('SR5.Notifications.VehicleCannotBeOwnDriver');
+            ui.notifications?.warn('SR5.Notifications.VehicleCannotBeOwnDriver', { localize: true });
             return;
         }
 
@@ -2071,19 +2089,21 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
     /**
      * Add a flat value on top of existing progressive recoil
-     * @param additional New recoil to be added
+     * @param additional New recoil to be added, negative to reduce it
      */
-    async addRecoil(additional: number) {
-        const base = this.recoil() + additional;
+    async addRecoil(this: SR5Actor, additional: number) {
+        if (!this.system.values || !('recoil' in this.system.values)) return;
+        // Build on the stored value, as effects apply on top of it.
+        const base = Math.max(this.system.values.recoil.base + additional, 0);
         await this.update({ system: { values: { recoil: { base } } } });
     }
 
     /**
      * Clear whatever progressive recoil this actor holds.
      */
-    async clearProgressiveRecoil() {
+    async clearProgressiveRecoil(this: SR5Actor) {
         if (!this.hasPhysicalBody) return;
-        if (this.recoil() === 0) return;
+        if (!this.system.values || !('recoil' in this.system.values) || this.system.values.recoil.base === 0) return;
         await this.update({ system: { values: { recoil: { base: 0 } } } });
     }
 
@@ -2118,7 +2138,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         }
 
         if (this.isMatrixActor) await this.setMatrixDamage(0);
+        if (this.hasPhysicalBody) {
+            updateData['system.values.recoil.base'] = 0;
+        }
+
         if (updateData) await this.update(updateData);
+        await this.applyDefeatedStatus();
 
         return this.clearMarks();
     }
