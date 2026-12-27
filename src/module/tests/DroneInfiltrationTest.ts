@@ -33,7 +33,7 @@ export class DroneInfiltrationTest extends SuccessTest {
             }
 
             default:
-                return actor.skillActionData('perception')!;
+                return actor.skillActionData('sneaking')!;
         }
     }
 

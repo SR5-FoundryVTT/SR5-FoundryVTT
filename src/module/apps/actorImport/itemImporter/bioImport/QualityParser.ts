@@ -7,7 +7,8 @@ export class QualityParser extends Parser<'quality'> {
         const system = item.system;
 
         system.type = itemData.qualitytype_english.toLowerCase() as typeof system.type;
-        system.rating = Number(itemData.extra) || 0;
+        // Chummer only writes levels above 1, so keep the rating of the compendium item otherwise.
+        system.rating = Number(itemData.extra) || system.rating;
         system.karma = (Number(itemData.bp) || 0) * Math.max(system.rating, 1);
     }
 

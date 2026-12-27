@@ -137,6 +137,12 @@ export class SR5Combatant extends Combatant<"base"> {
             return;
         }
 
+        const edge = actor.getEdge();
+        if (!seized && edge.uses < 1) {
+            ui.notifications.warn('SR5.MissingRessource.Edge', { localize: true });
+            return;
+        }
+
         if (!game.user?.isGM) {
             SocketMessage.emitForGM(FLAGS.DoCombatantFunction, {
                 combatId: combat.id, combatantId: id, fnName: 'toggleSeizeInitiative', args: [],
@@ -144,7 +150,6 @@ export class SR5Combatant extends Combatant<"base"> {
             return;
         }
 
-        const edge = actor.system.attributes.edge;
         await combat.createHistorySnapshot();
         await this.update({ system: { seize: !seized } });
         const nextUses = Math.min(edge.value, Math.max(0, edge.uses + (seized ? 1 : -1)));

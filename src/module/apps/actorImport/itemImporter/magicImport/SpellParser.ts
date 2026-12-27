@@ -91,13 +91,15 @@ export class SpellParser extends Parser<'spell'> {
             }
         }
 
-        if(damage.includes("0")) {
+        if (/\d/.test(damage)) {
             system.action.damage.type.base = /[SG]/.exec(damage) !== null  ? 'stun' : 'physical' ;
             system.action.damage.type.value = system.action.damage.type.base;
         }
     }
 
     private handleDetectionSpellSpecifics(system: BlankItem<'spell'>['system'], desc: string) {
+        system.detection.extended = desc.includes('extended');
+
         const split = desc.split(',');
         split.forEach((token) => {
             token = token || '';
@@ -144,13 +146,11 @@ export class SpellParser extends Parser<'spell'> {
     }
 
     private handleManipulationSpellSpecifics(system: BlankItem<'spell'>['system'], desc: string){
-        if (desc.includes('environmental'))
-            system.manipulation.environmental = true;
-        if (desc.includes('physical'))
-            system.manipulation.physical = true;
-        if (desc.includes('mental'))
-            system.manipulation.mental = true;
-        // TODO figure out how to parse damaging
+        const keywords = desc.split(',').map(keyword => keyword.trim());
+        system.manipulation.environmental = keywords.includes('environmental');
+        system.manipulation.physical = keywords.includes('physical');
+        system.manipulation.mental = keywords.includes('mental');
+        system.manipulation.damaging = keywords.includes('damaging');
 
         if (system.manipulation.mental) {
             system.action.opposed.type = 'custom';
@@ -162,5 +162,7 @@ export class SpellParser extends Parser<'spell'> {
             system.action.opposed.attribute = 'body';
             system.action.opposed.attribute2 = 'strength';
         }
+        if (system.manipulation.damaging)
+            system.action.opposed.type = 'soak';
     }
 }

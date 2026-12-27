@@ -100,9 +100,11 @@ export class OpposedSummonSpiritTest extends OpposedTest<OpposedSummonSpiritTest
      * Resolve prepared spirit context without creating a new actor.
      */
     override async populateDocuments() {
-        const preparedSpiritUuid = this.against.data.preparedSpiritUuid || '';
-        this.data.sourceActorUuid = preparedSpiritUuid;
-        this.data.sourceUuid = preparedSpiritUuid;
+        // When Edge is used on this test, the spirit has already been summoned.
+        const summonedSpirit = this.data.summonedSpiritUuid ? await fromUuid(this.data.summonedSpiritUuid) : null;
+        const spiritUuid = summonedSpirit?.uuid || this.against.data.preparedSpiritUuid || '';
+        this.data.sourceActorUuid = spiritUuid;
+        this.data.sourceUuid = spiritUuid;
 
         await super.populateDocuments();
     }
@@ -209,6 +211,8 @@ export class OpposedSummonSpiritTest extends OpposedTest<OpposedSummonSpiritTest
         if (!this.against.actor) return;
 
         if (!this.against.data.preparedSpiritUuid) return;
+        // Edge used on this test doesn't create the spirit again.
+        if (this.data.summonedSpiritUuid && this.actor?.uuid === this.data.summonedSpiritUuid) return;
 
         const preparedActor = await this.getPreparedSpiritActor();
         if (!preparedActor) return console.error('Shadowrun 5e | Could not find prepared spirit actor');
@@ -252,6 +256,7 @@ export class OpposedSummonSpiritTest extends OpposedTest<OpposedSummonSpiritTest
         if (!this.data.summonedSpiritUuid) return;
         const actor = await fromUuid<Actor>(this.data.summonedSpiritUuid);
         await actor?.delete();
+        this.data.summonedSpiritUuid = '';
         delete this.actor;
         await super._cleanUpAfterDialogCancel();
     }

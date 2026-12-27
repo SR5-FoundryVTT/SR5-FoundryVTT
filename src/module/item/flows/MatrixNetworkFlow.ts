@@ -94,6 +94,12 @@ export class MatrixNetworkFlow {
             return false;
         }
 
+        // Disallow circular relationships over several masters.
+        if (slave instanceof SR5Item && MatrixNetworkFlow.getMasterChain(master).some(({ uuid }) => uuid === slave.uuid)) {
+            ui.notifications?.error(game.i18n.localize('SR5.Errors.CantConnectToPAN'));
+            return false;
+        }
+
         // Validate PAN relationsships.
         if (master.isType('device') && !slave.canBeSlave) {
             ui.notifications?.error(game.i18n.localize('SR5.Errors.CantConnectToPAN'));
@@ -317,6 +323,30 @@ export class MatrixNetworkFlow {
         }
 
         return NetworkStorage.getMaster(slave);
+    }
+
+    /**
+     * Collect the master of a device, the master of that master and so on.
+     *
+     * Each master is only listed once, as masters could be slaved to each other. Grids aren't included, as they
+     * share neither marks nor ratings with devices.
+     *
+     * @param slave A matrix network device.
+     */
+    static getMasterChain(slave: SR5Item): SR5Item[] {
+        const masters: SR5Item[] = [];
+
+        let current = slave;
+        while (current.isMatrixDevice) {
+            const master = MatrixNetworkFlow.getMaster(current);
+            if (!master || master.isType('grid')) break;
+            if (master.uuid === slave.uuid || masters.some(({ uuid }) => uuid === master.uuid)) break;
+
+            masters.push(master);
+            current = master;
+        }
+
+        return masters;
     }
 
     /**

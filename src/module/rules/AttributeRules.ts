@@ -59,6 +59,8 @@ export class AttributeRules {
     /**
      * Change physical attributes of the test to use their Mental Attribute
      * these are defined on SR5 pg #314 -- it is the Astral Attributes Table but I think it is shared across all things
+     *
+     * Reaction stays, as Vehicle Tests (SR5#199) and the driver's defense (SR5#205) use it.
      * @param action
      */
     static replacePhysicalAttributesWithMentalAttributes(action: MinimalActionType) {
@@ -74,7 +76,6 @@ export class AttributeRules {
     static PhysicalToMentalAttributeMap = {
         'agility': 'logic',
         'body': 'willpower',
-        'reaction': 'intuition',
         'strength': 'charisma',
     } as const;
 }

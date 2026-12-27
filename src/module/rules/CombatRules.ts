@@ -121,7 +121,9 @@ export class CombatRules {
         }
 
         const modifiedDv = CombatRules.modifyDamageAfterHit(actor, attackerHits, defenderHits, incomingDamage).value;
-        return modifiedDv < hardenedRating;
+        // Immunity also stops a DV equal to its rating (SR5 p. 398), plain Hardened Armor only a lower one (SR5 p. 397).
+        const immune = armor.hardened.changes.some(change => change.name === 'SR5.Immunity');
+        return immune ? modifiedDv <= hardenedRating : modifiedDv < hardenedRating;
     }
 
     static hardenedAutoHits(actor: SR5Actor, damage: DamageType): number {
