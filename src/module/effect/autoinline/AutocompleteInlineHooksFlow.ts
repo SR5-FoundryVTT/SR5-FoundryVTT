@@ -19,11 +19,10 @@ type ActiveEffectAutocompleteHost = {
  */
 export const AutocompleteInlineHooksFlow =  {
     /**
-     * Add support for https://github.com/schultzcole/FVTT-Autocomplete-Inline-Properties module
+     * Add support for https://github.com/farling42/FVTT-Autocomplete-Inline-Properties module
      * to give auto complete for active effect attribute keys.
      *
-     * This is taken from: https://github.com/schultzcole/FVTT-Autocomplete-Inline-Properties/blob/master/CONTRIBUTING.md
-     * It partially uses: https://github.com/schultzcole/FVTT-Autocomplete-Inline-Properties/blob/master/package-config.mjs#L141
+     * The config format follows the module's package config: https://github.com/farling42/FVTT-Autocomplete-Inline-Properties/blob/master/src/package-config.js
      *
      * @param packageConfig - The configuration array for the autocomplete-inline-properties module. 
      *     This array is mutated directly to replace its contents with the Shadowrun 5e system's configuration.  

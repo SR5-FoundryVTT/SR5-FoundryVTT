@@ -167,7 +167,7 @@ export class SpellCastingTest extends SuccessTest<SpellCastingTestData> {
      * Derive the actual drain damage from spellcasting values.
      */
     calcDrainDamage() {
-        if (!this.actor) return DataDefaults.createData('damage');
+        if (!this.actor) return;
 
         const drain = Number(this.data.drain);
         const magic = this.actor.getAttribute('magic').value;

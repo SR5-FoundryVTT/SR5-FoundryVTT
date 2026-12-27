@@ -4,6 +4,7 @@ about: Visual issues, styling and structures
 title: "[LAYOUT]"
 labels: layout
 assignees: ''
+type: Feature
 
 ---
 

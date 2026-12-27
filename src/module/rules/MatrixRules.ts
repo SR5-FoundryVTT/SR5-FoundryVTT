@@ -4,7 +4,7 @@ import { SR } from "../constants";
 import { DataDefaults } from "../data/DataDefaults";
 import { SR5Item } from "../item/SR5Item";
 import { ModifiableValue } from "../mods/ModifiableValue";
-import { BiofeedbackDamageType, DamageType } from '../types/item/Action';
+import { BiofeedbackDamageType, DamageType, MinimalActionType } from '../types/item/Action';
 
 export class MatrixRules {
     /**
@@ -301,6 +301,21 @@ export class MatrixRules {
         const damage = 6;
 
         return this.createBiofeedbackDamage(damage, hotSim);
+    }
+
+    /**
+     * Attributes used to resist biofeedback damage, including dumpshock.
+     *
+     * See SR5#229 'Biofeedback Damage' and 'Dumpshock & Link-Locking'.
+     * A bricked device has no functional Firewall, so only Willpower is used.
+     *
+     * @param deviceDestroyed Is the device used to connect to the Matrix destroyed?
+     */
+    static biofeedbackResistAction(deviceDestroyed = false): Partial<MinimalActionType> {
+        return {
+            attribute: 'willpower',
+            attribute2: deviceDestroyed ? '' : 'firewall',
+        };
     }
 
     /**

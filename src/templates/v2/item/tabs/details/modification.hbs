@@ -132,32 +132,33 @@
                         classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
         </div>
     </div>
-{{else if (eq system.type 'vehicle')}}
-    <div class="list-item">
-        <div class="list-item-start skinny">
-            <label data-tooltip="{{systemFields.modification_category.hint}}">{{systemFields.modification_category.label}}</label>
+{{else if (or (eq system.type 'vehicle') (eq system.type 'drone'))}}
+    {{#if (eq system.type 'vehicle')}}
+        <div class="list-item">
+            <div class="list-item-start skinny">
+                <label data-tooltip="{{systemFields.modification_category.hint}}">{{systemFields.modification_category.label}}</label>
+            </div>
+            <div class="list-item-col">
+                {{formInput systemFields.modification_category value=source.system.modification_category localize=true
+                            classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
+            </div>
         </div>
-        <div class="list-item-col">
-            {{formInput systemFields.modification_category value=source.system.modification_category localize=true
-                        classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
-        </div>
-    </div>
-    <div class="list-item">
-        <div class="list-item-start skinny">
-            <label data-tooltip="{{systemFields.slots.hint}}">{{systemFields.slots.label}}</label>
-        </div>
-        <div class="list-item-col">
-            {{formInput systemFields.slots value=source.system.slots
-                        classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
-        </div>
-    </div>
-{{else if (eq system.type 'drone')}}
+    {{/if}}
     <div class="list-item">
         <div class="list-item-start skinny">
             <label data-tooltip="{{systemFields.slots.hint}}">{{systemFields.slots.label}}</label>
         </div>
         <div class="list-item-col">
             {{formInput systemFields.slots value=source.system.slots
+                        classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
+        </div>
+    </div>
+    <div class="list-item">
+        <div class="list-item-start skinny">
+            <label data-tooltip="{{localize 'SR5.Modification.FIELDS.mod_vehicle.is_rigger_interface.hint'}}">{{localize 'SR5.Modification.FIELDS.mod_vehicle.is_rigger_interface.label'}}</label>
+        </div>
+        <div class="list-item-col">
+            {{formInput systemFields.mod_vehicle.fields.is_rigger_interface value=source.system.mod_vehicle.is_rigger_interface
                         classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
         </div>
     </div>

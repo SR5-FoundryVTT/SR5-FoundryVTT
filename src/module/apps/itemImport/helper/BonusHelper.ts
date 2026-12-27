@@ -104,7 +104,13 @@ export class BonusHelper {
         effect.system.changes ??= [];
         const changes = IH.getArray(effect.system.changes);
 
+        // Effects created with their item skip _preCreate, so give them its default actor target here.
+        if (!effect.system.targets?.length)
+            effect.system.targets = [{ id: 'actor', name: game.i18n.localize('SR5.ActiveEffect.Target'), applyTo: 'actor' }];
+        const firstTargetId = effect.system.targets[0].id;
+
         for (const change of changes) {
+            change.target ||= firstTargetId;
             change.value = this.normalizeValue(sheet, change.value);
             // SimpleEffect doesn't contain change type, so explicitly add a default to not rely on foundry defaults.
             if (!change.type) change.type = 'add';

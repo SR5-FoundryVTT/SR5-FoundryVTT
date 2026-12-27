@@ -280,6 +280,16 @@ export const shadowrunSR5ItemDataPrep = (context: QuenchBatchContext) => {
             assert.deepEqual(effect.system.targets[0].conditions.map(condition => condition.type), ['limits', 'skills']);
         });
 
+        it('imports bonuses without a test filter with an actor target', () => {
+            const power = { name: 'Pain Resistance', system: { level: 1 }, effects: [] } as unknown as DocCreateData;
+            BonusHelper.addBonus(power, {
+                conditionmonitor: { thresholdoffset: { _TEXT: 'Rating' } },
+            } as BonusSchema);
+            const [effect] = power.effects!;
+            assert.deepEqual(effect.system.targets.map(target => [target.id, target.applyTo]), [['actor', 'actor']]);
+            assert.strictEqual(effect.system.changes[0].target, 'actor');
+        });
+
         it('imports essence, movement, spellcasting, unarmed and judge intentions bonuses', () => {
             const changesOf = (bonus: object) => {
                 const sheet = { name: 'Bonus', system: { technology: { rating: 2 } }, effects: [] } as unknown as DocCreateData;
@@ -751,6 +761,30 @@ export const shadowrunSR5ItemDataPrep = (context: QuenchBatchContext) => {
             await includedWeapon.createNestedItem(builtIn);
             actor.prepareData();
             assert.strictEqual(includedWeapon.system.technology.availability.label, '4');
+        });
+
+        it('flags rigger interface vehicle mods during Chummer import', async () => {
+            class TestVehicleModParser extends VehicleModParser {
+                protected override getFolder() { return Promise.resolve({ id: null } as unknown as Folder); }
+            }
+            const data = (name: string) => ({
+                id: { _TEXT: 'e13eb55b-e957-426a-85ba-1943a936bdf9' },
+                name: { _TEXT: name },
+                category: { _TEXT: 'Body' },
+                slots: { _TEXT: '1' },
+                cost: { _TEXT: '1000' },
+                avail: { _TEXT: '4' },
+            }) as never;
+            const modSystem = (item: Item.CreateData) => item.system as SR5Item<'modification'>['system'];
+
+            const parser = new TestVehicleModParser();
+            const riggerInterface = await parser.Parse(data('Rigger Interface'), 'Vehicle_Mod') as Item.CreateData;
+            const riggerAdaptation = await parser.Parse(data('Rigger Adaptation'), 'Vehicle_Mod') as Item.CreateData;
+            const otherMod = await parser.Parse(data('Armor'), 'Vehicle_Mod') as Item.CreateData;
+
+            assert.isTrue(modSystem(riggerInterface).mod_vehicle.is_rigger_interface);
+            assert.isTrue(modSystem(riggerAdaptation).mod_vehicle.is_rigger_interface);
+            assert.isFalse(modSystem(otherMod).mod_vehicle.is_rigger_interface);
         });
 
         it('drops capacity, cost and parent changes from included armor and vehicle mods', () => {

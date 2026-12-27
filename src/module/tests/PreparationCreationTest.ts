@@ -1,3 +1,4 @@
+import { SR5 } from "../config";
 import { DataDefaults } from "../data/DataDefaults";
 import { SuccessTest, SuccessTestData, TestOptions } from "./SuccessTest";
 import { ModifiableValue } from '../mods/ModifiableValue';
@@ -27,7 +28,7 @@ export interface PreparationCreationTestData extends SuccessTestData {
     drain: number
     drainDamage: DamageType
 
-    // Determine that the opposing force roll concluded and drain is ready to be cast.
+    // Determine that the opposing force roll concluded and potency is known.
     drainReady: boolean
 }
 
@@ -35,8 +36,8 @@ export interface PreparationCreationTestData extends SuccessTestData {
  * Creating an alchemical preparation as described on SR5#304-305.
  *
  * The alchemist rolls Alchemy + Magic [Force] opposed by the preparation's own force, and the net
- * hits become its potency. Drain is owed either way, so it's cast from the opposing test rather
- * than from here, the same way ritual spellcasting handles it.
+ * hits become its potency. Drain is owed either way and only depends on this roll, so its damage
+ * is known once this test is rolled, before or without the opposing force roll.
  *
  * NOTE: This test is cast from a spell item, while it creates a preparation item.
  */
@@ -48,6 +49,26 @@ export class PreparationCreationTest extends SuccessTest<PreparationCreationTest
      */
     get triggerTimeUnits() {
         return TRIGGER_TIME_UNITS;
+    }
+
+    /**
+     * Drain modifier of the selected trigger. SR5#305.
+     */
+    get triggerDrainModifier(): number {
+        return AlchemyRules.triggerDrainModifier(this.data.trigger);
+    }
+
+    /**
+     * Triggers the dialog offers, each labeled with its drain modifier. SR5#305.
+     */
+    get triggerChoices(): Record<string, string> {
+        const choices: Record<string, string> = {};
+        for (const [trigger, label] of Object.entries(SR5.preparationTriggers)) {
+            const modifier = AlchemyRules.triggerDrainModifier(trigger);
+            const signed = modifier >= 0 ? `+${modifier}` : `${modifier}`;
+            choices[trigger] = `${game.i18n.localize(label)} (${signed})`;
+        }
+        return choices;
     }
 
     override _prepareData(data: DeepPartial<PreparationCreationTestData>, options: Partial<TestOptions>): PreparationCreationTestData {
@@ -148,8 +169,11 @@ export class PreparationCreationTest extends SuccessTest<PreparationCreationTest
      * Precalculate drain for user display.
      */
     calculateDrainValue() {
+        // Without the spell, as when rebuilt from message data, keep the drain already calculated.
+        if (!this.item) return;
+
         const force = Number(this.data.force);
-        const spellDrain = Number(this.item?.system.drain || 0);
+        const spellDrain = Number(this.item.system.drain || 0);
         this.data.drain = AlchemyRules.drainValue(force, spellDrain, this.data.trigger);
     }
 
@@ -190,12 +214,26 @@ export class PreparationCreationTest extends SuccessTest<PreparationCreationTest
         if (!this.actor) return;
 
         this.data.potency = Math.max(this.hits.value - opposingHits, 0);
-
-        const magic = this.actor.getAttribute('magic').value;
-        this.data.drainDamage = DrainRules.calcDrainDamage(this.data.drain, magic, this.hits.value);
+        this.calcDrainDamage();
         this.data.drainReady = true;
 
         this.warnAboutInvalidTriggerTime();
+    }
+
+    /**
+     * Drain damage from the drain value and this roll's hits against the alchemist's magic.
+     */
+    calcDrainDamage() {
+        if (!this.actor) return;
+
+        const magic = this.actor.getAttribute('magic').value;
+        this.data.drainDamage = DrainRules.calcDrainDamage(this.data.drain, magic, this.hits.value);
+    }
+
+    override async processResults() {
+        this.calcDrainDamage();
+
+        await super.processResults();
     }
 
     /**

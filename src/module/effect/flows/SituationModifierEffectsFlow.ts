@@ -11,7 +11,7 @@ import { allApplicableDocumentEffects, allApplicableItemsEffects } from "../../e
  */
 export class SituationModifierEffectsFlow<T extends SituationModifier> {
     modifier: T;
-    applyHandlers: Record<string, (modifier: any, test?: SuccessTest) => void> = {};
+    applyHandlers: Record<string, (modifier: any, test?: SuccessTest, change?: ActiveEffect.ChangeData) => void> = {};
 
     constructor(modifier: T) {
         this.modifier = modifier;
@@ -23,7 +23,12 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
             'tracer_rounds': tracerRounds,
             'smartlink': smartlink,
             'ultrasound': ultrasound,
-            'thermographic_vision': thermographicVision
+            'thermographic_vision': thermographicVision,
+            'noise_reduction': (modifier, _test, change) => {
+                if (typeof modifier.addNoiseReduction === 'function') {
+                    modifier.addNoiseReduction(Number(change?.value) || 0);
+                }
+            }
         }
     }
 
@@ -70,7 +75,7 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
             if (!handler) continue;
 
             console.debug('Shadowrun 5e | ... applying modifier handler', this.modifier, handler, test);
-            handler(this.modifier, test);
+            handler(this.modifier, test, change);
         }
         return false;
     }

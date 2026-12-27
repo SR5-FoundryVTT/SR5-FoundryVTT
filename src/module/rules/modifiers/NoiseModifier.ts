@@ -5,7 +5,7 @@ import NoiseModifiersSourceData = Shadowrun.NoiseModifiersSourceData;
 import NoiseModifiersData = Shadowrun.NoiseModifiersData;
 
 /**
- * Rules application of situation modifieres for matrix.
+ * Rules application of situation modifiers for matrix.
  */
 export class NoiseModifier extends SituationModifier {
     declare source: NoiseModifiersSourceData
@@ -20,7 +20,6 @@ export class NoiseModifier extends SituationModifier {
     override apply(options: SituationalModifierApplyOptions = {}) {
         this.reduction = 0;
         super.apply(options);
-
         let rccReduction = 0;
         if (this.sourceDocumentIsActor && this.modifiers?.document) {
             const actor = this.modifiers.document as SR5Actor;
@@ -29,7 +28,7 @@ export class NoiseModifier extends SituationModifier {
         }
 
         const totalReduction = this.reduction + rccReduction;
-        if (this.applied.total < 0 && totalReduction > 0) {
+        if (this.applied && this.applied.total < 0 && totalReduction > 0) {
             this.applied.total = Math.min(0, this.applied.total + totalReduction);
         }
     }

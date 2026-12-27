@@ -4,6 +4,7 @@ about: Missing stuff, changes to stuff, removal of stuff
 title: "[FEATURE]"
 labels: enhancement
 assignees: ''
+type: Feature
 
 ---
 

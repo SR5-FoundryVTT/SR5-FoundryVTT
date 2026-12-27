@@ -7,6 +7,7 @@ import { MatrixRules } from '@/module/rules/MatrixRules';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { PackItemFlow } from "@/module/item/flows/PackItemFlow";
 import { SheetFlow } from '@/module/flows/SheetFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { isElementInstance } from '@/module/utils/dom';
 
 interface VehicleSheetDataFields extends MatrixActorSheetData {
@@ -49,7 +50,8 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
             removeMaster: SR5VehicleActorSheet.#removeMaster,
             removeVehicleDriver: SR5VehicleActorSheet.#removeVehicleDriver,
             toggleChaseEnvironment: SR5VehicleActorSheet.#toggleChaseEnvironment,
-            toggleOffRoad: SR5VehicleActorSheet.#toggleOffRoad
+            toggleOffRoad: SR5VehicleActorSheet.#toggleOffRoad,
+            toggleJumpIn: SR5VehicleActorSheet.#toggleJumpIn,
         }
     }
 
@@ -106,6 +108,37 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
                         action.getAction()?.attribute2 as Shadowrun.ActorAttribute,
                         action.getAction()?.limit?.attribute as Shadowrun.ActorAttribute);
         });
+    }
+
+    override async _processSubmitData(
+        ...[event, form, submitData, options]: Parameters<SR5MatrixActorSheet['_processSubmitData']>
+    ) {
+        const systemData = submitData.system as Record<string, unknown> | undefined;
+        const nextMode = (submitData['system.controlMode'] ?? systemData?.controlMode) as
+            Actor.SystemOfType<'vehicle'>['controlMode'] | undefined;
+        const prevMode = this.actor.system.controlMode;
+
+        if (nextMode && nextMode !== prevMode && (nextMode === 'rigger' || prevMode === 'rigger')) {
+            delete submitData['system.controlMode'];
+            if (systemData) delete systemData.controlMode;
+
+            const result = await super._processSubmitData(event, form, submitData, options);
+
+            if (nextMode === 'rigger') {
+                const driver = this.actor.getVehicleDriver();
+                if (!driver) {
+                    ui.notifications?.error(game.i18n.localize('SR5.Errors.NoDriverSelectedForJumpIn'));
+                    void this.render();
+                } else {
+                    await RiggerFlow.jumpIn(driver, this.actor);
+                }
+            } else {
+                await RiggerFlow.jumpOut(this.actor.getVehicleDriver() ?? null, this.actor, { targetMode: nextMode });
+            }
+            return result;
+        }
+
+        return await super._processSubmitData(event, form, submitData, options);
     }
 
     override async _onDropActor(event: DragEvent, actor: SR5Actor) {
@@ -259,5 +292,11 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
         await MatrixNetworkFlow.removeSlaveFromMaster(this.actor);
         await this.render();
+    }
+
+    static async #toggleJumpIn(this: SR5VehicleActorSheet, event: Event) {
+        event.preventDefault();
+        await this.actor.toggleJumpIn();
+        void this.render();
     }
 }

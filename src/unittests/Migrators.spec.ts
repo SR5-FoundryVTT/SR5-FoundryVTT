@@ -6,7 +6,10 @@ import { VersionMigration } from '@/module/migrator/VersionMigration';
 import { Version0_33_1 } from '@/module/migrator/versions/Version0_33_1';
 import { Version0_36_0 } from 'src/module/migrator/versions/Version0_36_0';
 import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
+import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
+import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
+import { Version0_39_0 } from '@/module/migrator/versions/Version0_39_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 
 export const Migrators = (context: QuenchBatchContext) => {
@@ -78,7 +81,9 @@ export const Migrators = (context: QuenchBatchContext) => {
                 createSkill('Archery', 'None'),
             ]);
 
-            assert.isTrue(Migrator.migrate('Actor', source));
+            const migrator = new Version0_37_9();
+            assert.isTrue(migrator.handlesActor(source));
+            migrator.migrateActor(source);
 
             const groupOf = (name: string) => foundry.utils.getProperty(source.items.find(item => item.name === name)!, 'system.skill.group');
             assert.strictEqual(groupOf('Pistols'), 'Firearms');
@@ -93,7 +98,7 @@ export const Migrators = (context: QuenchBatchContext) => {
                 createSkill('Blades', ''),
             ]);
 
-            assert.isFalse(Migrator.migrate('Actor', source));
+            assert.isFalse(new Version0_37_9().handlesActor(source));
         });
     });
 
@@ -1133,6 +1138,135 @@ export const Migrators = (context: QuenchBatchContext) => {
             migrator.migrateActor(actor);
 
             assert.strictEqual(actor.system.availability, '12R');
+        });
+    });
+
+    describe('Version0_38_2 spirit essence migration', () => {
+        it('lets an imported Essence of 0 follow Force', () => {
+            const migrator = new Version0_38_2();
+            const actor: any = { type: 'spirit', system: { attributes: { essence: { base: 0, applies_special: false } } } };
+
+            assert.isTrue(migrator.handlesActor(actor));
+            migrator.migrateActor(actor);
+
+            assert.isTrue(actor.system.attributes.essence.applies_special);
+            assert.strictEqual(actor.system.attributes.essence.base, 0);
+        });
+
+        it('gives a migrated spirit its Immunity to Normal Weapons', async () => {
+            const migrator = new Version0_38_2();
+            const source: any = { type: 'spirit', system: { attributes: { force: { base: 4 }, essence: { base: 0, applies_special: false } } } };
+            migrator.migrateActor(source);
+
+            const spirit = await factory.createActor(source);
+
+            assert.strictEqual(spirit.system.attributes.essence.value, 4);
+            assert.strictEqual(spirit.system.armor?.immunities.normal_weapons.value, 8);
+
+            await spirit.update({ system: { attributes: { force: { base: 6 } } } });
+
+            assert.strictEqual(spirit.system.attributes.essence.value, 6);
+            assert.strictEqual(spirit.system.armor?.immunities.normal_weapons.value, 12);
+        });
+
+        it('leaves a fixed Essence, Essence following Force and other actors alone', () => {
+            const migrator = new Version0_38_2();
+
+            assert.isFalse(migrator.handlesActor({ type: 'spirit', system: { attributes: { essence: { base: 6, applies_special: false } } } }));
+            assert.isFalse(migrator.handlesActor({ type: 'spirit', system: { attributes: { essence: { base: 0, applies_special: true } } } }));
+            assert.isFalse(migrator.handlesActor({ type: 'spirit', system: { attributes: { essence: { base: 0 } } } }));
+            assert.isFalse(migrator.handlesActor({ type: 'character', system: { attributes: { essence: { base: 0, applies_special: false } } } }));
+        });
+    });
+
+    describe('Version0_39_0 rigger interface modification migration', () => {
+        const createModItem = (overrides: {
+            name: string;
+            modType?: string;
+            sourceId?: string;
+            importName?: string;
+            flagRiggerInterface?: boolean;
+        }) => ({
+            _id: foundry.utils.randomID(16),
+            _stats: { systemVersion: '0.38.0' },
+            name: overrides.name,
+            type: 'modification',
+            effects: [],
+            flags: overrides.flagRiggerInterface
+                ? { shadowrun5e: { isRiggerInterface: true } }
+                : {},
+            system: {
+                ...DataDefaults.baseSystemData('modification', {
+                    type: (overrides.modType ?? 'vehicle') as any,
+                    mod_vehicle: { is_rigger_interface: false },
+                }),
+                ...(overrides.sourceId || overrides.importName
+                    ? {
+                        importFlags: {
+                            isFreshImport: false,
+                            sourceid: overrides.sourceId ?? '',
+                            category: '',
+                            name: overrides.importName ?? '',
+                        },
+                    }
+                    : {}),
+            },
+        });
+
+        it('sets is_rigger_interface on 0.38.0 rigger interface modification items by sourceid, importFlags.name, English name, and flag', () => {
+            const items = [
+                createModItem({
+                    name: 'Rigger-Interface',
+                    modType: 'drone',
+                    sourceId: '354bd92f-dafc-42a4-979c-e3631be6cf45',
+                }),
+                createModItem({
+                    name: 'Interface de rigger',
+                    importName: 'Rigger Adaptation (2050)',
+                }),
+                createModItem({ name: 'Rigger Interface' }),
+                createModItem({ name: 'Flagged Mod', flagRiggerInterface: true }),
+            ];
+
+            for (const item of items) {
+                assert.isTrue(new Version0_39_0().handlesItem(item));
+                assert.isTrue(Migrator.migrate('Item', item));
+                assert.isTrue(item.system.mod_vehicle.is_rigger_interface);
+            }
+        });
+
+        it('leaves non-rigger vehicle modification items untouched', () => {
+            const armorMod = createModItem({
+                name: 'Armor',
+                modType: 'vehicle',
+                sourceId: '00000000-0000-0000-0000-000000000000',
+            });
+
+            assert.isFalse(new Version0_39_0().handlesItem(armorMod));
+            assert.isFalse(Migrator.migrate('Item', armorMod));
+            assert.isFalse(armorMod.system.mod_vehicle.is_rigger_interface);
+        });
+
+        it('migrates embedded rigger interface modifications on 0.38.0 vehicle/drone actors without affecting other mods', () => {
+            const riggerMod = createModItem({
+                name: 'Rigger-Interface',
+                modType: 'drone',
+                sourceId: '354bd92f-dafc-42a4-979c-e3631be6cf45',
+            });
+            const armorMod = createModItem({ name: 'Armor', modType: 'vehicle' });
+            const actor: any = {
+                _id: foundry.utils.randomID(16),
+                _stats: { systemVersion: '0.38.0' },
+                name: 'MCT Fly-Spy',
+                type: 'vehicle',
+                items: [riggerMod, armorMod],
+                effects: [],
+                system: DataDefaults.baseSystemData('vehicle', { isDrone: true }),
+            };
+
+            assert.isTrue(Migrator.migrate('Actor', actor));
+            assert.isTrue(riggerMod.system.mod_vehicle.is_rigger_interface);
+            assert.isFalse(armorMod.system.mod_vehicle.is_rigger_interface);
         });
     });
 };

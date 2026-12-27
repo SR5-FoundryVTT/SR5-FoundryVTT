@@ -8,6 +8,7 @@ import { PreparationCreationTest } from "../module/tests/PreparationCreationTest
 import { PreparationTriggerTest } from "../module/tests/PreparationTriggerTest";
 import { OpposedPreparationForceTest } from "../module/tests/OpposedPreparationForceTest";
 import { PhysicalDefenseTest } from "../module/tests/PhysicalDefenseTest";
+import { DrainTest } from "../module/tests/DrainTest";
 import { SR5Actor } from "../module/actor/SR5Actor";
 import { SR5Item } from "../module/item/SR5Item";
 import { PreparationTimeDialog } from "../module/apps/dialogs/PreparationTimeDialog";
@@ -83,6 +84,19 @@ export const shadowrunAlchemy = (context: QuenchBatchContext) => {
             assert.isFalse(AlchemyRules.validTriggerTime(-1, 6));
             assert.equal(AlchemyRules.effectiveTriggerTime(7 * HOUR, 6), 6 * HOUR);
             assert.equal(AlchemyRules.effectiveTriggerTime(-1, 6), 0);
+        });
+
+        it('labels each trigger choice with its drain modifier', () => {
+            const choices = new PreparationCreationTest({}).triggerChoices;
+            assert.deepEqual(Object.keys(choices), ['command', 'contact', 'time']);
+            assert.isTrue(choices.command.endsWith('(+2)'));
+            assert.isTrue(choices.contact.endsWith('(+1)'));
+            assert.isTrue(choices.time.endsWith('(+2)'));
+        });
+
+        it('exposes the selected trigger drain modifier for the drain label', () => {
+            assert.equal(new PreparationCreationTest({ trigger: 'contact' }).triggerDrainModifier, 1);
+            assert.equal(new PreparationCreationTest({ trigger: 'command' }).triggerDrainModifier, 2);
         });
 
         it('keeps the trigger time amount and unit through dialog edits', () => {
@@ -415,6 +429,51 @@ export const shadowrunAlchemy = (context: QuenchBatchContext) => {
             // Drain is owed even when the preparation fails. SR5#305.
             assert.isTrue(opposed.against.data.drainReady);
             assert.isAbove(opposed.against.data.drain, 0);
+        });
+
+        it('owes its full drain before the force roll resolves', async () => {
+            const alchemist = await createAlchemist();
+            const spell = await createAlchemicalSpell(alchemist);
+
+            const creation = await TestCreator.fromItem(
+                spell, alchemist, { showDialog: false, showMessage: false }) as PreparationCreationTest;
+            await creation.execute();
+
+            assert.isFalse(creation.data.drainReady);
+            assert.isAbove(creation.data.drain, 0);
+            assert.equal(creation.data.drainDamage.value, creation.data.drain);
+            assert.include(['stun', 'physical'], creation.data.drainDamage.type.value);
+
+            // A drain test started from the creation card now resists that drain.
+            const drain = new DrainTest({ against: creation.data });
+            assert.equal(drain.data.incomingDrain.value, creation.data.drain);
+        });
+
+        it('keeps the spell drain modifier when the force test rebuilds the creation test', async () => {
+            const alchemist = await createAlchemist();
+            const spell = await createAlchemicalSpell(alchemist);
+            await spell.update({ system: { drain: -3 } });
+
+            const creation = await TestCreator.fromItem(
+                spell, alchemist, { showDialog: false, showMessage: false }) as PreparationCreationTest;
+            await creation.populateDocuments();
+            creation.data.force = 10;
+            creation.data.trigger = 'command';
+            creation.calculateBaseValues();
+            // Force 10, F-3, command trigger +2. SR5#305.
+            assert.equal(creation.data.drain, 9);
+
+            // The opposed test rebuilds the creation test from message data, without its spell.
+            const opposed = new OpposedPreparationForceTest(
+                { against: creation.data }, { source: alchemist }, { showDialog: false, showMessage: false });
+            assert.equal(opposed.against.data.drain, 9);
+
+            opposed.against.actor = alchemist;
+            opposed.against.data.values.hits.value = 3;
+            opposed.data.values.hits.value = 0;
+            await opposed.updateCreationTestForFollowup();
+
+            assert.equal(opposed.against.data.drainDamage.value, 9);
         });
 
         it('opposes with the force alone', async () => {
