@@ -16,11 +16,11 @@ export class LifestyleParser extends Parser<'lifestyle'> {
             system.type = 'other';
         }
 
-        system.cost = Number(itemData.totalmonthlycost) || 0;
+        system.cost = Parser.parseNuyen(itemData.totalmonthlycost);
         system.permanent = itemData.purchased === 'True';
 
         // The name of the lifestyle is optional, so we use a fallback here.
-        if (item.name === Parser.DEFAULT_NAME)
-            item.name ||= itemData.baselifestyle;
+        if (!itemData.name)
+            item.name = itemData.baselifestyle;
     }
 }

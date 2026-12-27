@@ -1,4 +1,6 @@
 import { SR5TestFactory } from './utils';
+import { SuccessTestEffectsFlow } from '@/module/effect/flows/SuccessTestEffectsFlow';
+import type { SR5Item } from '@/module/item/SR5Item';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { SkillTest } from '../module/tests/SkillTest';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
@@ -1769,6 +1771,177 @@ export const shadowrunSR5ActiveEffect = (context: QuenchBatchContext) => {
             assert.strictEqual(actor.system.armor.elements.cold.value, 6);
             assert.strictEqual(actor.system.armor.elements.electricity.value, 7);
             assert.strictEqual(actor.system.armor.elements.radiation.value, 8);
+        });
+    });
+
+    describe('Target effects of a hit', () => {
+        const targetEffect = (name: string, extra: Record<string, unknown> = {}) => ({
+            name,
+            ...extra,
+            system: {
+                targets: [{ id: 'target', name: 'Target', applyTo: 'targeted_actor' }],
+                changes: [{ key: 'system.modifiers.global', value: '-1', type: 'add', target: 'target' }],
+            },
+        });
+
+        const collectNames = async (weapon: any, actor: any) => {
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false });
+            const flow = new SuccessTestEffectsFlow(test!);
+            return flow._collectTargetActorEffectsData(actor)!.map(effect => effect.name).sort();
+        };
+
+        it('copies only the effects of the loaded ammo and equipped modifications', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun', system: { category: 'range' },
+            }]) as SR5Item[];
+            for (const [type, name, equipped] of [
+                ['ammo', 'Loaded', true],
+                ['ammo', 'Spare', false],
+                ['modification', 'Mounted', true],
+                ['modification', 'Unmounted', false],
+            ] as const) {
+                await weapon.createNestedItem({
+                    type, name,
+                    system: { technology: { equipped }, ...(type === 'modification' && { type: 'weapon' }) },
+                    effects: [targetEffect(name)],
+                } as unknown as Item.Source);
+            }
+            await weapon.createEmbeddedDocuments('ActiveEffect', [
+                targetEffect('Weapon'),
+                targetEffect('Disabled', { disabled: true }),
+            ] as any);
+
+            assert.deepEqual(await collectNames(weapon, actor), ['Loaded', 'Mounted', 'Weapon']);
+        });
+    });
+
+    describe('Inactive test effects', () => {
+        it('change nothing, but stay available to tick in the dialog', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun',
+                system: { category: 'range', action: { damage: { base: 6, type: { base: 'physical' } } } },
+            }]) as SR5Item[];
+            await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Disabled', disabled: true,
+                system: {
+                    targets: [{ id: 'test', name: 'Test', applyTo: 'test_all' }],
+                    changes: [
+                        { key: 'data.pool', value: '2', type: 'add', target: 'test' },
+                        { key: 'data.damage.type.value', value: 'stun', type: 'override', target: 'test' },
+                    ],
+                },
+            }] as any);
+
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false });
+            new SuccessTestEffectsFlow(test!).applyAllEffects();
+
+            assert.strictEqual(test!.data.damage.type.value, 'physical');
+            const entry = test!.data.pool.changes.find(change => change.name === 'Disabled');
+            assert.isDefined(entry);
+            assert.isFalse(entry!.enabled);
+        });
+
+        it('leaves out the effects of unequipped nested items', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun', system: { category: 'range' },
+            }]) as SR5Item[];
+            await weapon.createNestedItem({
+                type: 'ammo', name: 'Spare',
+                system: { technology: { equipped: false } },
+                effects: [{
+                    name: 'Spare',
+                    system: {
+                        targets: [{ id: 'item', name: 'Item', applyTo: 'test_item' }],
+                        changes: [{ key: 'data.pool', value: '2', type: 'add', target: 'item' }],
+                    },
+                }],
+            } as unknown as Item.Source);
+
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false });
+            new SuccessTestEffectsFlow(test!).applyAllEffects();
+
+            assert.isUndefined(test!.data.pool.changes.find(change => change.name === 'Spare'));
+        });
+    });
+
+    describe('Effects copied to a target', () => {
+        const templateOnWeapon = async (itemData: Record<string, unknown>) => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun', system: { category: 'range' },
+            }]) as SR5Item[];
+            const [effect] = await weapon.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Lingering',
+                ...itemData,
+                system: {
+                    targets: [{ id: 'target', name: 'Target', applyTo: 'targeted_actor' }],
+                    changes: [{ key: 'system.modifiers.global', value: '-1', type: 'add', target: 'target' }],
+                },
+            }] as any) as SR5ActiveEffect[];
+            return { actor, weapon, effect };
+        };
+
+        const copyToTarget = async (weapon: SR5Item, actor: any) => {
+            const target = await factory.createActor({ type: 'character' });
+            const test = await TestCreator.fromItem(weapon, actor, { showDialog: false, showMessage: false });
+            const data = new SuccessTestEffectsFlow(test!)._collectTargetActorEffectsData(target)!;
+            return await target.createEmbeddedDocuments('ActiveEffect', data as any) as SR5ActiveEffect[];
+        };
+
+        it('starts now, even when the original ran out', async () => {
+            const { actor, weapon, effect } = await templateOnWeapon({ duration: { value: 60, units: 'seconds' } });
+            await effect.update({ start: { time: game.time.worldTime - 3600 }, duration: { expired: true } } as any);
+
+            const [copy] = await copyToTarget(weapon, actor);
+
+            assert.exists(copy);
+            assert.isFalse(copy.duration.expired);
+            assert.strictEqual(copy.start?.time, game.time.worldTime);
+        });
+
+        it('has no running clock on the item it is copied from', async () => {
+            const { effect } = await templateOnWeapon({ duration: { value: 60, units: 'seconds' } });
+
+            assert.notExists(effect.start);
+        });
+    });
+
+    describe('Create targeted effects message', () => {
+        it('ignores a message missing any one property', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const send = async (data: object) =>
+                SuccessTestEffectsFlow._handleCreateTargetedEffectsSocketMessage({ data } as any);
+
+            await send({ actorUuid: actor.uuid });
+            await send({ effectsData: [{ name: 'Nobody to receive it' }] });
+
+            assert.lengthOf(actor.effects.contents, 0);
+        });
+    });
+
+    describe('Actor effects of nested items', () => {
+        it('follow their own equipped restriction, not the nested item state', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+            const [weapon] = await actor.createEmbeddedDocuments('Item', [{
+                type: 'weapon', name: 'Gun', system: { category: 'range' },
+            }]) as SR5Item[];
+            await weapon.createNestedItem({
+                type: 'modification', name: 'Unmounted',
+                system: { type: 'weapon', technology: { equipped: false } },
+                effects: [{
+                    name: 'Always on',
+                    system: {
+                        targets: [{ id: 'actor', name: 'Actor', applyTo: 'actor' }],
+                        changes: [{ key: 'system.attributes.body', value: '3', type: 'add', target: 'actor' }],
+                    },
+                }],
+            } as unknown as Item.Source);
+            actor.reset();
+
+            assert.strictEqual(actor.system.attributes.body.value, 3);
         });
     });
 };

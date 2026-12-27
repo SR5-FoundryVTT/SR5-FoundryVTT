@@ -3,6 +3,7 @@ import { VersionMigration } from '../VersionMigration';
 /**
  * Repair spirits imported with Essence 0, which left them without Immunity to Normal Weapons.
  * Their Essence follows Force again, as the spirit presets define it.
+ * Give resisted spells and preparations their own opposed test, so effects can target it.
  *
  * Correct the defense of IC attacks taken from the compendium with wrong values. These had no effect
  * while opposed tests ignored the configured attributes. Changed defenses are left alone.
@@ -36,11 +37,22 @@ export class Version0_38_2 extends VersionMigration {
         return unchanged ? defense : undefined;
     }
 
+    private static resistedSpell(item: Readonly<any>) {
+        return (item?.type === 'spell' || item?.type === 'preparation')
+            && ['detection', 'health', 'illusion', 'manipulation'].includes(item.system?.category)
+            && item.system.action?.opposed?.test === 'OpposedTest';
+    }
+
     override handlesItem(item: Readonly<any>) {
-        return !!Version0_38_2.outdatedICDefense(item);
+        return Version0_38_2.resistedSpell(item) || !!Version0_38_2.outdatedICDefense(item);
     }
 
     override migrateItem(item: any): void {
+        if (Version0_38_2.resistedSpell(item)) {
+            item.system.action.opposed.test = 'SpellResistTest';
+            return;
+        }
+
         const defense = Version0_38_2.outdatedICDefense(item);
         if (!defense) return;
 

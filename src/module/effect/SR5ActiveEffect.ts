@@ -93,6 +93,15 @@ export class SR5ActiveEffect extends ActiveEffect {
     }
 
     /**
+     * An effect on an item that only describes what targeted actors receive. Its duration starts
+     * with the copy made for a target, not on the item itself.
+     */
+    get isTargetTemplate(): boolean {
+        return this.parent instanceof SR5Item && !this.system.appliedByTest
+            && this.effectiveTargets.every(target => target.applyTo === 'targeted_actor');
+    }
+
+    /**
      * Resolve the target a change belongs to or undefined if its target no longer exists.
      *
      * Changes created outside of _preCreate and the config sheet (updates, macros, imports) can carry
@@ -145,10 +154,26 @@ export class SR5ActiveEffect extends ActiveEffect {
 
         // Core only anchors `start` for Actor-owned effects. Item-owned temporary effects need an
         // anchor too, otherwise isExpiryTrackable (requires !!start) will never be true for them.
-        if (this.parent instanceof SR5Item && this.isTemporary && !this.start) {
+        if (this.parent instanceof SR5Item && this.isTemporary && !this.start && !this.isTargetTemplate) {
             const combat = this.actor?.inCombat ? (game.combat ?? null) : null;
             this.updateSource({ start: SR5ActiveEffect.getEffectStart(combat) });
         }
+    }
+
+    /**
+     * Anchor an item effect that only now gets a duration, as _preCreate does for new ones. Items
+     * without an owner are left alone, as their effects would run out in the sidebar.
+     */
+    protected override async _preUpdate(...args: Parameters<ActiveEffect['_preUpdate']>): Promise<boolean | undefined> {
+        const allowed = await super._preUpdate(...args);
+        if (allowed === false) return false;
+
+        const [changed] = args;
+        if (!changed.duration?.value || changed.start || this.start) return;
+        if (!(this.parent instanceof SR5Item) || !this.actor || this.isTargetTemplate) return;
+
+        const combat = this.actor.inCombat ? (game.combat ?? null) : null;
+        changed.start = SR5ActiveEffect.getEffectStart(combat);
     }
 
     /**
@@ -249,8 +274,11 @@ export class SR5ActiveEffect extends ActiveEffect {
     override get isSuppressed(): boolean {
         // Native registry sets duration.expired when the span+boundary are reached. Mirror that suppression
         // here so expired effects are greyed out and not applied, regardless of parent type.
-        if (this.duration.expired) return true;
+        return this.duration.expired || this.isRestricted;
+    }
 
+    /** Whether the state of the parent item currently holds this effect back. */
+    get isRestricted(): boolean {
         if (!(this.parent instanceof SR5Item)) return false;
 
         if (this.restrictsToEquipped && !this.parent.isEquipped()) return true;
@@ -428,6 +456,9 @@ export class SR5ActiveEffect extends ActiveEffect {
             );
             return {};
         }
+
+        // Only modifiable values can record a change without applying it.
+        if (change.effect && !change.effect.active) return {};
 
         // In case of non-existent change.key targets, catch errors and log it, but still allow the overall process to continue.
         // An example could be applying test effect changes, and a single misconfigured effect change shouldn't stop the test dialog 

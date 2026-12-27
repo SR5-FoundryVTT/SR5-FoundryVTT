@@ -96,7 +96,7 @@ export class Constants {
         'Light Machine Guns': 'heavy_weapons',
         'Light Pistols': 'pistols',
         'Machine Pistols': 'automatics',
-        'Medium Machine Guns': 'automatics',
+        'Medium Machine Guns': 'heavy_weapons',
         'Missile Launchers': 'heavy_weapons',
         'Shotguns': 'longarms',
         'Sniper Rifles': 'longarms',
