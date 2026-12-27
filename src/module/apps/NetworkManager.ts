@@ -17,6 +17,7 @@ const { fromUuid, fromUuidSync } = foundry.utils;
 // Types for NetworkManager context data
 export interface NetworkManagerData extends SR5ApplicationMixinTypes.RenderContext {
     selectable_networks: SR5Item[];
+    sinNames: Record<string, string>;
     grids: SR5Item<'grid'>[];
     hosts: SR5Item<'host'>[];
     connected_network: SR5Item | null;
@@ -71,6 +72,7 @@ export class NetworkManager extends SR5ApplicationMixin(ApplicationV2)<NetworkMa
         const context = await super._prepareContext(options) as NetworkManagerData;
 
         context.selectable_networks = NetworkManager.selectableNetworks(this.actor);
+        context.sinNames = MatrixNetworkFlow.getSinNamesByNetwork(this.actor);
 
         // prepare all the grids and hosts that are visible, except for public grids
         context.grids = MatrixNetworkFlow.visibleGrids().filter(item => !item.isPublicGrid());

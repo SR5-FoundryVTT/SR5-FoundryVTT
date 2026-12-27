@@ -10,6 +10,7 @@ import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
 import { MatrixTargetingFlow } from "@/module/flows/MatrixTargetingFlow";
 import { OverwatchFlow } from "@/module/flows/OverwatchFlow";
 import { ActionResultFlow } from "@/module/item/flows/ActionResultFlow";
+import { MatrixNetworkFlow } from "@/module/item/flows/MatrixNetworkFlow";
 import { SocketMessage } from "@/module/sockets";
 import { ModifiableValue } from "@/module/mods/ModifiableValue";
 import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
@@ -30,6 +31,20 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
     });
 
     const testOptions = { showDialog: false, showMessage: false };
+
+    describe('Networks of a character', () => {
+        it('list a network once and name every SIN that gives access', async () => {
+            const grid = await factory.createItem({ type: 'grid', system: { category: 'local' } });
+            const actor = await factory.createActor({ type: 'character' });
+            await actor.createEmbeddedDocuments('Item', ['Alice', 'Bob'].map(name => (
+                { type: 'sin' as const, name, system: { networks: [grid.uuid] } }
+            )));
+
+            const networks = MatrixNetworkFlow.getNetworksForCharacter(actor).filter(network => network.uuid === grid.uuid);
+            assert.lengthOf(networks, 1);
+            assert.sameMembers(MatrixNetworkFlow.getSinNamesByNetwork(actor)[grid.uuid].split(', '), ['Alice', 'Bob']);
+        });
+    });
 
     describe('Matrix Testing around placing Marks', () => {
         it('Target a host icon and place a mark on it', async () => {
