@@ -48,6 +48,14 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             }
         });
 
+        it('accept the roll mode names from before Foundry v14', () => {
+            const modes = { publicroll: 'public', gmroll: 'gm', blindroll: 'blind', selfroll: 'self', gm: 'gm' };
+            for (const [rollMode, expected] of Object.entries(modes)) {
+                const test = TestCreator.fromPool({ pool: 1 }, { rollMode: rollMode as ChatMessage.Mode });
+                assert.strictEqual(test.data.options?.rollMode as string, expected, rollMode);
+            }
+        });
+
         it('evaluate a roll from action data', async () => {
             const action = await factory.createItem({
                 type: 'action',

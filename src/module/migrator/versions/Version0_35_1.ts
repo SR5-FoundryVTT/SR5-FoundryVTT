@@ -1,13 +1,7 @@
+import { LEGACY_ROLL_MODE_MAP } from '@/module/utils/rollModes';
 import { VersionMigration } from '../VersionMigration';
 
 const { setProperty, getProperty } = foundry.utils;
-
-const LEGACY_ROLL_MODE_MAP = {
-    publicroll: 'public',
-    gmroll: 'gm',
-    blindroll: 'blind',
-    selfroll: 'self',
-} as const;
 
 /**
  * Migration for version 0.35.1:
