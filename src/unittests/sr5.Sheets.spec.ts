@@ -16,6 +16,7 @@ import { SR5Item } from '@/module/item/SR5Item';
 import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
+import { JournalEnrichers } from '@/module/journal/enricher';
 import { SR5TestFactory } from './utils';
 
 const { renderTemplate } = foundry.applications.handlebars;
@@ -121,6 +122,31 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
                 `${game.i18n.localize('SR5.Skill.Perception')} 3`,
                 game.i18n.localize('SR5.AttrBody'),
             ]);
+        });
+    });
+
+    describe('Roll requests in journals', () => {
+        it('post one request per click, also after rendering the page again', async () => {
+            const journal = await JournalEntry.implementation.create({
+                name: '#QUENCH', pages: [{ name: 'Page', type: 'text', text: { content: '<p>@RollSkill[perception 3]</p>' } }],
+            });
+            const requests: string[] = [];
+            const createChatMessage = JournalEnrichers.createChatMessage.bind(JournalEnrichers);
+            JournalEnrichers.createChatMessage = (data: { rollEntity: string }) => {
+                requests.push(data.rollEntity);
+                return Promise.resolve();
+            };
+            try {
+                const sheet = await renderApp(journal!.sheet as foundry.applications.api.ApplicationV2.Any);
+                await until(() => !!sheet.element.querySelector('.sr5-roll-request'));
+                await sheet.render({ force: true });
+                await until(() => !!sheet.element.querySelector('.sr5-roll-request'));
+                click(sheet, '.sr5-roll-request');
+                assert.deepEqual(requests, ['perception']);
+            } finally {
+                JournalEnrichers.createChatMessage = createChatMessage;
+                await journal!.delete();
+            }
         });
     });
 
