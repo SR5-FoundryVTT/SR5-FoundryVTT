@@ -2308,6 +2308,8 @@
             "InviteMark": "Ask to Invite a Mark",
             "NetworkType": "Type",
             "NoNetwork": "Not Connected",
+            "SinCount": "{count} SINs",
+            "SinName": "SIN: {name}",
             "Title": "Network Manager"
         },
         "Networks": "Networks",

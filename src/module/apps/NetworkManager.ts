@@ -17,7 +17,7 @@ const { fromUuid, fromUuidSync } = foundry.utils;
 // Types for NetworkManager context data
 export interface NetworkManagerData extends SR5ApplicationMixinTypes.RenderContext {
     selectable_networks: SR5Item[];
-    sinNames: Record<string, string>;
+    sinLabels: Record<string, { label: string, tooltip: string }>;
     grids: SR5Item<'grid'>[];
     hosts: SR5Item<'host'>[];
     connected_network: SR5Item | null;
@@ -72,7 +72,7 @@ export class NetworkManager extends SR5ApplicationMixin(ApplicationV2)<NetworkMa
         const context = await super._prepareContext(options) as NetworkManagerData;
 
         context.selectable_networks = NetworkManager.selectableNetworks(this.actor);
-        context.sinNames = MatrixNetworkFlow.getSinNamesByNetwork(this.actor);
+        context.sinLabels = NetworkManager.sinLabels(this.actor);
 
         // prepare all the grids and hosts that are visible, except for public grids
         context.grids = MatrixNetworkFlow.visibleGrids().filter(item => !item.isPublicGrid());
@@ -97,6 +97,19 @@ export class NetworkManager extends SR5ApplicationMixin(ApplicationV2)<NetworkMa
             : MatrixNetworkFlow.getNetworksForCharacter(character);
 
         return networks.sort(Helpers.sortByName.bind(this));
+    }
+
+    /**
+     * Label each network with the SIN giving access to it. Several SINs are only counted, to keep
+     * the row short, and named in a tooltip.
+     */
+    static sinLabels(character: SR5Actor) {
+        const sinNames = Object.entries(MatrixNetworkFlow.getSinNamesByNetwork(character));
+
+        return Object.fromEntries(sinNames.map(([uuid, names]) => [uuid, names.length === 1
+            ? { label: game.i18n.format('SR5.NetworkManager.SinName', { name: names[0] }), tooltip: '' }
+            : { label: game.i18n.format('SR5.NetworkManager.SinCount', { count: String(names.length) }), tooltip: names.join(', ') }
+        ]));
     }
 
     /**

@@ -1475,6 +1475,10 @@
         "Mundane": "Mundano",
         "Name": "Nome",
         "NetHits": "Acertos Excedentes",
+        "NetworkManager": {
+            "SinCount": "{count} SINs",
+            "SinName": "SIN: {name}"
+        },
         "New": "Novo",
         "NoCover": "Sem Cobertura",
         "NoSelectableToken": "O ator não tem token selecionável na cena",

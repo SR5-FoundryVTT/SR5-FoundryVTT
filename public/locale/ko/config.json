@@ -2279,6 +2279,8 @@
             "InviteMark": "마크 초대 요청",
             "NetworkType": "유형",
             "NoNetwork": "연결되지 않음",
+            "SinCount": "SIN {count}개",
+            "SinName": "SIN: {name}",
             "Title": "네트워크 관리자"
         },
         "Networks": "네트워크",

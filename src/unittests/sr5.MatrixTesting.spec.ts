@@ -42,7 +42,7 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             const networks = MatrixNetworkFlow.getNetworksForCharacter(actor).filter(network => network.uuid === grid.uuid);
             assert.lengthOf(networks, 1);
-            assert.sameMembers(MatrixNetworkFlow.getSinNamesByNetwork(actor)[grid.uuid].split(', '), ['Alice', 'Bob']);
+            assert.sameMembers(MatrixNetworkFlow.getSinNamesByNetwork(actor)[grid.uuid], ['Alice', 'Bob']);
         });
     });
 

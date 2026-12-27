@@ -425,15 +425,15 @@ export class MatrixNetworkFlow {
      * Name the SINs that give a character access to each network.
      *
      * @param character Collect the names from the SINs of this character.
-     * @returns The joined SIN names by network uuid.
+     * @returns The SIN names by network uuid.
      */
-    static getSinNamesByNetwork(character: SR5Actor): Record<string, string> {
+    static getSinNamesByNetwork(character: SR5Actor): Record<string, string[]> {
         const names: Record<string, string[]> = {};
         for (const sin of character.itemTypes.sin) {
             for (const uuid of new Set(sin.system.networks)) (names[uuid] ??= []).push(sin.name);
         }
 
-        return Object.fromEntries(Object.entries(names).map(([uuid, sins]) => [uuid, sins.join(', ')]));
+        return names;
     }
 
     /**

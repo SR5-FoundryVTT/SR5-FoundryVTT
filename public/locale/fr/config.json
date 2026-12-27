@@ -48,6 +48,10 @@
         "TokenRulerColorPhaseMarkerDescription": "La couleur du point de passage qui marque la fin d'une phase d'action."
     },
     "SR5": {
+        "NetworkManager": {
+            "SinCount": "{count} SIN",
+            "SinName": "SIN : {name}"
+        },
         "Tests": {
             "SpellResistTest": "Résistance aux sorts"
         },
