@@ -30,7 +30,7 @@ export const OverwatchFlow = {
 
         // Raise overwatch score.
         let overwatchScore = actor.getOverwatchScore();
-        await actor.setOverwatchScore(overwatchScore + test.hits.value);
+        await actor.setOverwatchScore(overwatchScore + test.unappliedHits);
 
         // Inform GM about convergenace.
         overwatchScore = actor.getOverwatchScore();

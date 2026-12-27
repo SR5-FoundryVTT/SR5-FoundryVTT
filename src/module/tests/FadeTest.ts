@@ -24,7 +24,8 @@ export class FadeTest extends SuccessTest<FadeTestData> {
         const prepared: DeepPartial<FadeTestData> = super._prepareData(data, options);
 
         // Is this test part of a followup test chain? complex form => fade
-        if (prepared.against) {
+        // A restored test keeps its own value, as the user can have changed it.
+        if (prepared.against && !prepared.evaluated) {
             prepared.incomingFade = foundry.utils.duplicate(prepared.against.fadeDamage);
             prepared.modifiedFade = foundry.utils.duplicate(prepared.incomingFade);
         // This test is part of either a standalone test or created with its own data (i.e. edge reroll).

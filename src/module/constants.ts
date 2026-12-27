@@ -53,6 +53,7 @@ export const FLAGS = {
     ImportIconFolder: 'ImportIconFolder',
     UseImportIconOverrides: 'UseImportIconOverrides',
     CreateTargetedEffects: 'CreateTargetedEffects',
+    AppliedByMessage: 'appliedByMessage',
     DefaultOpposedTestActorSelection: 'DefaultOpposedTestActorSelection',
     TeamworkTestFlow: 'TeamworkTestFlow',
     UseDamageCondition: 'UseDamageCondition',

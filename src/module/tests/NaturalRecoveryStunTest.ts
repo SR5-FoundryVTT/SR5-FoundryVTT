@@ -37,8 +37,8 @@ export class NaturalRecoveryStunTest extends SuccessTest {
         if (!this.actor.hasNaturalRecovery) return;
 
         // Don't bother healing without hits.
-        if (this.hits.value === 0) return;
+        if (this.unappliedHits === 0) return;
 
-        await this.actor.healStunDamage(this.hits.value);
+        await this.actor.healStunDamage(this.unappliedHits);
     }
 }
