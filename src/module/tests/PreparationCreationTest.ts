@@ -59,16 +59,22 @@ export class PreparationCreationTest extends SuccessTest<PreparationCreationTest
     }
 
     /**
-     * Triggers the dialog offers, each labeled with its drain modifier. SR5#305.
+     * Triggers the dialog offers for the spell, each labeled with its drain modifier. SR5#305.
      */
     get triggerChoices(): Record<string, string> {
         const choices: Record<string, string> = {};
         for (const [trigger, label] of Object.entries(SR5.preparationTriggers)) {
+            if (!this.isValidTrigger(trigger)) continue;
+
             const modifier = AlchemyRules.triggerDrainModifier(trigger);
             const signed = modifier >= 0 ? `+${modifier}` : `${modifier}`;
             choices[trigger] = `${game.i18n.localize(label)} (${signed})`;
         }
         return choices;
+    }
+
+    isValidTrigger(trigger: string): boolean {
+        return AlchemyRules.validTrigger(trigger, this.item?.system.category);
     }
 
     override _prepareData(data: DeepPartial<PreparationCreationTestData>, options: Partial<TestOptions>): PreparationCreationTestData {
@@ -140,7 +146,15 @@ export class PreparationCreationTest extends SuccessTest<PreparationCreationTest
 
     override prepareBaseValues() {
         super.prepareBaseValues();
+        this.prepareTrigger();
         this.prepareLimitValue();
+    }
+
+    /**
+     * Fall back to the command trigger when the spell doesn't allow the selected one.
+     */
+    prepareTrigger() {
+        if (!this.isValidTrigger(this.data.trigger)) this.data.trigger = 'command';
     }
 
     /**

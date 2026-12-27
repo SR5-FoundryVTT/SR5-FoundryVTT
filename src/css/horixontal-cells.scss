@@ -100,6 +100,17 @@
                 &:hover {
                     border-color: var(--sr5v2-cell-hover-border);
                 }
+
+                // The box that kills: a red skull, filled red once marked.
+                &.death-box {
+                    color: variables.$crimson;
+
+                    &.filled {
+                        background: variables.$crimson;
+                        border-color: variables.$crimson;
+                        color: variables.$white;
+                    }
+                }
             }
         }
     }

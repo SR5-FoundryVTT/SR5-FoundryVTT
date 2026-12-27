@@ -123,7 +123,7 @@ export interface ConditionsSchema {
         };
         ammoforweapontype?: { _TEXT: "bow"; };
         category?: { _TEXT: "Cyber Implant Weapon" | "Cyberlimb" | "Headware"; };
-        name?: { _TEXT: "Cyberdeck" | "Flametosser" | "Full Body Armor" | "Micro-Hardpoint"; };
+        name?: { _TEXT: string; };
     };
     tradition?: { _TEXT: "Toxic"; };
     vehicledetails?: {
@@ -157,6 +157,7 @@ export interface ConditionsSchema {
             spec2?: Many<{ _TEXT: "Grenade Launchers" | "Missile Launchers" | "Revolvers" | "Shotguns"; }>;
             type?: { _TEXT: "Melee"; };
             useskill?: OneOrMany<{ _TEXT: "Heavy Weapons" | "Longarms" | "Pistols"; }>;
+            weapontype?: { _TEXT: "energy"; };
         }>;
         accessorymounts?: {
             mount: { _TEXT: "Stock"; };

@@ -26,11 +26,12 @@ export const OverwatchFlow = {
         }
 
         const actor = against.actor;
-        if (!actor) return;
+        // IC never gains an Overwatch Score (SR5#232).
+        if (!actor || actor.isType('ic')) return;
 
         // Raise overwatch score.
         let overwatchScore = actor.getOverwatchScore();
-        await actor.setOverwatchScore(overwatchScore + test.hits.value);
+        await actor.setOverwatchScore(overwatchScore + test.unappliedHits);
 
         // Inform GM about convergenace.
         overwatchScore = actor.getOverwatchScore();
@@ -48,7 +49,7 @@ export const OverwatchFlow = {
         // Prepare speaker data.
         const alias = game.user?.name;
         const linkedTokens = actor.getActiveTokens(true) || [];
-        const token = linkedTokens.length === 1 ? linkedTokens[0].id : undefined;
+        const token = actor.token ?? (linkedTokens.length === 1 ? linkedTokens[0].document : undefined);
 
         // Prepare convergence damage
         const damage = MatrixRules.convergenceDamage();
@@ -68,7 +69,9 @@ export const OverwatchFlow = {
             speaker: {
                 actor,
                 alias,
-                token,
+                // An unlinked token actor is only found again through both its scene and token.
+                scene: token?.parent?.id,
+                token: token?.id,
             },
         };
 

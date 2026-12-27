@@ -3,7 +3,7 @@ import { SuccessTest } from "../../tests/SuccessTest";
 import { SR5Actor } from "../../actor/SR5Actor";
 import { allApplicableDocumentEffects, allApplicableItemsEffects } from "../../effects";
 import { SocketMessage } from "../../sockets";
-import { FLAGS } from "../../constants";
+import { FLAGS, SYSTEM_NAME } from "../../constants";
 
 /**
  * Handle the SR5ActiveEffects flow for a SuccessTest.
@@ -151,31 +151,58 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
 
         // Inject a flag to mark the effect as applied by a test.
         // This is necessary so we can differentiate between effects created and applied.
+        // The message allows replacing them, should Edge be used on this test.
+        const messageUuid = this.test.data.messageUuid;
         for (const effectData of effectsData) {
             effectData['system.appliedByTest'] = true;
+            if (messageUuid) effectData[`flags.${SYSTEM_NAME}.${FLAGS.AppliedByMessage}`] = messageUuid;
         }
 
+        await this._applyTargetedEffects(actor, effectsData, this.test.repeatsOutcome);
+    }
+
+    /**
+     * Remove the effects created by the result this test replaces after using Edge.
+     *
+     * @param actor The actor the effects have been created on.
+     */
+    async removeTargetActorEffects(actor: SR5Actor) {
+        await this._applyTargetedEffects(actor, [], true);
+    }
+
+    /**
+     * Create effects on the targeted actor, as a GM.
+     *
+     * @param replace Only replace the effects created by the result this test replaces.
+     */
+    async _applyTargetedEffects(actor: SR5Actor, effectsData: SR5ActiveEffect[], replace: boolean) {
+        const replacedUuid = replace ? this.test.data.replacesMessageUuid : undefined;
+        // Without any effects to replace, there is nothing to ask a GM for.
+        if (replace && !SuccessTestEffectsFlow._effectsAppliedBy(actor, replacedUuid).length) return;
+
         if (!game.user?.isGM) {
-            this._sendCreateTargetedEffectsSocketMessage(actor, effectsData);
+            this._sendCreateTargetedEffectsSocketMessage(actor, effectsData, replacedUuid);
         } else {
-            await SuccessTestEffectsFlow._createTargetedEffectsAsGM(actor, effectsData);
+            await SuccessTestEffectsFlow._createTargetedEffectsAsGM(actor, effectsData, replacedUuid);
         }
     }
 
     _collectTargetActorEffectsData(targetActor: SR5Actor) {
         if (this.test.actor === undefined || this.test.item === undefined) return;
 
+        // Expiry is left out: the copy runs its own clock.
+        const options = { applyTo: ['targeted_actor'], ignoreExpiry: true };
         const effectsData: SR5ActiveEffect[] = [];
         const collect = (effect: SR5ActiveEffect) => {
             const trimmed = this._trimToTargetedActorEffectData(effect, targetActor);
             if (trimmed) effectsData.push(trimmed);
         };
 
-        for (const effect of allApplicableDocumentEffects(this.test.item, { applyTo: ['targeted_actor'] })) {
+        for (const effect of allApplicableDocumentEffects(this.test.item, options)) {
             collect(effect);
         }
 
-        for (const effect of allApplicableItemsEffects(this.test.item, { applyTo: ['targeted_actor'], nestedItems: false })) {
+        for (const effect of allApplicableItemsEffects(this.test.item, { ...options, nestedItems: false })) {
             collect(effect);
         }
 
@@ -201,6 +228,10 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
 
         const effectData = effect.toObject() as unknown as SR5ActiveEffect;
 
+        // The duration starts when the copy is created on the target.
+        delete (effectData as { start?: unknown }).start;
+        effectData.duration.expired = false;
+
         effectData.system.targets = effectData.system.targets.filter(target => targetedIds.has(target.id));
         effectData.system.changes = effectData.system.changes
             .filter(change => targetedIds.has(change.target))
@@ -213,11 +244,27 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
     }
 
     /**
+     * The effects on an actor that the test of this message has created.
+     */
+    static _effectsAppliedBy(actor: SR5Actor, messageUuid: string | undefined) {
+        if (!messageUuid) return [];
+        return actor.effects.filter(effect => effect.getFlag(SYSTEM_NAME, FLAGS.AppliedByMessage) === messageUuid);
+    }
+
+    /**
      * Create a set of effects on the targeted actor, user must have permissions.
      * @param actor The actor to create the effects on.
      * @param effectsData The effects data to be applied;
+     * @param replacedUuid Replace the effects created by this message. When there are none left, none are created.
      */
-    static async _createTargetedEffectsAsGM(actor: SR5Actor, effectsData: SR5ActiveEffect[]) {
+    static async _createTargetedEffectsAsGM(actor: SR5Actor, effectsData: SR5ActiveEffect[], replacedUuid?: string) {
+        if (replacedUuid) {
+            const replaced = SuccessTestEffectsFlow._effectsAppliedBy(actor, replacedUuid);
+            if (!replaced.length) return;
+            await actor.deleteEmbeddedDocuments('ActiveEffect', replaced.map(effect => effect.id!));
+        }
+        if (!effectsData.length) return;
+
         const alias = game.user?.name;
         const linkedTokens = actor.getActiveTokens(true) || [];
         const token = linkedTokens.length === 1 ? linkedTokens[0].id : undefined;
@@ -247,9 +294,10 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
      * Send out a socket message to a connected GM to create actor effects.
      * @param actor The actor to create the effects on.
      * @param effectsData The effects data to be applied;
+     * @param replacedUuid The message whose effects are to be replaced.
      */
-    _sendCreateTargetedEffectsSocketMessage(actor: SR5Actor, effectsData: SR5ActiveEffect[]) {
-        SocketMessage.emitForGM(FLAGS.CreateTargetedEffects, { actorUuid: actor.uuid, effectsData });
+    _sendCreateTargetedEffectsSocketMessage(actor: SR5Actor, effectsData: SR5ActiveEffect[], replacedUuid?: string) {
+        SocketMessage.emitForGM(FLAGS.CreateTargetedEffects, { actorUuid: actor.uuid, effectsData, replacedUuid });
     }
 
     /**
@@ -261,31 +309,31 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
     static async _handleCreateTargetedEffectsSocketMessage(message: Shadowrun.SocketMessageData) {
         if (!game.user?.isGM) return;
 
-        if (!Object.hasOwn(message.data, 'actorUuid') && !Object.hasOwn(message.data, 'effectsData'))
+        if (!Object.hasOwn(message.data, 'actorUuid') || !Object.hasOwn(message.data, 'effectsData'))
             return console.error(`Shadowrun 5e | ${this.name} Socket Message is missing necessary properties`, message);
-
-        if (!message.data.effectsData.length) return;
 
         const actor = await fromUuid(message.data.actorUuid) as SR5Actor;
 
-        return SuccessTestEffectsFlow._createTargetedEffectsAsGM(actor, message.data.effectsData);
+        return SuccessTestEffectsFlow._createTargetedEffectsAsGM(actor, message.data.effectsData, message.data.replacedUuid);
     }
 
     /**
      * Reduce effects on test actor and item to those applicable to this test.
      *      
      * Since Foundry Core uses a generator, keep this pattern for consistency.
+     *
+     * Inactive effects are included, so their modifiers can be ticked in the test dialog.
      * 
      */
     *allApplicableEffects(): Generator<{ effect: SR5ActiveEffect, applyTo: string }> {
         // Pool only tests will don't have actors attached.
         if (!this.test.actor) return;
 
-        for (const effect of allApplicableDocumentEffects(this.test.actor, { applyTo: ['test_all'] })) {
+        for (const effect of allApplicableDocumentEffects(this.test.actor, { applyTo: ['test_all'], includeInactive: true })) {
             yield { effect, applyTo: 'test_all' };
         }
 
-        for (const effect of allApplicableItemsEffects(this.test.actor, { applyTo: ['test_all'] })) {
+        for (const effect of allApplicableItemsEffects(this.test.actor, { applyTo: ['test_all'], includeInactive: true })) {
             yield { effect, applyTo: 'test_all' };
         }
 
@@ -306,11 +354,11 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
         }
 
         for (const actor of targetActors.values()) {
-            for (const effect of allApplicableDocumentEffects(actor, { applyTo: ['test_target'] })) {
+            for (const effect of allApplicableDocumentEffects(actor, { applyTo: ['test_target'], includeInactive: true })) {
                 yield { effect, applyTo: 'test_target' };
             }
 
-            for (const effect of allApplicableItemsEffects(actor, { applyTo: ['test_target'] })) {
+            for (const effect of allApplicableItemsEffects(actor, { applyTo: ['test_target'], includeInactive: true })) {
                 yield { effect, applyTo: 'test_target' };
             }
         }
@@ -318,11 +366,11 @@ export class SuccessTestEffectsFlow<T extends SuccessTest> {
         // Skip tests without an item for apply-to test_item effects.
         if (!this.test.item) return;
 
-        for (const effect of allApplicableDocumentEffects(this.test.item, { applyTo: ['test_item'] })) {
+        for (const effect of allApplicableDocumentEffects(this.test.item, { applyTo: ['test_item'], includeInactive: true })) {
             yield { effect, applyTo: 'test_item' };
         }
 
-        for (const effect of allApplicableItemsEffects(this.test.item, { applyTo: ['test_item'] })) {
+        for (const effect of allApplicableItemsEffects(this.test.item, { applyTo: ['test_item'], includeInactive: true })) {
             yield { effect, applyTo: 'test_item' };
         }
     }

@@ -46,7 +46,8 @@ export class RangedAttackTest extends SuccessTest<RangedAttackTestData> {
         const prepared: DeepPartial<RangedAttackTestData> = super._prepareData(data, options);
 
         prepared.fireModes = [];
-        prepared.fireMode = {value: 0, defense: 0, label: ''};
+        // A restored attack keeps the mode it was fired with but no rounds, as those have already been fired.
+        prepared.fireMode = {defense: 0, label: '', ...prepared.fireMode, value: 0};
         prepared.suppressiveFireWidth = prepared.suppressiveFireWidth ?? 10;
         prepared.shotgunChoke = prepared.shotgunChoke ?? 'medium';
         WeaponRangeTestBehavior.prepareData(this, prepared);
@@ -261,13 +262,9 @@ export class RangedAttackTest extends SuccessTest<RangedAttackTestData> {
      *       It's done this way as no matter the fire mode, you can fire it.
      */
     override canConsumeDocumentResources() {
-        if (!this.item.isRangedWeapon()) return true;
-        
-        // Ammo consumption
-        const fireMode = this.data.fireMode;
-        if (fireMode.value === 0) return true;
-
-        if (!this.item.hasAmmo(1)) {
+        // Ammo consumption. Edge used afterwards doesn't fire again.
+        const usesAmmo = !this.evaluated && this.item?.isRangedWeapon() && this.data.fireMode.value !== 0;
+        if (usesAmmo && !this.item.hasAmmo(1)) {
             ui.notifications?.error('SR5.MissingRessource.Ammo', {localize: true});
             return false;
         }
@@ -289,6 +286,7 @@ export class RangedAttackTest extends SuccessTest<RangedAttackTestData> {
      * Reduce ranged weapon ammunition according to the fire mode used.
      */
     async consumeWeaponAmmo(): Promise<boolean> {
+        if (this.evaluated) return true;
         if (!this.item) return true;
         if (!this.item.isRangedWeapon()) return true;
 

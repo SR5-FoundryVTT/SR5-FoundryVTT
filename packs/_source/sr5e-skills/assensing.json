@@ -43,7 +43,7 @@
         }
       },
       "limit": {
-        "attribute": ""
+        "attribute": "astral"
       }
     },
     "group": {

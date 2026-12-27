@@ -1,5 +1,6 @@
 import { SR5TestFactory } from './utils';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
+import { PRESET_SPIRIT_PROFILES } from '@/module/data/SpiritSpritePresetProfiles';
 
 export const shadowrunSR5SpiritDataPrep = (context: QuenchBatchContext) => {
     const factory = new SR5TestFactory();
@@ -7,6 +8,53 @@ export const shadowrunSR5SpiritDataPrep = (context: QuenchBatchContext) => {
     const assert: Chai.AssertStatic = context.assert;
 
     after(async () => { await factory.destroy(); });
+
+    describe('Spirit presets', () => {
+        type SpiritType = keyof typeof PRESET_SPIRIT_PROFILES;
+        type Profile = typeof PRESET_SPIRIT_PROFILES[SpiritType];
+        type Expected = Pick<Profile, 'attributes' | 'initiative' | 'skills'> & { without?: string[] };
+
+        // Stat blocks: SR5#303, SG#92-98 and #193, HS#117-136, DTR#50, FA#180, AET#36.
+        const expected: Partial<Record<SpiritType, Expected>> = {
+            air: { skills: ['running'] },
+            blackjack: { initiative: { init_dice: 3 } },
+            bugul: { initiative: { init: -1 } },
+            caretaker: { skills: ['spellcasting'] },
+            energy: { skills: ['flight'] },
+            erinyes: { initiative: { init_dice: 3 } },
+            hopper: {
+                attributes: { intuition: 2 },
+                skills: ['con', 'disguise', 'impersonation'],
+                without: ['blades', 'gymnastics', 'running'],
+            },
+            jarl: { attributes: { agility: -1, reaction: 2, intuition: 2 } },
+            master_shedim: { attributes: { willpower: 1 }, skills: ['gymnastics'] },
+            muse: { attributes: { intuition: 1, charisma: 2 }, initiative: { astral_init: 1 } },
+            nightmare: { initiative: { astral_init: 1 } },
+            nocnitsa: { initiative: { init_dice: 3 } },
+            nymph: { attributes: { body: -1, strength: -1 } },
+            plant: { skills: ['counterspelling'] },
+            preta: { skills: ['con'] },
+            scout: { initiative: { init_dice: 3 } },
+            shade: { initiative: { astral_init: 1 } },
+            stabber: { initiative: { init_dice: 3 } },
+            succubus: { initiative: { astral_init: 1 } },
+            vrygoths: { attributes: { logic: 2 } },
+            vucub_caquix: { attributes: { agility: 5, intuition: 1 } },
+            wraith: { initiative: { astral_init: 1 } },
+        };
+
+        for (const [type, { attributes, initiative, skills = [], without = [] }] of Object.entries(expected) as [SpiritType, Expected][]) {
+            it(`match the stat block of ${type}`, () => {
+                const profile = PRESET_SPIRIT_PROFILES[type];
+
+                assert.deepInclude({ ...profile.attributes }, { ...attributes });
+                assert.deepInclude({ ...profile.initiative }, { ...initiative });
+                assert.includeMembers([...profile.skills ?? []], [...skills]);
+                for (const skill of without) assert.notInclude([...profile.skills ?? []], skill);
+            });
+        }
+    });
 
     describe('SpiritDataPrep', () => {
         it('Spirits are always magical', async () => {

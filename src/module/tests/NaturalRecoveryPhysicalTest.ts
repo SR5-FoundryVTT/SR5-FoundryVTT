@@ -38,7 +38,7 @@ export class NaturalRecoveryPhysicalTest extends SuccessTest {
         if (this.extendedRoll && threshold.get('SR5.PhysicalTrack') !== undefined) return;
 
         const track = this.actor.getPhysicalTrack();
-        const boxes = track?.value || 0;
+        const boxes = (track?.value || 0) + (track?.overflow.value || 0);
 
         threshold.addUniqueBase('SR5.PhysicalTrack', boxes)
     }
@@ -54,8 +54,8 @@ export class NaturalRecoveryPhysicalTest extends SuccessTest {
         if (!this.actor.hasNaturalRecovery) return;
 
         // Don't bother healing without hits.
-        if (this.hits.value === 0) return;
+        if (this.unappliedHits === 0) return;
 
-        await this.actor.healPhysicalDamage(this.hits.value);
+        await this.actor.healPhysicalDamage(this.unappliedHits);
     }
 }

@@ -34,8 +34,6 @@
         "FreshColor": "Highlight with Text Color Only",
         "FreshColorAndIcon": "Highlight with Text Color and Icon",
         "FreshIcon": "Highlight with Icon Only",
-        "HideGMOnlyChatContent": "Hide critical information on GM test",
-        "HideGMOnlyChatContentDescription": "GM test messages will only show all information to players that own the used actor",
         "IgnoreDiagonal": "Ignore Diagonal Movement (1-1-1)",
         "ImportIconFolderDescription": "The folder where the importer can find icon files. Default location: 'systems/shadowrun5e/dist/icons/importer/'",
         "ImportIconFolderName": "Importer Icon Folder",
@@ -116,6 +114,7 @@
             "Resist": "Resisting Actions",
             "ResistBiofeedback": "Resist Biofeedback",
             "ResistDisease": "Resisting Disease",
+            "ResistIndirectSpell": "Resisting Indirect Spell Damage",
             "ResistMatrix": "Resist Matrix",
             "ResistToxin": "Resisting Toxin",
             "Resonance": "Resonance Actions",
@@ -824,6 +823,9 @@
                 "Troll": "Troll"
             }
         },
+        "ChatMessageModes": {
+            "GmOnly": "Hide Critical Info"
+        },
         "ClearMarks": "Clear All Marks",
         "Close": "Close",
         "Collapse": "Collapse",
@@ -1529,6 +1531,7 @@
             }
         },
         "ImportCharacter": "Import Character",
+        "ImportItemsSkipped": "Import skipped these items because of an error: {items}",
         "Incoming": "Incoming",
         "IncomingDamage": "Incoming Damage",
         "IncomingDrain": "Incoming Drain",
@@ -2087,6 +2090,16 @@
             "BeginMigration": "Begin Migration",
             "BeginNotification": "Beginning Shadowrun system migration from version",
             "DoNotCloseNotification": "Please do not close your game or shut down FoundryVTT.",
+            "Duration": "It took {duration}.",
+            "IncompleteCount": "Affected documents: {count}",
+            "IncompleteDetails": "The browser console (F12) lists the errors.",
+            "IncompleteDocuments": "These documents could not be fully updated. Their saved data has not been changed, and the update is tried again the next time this world starts.",
+            "IncompleteEdit": "If one of them is edited before then, it is saved as it is shown now and the update is not tried again for it.",
+            "IncompleteEdited": "{name} could not be fully updated to this system version. It is now saved as it is shown, and the update will not be tried again for it.",
+            "IncompleteSave": "Some updated documents could not be saved. This is tried again the next time this world starts.",
+            "IncompleteTitle": "Migration Incomplete",
+            "Migrated": "Documents have been migrated!",
+            "Progress": "Migrating documents... ({done}/{total})",
             "SuccessConfirm": "Close",
             "SuccessDescription": "Existing compendium packs belonging to this world have been updated in the process of this migration.",
             "SuccessHeader": "Migration Complete",
@@ -2510,6 +2523,7 @@
                     "label": "Ritual Type"
                 }
             },
+            "Lodge": "Lodge Rating",
             "MaterialLink": "Material Link",
             "Minion": "Minion",
             "Spell": "Spell",
@@ -2724,7 +2738,6 @@
             "Flight": "Flight",
             "Forgery": "Forgery",
             "FreeFall": "Free-Fall",
-            "Groups": {},
             "Gunnery": "Gunnery",
             "Gymnastics": "Gymnastics",
             "Hacking": "Hacking",
@@ -2765,7 +2778,6 @@
                 "DifferencesLoggedInConsole": "Open your browser console to view differences",
                 "LogActorDifferences": "Log Actor Differences"
             },
-            "Sets": {},
             "Skill": "Skill",
             "SkillGroup": "Skill Group",
             "Skills": "Skills",
@@ -3235,6 +3247,7 @@
             "RitualSpellcastingTest": "Ritual Spellcasting",
             "SkillTest": "Skill Test",
             "SpellCastingTest": "Spellcasting",
+            "SpellResistTest": "Spell Resistance",
             "SuccessTest": "Success Test",
             "SummonSpiritTest": "Summon Spirit",
             "SuppressionDefenseTest": "Suppression Defense",
@@ -3335,8 +3348,7 @@
                 "OnlyFilteredUsed": "This effect will only apply for tests matching at least one selection",
                 "OnlyForItemTest": "Only affect test of parent item",
                 "OnlyForWireless": "This effect will apply only for items that have wireless enabled",
-                "OpenValueEditor": "Open value editor",
-                "PriorityFieldDisabled": "Custom priority is not supported at this time"
+                "OpenValueEditor": "Open value editor"
             },
             "Item": {
                 "ActionCategories": "Select action categories to use instead of the test's default categories. Using Active Effects you can use categories to modify test values",
@@ -3373,6 +3385,7 @@
             },
             "Ritual": {
                 "Force": "Force of the ritual",
+                "Lodge": "Rating of the magical lodge used for the ritual. Leave empty to skip the check",
                 "ReagentDrams": "Drams of reagents used for altering drain"
             },
             "SituationalModifier": {
@@ -3471,6 +3484,7 @@
             "OnRoad": "On Road",
             "Stats": {
                 "Acceleration": "Acceleration",
+                "Body": "Body",
                 "Handling": "Handling",
                 "OffRoadAcceleration": "Acceleration (Off Road)",
                 "OffRoadHandling": "Handling (Off Road)",
@@ -3609,7 +3623,7 @@
             "AlreadyExistingInventory": "An inventory with this name already exists",
             "AlreadyJoinedNetwork": "{name} already joined this network",
             "BulkImportPerformanceWarning": "If you imported a large number of items, Foundry may run slowly until you refresh your browser. It is recommended to refresh now.",
-            "CantCombineBuyHitsWithEdge": "Buy Hits can't be combined with Second Chance.",
+            "CantCombineBuyHitsWithEdge": "Buy Hits can't be combined with Edge.",
             "CantEditDefaultInventory": "The default inventory can't be renamed",
             "CantExtendTest": "Test type can't be extended.",
             "CantExtendTestFurther": "Test can't be extended either by dice left or threshold reached",
@@ -3618,7 +3632,6 @@
             "CantReloadFullyDueToAmmo": "You didn't have enough ammo to fully reload!",
             "CantReloadPartialDueToAmmo": "You didn't have enough ammo for a complex reload action!",
             "CantReloadWithoutSpareClip": "You're out of spare clips!",
-            "CantSecondChanceAGlitch": "Can't second chance this test. Test result is glitched.",
             "CantSecondChanceWithoutNoneHits": "Can't second chance this test. Only hit-dice left.",
             "CantSpendMulitplePointsOfEdge": "Can't spend multiple points of edge on one test or action",
             "CompilationNotConcluded": "Compilation incomplete. Wait for sprite to oppose compilation to determine fade.",

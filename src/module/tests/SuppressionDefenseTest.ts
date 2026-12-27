@@ -10,6 +10,13 @@ export class SuppressionDefenseTest extends PhysicalDefenseTest<PhysicalDefenseT
         return { attribute: 'reaction', attribute2: 'edge' };
     }
 
+    /**
+     * The weapon configures how to defend against its attacks, not against its suppressive fire.
+     */
+    static override _usesConfiguredDefense(): boolean {
+        return false;
+    }
+
     override get testCategories(): Shadowrun.ActionCategories[] {
         return ['defense_suppression'];
     }

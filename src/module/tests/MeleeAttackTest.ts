@@ -68,11 +68,8 @@ export class MeleeAttackTest extends SuccessTest<MeleeAttackData> {
      * Some Melee Weapons have ammo and can consume it.
      */
     override canConsumeDocumentResources(): boolean {
-        if (this.item === undefined) return true;
-        if (!this.item.usesAmmo()) return true;
-
-        // Consume one ammo per attack.
-        if (!this.item.hasAmmo(1)) {
+        // Consume one ammo per attack. Edge used afterwards doesn't attack again.
+        if (!this.evaluated && this.item?.usesAmmo() && !this.item.hasAmmo(1)) {
             ui.notifications?.error('SR5.MissingRessource.SomeAmmoMelee', {localize: true});
             return false;
         }
@@ -94,6 +91,7 @@ export class MeleeAttackTest extends SuccessTest<MeleeAttackData> {
      * Reduce the melee weapon ammunition for this attack.
      */
     async consumeWeaponAmmo(): Promise<boolean> {  
+        if (this.evaluated) return true;
         if (this.item === undefined) return true;
         if (!this.item.usesAmmo()) return true;
 

@@ -70,11 +70,11 @@ export function getScatterDirectionAngle(direction: ScatterDirection, launchAngl
  */
 export function getScatterOffset(
     result: ScatterRollResult,
-    distancePixels: number,
+    pixelsPerMeter: number,
     launchAngle = -Math.PI / 2,
 ): ScatterOffset {
     const angle = getScatterDirectionAngle(result.direction, launchAngle);
-    const distance = result.distance * distancePixels;
+    const distance = result.distance * pixelsPerMeter;
 
     return {
         x: Math.cos(angle) * distance,

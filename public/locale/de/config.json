@@ -34,8 +34,6 @@
         "FreshColor": "Hervorheben nur mit farbigem Text",
         "FreshColorAndIcon": "Hervorheben mit farbigem Text und Icon",
         "FreshIcon": "Hervorheben nur mit Icon",
-        "HideGMOnlyChatContent": "Verstecke kritische Informationen bei SL-Proben",
-        "HideGMOnlyChatContentDescription": "Nachrichten durch SL-Proben zeigen kritische Informationen nur Spielern mit Besitzer-Rechten für den genutzten Akteur.",
         "IgnoreDiagonal": "Ignoriere diagonale Bewegung (1-1-1)",
         "ImportIconFolderDescription": "Der Ordner, in dem der Importer die Icon-Dateien finden kann. Standard-Ort: 'systems/shadowrun5e/dist/icons/importer/'",
         "ImportIconFolderName": "Importer Icon-Ordner",
@@ -116,6 +114,7 @@
             "Resist": "Widerstehen-Handlungen",
             "ResistBiofeedback": "Biofeedback Widerstand",
             "ResistDisease": "Krankheit widerstehen",
+            "ResistIndirectSpell": "Indirektem Zauberschaden widerstehen",
             "ResistMatrix": "Matrix widerstehen",
             "ResistToxin": "Gift widerstehen",
             "Resonance": "Resonanz-Handlungen",
@@ -824,6 +823,9 @@
                 "Troll": "Troll"
             }
         },
+        "ChatMessageModes": {
+            "GmOnly": "Kritische Infos verbergen"
+        },
         "ClearMarks": "Entferne alle Marken",
         "Close": "Schließen",
         "Collapse": "Einklappen",
@@ -1529,6 +1531,7 @@
             }
         },
         "ImportCharacter": "Charakter importieren",
+        "ImportItemsSkipped": "Der Import hat diese Gegenstände wegen eines Fehlers übersprungen: {items}",
         "Incoming": "Ankommend",
         "IncomingDamage": "Schaden",
         "IncomingDrain": "Entzug",
@@ -2087,6 +2090,16 @@
             "BeginMigration": "Starte Migration",
             "BeginNotification": "Starte Shadowrun-System-Migration von Version",
             "DoNotCloseNotification": "Bitte das Spiel nicht schließen oder FoundryVTT herunterfahren.",
+            "Duration": "Dauer: {duration}.",
+            "IncompleteCount": "Betroffene Dokumente: {count}",
+            "IncompleteDetails": "Die Browserkonsole (F12) listet die Fehler auf.",
+            "IncompleteDocuments": "Diese Dokumente konnten nicht vollständig aktualisiert werden. Ihre gespeicherten Daten wurden nicht verändert, und die Aktualisierung wird beim nächsten Start dieser Welt erneut versucht.",
+            "IncompleteEdit": "Wird eines davon vorher bearbeitet, wird es so gespeichert, wie es jetzt angezeigt wird, und seine Aktualisierung wird nicht erneut versucht.",
+            "IncompleteEdited": "{name} konnte nicht vollständig auf diese Systemversion aktualisiert werden. Es wird jetzt so gespeichert, wie es angezeigt wird, und die Aktualisierung wird nicht erneut versucht.",
+            "IncompleteSave": "Einige aktualisierte Dokumente konnten nicht gespeichert werden. Dies wird beim nächsten Start dieser Welt erneut versucht.",
+            "IncompleteTitle": "Migration unvollständig",
+            "Migrated": "Die Dokumente wurden migriert!",
+            "Progress": "Dokumente werden migriert... ({done}/{total})",
             "SuccessConfirm": "Schließen",
             "SuccessDescription": "Bestehende Kompendiumspakete, die zu dieser Welt gehören, wurden im Zuge dieser Migration aktualisiert.",
             "SuccessHeader": "Migration vollständig",
@@ -2510,6 +2523,7 @@
                     "label": "Art"
                 }
             },
+            "Lodge": "Kraft des Refugiums",
             "MaterialLink": "Materielle Verbindung",
             "Minion": "Diener",
             "Spell": "Zauber",
@@ -2724,7 +2738,6 @@
             "Flight": "Fliegen",
             "Forgery": "Fälschen",
             "FreeFall": "Freifall",
-            "Groups": {},
             "Gunnery": "Geschütze",
             "Gymnastics": "Akrobatik",
             "Hacking": "Hacking",
@@ -2765,7 +2778,6 @@
                 "DifferencesLoggedInConsole": "Öffne deine Browser-Konsole, um die Unterschiede anzuzeigen",
                 "LogActorDifferences": "Akteur-Unterschiede protokollieren"
             },
-            "Sets": {},
             "Skill": "Fertigkeit",
             "SkillGroup": "Fertigkeitsgruppe",
             "Skills": "Fertigkeiten",
@@ -3235,6 +3247,7 @@
             "RitualSpellcastingTest": "Ritualzauber",
             "SkillTest": "Fertigkeitenprobe",
             "SpellCastingTest": "Spruchzauberei",
+            "SpellResistTest": "Zauberwiderstand",
             "SuccessTest": "Erfolgsprobe",
             "SummonSpiritTest": "Geist Herbeirufen",
             "SuppressionDefenseTest": "Sperrfeuer-Verteidigung",
@@ -3335,8 +3348,7 @@
                 "OnlyFilteredUsed": "Dieser Effekt gilt nur für Proben, die mindestens einer Auswahl entsprechen.",
                 "OnlyForItemTest": "Dieser Effekt gilt nur für Proben dieses Items.",
                 "OnlyForWireless": "Dieser Effekt gilt nur für Items, bei denen WiFi aktiviert ist.",
-                "OpenValueEditor": "Werteditor öffnen",
-                "PriorityFieldDisabled": "Eigene Pioritäten werden im Moment nicht unterstützt."
+                "OpenValueEditor": "Werteditor öffnen"
             },
             "Item": {
                 "ActionCategories": "Überschreibe alle Standardkategorien der Probe mit dieser Auswahl. Mit einem Active Effect können dadurch die Werte der Action modifiziert werden.",
@@ -3373,6 +3385,7 @@
             },
             "Ritual": {
                 "Force": "Kraftstufe des Rituals",
+                "Lodge": "Kraftstufe des magischen Refugiums für das Ritual. Leer lassen, um sie nicht zu prüfen",
                 "ReagentDrams": "Dram aus Reagenzien zur Veränderung des Entzugs"
             },
             "SituationalModifier": {
@@ -3471,6 +3484,7 @@
             "OnRoad": "Auf Straße",
             "Stats": {
                 "Acceleration": "Beschleunigung",
+                "Body": "Rumpf",
                 "Handling": "Handling",
                 "OffRoadAcceleration": "Beschleunigung (Gelände)",
                 "OffRoadHandling": "Handling (Gelände)",
@@ -3605,7 +3619,7 @@
             "AlreadyExistingInventory": "Ein Inventar mit diesem Namen existiert bereits",
             "AlreadyJoinedNetwork": "bereits mit dem Netzwerk {name} verbunden",
             "BulkImportPerformanceWarning": "Wenn du eine große Anzahl von Items importiert hast, kann Foundry langsam laufen, bis du deinen Browser aktualisierst. Es wird empfohlen, jetzt zu aktualisieren.",
-            "CantCombineBuyHitsWithEdge": "Erfolge kaufen kann nicht mit zweiter Chance kombiniert werden.",
+            "CantCombineBuyHitsWithEdge": "Erfolge kaufen kann nicht mit Edge kombiniert werden.",
             "CantEditDefaultInventory": "Das Hauptinventar kann nicht umbenannt werden",
             "CantExtendTest": "Probenart kann nicht ausgedehnt werden.",
             "CantExtendTestFurther": "Probe kann nicht weiter ausgedehnt werden. Zu wenige Würfel übrig oder Schwellenwert erreicht",
@@ -3614,7 +3628,6 @@
             "CantReloadFullyDueToAmmo": "Nicht genug Munition um vollständig nachzuladen!",
             "CantReloadPartialDueToAmmo": "Du hast nicht genügend Munition für eine komplexe Nachlade-Handlung",
             "CantReloadWithoutSpareClip": "Dir sind die Ersatzmagazine ausgegangen!",
-            "CantSecondChanceAGlitch": "Kann zweite Chance nicht anwenden. Testergebnis ist ein Patzer.",
             "CantSecondChanceWithoutNoneHits": "Kann zweite Chance nicht anwenden. Keine Würfel ohne Erfolg übrig.",
             "CantSpendMulitplePointsOfEdge": "Es kann nur ein Punkt Edge für eine Probe oder Handlung gleichzeitig ausgegeben werden.",
             "CompilationNotConcluded": "Kompilieren unvollständig. Warte auf Gegenprobe des Sprites, um Schwund zu bestimmen",

@@ -1,10 +1,9 @@
 {{#if @root.isPlayMode}}
     {{#if (canBeWireless this)}}
         {{#if (isBroken this)}}
-            <a data-tooltip="SR5.Broken"
-               data-action="repairBrokenItem">
+            <span data-tooltip="SR5.Broken">
                 <i class="fas fa-link-slash"></i>
-            </a>
+            </span>
         {{else}}
             <a data-tooltip="SR5.Tooltips.Actor.MatrixRunningSilentToggle"
                 data-action="toggleItemWireless">
