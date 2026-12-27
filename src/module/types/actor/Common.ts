@@ -46,9 +46,10 @@ export const CharacterLimits = () => ({
 });
 
 export const CreateModifiers = <T extends readonly string[]>(...keys: T) => {
-    const field = () => new NumberField({ required: true, nullable: false, integer: true, initial: 0 });
+    // Essence is lost in fractions, every other modifier counts whole dice or boxes.
+    const field = (integer: boolean) => new NumberField({ required: true, nullable: false, integer, initial: 0 });
     return Object.fromEntries(
-        keys.map(modifier => [modifier, field()])
+        keys.map(modifier => [modifier, field(modifier !== 'essence')])
     ) as Record<T[number], ReturnType<typeof field>>;
 };
 

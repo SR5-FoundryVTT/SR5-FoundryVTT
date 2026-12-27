@@ -17,10 +17,11 @@ export class Version0_31_5 extends VersionMigration {
         const force = _actor.system.attributes?.force;
 
         if (_actor.type === 'spirit' && force) {
-            force.base = _actor.system.force || 0;
+            if ('force' in _actor.system) {
+                force.base = _actor.system.force || 0;
+                delete _actor.system.force;
+            }
             force.hidden = false;
-
-            delete _actor.system.force;
         }
     }
 

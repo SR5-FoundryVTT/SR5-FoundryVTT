@@ -23,12 +23,15 @@ import { shadowrunTesting } from './sr5.Testing.spec';
 import { shadowrunInventoryFlow } from './sr5.Inventory.spec';
 import { weaponParserBaseTesting } from './sr5.WeaponParser.spec';
 import { spiritParserTesting } from './sr5.SpiritParser.spec';
+import { itemImportTesting } from './sr5.ItemImport.spec';
 import { characterImporterTesting } from './actorImport/sr5.CharacterImporter.spec';
 import { spiritImporterTesting } from './actorImport/sr5.SpiritImporter.spec';
 import { spriteImporterTesting } from './actorImport/sr5.SpriteImporter.spec';
 import { shadowrunSR5ItemDataPrep } from './sr5.ItemDataPrep.spec';
 import { shadowrunMatrixTesting } from './sr5.MatrixTesting.spec';
 import { shadowrunDriver } from './sr5.Driver.spec';
+import { shadowrunCombat } from './sr5.Combat.spec';
+import { shadowrunTeamwork } from './sr5.Teamwork.spec';
 import { shadowrunNPC } from './sr5.NPC.spec';
 import { itemSkillTesting } from './ItemSkill.spec';
 import { shadowrunOpposedCompileSpriteTesting } from './sr5.OpposedCompileSprite.spec';
@@ -101,6 +104,12 @@ export const quenchRegister = (quench: Quench) => {
     registerBatch(quench, 'shadowrun5e.spriteImporter', spriteImporterTesting, {
         displayName: 'SHADOWRUN5e: Chummer Sprite Importer',
     });
+    registerBatch(quench, 'shadowrun5e.combat.turns', shadowrunCombat, {
+        displayName: 'SHADOWRUN5e: Combat Turns Test',
+    });
+    registerBatch(quench, 'shadowrun5e.flows.teamwork', shadowrunTeamwork, {
+        displayName: 'SHADOWRUN5e: Teamwork Test',
+    });
     registerBatch(quench, 'shadowrun5e.entities.items', shadowrunSR5Item, { displayName: 'SHADOWRUN5e: SR5Item Test' });
     registerBatch(quench, 'shadowrun5e.entities.effects', shadowrunSR5ActiveEffect, {
         displayName: 'SHADOWRUN5e: SR5ActiveEffect Test',
@@ -171,6 +180,9 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.parser.gear', importedGearTesting, {
         displayName: 'SHADOWRUN5e: Imported Gear Test',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.item_import', itemImportTesting, {
+        displayName: 'SHADOWRUN5e: Data Importer Items',
     });
     registerBatch(quench, 'shadowrun5e.flow.damage', shadowrunDamage, {
         displayName: 'SHADOWRUN5e: Damage Application',

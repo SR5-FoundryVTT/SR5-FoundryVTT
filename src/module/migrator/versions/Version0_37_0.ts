@@ -47,6 +47,8 @@ export class Version0_37_0 extends VersionMigration {
     override migrateActiveEffect(effect: any): void {
         const system = effect.system;
         if (!system || typeof system !== 'object') return;
+        // An effect with targets is already converted, and its legacy fields are gone.
+        if (Array.isArray(system.targets)) return;
 
         // Build conditions cleanly, dropping empty ones
         const conditions = flatDimensions.flatMap(({ valueKey, modeKey, type }) => {
