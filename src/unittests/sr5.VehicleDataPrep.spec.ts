@@ -1,4 +1,7 @@
 import { SR5TestFactory } from './utils';
+import { SR5 } from '@/module/config';
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 
 export const shadowrunSR5VehicleDataPrep = (context: QuenchBatchContext) => {
@@ -124,6 +127,95 @@ export const shadowrunSR5VehicleDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(vehicle.system.initiative.meatspace.dice.value, 2);
             assert.strictEqual(vehicle.system.initiative.matrix.constant.value, 7);
             assert.strictEqual(vehicle.system.initiative.matrix.dice.value, 2);
+        });
+    });
+
+    describe('Vehicle matrix attributes', () => {
+        async function createDrone(pilot: number, changes: { key: string; value: string }[] = []) {
+            const drone = await factory.createActor({
+                type: 'vehicle',
+                system: { isDrone: true, vehicle_stats: { pilot: { base: pilot }, handling: { base: 4 } } },
+            });
+            if (changes.length) await addEffect(drone, changes);
+            return drone;
+        }
+
+        async function addEffect(actor: Actor.Stored, changes: { key: string; value: string }[]) {
+            await actor.createEmbeddedDocuments('ActiveEffect', [{
+                name: 'Test Effect',
+                system: { changes: changes.map(change => ({ ...change, type: 'add' })) },
+            }]);
+        }
+
+        async function resistPool(drone: SR5Actor) {
+            const test = await TestCreator.fromPackAction(
+                SR5.packNames.MatrixActionsPack, 'matrix_damage_resist', drone, { showDialog: false, showMessage: false }
+            );
+            test!.prepareBaseValues();
+            test!.calculateBaseValues();
+            return test!.pool.value;
+        }
+
+        it('uses Pilot for Firewall and Data Processing as attribute and limit', async () => {
+            const drone = await createDrone(4);
+
+            for (const name of ['firewall', 'data_processing'] as const) {
+                assert.strictEqual(drone.system.matrix[name].value, 4, `matrix ${name}`);
+                assert.strictEqual(drone.getAttribute(name).value, 4, `attribute ${name}`);
+                assert.strictEqual(drone.getLimit(name)?.value, 4, `limit ${name}`);
+            }
+
+            await drone.update({ system: { vehicle_stats: { pilot: { base: 2 } } } });
+            assert.strictEqual(drone.getAttribute('firewall').value, 2);
+            assert.strictEqual(drone.getLimit('firewall')?.value, 2);
+        });
+
+        it('adds Data Processing to the matrix initiative', async () => {
+            const drone = await createDrone(4);
+            // Intuition (Pilot) + Data Processing (Pilot)
+            assert.strictEqual(drone.system.initiative.matrix.constant.value, 8);
+        });
+
+        it('has a Rating attribute equal to its device rating', async () => {
+            const drone = await createDrone(4);
+            assert.strictEqual(drone.getAttribute('rating')?.value, 4);
+        });
+
+        it('resists matrix damage with Device Rating + Firewall', async () => {
+            // SR5 p. 228 and 269
+            assert.strictEqual(await resistPool(await createDrone(4)), 8);
+            assert.strictEqual(await resistPool(await createDrone(1)), 2);
+            assert.strictEqual(await resistPool(await createDrone(4, [{ key: 'system.matrix.firewall', value: '2' }])), 10);
+        });
+
+        it('resists matrix damage the same way on an unlinked token', async () => {
+            const drone = await createDrone(4);
+            const scene = await factory.createScene({});
+            const tokenData = (await drone.getTokenDocument({ actorLink: false, x: 0, y: 0 })).toObject();
+            const [token] = await scene.createEmbeddedDocuments('Token', [tokenData]);
+
+            assert.strictEqual(await resistPool(token.actor as SR5Actor), 8);
+        });
+
+        it('applies effects on the Firewall attribute or limit', async () => {
+            const drone = await createDrone(4, [
+                { key: 'system.attributes.firewall', value: '2' },
+                { key: 'system.limits.firewall', value: '1' },
+            ]);
+
+            assert.strictEqual(drone.system.matrix.firewall.value, 4);
+            assert.strictEqual(drone.system.attributes.firewall.value, 6);
+            assert.strictEqual(drone.system.limits.firewall.value, 5);
+        });
+
+        it('applies effects on the Handling limit', async () => {
+            const drone = await createDrone(4, [
+                { key: 'system.vehicle_stats.handling', value: '1' },
+                { key: 'system.limits.handling', value: '2' },
+            ]);
+
+            assert.strictEqual(drone.system.vehicle_stats.handling.value, 5);
+            assert.strictEqual(drone.system.limits.handling.value, 7);
         });
     });
 };

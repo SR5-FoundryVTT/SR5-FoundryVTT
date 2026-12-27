@@ -1,14 +1,14 @@
 import { SR5 } from "@/module/config";
 import { Movement } from "../template/Movement";
 import { MatrixData } from "../template/Matrix";
-import { VehicleLimits } from "../template/Limits";
+import { MatrixLimits, VehicleLimits } from "../template/Limits";
 import { ActorArmorData } from "../template/Armor";
 import { Initiative } from "../template/Initiative";
 import { AvailabilityField } from "../template/Technology";
 import { Tracks } from "../template/ConditionMonitors";
 import { VisibilityChecks } from "../template/Visibility";
 import { ModifiableField } from "../fields/ModifiableField";
-import { Attributes, AttributeField } from "../template/Attributes";
+import { Attributes, AttributeField, MatrixActorAttributes } from "../template/Attributes";
 import { CommonData, PhysicalCombatValues, CreateModifiers, ActorBase } from "./Common";
 const { SchemaField, NumberField, BooleanField, StringField } = foundry.data.fields;
 
@@ -56,9 +56,15 @@ const VehicleData = () => ({
     isOffRoad: new BooleanField(),
 
     // === Core Stats & Attributes ===
-    attributes: new SchemaField(Attributes()),
+    attributes: new SchemaField({
+        ...Attributes(),
+        ...MatrixActorAttributes(),
+    }),
     values: new SchemaField(PhysicalCombatValues()),
-    limits: new SchemaField(VehicleLimits()),
+    limits: new SchemaField({
+        ...VehicleLimits(),
+        ...MatrixLimits(),
+    }),
     vehicle_stats: new SchemaField(VehicleStats()),
     modPoints: new NumberField({ required: true, nullable: false, integer: true, initial: 0, min: 0 }),
     modificationCategories: new SchemaField({
