@@ -442,15 +442,13 @@ export class SR5Combat extends Combat<"base"> {
             const combatant = this.combatants.get(id) as SR5Combatant | undefined;
             if (!combatant || !combatant.isOwner || combatant.system.pad) continue;
 
-            const roll = combatant.getInitiativeRoll(formula ?? undefined);
+            const actor = combatant.actor;
+            const blitz = actor?.system.initiative.blitz || hasBlitz;
+            const roll = combatant.getInitiativeRoll(formula ?? undefined, { hasBlitz: blitz });
             await roll.evaluate();
 
             const initiative = roll.total ?? 0;
-            const actor = combatant.actor;
-            const blitz = actor?.system.initiative.blitz ?? hasBlitz;
-            const lastInitiative = actor
-                ? foundry.utils.deepClone((actor.getRollData({ copySystem: true }) as typeof actor.system).initiative.current)
-                : undefined;
+            const lastInitiative = combatant.getCurrentInitiative({ hasBlitz: blitz });
 
             updates.push({ _id: id, initiative, system: { initiative: { blitz, last: lastInitiative } } });
 
@@ -474,7 +472,7 @@ export class SR5Combat extends Combat<"base"> {
                 await actor.update({
                     system: {
                         initiative: { blitz: false },
-                        attributes: { edge: { uses: Math.min(edge.uses + 1, edge.value) } }
+                        attributes: { edge: { uses: Math.max(edge.uses - 1, 0) } }
                     }
                 });
             }

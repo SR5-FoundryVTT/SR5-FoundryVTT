@@ -1,4 +1,5 @@
 import { Migrators } from './Migrators.spec';
+import { shadowrunCombat } from './sr5.Combat.spec';
 import { shadowrunDamage } from './sr5.Damage.spec';
 import { shadowrunTestValueResolution } from './sr5.TestValueResolution.spec';
 import { shadowrunMarks } from './sr5.Marks.spec';
@@ -35,7 +36,7 @@ import { spriteImporterTesting } from './actorImport/sr5.SpriteImporter.spec';
 import { shadowrunSR5ItemDataPrep } from './sr5.ItemDataPrep.spec';
 import { shadowrunMatrixTesting } from './sr5.MatrixTesting.spec';
 import { shadowrunDriver } from './sr5.Driver.spec';
-import { shadowrunCombat } from './sr5.Combat.spec';
+import { shadowrunInitiative } from './sr5.Initiative.spec';
 import { shadowrunTeamwork } from './sr5.Teamwork.spec';
 import { shadowrunNPC } from './sr5.NPC.spec';
 import { itemSkillTesting } from './ItemSkill.spec';
@@ -228,6 +229,7 @@ export const quenchRegister = (quench: Quench) => {
     registerBatch(quench, 'shadowrun5e.parser.rigger', shadowrunRiggerImport, {
         displayName: 'SHADOWRUN5e: Rigger Import',
     });
+    registerBatch(quench, 'shadowrun5e.flow.initiative', shadowrunInitiative, { displayName: 'SHADOWRUN5e: Initiative' });
     registerBatch(quench, 'shadowrun5e.flow.damage', shadowrunDamage, {
         displayName: 'SHADOWRUN5e: Damage Application',
     });
