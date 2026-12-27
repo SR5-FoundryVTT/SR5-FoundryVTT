@@ -80,7 +80,8 @@ export const shadowrunDriver = (context: QuenchBatchContext) => {
             const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_pilot_vehicle', vehicle, testOptions);
             assert.notEqual(test, undefined);
             await test!.execute();
-            assert.equal(test!.pool.value, 10);
+            // The driver's Reaction + Pilot Ground Craft.
+            assert.equal(test!.pool.value, 8);
         });
 
         it('Drive a Vehicle Manually', async () => {
