@@ -214,6 +214,16 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assert.strictEqual((await footer(true)).trim(), '');
         });
 
+        it('count the devices of a network without a limit', async () => {
+            const grid = await factory.createItem({ type: 'grid' });
+            const commlink = await factory.createItem({ type: 'device', system: { technology: { rating: 2 } } });
+            const counter = async (item: SR5Item) =>
+                ((await (item.sheet as SR5ItemSheet)._prepareContext({ isFirstRender: true } as never)) as unknown as { pan_counter: string }).pan_counter;
+
+            assert.strictEqual(await counter(grid), '(0)');
+            assert.strictEqual(await counter(commlink), '(0/6)');
+        });
+
         it('remove all networks of a SIN', async () => {
             const grid = await factory.createItem({ type: 'grid', name: '#QUENCH Grid' });
             const sin = await factory.createItem({ type: 'sin', system: { networks: [grid.uuid] } });
