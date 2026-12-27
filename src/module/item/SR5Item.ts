@@ -1523,10 +1523,12 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
     }
 
     /**
-     * Assume all items with that are technology (therefore have a rating) are active matrix devices.
+     * Assume all items that are technology (therefore have a rating) are active matrix devices.
+     *
+     * Programs and SINs are only data on a device, which can't be slaved. See SR5#233 'PANs and WANs'
      */
     get canBeSlave(): boolean {
-        return this.isMatrixDevice;
+        return this.isMatrixDevice && !this.isType('program', 'sin');
     }
 
     /**
@@ -1568,7 +1570,7 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
      */
     async disconnectFromNetwork() {
         if (this.canBeMaster) await MatrixNetworkFlow.removeAllSlaves(this);
-        if (this.canBeSlave) await MatrixNetworkFlow.removeSlaveFromMaster(this);
+        await MatrixNetworkFlow.removeSlaveFromMaster(this);
     }
 
     /**

@@ -1,6 +1,8 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import type { SR5Item } from '@/module/item/SR5Item';
+import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
+import { NetworkStorage } from '@/module/storage/NetworkStorage';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { TestCreator } from '@/module/tests/TestCreator';
 import { collectWarnings, RiggerTestFactory, rollDialogs, testOptions } from './RiggerTestFactory';
@@ -253,6 +255,52 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
                 const armor = element.querySelector<HTMLElement>('[data-modifier-tooltip-path="armor.rating"]')!;
                 assert.isUndefined(armor.dataset.action);
             });
+        });
+    });
+
+    describe('A PAN', () => {
+        it('takes devices, but no programs or SINs', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger);
+            const weapon = await factory.createWeapon(rigger);
+            const program = await factory.createAutosoft(rigger, 'clearsight');
+            const sin = await factory.createItem({ type: 'sin', name: 'SIN' }, { parent: rigger } as Item.ConstructionContext);
+
+            assert.isTrue(weapon.canBeSlave);
+            for (const item of [program, sin as SR5Item]) {
+                assert.isFalse(item.canBeSlave);
+                assert.isTrue(item.isMatrixDevice);
+                await rcc.addSlave(item);
+            }
+            assert.isEmpty(rcc.slaves);
+        });
+
+        it('lets go of a program that is still in it', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger);
+            const program = await factory.createAutosoft(rigger, 'clearsight');
+            await NetworkStorage.addSlave(rcc, program);
+
+            await program.disconnectFromNetwork();
+
+            assert.isEmpty(rcc.slaves);
+        });
+
+        it('updates the sheet of the master when a device leaves it', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger);
+            const weapon = await factory.createWeapon(rigger);
+            await rcc.addSlave(weapon);
+            const updated: (string | null)[] = [];
+            const hook = Hooks.on('updateItem', (item: Item.Implementation) => { updated.push(item.id); });
+
+            try {
+                await MatrixNetworkFlow.removeSlaveFromMaster(weapon);
+            } finally {
+                Hooks.off('updateItem', hook);
+            }
+
+            assert.includeMembers(updated, [rcc.id, weapon.id]);
         });
     });
 

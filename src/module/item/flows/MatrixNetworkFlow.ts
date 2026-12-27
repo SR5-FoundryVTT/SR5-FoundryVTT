@@ -129,16 +129,13 @@ export class MatrixNetworkFlow {
     static async removeSlaveFromMaster(slave: SR5Actor | SR5Item | undefined) {
         console.debug(`Shadowrun 5e | Removing device ${slave?.name} from its master`);
 
-        if (!slave) return;
-        if (!slave.canBeSlave) return;
+        if (!slave || !MatrixNetworkFlow.isSlave(slave)) return;
+
+        // Retrieve the master to update its sheet, as it can't be found after removing the slave.
+        const master = MatrixNetworkFlow.getMaster(slave);
 
         // We remove slave from network, even if master shouldn't exist anymore.
         await NetworkStorage.removeFromNetworks(slave);
-
-        // Retrieve master to update it's sheet.
-        const master = MatrixNetworkFlow.getMaster(slave);
-        if (!master)
-            return console.error(`Shadowrun 5e | Could not find master for device ${slave.name}`);
 
         await MatrixNetworkFlow._triggerUpdateForNetworkConnectionChange(master, slave);
     }

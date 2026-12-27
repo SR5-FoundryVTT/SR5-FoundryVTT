@@ -431,7 +431,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             data['pan_counter'] = `(${data.slaves.length}/${MatrixRules.maxPANSlaves(this.item.getRating())})`;
         }
 
-        if (this.item.canBeSlave) {
+        if (this.item.canBeMatrixIcon) {
             data['master'] = this.item.master;
         }
 
@@ -1315,7 +1315,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             return this.item.addNewNetwork(item);
         }
         // dropped Network on any other type should result in connecting to that network
-        if (this.item.isNetwork() && item.canBeSlave) {
+        if (this.item.isNetwork() && item.canBeMatrixIcon) {
             return this.item.addSlave(item);
         }
         if (this.item.canBeMaster && item.canBeSlave) {
