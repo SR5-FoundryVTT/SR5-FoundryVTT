@@ -297,7 +297,9 @@ export class BulkImporter extends BaseClass {
                                 const text = translateNode.textContent?.trim();
                                 if (key && text) {
                                     const altPageNode = parent.getElementsByTagName("altpage")[0];
-                                    const translationData = { name: text, page: altPageNode?.textContent?.trim()};
+                                    // Some entries have an empty <altpage>; leave the page unset so the English one is used.
+                                    const page = altPageNode?.textContent?.trim() || undefined;
+                                    const translationData = { name: text, page };
 
                                     ImportHelper.translationMap.files[fileName].names[key] = translationData;
 
