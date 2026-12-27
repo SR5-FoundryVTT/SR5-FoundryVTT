@@ -93,5 +93,13 @@ export const shadowrunMatrix = (context: QuenchBatchContext) => {
             assert.isFalse(MatrixRules.validPANSlaveCount(1, 4));
             assert.isFalse(MatrixRules.validPANSlaveCount(2, 7));
         });
+
+        it('resist biofeedback with willpower and firewall', () => {
+            assert.deepEqual(MatrixRules.biofeedbackResistAction(), { attribute: 'willpower', attribute2: 'firewall' });
+        });
+
+        it('resist biofeedback with willpower only when the device is destroyed', () => {
+            assert.deepEqual(MatrixRules.biofeedbackResistAction(true), { attribute: 'willpower', attribute2: '' });
+        });
     })
 };

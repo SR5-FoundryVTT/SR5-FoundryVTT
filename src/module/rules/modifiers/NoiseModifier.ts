@@ -1,12 +1,25 @@
-import { SituationModifier } from './SituationModifier';
+import { SituationModifier, SituationalModifierApplyOptions } from './SituationModifier';
 import NoiseModifiersSourceData = Shadowrun.NoiseModifiersSourceData;
 import NoiseModifiersData = Shadowrun.NoiseModifiersData;
 
 /**
- * Rules application of situation modifieres for matrix.
+ * Rules application of situation modifiers for matrix.
  */
 export class NoiseModifier extends SituationModifier {
     declare source: NoiseModifiersSourceData
     declare applied: NoiseModifiersData
     override type: Shadowrun.SituationModifierType = 'noise'
+    reduction = 0;
+
+    addNoiseReduction(amount: number) {
+        if (amount > 0) this.reduction += amount;
+    }
+
+    override apply(options: SituationalModifierApplyOptions = {}) {
+        this.reduction = 0;
+        super.apply(options);
+        if (this.applied && this.applied.total < 0 && this.reduction > 0) {
+            this.applied.total = Math.min(0, this.applied.total + this.reduction);
+        }
+    }
 }

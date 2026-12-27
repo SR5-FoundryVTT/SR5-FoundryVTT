@@ -3,6 +3,7 @@ import { Mod } from '../../schema/VehiclesSchema';
 import { CompendiumKey } from '../../importer/Constants';
 import { ImportHelper as IH } from '../../helper/ImportHelper';
 import { ChummerFormulaParser } from '../../helper/ChummerFormula';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 
 export class VehicleModParser extends Parser<'modification'> {
     protected readonly parseType = 'modification';
@@ -20,6 +21,12 @@ export class VehicleModParser extends Parser<'modification'> {
         const slots = Number(jsonData.slots._TEXT);
         if (Number.isFinite(slots))
             system.slots = slots;
+
+        if (RiggingRules.isRiggerInterfaceImport({
+            sourceId: jsonData.id?._TEXT,
+            englishName: jsonData.name?._TEXT,
+        }))
+            system.mod_vehicle.is_rigger_interface = true;
 
         return system;
     }
