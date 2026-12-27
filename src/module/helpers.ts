@@ -827,7 +827,7 @@ export class Helpers {
     static sanitizeDataKey(key: string, replace = ''): string {
         const spicyCharacters = ['.', '-='];
         for (const character of spicyCharacters)
-            key = key.replace(character, replace);
+            key = key.replaceAll(character, replace);
         return key;
     }
 

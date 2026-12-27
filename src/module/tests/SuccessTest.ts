@@ -1016,10 +1016,16 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
             .filter(change => !ModifiableValue.isBaseChange(change))
             .reduce((total, change) => total + change.value, 0);
 
-        if (modifierHits === 0) return `${this.hits.value}`;
+        let rolled = this.hits.value - modifierHits;
+        let added = modifierHits;
 
-        const baseHits = this.hits.value - modifierHits;
-        return `${baseHits} + ${modifierHits}`;
+        // The limit or the floor of 0 changed the total: rolled hits count up to it, modifiers only fill what's left.
+        if (this.hits.base + modifierHits !== this.hits.value) {
+            rolled = Math.min(this.hits.base, this.hits.value);
+            added = this.hits.value - rolled;
+        }
+
+        return added === 0 ? `${this.hits.value}` : `${rolled} + ${added}`;
     }
 
     // Hide dice pool and roll results as they are not relevant to the success of the test

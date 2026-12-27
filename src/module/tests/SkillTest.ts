@@ -82,14 +82,17 @@ export class SkillTest extends SuccessTest<SkillTestData> {
         const usedAttribute = this.actor.getAttribute(selectedAttribute);
         const lastUsedAttribute = this.actor.getAttribute(this.lastUsedAttribute);
 
-        if (!usedAttribute || !lastUsedAttribute || usedAttribute.label === lastUsedAttribute.label) return;
+        // The blank option has no attribute, on either side of a change.
+        if (usedAttribute?.label === lastUsedAttribute?.label) return;
 
         const pool = new ModifiableValue(this.pool);
 
         // Replace previous attribute with new one, without changing other modifiers
-        pool.remove(lastUsedAttribute.label);
-        pool.addBase(usedAttribute.label, usedAttribute.value);
-        TestCreator.addCodeTermTrace(this.data, usedAttribute);
+        if (lastUsedAttribute) pool.remove(lastUsedAttribute.label);
+        if (usedAttribute) {
+            pool.addBase(usedAttribute.label, usedAttribute.value);
+            TestCreator.addCodeTermTrace(this.data, usedAttribute);
+        }
 
         this.lastUsedAttribute = selectedAttribute;
         this.data.action.attribute = selectedAttribute;
@@ -107,14 +110,16 @@ export class SkillTest extends SuccessTest<SkillTestData> {
         const usedLimit = this.actor.getLimit(selectedLimit);
         const lastUsedLimit = this.actor.getLimit(this.lastUsedLimit);
 
-        if (!usedLimit || !lastUsedLimit || usedLimit.label === lastUsedLimit.label) return;
+        if (usedLimit?.label === lastUsedLimit?.label) return;
 
         const limit = new ModifiableValue(this.limit);
 
         // Replace previous limit with new one, without changing other modifiers.
-        limit.remove(lastUsedLimit.label);
-        limit.addBase(usedLimit.label, usedLimit.value);
-        TestCreator.addCodeTermTrace(this.data, usedLimit);
+        if (lastUsedLimit) limit.remove(lastUsedLimit.label);
+        if (usedLimit) {
+            limit.addBase(usedLimit.label, usedLimit.value);
+            TestCreator.addCodeTermTrace(this.data, usedLimit);
+        }
 
         this.lastUsedLimit = selectedLimit;
         this.data.action.limit.attribute = selectedLimit;
