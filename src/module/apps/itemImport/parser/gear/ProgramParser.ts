@@ -11,6 +11,13 @@ export class ProgramParser extends Parser<'program'> {
         super(); this.categories = categories;
     }
 
+    private static readonly agentId = '2d8396ff-a4a9-4382-ab69-70d198856e7f';
+
+    /** Chummer's Agent is software, but a program of the agent type. */
+    static isAgent(jsonData: Gear): boolean {
+        return jsonData.id?._TEXT === ProgramParser.agentId;
+    }
+
     protected override getSystem(jsonData: Gear) {
         const programCategories = {
             'Hacking Programs': 'hacking_program',
@@ -19,7 +26,7 @@ export class ProgramParser extends Parser<'program'> {
 
         const system = this.getBaseSystem();
 
-        system.type = programCategories[jsonData.category._TEXT];
+        system.type = ProgramParser.isAgent(jsonData) ? 'agent' : programCategories[jsonData.category._TEXT];
 
         return system;
     }

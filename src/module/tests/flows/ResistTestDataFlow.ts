@@ -53,7 +53,8 @@ export const ResistTestDataFlow = {
      */
     _prepareData<D extends ResistTestData>(data: D): D {
         // Is this test part of a followup test chain? defense => resist
-        if (data.following) {
+        // A restored test keeps its own value, as the user can have changed it.
+        if (data.following && !data.evaluated) {
             data.incomingDamage = foundry.utils.deepClone(data.following?.modifiedDamage) || DataDefaults.createData('damage');
             data.modifiedDamage = foundry.utils.deepClone(data.incomingDamage);
             // This test is part of either a standalone resist or created with its own data (i.e. edge reroll).
@@ -142,7 +143,7 @@ export const ResistTestDataFlow = {
 
         for (const document of documents) {
             const data = await testCls._getResistActionTestData(againstData, document, messageId);
-            if (!data) return;
+            if (!data) continue;
 
             const test = new testCls(data, { source: document }, options);
 

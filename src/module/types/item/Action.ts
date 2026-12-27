@@ -216,5 +216,3 @@ export class Action extends ItemBase<ReturnType<typeof ActionData>> {
         return ActionData();
     }
 }
-
-console.log("ActionData", ActionData(), new Action());

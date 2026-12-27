@@ -35,6 +35,8 @@ export class DeviceParser extends Parser<'device'> {
                 system.atts.att4.value = Number(jsonData.firewall?._TEXT) || 0;
             }
         } else {
+            system.atts.att1.value = Number(jsonData.attack?._TEXT) || 0;
+            system.atts.att2.value = Number(jsonData.sleaze?._TEXT) || 0;
             system.atts.att3.value = Number(jsonData.dataprocessing?._TEXT) || 0;;
             system.atts.att4.value = Number(jsonData.firewall?._TEXT) || 0;
         }

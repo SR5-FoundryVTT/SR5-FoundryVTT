@@ -45,7 +45,7 @@ export class SpellParserBase extends Parser<'spell'> {
             system.drain = parseInt(drain.substring(1, drain.length));
 
         const range = jsonData.range._TEXT;
-        if (range === 'T')
+        if (range === 'T' || range === 'T (A)')
             system.range = 'touch';
         else if (range === 'LOS')
             system.range = 'los';

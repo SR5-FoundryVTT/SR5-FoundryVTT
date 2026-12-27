@@ -25,8 +25,8 @@ export const MatrixAttackFlow = {
         const actor = against.actor;
         if (!actor) return;
 
-        // if we succeeded in defending against an ATTACK test, we need to send back "bad data" in the form of 1 matrix damage
-        if (test.success && MatrixRules.isAttackAction(
+        // Each net hit of a successful defense against an ATTACK test sends back "bad data" as matrix damage, a tie none.
+        if (test.success && test.netHits.value > 0 && MatrixRules.isAttackAction(
             against.data.action.attribute as Shadowrun.ActorAttribute,
             against.data.action.attribute2 as Shadowrun.ActorAttribute,
             against.data.action.limit.attribute as Shadowrun.ActorAttribute

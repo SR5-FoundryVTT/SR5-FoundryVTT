@@ -1,5 +1,7 @@
 import { SR5Item } from "../../item/SR5Item";
 import { SR5Actor } from "../SR5Actor";
+import { FLAGS } from "../../constants";
+import { SocketMessage } from "../../sockets";
 
 /**
  * Handle IC actor behavior and data.
@@ -56,27 +58,18 @@ export const MatrixICFlow = {
      * 
      * TODO: This can be reworked using SR5Actor.getRollData() to retrieve host attributes.
      * 
+     * This is called for all users. Only the user who updated the host updates its IC.
+     *
      * @param host The host updated.
+     * @param userId The user who updated the host.
      */
-    async handleUpdateItemHost(host: SR5Item) {
-        if (!canvas.ready || !game.actors) return;
-
+    async handleUpdateItemHost(host: SR5Item, userId: string) {
         if (!host.isType('host')) return;
-        // Collect actors from sidebar and active scene to update / rerender
-        const connectedIC = [
-            // All sidebar actors should also include tokens with linked actors.
-            ...(game.actors as unknown as SR5Actor[]).filter(actor => actor.isType('ic') && actor.hasHost()) as SR5Actor<'ic'>[],
-            // All token actors that aren't linked.
-            ...canvas.scene!.tokens.filter(token => {
-                    const actor = token.actor;
-                    return !token.actorLink && !!actor && actor.isType('ic') && actor.hasHost();
-                }).map(t => t.actor)
-        ];
 
-        // Update host data on the ic actor.
-        for (const ic of connectedIC) {
-            if (!ic) continue;
-            await MatrixICFlow.updateFromHost(host, ic);
+        for (const ic of host.getIC() as SR5Actor[]) {
+            if (userId === game.user?.id) await MatrixICFlow.updateFromHost(host, ic);
+            // Some host data isn't stored on the IC actor (marks) and won't cause an automatic render.
+            await ic.sheet?.render();
         }
     },
 
@@ -94,12 +87,16 @@ export const MatrixICFlow = {
         if (!hostData) return;
 
         const updateData = {
-            rating: hostData.system.rating,
-            atts: foundry.utils.duplicate(hostData.system.atts)
+            system: {
+                host: {
+                    rating: hostData.system.rating,
+                    atts: foundry.utils.duplicate(hostData.system.atts)
+                }
+            }
         }
 
-        // Some host data isn't stored on the IC actor (marks) and won't cause an automatic render.
-        await ic.update({ system: { host: updateData } }, { render: false });
-        await ic.sheet?.render();
+        // Players can own a host without owning its IC.
+        if (ic.isOwner) await ic.update(updateData);
+        else SocketMessage.emitForGM(FLAGS.UpdateDocumentsAsGM, [{ uuid: ic.uuid, updateData }]);
     },
 }

@@ -28,6 +28,13 @@ export class RiggingRules {
     ] as const;
 
     /**
+     * Dice pool bonus of hot-sim on Vehicle actions while jumped in. See SR5#266 'VR and Rigging'
+     */
+    static hotSimModifier(): number {
+        return 1;
+    }
+
+    /**
      * Determine if the provided testData should be considered a matrix action when a Rigger is jumped in
      * Defined in SR5 pg #266 "VR AND RIGGING"
      * @param testData

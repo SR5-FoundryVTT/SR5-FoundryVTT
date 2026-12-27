@@ -62,7 +62,9 @@ export class ActionFlow {
                 ModifiableValue.addUnique(value, 'SR5.BaseValue', value.base * -1);
                 // Add division result as modifier on zero.
                 const denominator = attribute.value === 0 ? 1 : attribute.value;
-                ModifiableValue.addUnique(value, 'SR5.Value', Math.floor(value.base / denominator));
+                // Rounds up, away from zero so that AP isn't weakened (SR5 p. 48).
+                const quotient = value.base / denominator;
+                ModifiableValue.addUnique(value, 'SR5.Value', Math.sign(quotient) * Math.ceil(Math.abs(quotient)));
                 break;
             }
         }

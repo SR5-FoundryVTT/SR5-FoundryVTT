@@ -50,7 +50,7 @@ export class ActionParser extends Parser<'action'> {
         }
 
         // 1. Set basic action properties
-        action.type = jsonData.type._TEXT.toLowerCase() as ActionRollType['type'];
+        action.type = this.getActionType(jsonData);
         // Chummer only marks an action extended, without an interval. One minute is the
         // default the system applied to every extended action before intervals existed.
         action.extended = jsonData.type._TEXT === "Extended"
@@ -82,6 +82,17 @@ export class ActionParser extends Parser<'action'> {
         // 4. Store the parsed action for potential reuse by other actions
         this.storedActions[jsonData.name._TEXT] = action;
         return system;
+    }
+
+    /**
+     * Chummer calls the type of a defense or resistance 'No', and an extended action 'Extended', which takes a
+     * Complex Action each time. Edge effects like Blitz also have the type 'No', but nothing to roll.
+     */
+    private getActionType(jsonData: Action): ActionRollType['type'] {
+        const type = jsonData.type._TEXT.toLowerCase();
+        if (type === 'extended') return 'complex';
+        if (type === 'no') return jsonData.test && jsonData.test.dice._TEXT !== 'None' ? 'none' : '';
+        return type as ActionRollType['type'];
     }
 
     private handleSpecial(action: ActionRollType, bonusstring: string) {

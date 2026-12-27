@@ -21,5 +21,3 @@ export class Program extends ItemBase<ReturnType<typeof ProgramData>> {
 
     static override LOCALIZATION_PREFIXES = ["SR5.Program", "SR5.Item"];
 }
-
-console.log("ProgramData", ProgramData(), new Program());

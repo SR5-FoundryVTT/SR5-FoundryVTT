@@ -110,7 +110,10 @@ export class SummonSpiritTest extends SuccessTest<SummonSpiritTestData> {
      * Notify summoners about incomplete summoning. To avoid pre mature drain tests.
      */
     override async executeFollowUpTest() {
-        if (!this.data.drainReady) ui.notifications?.warn('SR5.Warnings.SummoningNotConcluded', {localize: true});
+        if (!this.data.drainReady) {
+            ui.notifications?.warn('SR5.Warnings.SummoningNotConcluded', {localize: true});
+            return;
+        }
         await super.executeFollowUpTest();
     }
 
