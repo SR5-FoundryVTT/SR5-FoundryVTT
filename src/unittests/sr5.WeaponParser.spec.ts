@@ -3,6 +3,8 @@ import { DataDefaults } from '../module/data/DataDefaults';
 import { WeaponParserBase } from '../module/apps/itemImport/parser/weapon/WeaponParserBase';
 import { WeaponParser as ActorWeaponParser } from '../module/apps/actorImport/itemImporter/weaponImport/WeaponParser';
 import { Constants } from '../module/apps/itemImport/importer/Constants';
+import { WeaponHelper } from '../module/apps/itemImport/helper/WeaponHelper';
+import { ThrownParser } from '../module/apps/itemImport/parser/weapon/ThrownParser';
 import { CritterParser } from '../module/apps/itemImport/parser/metatype/CritterParser';
 import { AmmoParser as ItemAmmoParser } from '../module/apps/itemImport/parser/gear/AmmoParser';
 
@@ -158,17 +160,6 @@ export const weaponParserBaseTesting = (context: QuenchBatchContext) => {
             }));
         });
 
-        it("Parses item imported Chummer attribute formulas using the Chummer attribute table", () => {
-            for (const [chummerAttribute, systemAttribute] of Object.entries(Constants.attributeTable)) {
-                const output = mut.parseAttributeFormula(`{${chummerAttribute}}+2`);
-                if (!output) throw new Error(`Could not parse ${chummerAttribute} formula`);
-
-                assert.strictEqual(output.base, 2, chummerAttribute);
-                assert.strictEqual(output.attribute, systemAttribute, chummerAttribute);
-                assert.strictEqual(output.base_formula_operator, 'add', chummerAttribute);
-            }
-        });
-
         it("Parses flechette damage without an element", () => {
             const output = mut.parseDamageData("8P(f)", 0);
             assert.deepEqual(output, DataDefaults.createData('damage', {
@@ -217,6 +208,36 @@ export const weaponParserBaseTesting = (context: QuenchBatchContext) => {
         });
     })
 
+    describe("Weapon Helper", () => {
+        it("Parses attribute formulas using the Chummer attribute table", () => {
+            for (const [chummerAttribute, systemAttribute] of Object.entries(Constants.attributeTable)) {
+                const output = WeaponHelper.parseAttributeFormula(`{${chummerAttribute}}+2`);
+                if (!output) throw new Error(`Could not parse ${chummerAttribute} formula`);
+
+                assert.strictEqual(output.base, 2, chummerAttribute);
+                assert.strictEqual(output.attribute, systemAttribute, chummerAttribute);
+                assert.strictEqual(output.base_formula_operator, 'add', chummerAttribute);
+            }
+        });
+
+        it("Reads the elements of damage texts", () => {
+            assert.strictEqual(WeaponHelper.parseDamageElement('e'), 'electricity');
+            assert.strictEqual(WeaponHelper.parseDamageElement('Fire'), 'fire');
+            assert.strictEqual(WeaponHelper.parseDamageElement('Cold'), 'cold');
+            assert.strictEqual(WeaponHelper.parseDamageElement('f'), '');
+        });
+
+        it("Gives a blast with only a dropoff the radius its damage lasts", () => {
+            const fragmentation = WeaponHelper.parseBlast('18P(f) (-1/m)');
+            assert.strictEqual(fragmentation.damageCode, '18P(f)');
+            assert.strictEqual(WeaponHelper.blastRadius(fragmentation, 18), 18);
+
+            const flashBang = WeaponHelper.parseBlast('10S (10m Radius)');
+            assert.strictEqual(flashBang.damageCode, '10S');
+            assert.strictEqual(WeaponHelper.blastRadius(flashBang, 10), 10);
+        });
+    });
+
     describe("Item Import Weapon Values", () => {
         const weaponParser = new TestWeaponParserBase();
 
@@ -234,6 +255,15 @@ export const weaponParserBaseTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(system.action.damage.base, 10);
             assert.strictEqual(system.action.damage.ap.base, -2);
             assert.strictEqual(system.action.damage.normal_weapon, true);
+        });
+
+        it("Reads the blast of thrown weapons", () => {
+            const parser = new ThrownParser();
+            const system = { action: { damage: { base: 18 } } } as Parameters<ThrownParser['GetBlast']>[0];
+            const blast = (damage: string) => parser.GetBlast(system, mockXmlData({ damage }) as unknown as Parameters<ThrownParser['GetBlast']>[1]);
+
+            assert.deepEqual(blast('18P(f) (-1/m)'), { radius: 18, dropoff: -1 });
+            assert.deepEqual(blast('10S (10m Radius)'), { radius: 10, dropoff: 0 });
         });
     });
 
@@ -273,17 +303,6 @@ export const weaponParserBaseTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(output.attribute, 'strength');
             assert.strictEqual(output.base_formula_operator, 'add');
             assert.strictEqual(output.type, 'physical');
-        });
-
-        it("Parses Chummer attribute formulas using the Chummer attribute table", () => {
-            for (const [chummerAttribute, systemAttribute] of Object.entries(Constants.attributeTable)) {
-                const output = actorWeaponParser.parseAttributeFormula(`{${chummerAttribute}}+2`);
-                if (!output) throw new Error(`Could not parse ${chummerAttribute} formula`);
-
-                assert.strictEqual(output.base, 2, chummerAttribute);
-                assert.strictEqual(output.attribute, systemAttribute, chummerAttribute);
-                assert.strictEqual(output.base_formula_operator, 'add', chummerAttribute);
-            }
         });
 
         it("Parses actor imported multiplied attribute damage", () => {
@@ -357,6 +376,21 @@ export const weaponParserBaseTesting = (context: QuenchBatchContext) => {
             const output = actorWeaponParser.parseChummerAP("Special", "-");
 
             assert.strictEqual(output, null);
+        });
+    });
+
+    describe("Item Import Weapon Skills", () => {
+        const skillOf = (data: Record<string, unknown>) => new TestWeaponParserBase()
+            .getSystem(mockXmlData({ damage: '10P', ap: '-', accuracy: '0', conceal: '0', ...data })).action.skill;
+
+        it("Fires rockets and missiles with Heavy Weapons", () => {
+            for (const name of ['Rocket: Incendiary', 'Missile: Anti-Vehicle', 'Micro-Torpedo: Explosive'])
+                assert.strictEqual(skillOf({ name, category: 'Gear', type: 'Ranged' }), 'heavy_weapons', name);
+        });
+
+        it("Falls back to the exotic skill of the weapon type", () => {
+            assert.strictEqual(skillOf({ name: 'Ink Pouch', category: 'Gear', type: 'Ranged' }), 'exotic_ranged_weapon');
+            assert.strictEqual(skillOf({ name: 'Monowhip', category: 'Whips', type: 'Melee' }), 'exotic_melee_weapon');
         });
     });
 

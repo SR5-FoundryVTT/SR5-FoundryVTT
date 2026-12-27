@@ -19,7 +19,7 @@ export interface Power {
     range: Empty | { _TEXT: string; };
     rating?: { _TEXT: IntegerString | "True"; };
     required?: ConditionsSchema;
-    source?: { _TEXT: "AET" | "DTR" | "FA" | "HS" | "KC" | "RF" | "SG" | "SR5"; };
+    source?: { _TEXT: "AET" | "DTR" | "FA" | "HS" | "KC" | "PZG" | "RF" | "SG" | "SR5"; };
     toxic?: { _TEXT: "True"; };
     type: Empty | { _TEXT: string; };
     translate?: OneOrMany<{ _TEXT: string; }>;

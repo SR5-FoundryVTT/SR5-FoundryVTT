@@ -138,6 +138,9 @@ export class SR5TokenDocument extends TokenDocument {
         if (game.user.id !== user.id) return;
         if (!token.actor?.system.movement) return;
         if (!game.settings.get(SYSTEM_NAME, FLAGS.TokenAutoRunning)) return;
+        // Foundry only records movement during a started combat.
+        // Without it no distance is known, and a status set by hand has to stay.
+        if (!token.combatant?.combat?.started) return;
 
         const { walk, run } = token.actor.system.movement;
         const cost = token.measureMovementPath(token.movementHistory).cost;

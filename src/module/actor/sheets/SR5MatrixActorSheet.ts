@@ -348,14 +348,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             {
                 label: 'SR5.Rigger.JumpIn',
                 icon: "<i class='fas fa-steering-wheel'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     return this.actor.isType('character')
                         && doc instanceof SR5Actor
                         && doc.isType('vehicle')
                         && doc.system.controlMode !== 'rigger';
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     if (doc instanceof SR5Actor && doc.isType('vehicle')) {
                         await this.actor.toggleJumpIn(doc);
@@ -366,14 +366,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             {
                 label: 'SR5.Rigger.JumpOut',
                 icon: "<i class='fas fa-sign-out-alt'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     return this.actor.isType('character')
                         && doc instanceof SR5Actor
                         && doc.isType('vehicle')
                         && doc.system.controlMode === 'rigger';
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     if (doc instanceof SR5Actor && doc.isType('vehicle')) {
                         await this.actor.toggleJumpIn(doc);
@@ -384,14 +384,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             {
                 label: 'SR5.ControlModes.Remote',
                 icon: "<i class='fas fa-tower-broadcast'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     return this.actor.isType('character')
                         && doc instanceof SR5Actor
                         && doc.isType('vehicle')
                         && doc.system.controlMode !== 'remote';
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     if (doc instanceof SR5Actor && doc.isType('vehicle')) {
                         await RiggerFlow.setDroneControlMode(this.actor, doc, 'remote');
@@ -402,14 +402,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             {
                 label: 'SR5.ControlModes.Autopilot',
                 icon: "<i class='fas fa-robot'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     return this.actor.isType('character')
                         && doc instanceof SR5Actor
                         && doc.isType('vehicle')
                         && doc.system.controlMode !== 'autopilot';
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     if (doc instanceof SR5Actor && doc.isType('vehicle')) {
                         await RiggerFlow.setDroneControlMode(this.actor, doc, 'autopilot');
@@ -420,12 +420,12 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             {
                 label: 'SR5.RepairMatrixDevice',
                 icon: "<i class='fas fa-wrench'></i>",
-                condition: (target: HTMLElement) => {
+                visible: (target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     return (doc instanceof SR5Item && doc.canBeMatrixIcon && (doc.getConditionMonitor()?.value ?? 0) > 0)
                         || (doc instanceof SR5Actor && doc.isType('vehicle') && (doc.getMatrixTrack()?.value ?? 0) > 0);
                 },
-                callback: async (target: HTMLElement) => {
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     const doc = resolveDoc(target);
                     if (doc instanceof SR5Item || doc instanceof SR5Actor) {
                         await MatrixRepairFlow.runRepair(this.actor, doc);

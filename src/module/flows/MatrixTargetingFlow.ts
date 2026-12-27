@@ -51,6 +51,8 @@ export const MatrixTargetingFlow = {
 
             // Remove the actor itself from the list of targets.
             if (slave.uuid === actor.uuid) continue;
+            // Validate Foundry VTT visibility.
+            if (!game.user?.isGM && slave instanceof SR5Actor && this._isHiddenOnScene(slave)) continue;
 
             targets.push({
                 name: slave.name,
@@ -63,7 +65,19 @@ export const MatrixTargetingFlow = {
             });
         }
 
+        this._removeInvisibleIcons(targets);
+
         return targets;
+    },
+
+    /**
+     * Is the actor only present on the viewed scene through hidden tokens?
+     *
+     * A connected actor from the sidebar stands for all of its tokens, linked or not.
+     */
+    _isHiddenOnScene(actor: SR5Actor) {
+        const tokens = actor.token ? [actor.token] : canvas.scene?.tokens.filter(token => token.actorId === actor.id) ?? [];
+        return tokens.length > 0 && tokens.every(token => token.hidden);
     },
 
     /**

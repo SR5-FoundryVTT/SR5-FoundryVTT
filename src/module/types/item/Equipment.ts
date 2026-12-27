@@ -13,5 +13,3 @@ export class Equipment extends ItemBase<ReturnType<typeof EquipmentData>> {
         return EquipmentData();
     }
 }
-
-console.log("EquipmentData", EquipmentData(), new Equipment());

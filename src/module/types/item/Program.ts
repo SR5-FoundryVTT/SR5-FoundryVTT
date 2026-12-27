@@ -46,5 +46,3 @@ export class Program extends ItemBase<ReturnType<typeof ProgramData>> {
 
 export type AutosoftType = "" | keyof typeof SR5.autosoftTypes;
 export type ProgramSkill = "" | keyof typeof SR5.activeSkills;
-
-

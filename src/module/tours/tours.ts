@@ -2,8 +2,6 @@ import Sr5Tour from "./sr5Tours";
 
 export default async function registerSR5Tours() {
     try {
-        await Sr5Tour.cleanupOrphanedTourDocuments();
-
         game.tours.register(
             'shadowrun5e',
             'ConditionMonitor',

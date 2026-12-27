@@ -72,7 +72,8 @@ export const RiggingTestDataFlow = {
         const driver = vehicle.getVehicleDriver();
         if (!driver) return;
         if (RiggingRules.isConsideredMatrixAction(test.data)) {
-            MatrixTestDataFlow.addMatrixModifiersToPool(driver, new ModifiableValue(test.data.pool), true);
+            const pool = new ModifiableValue(test.data.pool);
+            MatrixTestDataFlow.addMatrixModifiersToPool(driver, pool, true, false, RiggingRules.hotSimModifier());
         }
     },
 

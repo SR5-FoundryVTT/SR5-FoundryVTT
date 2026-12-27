@@ -70,6 +70,8 @@ export abstract class Parser<SubType extends SystemEntityType> {
     }
 
     protected getBonus(jsonData: ParseData) { return 'bonus' in jsonData ? jsonData.bonus : undefined; }
+    /** Whether an item has its bonus once for each point of its rating. */
+    protected hasBonusPerRating(_jsonData: ParseData) { return false; }
     protected abstract getFolder(jsonData: ParseData, compendiumKey: CompendiumKey): Promise<Folder>;
     // oxlint-disable-next-line typescript/require-await -- Default for an async hook that subclasses override with awaiting implementations.
     protected async getItems(_jsonData: ParseData): Promise<Item.Source[]> { return []; }
@@ -96,9 +98,11 @@ export abstract class Parser<SubType extends SystemEntityType> {
     public async Parse(jsonData: ParseData, compendiumKey: CompendiumKey): Promise<Actor.CreateData | Item.CreateData> {
         const itemPromise = this.getItems(jsonData);
 
+        const entityName = IH.getArray(jsonData.translate)[0]?._TEXT ?? jsonData.name._TEXT;
+        const chummerId = jsonData.id?._TEXT;
         const entity = {
             img: undefined as string | undefined | null,
-            name: IH.translate(IH.getArray(jsonData.translate)[0]?._TEXT ?? jsonData.name._TEXT, jsonData.id?._TEXT),
+            name: IH.getTranslatedValue('name', { name: entityName, id: chummerId }, entityName, true),
             type: this.parseType as any,
             system: this.getSanitizedSystem(jsonData),
             folder: (await this.getFolder(jsonData, compendiumKey)).id,
@@ -114,7 +118,7 @@ export abstract class Parser<SubType extends SystemEntityType> {
 
         entity.img = IconAssign.iconAssign(entity);
 
-        BH.addBonus(entity, this.getBonus(jsonData));
+        BH.addBonus(entity, this.getBonus(jsonData), { perRating: this.hasBonusPerRating(jsonData) });
         if (!this.isActor()) {
             this.addFormulaEffects(entity as Item.CreateData, jsonData);
             if ('wirelessbonus' in jsonData && jsonData.wirelessbonus)
@@ -122,7 +126,8 @@ export abstract class Parser<SubType extends SystemEntityType> {
         }
 
         if (jsonData.page && jsonData.source) {
-            const page = IH.getArray(jsonData.altpage)[0]?._TEXT ?? jsonData.page._TEXT;
+            const defaultPage = IH.getArray(jsonData.altpage)[0]?._TEXT ?? jsonData.page._TEXT;
+            const page = IH.getTranslatedValue('page', { name: entityName, id: chummerId }, defaultPage);
             const source = jsonData.source._TEXT;
             system.description.source = `${source} ${page}`;
         }
@@ -148,6 +153,10 @@ export abstract class Parser<SubType extends SystemEntityType> {
         const cost = 'cost' in jsonData ? jsonData.cost?._TEXT : undefined;
         technology.cost.base = Number.isFinite(Number(cost)) ? Number(cost)
             : ChummerFormulaParser.variableMinimum(cost ?? '') ?? 0;
+        // Gear sold in packs has the price of the whole pack.
+        const packSize = Parser.packSize(jsonData);
+        technology.quantity = packSize;
+        technology.cost.base /= packSize;
         // Chummer's data files store the item's *maximum* rating in <rating>. An item starts out at
         // rating 1, as it does in Chummer when added to a character. A rating read from the character,
         // like {STRMaximum}, has no value here, so such an item starts at rating 1 too.
@@ -155,7 +164,16 @@ export abstract class Parser<SubType extends SystemEntityType> {
             : 'maxrating' in jsonData ? jsonData.maxrating?._TEXT : undefined;
         technology.max_rating = Number(maxRating) || 0;
         technology.rating = technology.max_rating > 0 || /\{\w+\}/.test(maxRating ?? '') ? 1 : 0;
+        // Chummer keeps the rating of a device in <devicerating>, and writes 0 for <rating>.
+        if (this.parseType === 'device' && 'devicerating' in jsonData) {
+            const deviceRating = Number(jsonData.devicerating?._TEXT);
+            if (Number.isInteger(deviceRating) && deviceRating > 0) technology.rating = deviceRating;
+        }
         technology.conceal.base = 'conceal' in jsonData && jsonData.conceal ? Number(jsonData.conceal._TEXT) || 0 : 0;
+    }
+
+    private static packSize(jsonData: ParseData): number {
+        return Number('costfor' in jsonData && jsonData.costfor?._TEXT) || 1;
     }
 
     private getMinRating(jsonData: ParseData): number | undefined {
@@ -204,6 +222,9 @@ export abstract class Parser<SubType extends SystemEntityType> {
     private technologyFormulas(system: object, jsonData: ParseData, options: ChummerFormulaOptions): FormulaChange[] {
         if (!('technology' in system && system.technology)) return [];
         const changes = Parser.ownFormula('system.technology.cost', 'cost' in jsonData ? jsonData.cost?._TEXT : undefined, options);
+        const packSize = Parser.packSize(jsonData);
+        if (packSize > 1)
+            for (const change of changes) change.value = `(${change.value}) / ${packSize}`;
 
         const avail = ChummerFormulaParser.firstAlternative('avail' in jsonData ? jsonData.avail?._TEXT ?? '' : '');
         if (!ChummerFormulaParser.isRelative(avail))

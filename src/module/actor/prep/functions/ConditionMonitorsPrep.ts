@@ -15,7 +15,8 @@ export class ConditionMonitorsPrep {
 
         track.physical.base = 8 + Math.ceil(attributes.body.value / 2);
         track.physical.max = Math.max(1, track.physical.base + modifiers.physical_track);
-        track.physical.overflow.max = attributes.body.value + modifiers.physical_overflow_track;
+        // The box past Body is the one that kills (SR5 p. 170).
+        track.physical.overflow.max = attributes.body.value + modifiers.physical_overflow_track + 1;
         track.physical.label = SR5.damageTypes.physical;
         track.physical.disabled = false;
     }
@@ -36,7 +37,7 @@ export class ConditionMonitorsPrep {
 
         track.physical.base = 8 + Math.ceil(attribute.value / 2);
         track.physical.max = Math.max(1, track.physical.base + modifiers.physical_track);
-        track.physical.overflow.max = attributes.body.value;
+        track.physical.overflow.max = attributes.body.value + 1;
         track.physical.label = "SR5.ConditionMonitor";
         track.physical.disabled = false;
     }

@@ -44,6 +44,13 @@ export class VehicleParser extends Parser<'vehicle'> {
                     system.technology.rating = rating;
             }
 
+            if ('technology' in system) {
+                // Most entries have the rating as an element instead of an attribute.
+                system.technology.rating = Number('rating' in itemData && itemData.rating?._TEXT) || system.technology.rating;
+                // Gear can be sold in packs, but a vehicle only comes with as many as it lists.
+                system.technology.quantity = Number('qty' in itemData && itemData.qty?._TEXT) || 1;
+            }
+
             // The vehicle's own stats, cost and availability already include its mods.
             if (included) Parser.includeInParent(item, { parentStats: true });
             result.push(item);

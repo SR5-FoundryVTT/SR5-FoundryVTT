@@ -13,7 +13,11 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
-    after(async () => { await factory.destroy(); });
+    after(async function () {
+        // Deleting the actors of this batch takes longer than a single test.
+        this.timeout(30000);
+        await factory.destroy();
+    });
 
     const testOptions = { showDialog: false, showMessage: false };
 
@@ -30,7 +34,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                     active: {
                         gunnery: { base: 5, attribute: 'agility' },
                         pilot_ground_craft: { base: 5, attribute: 'reaction' },
-                        perception: { base: 4, attribute: 'intuition' }
+                        perception: { base: 4, attribute: 'intuition' },
+                        sneaking: { base: 4, attribute: 'agility' }
                     }
                 },
                 matrix: {
@@ -50,6 +55,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         await pilot_ground_craft?.update({ system: { skill: { rating: 5 }} });
         const perception = actor.items.get(actor.system.skills.active.perception?.id);
         await perception?.update({ system: { skill: { rating: 4 }} });
+        const sneaking = actor.items.get(actor.system.skills.active.sneaking?.id);
+        await sneaking?.update({ system: { skill: { rating: 4 }} });
         
         return actor;
     }
@@ -84,8 +91,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // Pool should include mental substitution + pilot + hot sim + control rig.
-            assert.equal(test!.pool.value, 15);
+            // Reaction + pilot + 1 for hot-sim while jumped in (SR5 p. 266) + control rig.
+            assert.equal(test!.pool.value, 12);
             // handling limit + control rig
             assert.equal(test!.limit.value, 6);
         });
@@ -117,8 +124,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_pilot_vehicle', vehicle, testOptions);
             assert.notEqual(test, undefined);
             await test!.execute();
-            // dicepool should be Intuition + Pilot + Hot Sim + Control Rig
-            assert.equal(test!.pool.value, 15);
+            // dicepool should be Reaction + Pilot + Hot Sim + Control Rig
+            assert.equal(test!.pool.value, 12);
             // limit should be Control Rig + Handling/Speed
             assert.equal(test!.limit.value, 6);
         });
@@ -132,8 +139,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
             // dicepool should be Intuition + Pilot + Hot Sim + Control Rig
-            // SR5 266 VR and Rigging -- I'm interpreting that to mean Sensor tests are Vehicle Tests
-            assert.equal(test!.pool.value, 14);
+            // SR5 p. 266: Sensor Tests are Vehicle actions, which get +1 in hot-sim.
+            assert.equal(test!.pool.value, 13);
             // limit should be Sensor + Control Rig
             assert.equal(test!.limit.value, 7);
         });
@@ -158,7 +165,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await test!.execute();
 
             // pool should not receive vehicle hurt directly
-            assert.equal(test!.pool.value, 15);
+            assert.equal(test!.pool.value, 12);
             // handling limit (3) + control rig (3) + hurt (-1)
             assert.equal(test!.limit.value, 5);
         });
@@ -916,6 +923,61 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'gunnery' }).rating, 0);
             assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'automatics' }).rating, 4);
+        });
+
+        /** A vehicle with its driver, in the given control mode. */
+        const createDrivenVehicle = async (controlMode: 'manual' | 'remote' | 'rigger', hotSim = true) => {
+            const vehicle = await createVehicle();
+            const driver = await createDriver();
+            await driver.update({ system: { matrix: { hot_sim: hotSim } } });
+            await vehicle.addVehicleDriver(driver.uuid);
+            await vehicle.update({ system: { controlMode } });
+            return vehicle;
+        };
+
+        const runAction = async (vehicle: Awaited<ReturnType<typeof createVehicle>>, data: Record<string, unknown>) => {
+            const test = await TestCreator.fromAction(DataDefaults.createData('action_roll', data), vehicle, testOptions);
+            await test!.execute();
+            return test!;
+        };
+
+        it('Keeps Reaction for a driver in remote or rigger control', async function () {
+            this.timeout(20000);
+            // Vehicle Tests use Reaction (SR5 p. 199), as does the driver's defense (SR5 p. 205).
+            for (const [controlMode, pilotPool] of [['remote', 8], ['rigger', 12]] as const) {
+                const vehicle = await createDrivenVehicle(controlMode);
+
+                const pilot = await runAction(vehicle, vehicle.vehiclePilotActionData('handling')!);
+                assert.equal(pilot.data.action.attribute, 'reaction', controlMode);
+                assert.equal(pilot.pool.value, pilotPool, controlMode);
+
+                const defense = await runAction(vehicle, { test: 'SuccessTest', attribute: 'reaction', attribute2: 'intuition' });
+                assert.equal(defense.data.action.attribute, 'reaction', controlMode);
+                assert.equal(defense.pool.value, 8, controlMode);
+            }
+        });
+
+        it('Uses Logic instead of Agility for a driver in remote control', async () => {
+            // Remote operated weapons are fired using Gunnery + Logic (SR5 p. 183).
+            const vehicle = await createDrivenVehicle('remote');
+            const test = await runAction(vehicle, { test: 'SuccessTest', attribute: 'agility', skill: 'gunnery' });
+            assert.equal(test.data.action.attribute, 'logic');
+        });
+
+        it('Gives no hot-sim die to a jumped-in rigger in cold-sim', async () => {
+            const vehicle = await createDrivenVehicle('rigger', false);
+            const test = await runAction(vehicle, vehicle.vehiclePilotActionData('handling')!);
+            assert.equal(test.pool.value, 11);
+        });
+
+        it('Rolls Stealth for drone infiltration in manual, remote and rigger control', async function () {
+            this.timeout(20000);
+            for (const controlMode of ['manual', 'remote', 'rigger'] as const) {
+                const vehicle = await createDrivenVehicle(controlMode);
+                const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_infiltration', vehicle, testOptions);
+                await test!.execute();
+                assert.equal(test!.data.action.skill, 'sneaking', controlMode);
+            }
         });
     });
 };

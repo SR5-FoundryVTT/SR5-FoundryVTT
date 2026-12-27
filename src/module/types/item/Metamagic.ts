@@ -11,5 +11,3 @@ export class Metamagic extends ItemBase<ReturnType<typeof MetamagicData>> {
         return MetamagicData();
     }
 }
-
-console.log("MetamagicData", MetamagicData(), new Metamagic());

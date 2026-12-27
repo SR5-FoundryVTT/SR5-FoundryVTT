@@ -32,8 +32,6 @@
         "FreshColor": "텍스트 색상으로만 강조 표시",
         "FreshColorAndIcon": "텍스트 색상과 아이콘으로 강조 표시",
         "FreshIcon": "아이콘으로만 강조 표시",
-        "HideGMOnlyChatContent": "GM 판정에서 중요한 정보 숨기기",
-        "HideGMOnlyChatContentDescription": "사용된 액터를 소유한 플레이어어만 GM 판정 메시지에서 모든 정보를 볼 수 있음",
         "IgnoreDiagonal": "대각선 이동 무시 (1-1-1)",
         "ImportIconFolderDescription": "불러오기 도구 폴더에서 아이콘 파일을 찾을 수 있음. 기본 위치: 'systems/shadowrun5e/dist/icons/importer/'",
         "ImportIconFolderName": "아이콘 폴더 불러오기 도구",
@@ -116,6 +114,7 @@
             "Resist": "저항 행동",
             "ResistBiofeedback": "생체반응 저항",
             "ResistDisease": "질병 저항",
+            "ResistIndirectSpell": "간접 주문 피해 저항",
             "ResistMatrix": "매트릭스 저항",
             "ResistToxin": "독소 저항",
             "Resonance": "공명 행동",
@@ -846,6 +845,9 @@
                 "Troll": "트롤"
             }
         },
+        "ChatMessageModes": {
+            "GmOnly": "중요 정보 숨기기"
+        },
         "ClearMarks": "모든 마커 제거",
         "Close": "닫기",
         "Collapse": "접기",
@@ -1572,6 +1574,7 @@
             }
         },
         "ImportCharacter": "캐릭터 불러오기",
+        "ImportItemsSkipped": "오류로 인해 다음 아이템을 불러오지 못했습니다: {items}",
         "Incoming": "기본",
         "IncomingDamage": "기본 피해",
         "IncomingDrain": "기본 드레인",
@@ -2133,6 +2136,16 @@
             "BeginMigration": "마이그레이션 시작",
             "BeginNotification": "버전에서 섀도우런 시스템 마이그레이션 시작",
             "DoNotCloseNotification": "게임을 닫거나 FoundryVTT를 종료하지 마세요.",
+            "Duration": "소요 시간: {duration}.",
+            "IncompleteCount": "대상 문서: {count}",
+            "IncompleteDetails": "브라우저 콘솔(F12)에서 오류를 확인할 수 있습니다.",
+            "IncompleteDocuments": "다음 문서를 완전히 업데이트하지 못했습니다. 저장된 데이터는 변경되지 않았으며, 다음에 이 월드를 시작할 때 업데이트를 다시 시도합니다.",
+            "IncompleteEdit": "그 전에 문서를 수정하면 지금 표시된 상태로 저장되며, 해당 문서의 업데이트는 다시 시도되지 않습니다.",
+            "IncompleteEdited": "{name}을(를) 이 시스템 버전으로 완전히 업데이트하지 못했습니다. 이제 표시된 상태로 저장되며, 업데이트는 다시 시도되지 않습니다.",
+            "IncompleteSave": "업데이트된 일부 문서를 저장하지 못했습니다. 다음에 이 월드를 시작할 때 다시 시도합니다.",
+            "IncompleteTitle": "마이그레이션 미완료",
+            "Migrated": "문서 마이그레이션이 완료되었습니다!",
+            "Progress": "문서 마이그레이션 중... ({done}/{total})",
             "SuccessConfirm": "닫기",
             "SuccessDescription": "해당 월드에 있는 컴펜디움 팩이 마이그레이션 과정에서 업데이트 되었습니다.",
             "SuccessHeader": "마이그레이션 완료",
@@ -2624,6 +2637,7 @@
                     "label": "의식 유형"
                 }
             },
+            "Lodge": "오두막 등급",
             "MaterialLink": "물질 연결",
             "Minion": "하수인",
             "Spell": "주문",
@@ -2838,7 +2852,6 @@
             "Flight": "비행",
             "Forgery": "위조",
             "FreeFall": "자유 낙하",
-            "Groups": {},
             "Gunnery": "거치 무기",
             "Gymnastics": "체조",
             "Hacking": "해킹",
@@ -2879,7 +2892,6 @@
                 "DifferencesLoggedInConsole": "차이점을 보기 위해 사용자의 브라우저 콘솔 열기",
                 "LogActorDifferences": "액터간 차이 기록"
             },
-            "Sets": {},
             "Skill": "기술",
             "SkillGroup": "기술 묶음",
             "Skills": "기술",
@@ -3354,6 +3366,7 @@
             "RitualSpellcastingTest": "의식 주문 시전",
             "SkillTest": "기술 판정",
             "SpellCastingTest": "주문 시전",
+            "SpellResistTest": "주문 저항",
             "SuccessTest": "성공 판정",
             "SummonSpiritTest": "영혼 소환",
             "SuppressionDefenseTest": "제압사격 방어",
@@ -3454,8 +3467,7 @@
                 "OnlyFilteredUsed": "최소 하나 이상의 선택 사항과 맞는 판정에만 효과가 적용됨",
                 "OnlyForItemTest": "상위 항목의 판정에만 영향",
                 "OnlyForWireless": "무선 활성화 된 물품에만 효과가 적용됨",
-                "OpenValueEditor": "값 편집기 열기",
-                "PriorityFieldDisabled": "현재 사용자 지정 우선순위는 지원되지 않음"
+                "OpenValueEditor": "값 편집기 열기"
             },
             "Item": {
                 "ActionCategories": "판정의 기본 범주 대신 사용할 행동 범주를 선택합니다. 액티브 이펙트를 사용하여 판정 수치를 수정하는데 범주를 사용 가능",
@@ -3492,6 +3504,7 @@
             },
             "Ritual": {
                 "Force": "의식 강도",
+                "Lodge": "의식에 사용하는 마법 오두막의 등급. 비워 두면 확인하지 않습니다",
                 "ReagentDrams": "드레인 수정에 사용된 시약 드램"
             },
             "SituationalModifier": {
@@ -3626,6 +3639,7 @@
             "OnRoad": "도로",
             "Stats": {
                 "Acceleration": "가속력",
+                "Body": "신체",
                 "Handling": "조작력",
                 "OffRoadAcceleration": "가속력 (비포장도로)",
                 "OffRoadHandling": "조작력 (비포장도로)",
@@ -3664,7 +3678,7 @@
             "AlreadyExistingInventory": "해당 이름의 소지품 위치가 이미 존재",
             "AlreadyJoinedNetwork": "{name} 은/는 이미 네트워크에 접속함",
             "BulkImportPerformanceWarning": "한 번에 다수의 물품을 불러올 경우 브라우저를 새로고침 하기 전까지 Foundry가 느려질 수 있습니다. 즉시 새로고침 하는 것을 추천합니다.",
-            "CantCombineBuyHitsWithEdge": "성공 구매는 두 번째 기회와 함께 사용할 수 없습니다.",
+            "CantCombineBuyHitsWithEdge": "성공 구매는 엣지와 함께 사용할 수 없습니다.",
             "CantEditDefaultInventory": "기본 소지품 위치의 이름은 변경할 수 없음",
             "CantExtendTest": "연장 할 수 없는 판정 유형",
             "CantExtendTestFurther": "주사위가 남거나 요구 성공횟수 도달 시 판정을 연장할 수 없음",
@@ -3673,7 +3687,6 @@
             "CantReloadFullyDueToAmmo": "탄약이 부족하여 완전히 재장전할 수 없습니다!",
             "CantReloadPartialDueToAmmo": "복잡한 재장전 행동에 필요한 탄약이 부족합니다!",
             "CantReloadWithoutSpareClip": "남은 탄창이 없습니다!",
-            "CantSecondChanceAGlitch": "해당 판정에는 두 번째 기회가 없습니다. 판정 결과는 글리치입니다.",
             "CantSecondChanceWithoutNoneHits": "해당 판정에는 두 번째 기회가 없습니다. 성공 주사위만 남았습니다.",
             "CantSpendMulitplePointsOfEdge": "한 번의 판정 또는 행동에 엣지를 여러 번 소비할 수 없습니다.",
             "CompilationNotConcluded": "컴파일이 완료되지 않았습니다. 페이드 결정을 위해 스프라이트가 컴파일 경쟁 판정을 완료하길 기다려야 합니다.",

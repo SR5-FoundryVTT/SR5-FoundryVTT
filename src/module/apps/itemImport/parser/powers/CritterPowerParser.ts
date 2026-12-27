@@ -4,6 +4,7 @@ import { Power } from '../../schema/CritterpowersSchema';
 import { ImportHelper as IH } from '../../helper/ImportHelper';
 import { CritterPowerCategories } from 'src/module/types/item/CritterPower';
 import { WeaponParserBase } from '../weapon/WeaponParserBase';
+import { SR5 } from '@/module/config';
 
 const weaponParser = new WeaponParserBase();
 
@@ -19,9 +20,14 @@ export class CritterPowerParser extends Parser<'critter_power'> {
             ? (category as typeof system.category)
             : "";
 
-        system.duration = (jsonData.duration ? jsonData.duration._TEXT.toLowerCase() : "") as typeof system.duration;
+        const duration = jsonData.duration ? jsonData.duration._TEXT.toLowerCase() : "";
+        if (duration && !(duration in SR5.critterPower.durations))
+            console.warn(`Critter power "${jsonData.name?._TEXT}" has the duration "${jsonData.duration?._TEXT}", imported as Special.`);
+        system.duration = (!duration || duration in SR5.critterPower.durations ? duration : 'special') as typeof system.duration;
 
         const range = jsonData.range ? jsonData.range._TEXT : "";
+        if (range && !(range in CritterPowerParser.rangeMap))
+            console.warn(`Critter power "${jsonData.name?._TEXT}" has the range "${range}", imported as Special.`);
         system.range = CritterPowerParser.rangeMap[range] as typeof system.range ?? 'special';
 
         const type = jsonData.type ? jsonData.type._TEXT : "";
@@ -52,6 +58,7 @@ export class CritterPowerParser extends Parser<'critter_power'> {
 
     protected static readonly rangeMap = {
         'T': 'touch',
+        'Touch': 'touch',
         'LOS': 'los',
         'LOS (A)': 'los_a',
         'Self': 'self',
