@@ -2101,6 +2101,7 @@
         "Marks": "Marken",
         "MatrixAttrAttack": "Angriff",
         "MatrixAttrDataProc": "Datenverarbeitung",
+        "MatrixAttrDataProcShort": "Datenv.",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Schleicher",
         "MatrixDefense": "Matrix Verteidigung",

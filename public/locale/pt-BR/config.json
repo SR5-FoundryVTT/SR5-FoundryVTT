@@ -1358,6 +1358,7 @@
         "Marks": "Marcas",
         "MatrixAttrAttack": "Ataque",
         "MatrixAttrDataProc": "Datagrama",
+        "MatrixAttrDataProcShort": "Datagrama",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Subversão",
         "MatrixOpposedDeviceDialog": {

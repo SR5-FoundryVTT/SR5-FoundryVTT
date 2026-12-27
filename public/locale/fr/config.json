@@ -988,6 +988,7 @@
         "Matrix": "Matrice",
         "MatrixAttrAttack": "Attaque",
         "MatrixAttrDataProc": "Traitement de données",
+        "MatrixAttrDataProcShort": "Traitement",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Corruption",
         "MatrixDice": "Dés init. Matricielle",

@@ -2100,6 +2100,7 @@
         "Marks": "마커",
         "MatrixAttrAttack": "공격",
         "MatrixAttrDataProc": "데이터 처리",
+        "MatrixAttrDataProcShort": "데이터 처리",
         "MatrixAttrFirewall": "방화벽",
         "MatrixAttrSleaze": "슬리즈",
         "MatrixDefense": "매트릭스 방어",

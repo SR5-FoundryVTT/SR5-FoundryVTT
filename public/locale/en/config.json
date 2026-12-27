@@ -2129,6 +2129,7 @@
         "Marks": "Marks",
         "MatrixAttrAttack": "Attack",
         "MatrixAttrDataProc": "Data Processing",
+        "MatrixAttrDataProcShort": "Data Proc.",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Sleaze",
         "MatrixDefense": "Matrix Defense",
