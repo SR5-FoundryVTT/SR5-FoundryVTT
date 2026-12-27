@@ -25,6 +25,15 @@ export class SR5Roll extends Roll {
         return this.results.length;
     }
 
+    /**
+     * Did this roll throw any dice?
+     *
+     * A roll can have a dice term without results, as an empty pool rolls `0ds`; bought hits roll no dice at all.
+     */
+    get throwsDice(): boolean {
+        return this.dice.some(die => die.results.length > 0);
+    }
+
     get hits(): number {
         return this.results.filter(result => result.success).length;
     }

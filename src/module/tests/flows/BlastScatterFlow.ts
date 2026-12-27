@@ -1,4 +1,3 @@
-import { GmOnlyMessageContentFlow } from '../../actor/flows/GmOnlyMessageContentFlow';
 import { getItemScatterKind, getScatterLaunchAngle, getScatterOffset, resolveScatterRoll, ScatterKind, ScatterRollResult, ScatterRules } from '../../rules/ScatterRules';
 import { SR5Roll } from '../../rolls/SR5Roll';
 import { SpellCastingTest } from '../SpellCastingTest';
@@ -138,28 +137,5 @@ export const BlastScatterFlow = {
 
         ChatMessage.applyMode(messageData, test.data.options?.rollMode ?? game.settings.get('core', 'messageMode'));
         return ChatMessage.create(messageData);
-    },
-
-    async showDice(test: ScatterTest, roll: SR5Roll): Promise<void> {
-        const dice3d = game.dice3d;
-        if (!dice3d) return;
-
-        let whisper: User[] | null = null;
-        if (test.actor && GmOnlyMessageContentFlow.applyGmOnlyContent(test.actor)) {
-            whisper = game.users.filter(user => test.actor?.testUserPermission(user, 'OWNER') === true);
-        }
-
-        const rollMode = test.data.options?.rollMode;
-        if (rollMode === 'gm' || rollMode === 'blind') {
-            whisper = [...game.users.filter(user => user.isGM), ...(whisper || [])];
-        }
-
-        await dice3d.showForRoll(
-            roll,
-            game.user,
-            rollMode === 'public' || rollMode === 'ic',
-            whisper,
-            rollMode === 'blind'
-        );
     },
 };
