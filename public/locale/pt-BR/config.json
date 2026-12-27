@@ -1603,6 +1603,12 @@
         "Range": "Arma de Fogo",
         "RangeWeaponAttack": "Ataque à Distância",
         "Rating": "Nível",
+        "RatingAsAttribute": {
+            "Charisma": "Nível (Carisma)",
+            "Intuition": "Nível (Intuição)",
+            "Logic": "Nível (Lógica)",
+            "Willpower": "Nível (Vontade)"
+        },
         "Reach": "Alcance",
         "Reagent": "Reagentes",
         "RecklessSpellButton": "Imprudente",

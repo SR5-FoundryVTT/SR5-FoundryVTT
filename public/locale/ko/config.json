@@ -2391,6 +2391,12 @@
         "Range": "사거리",
         "RangeWeaponAttack": "원거리 무기 공격",
         "Rating": "등급",
+        "RatingAsAttribute": {
+            "Charisma": "등급 (매력)",
+            "Intuition": "등급 (직관력)",
+            "Logic": "등급 (논리력)",
+            "Willpower": "등급 (의지력)"
+        },
         "Reach": "길이",
         "Reagent": "시약",
         "RebootConfirmationDialog": {

@@ -54,7 +54,7 @@ export const TechnologyPrep = {
             const rating = technology.rating ?? 0;
             // Rating can be a string...
             const base = Number(rating);
-            const label = SR5.attributes[name];
+            const label = SR5.ratingAsAttribute[name];
 
             const attribute = DataDefaults.createData('attribute_field', { label, base });
             attributes[name] = attribute;

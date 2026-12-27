@@ -2490,6 +2490,12 @@
         "Range": "Range",
         "RangeWeaponAttack": "Range Weapon Attack",
         "Rating": "Rating",
+        "RatingAsAttribute": {
+            "Charisma": "Rating (Charisma)",
+            "Intuition": "Rating (Intuition)",
+            "Logic": "Rating (Logic)",
+            "Willpower": "Rating (Willpower)"
+        },
         "Reach": "Reach",
         "Reagent": "Reagents",
         "RebootConfirmationDialog": {

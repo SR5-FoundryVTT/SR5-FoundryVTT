@@ -2392,6 +2392,12 @@
         "Range": "Reichweite",
         "RangeWeaponAttack": "Fernkampfangriff",
         "Rating": "Stufe",
+        "RatingAsAttribute": {
+            "Charisma": "Stufe (Charisma)",
+            "Intuition": "Stufe (Intuition)",
+            "Logic": "Stufe (Logik)",
+            "Willpower": "Stufe (Willenskraft)"
+        },
         "Reach": "Reichweite",
         "Reagent": "Reagenzien",
         "RebootConfirmationDialog": {
