@@ -203,6 +203,17 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
     });
 
     describe('Item sheets', () => {
+        it('hide the details of a host from limited viewers', async () => {
+            const host = new SR5Item<'host'>({ type: 'host', name: '#QUENCH Host', system: { rating: 7 } });
+            const footer = async (isLimited: boolean) => parse(await renderTemplate(
+                SheetFlow.templateBase('item/footer'),
+                { item: host, system: host.system, systemFields: host.system.schema.fields, config: SR5, isLimited },
+            )).textContent;
+
+            assert.include(await footer(false), game.i18n.localize('SR5.Rating'));
+            assert.strictEqual((await footer(true)).trim(), '');
+        });
+
         it('remove all networks of a SIN', async () => {
             const grid = await factory.createItem({ type: 'grid', name: '#QUENCH Grid' });
             const sin = await factory.createItem({ type: 'sin', system: { networks: [grid.uuid] } });

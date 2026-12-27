@@ -52,7 +52,7 @@
             {{/if}}
         {{/if}}
 
-        {{#if (isType item 'host')}}
+        {{#if (and (isType item 'host') (not isLimited))}}
             {{#if system.rating}}
                 <label>{{localize "SR5.Rating"}}&nbsp;{{system.rating}}</label>
             {{/if}}
@@ -63,7 +63,7 @@
             {{/each}}
         {{/if}}
 
-        {{#if (isType item 'grid' 'host')}}
+        {{#if (and (isType item 'grid' 'host') (not isLimited))}}
             <label>
                 {{#if system.matrix.visible}}
                     {{localize "SR5.Labels.Sheet.Visible"}}
