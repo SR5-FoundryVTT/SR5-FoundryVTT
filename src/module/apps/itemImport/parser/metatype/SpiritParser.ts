@@ -115,9 +115,6 @@ export class SpiritParser extends MetatypeParserBase<'spirit'> {
             ...this.getMetatypeItems(allQualities, qualities, { type: 'Quality', critter: spiritName }),
             ...this.getMetatypeItems(allSkills, skills?.group, { type: 'Skill Group', critter: spiritName }),
             ...this.getMetatypeItems(allPowers, optionalPowers, { type: 'Optional Power', critter: spiritName }),
-            ...this.getMetatypeItems(allQualities, qualities, { type: 'Quality', critter: spiritName }),
-            ...this.getMetatypeItems(allSkills, skills?.group, { type: 'Skill Group', critter: spiritName }),
-            ...this.getMetatypeItems(allPowers, optionalPowers, { type: 'Optional Power', critter: spiritName }),
         ];
     }
 
