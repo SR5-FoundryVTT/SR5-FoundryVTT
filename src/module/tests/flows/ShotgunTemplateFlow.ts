@@ -1,4 +1,5 @@
 import { TestDialogListener } from '../../apps/dialogs/TestDialog';
+import { Helpers } from '../../helpers';
 import { getWeaponRangeCircleLayout, WEAPON_RANGE_COLORS } from '../../regions/WeaponRangeOverlay';
 import { RangesTemplateType } from '../../types/template/Weapon';
 import { ShotgunChoke } from '../../rules/FireModeRules';
@@ -141,9 +142,8 @@ export class ShotgunTemplateFlow {
         this.#graphics = this.#preview.addChild(new PIXI.Graphics());
         this.#rangeLabels = RANGE_KEYS.map(() => this.#preview!.addChild(this.#createLabel()));
 
-        const distancePixels = canvas.dimensions!.distancePixels;
         const initialPointer = {
-            x: this.#base.x + distancePixels,
+            x: this.#base.x + Helpers.getPixelsPerMeter(),
             y: this.#base.y,
         };
         const rangeIndex = this.#getRangeIndex(initialPointer);
@@ -216,14 +216,14 @@ export class ShotgunTemplateFlow {
 
         const angle = Math.atan2(pointer.y - this.#base.y, pointer.x - this.#base.x);
         this.#hoveredRangeIndex = this.#getRangeIndex(pointer);
-        const distancePixels = canvas.dimensions!.distancePixels;
-        const layout = getWeaponRangeCircleLayout(this.#ranges, distancePixels, canvas.grid?.units ?? '');
+        const pixelsPerMeter = Helpers.getPixelsPerMeter();
+        const layout = getWeaponRangeCircleLayout(this.#ranges, pixelsPerMeter);
         graphics.clear();
         let previousRadius = 0;
 
         for (const [index] of RANGE_KEYS.entries()) {
             const radius = layout[index].radius;
-            const bandPoints = this.#getBandPoints(angle, previousRadius, radius, this.#getSpread(index), distancePixels);
+            const bandPoints = this.#getBandPoints(angle, previousRadius, radius, this.#getSpread(index), pixelsPerMeter);
             const color = index === this.#hoveredRangeIndex
                 ? lightenColor(WEAPON_RANGE_COLORS[index])
                 : WEAPON_RANGE_COLORS[index];
@@ -257,25 +257,25 @@ export class ShotgunTemplateFlow {
     }
 
     #getRegionLine(rangeIndex: number, direction: number): foundry.data.LineShapeData.UpdateData {
-        const distancePixels = canvas.dimensions!.distancePixels;
+        const pixelsPerMeter = Helpers.getPixelsPerMeter();
         const key = RANGE_KEYS[rangeIndex];
         const startDistance = rangeIndex === 0 ? 0 : this.#ranges[RANGE_KEYS[rangeIndex - 1]].distance;
         const endDistance = this.#ranges[key].distance;
         return {
             type: 'line',
-            x: this.#base.x + Math.cos(direction) * startDistance * distancePixels,
-            y: this.#base.y + Math.sin(direction) * startDistance * distancePixels,
-            length: (endDistance - startDistance) * distancePixels,
-            width: this.#getSpread(rangeIndex) * distancePixels,
+            x: this.#base.x + Math.cos(direction) * startDistance * pixelsPerMeter,
+            y: this.#base.y + Math.sin(direction) * startDistance * pixelsPerMeter,
+            length: (endDistance - startDistance) * pixelsPerMeter,
+            width: this.#getSpread(rangeIndex) * pixelsPerMeter,
             rotation: direction * 180 / Math.PI,
             gridBased: false,
         };
     }
 
-    #getBandPoints(angle: number, startRadius: number, endRadius: number, width: number, distancePixels: number): number[] {
+    #getBandPoints(angle: number, startRadius: number, endRadius: number, width: number, pixelsPerMeter: number): number[] {
         const forward = { x: Math.cos(angle), y: Math.sin(angle) };
         const perpendicular = { x: -forward.y, y: forward.x };
-        const halfWidth = width * distancePixels / 2;
+        const halfWidth = width * pixelsPerMeter / 2;
         const start = {
             x: this.#base.x + forward.x * startRadius,
             y: this.#base.y + forward.y * startRadius,
@@ -295,7 +295,7 @@ export class ShotgunTemplateFlow {
 
     #getRangeIndex(pointer: Point): number {
         const distance = Math.hypot(pointer.x - this.#base.x, pointer.y - this.#base.y)
-            / canvas.dimensions!.distancePixels;
+            / Helpers.getPixelsPerMeter();
         const rangeIndex = RANGE_KEYS.findIndex(key => distance <= this.#ranges[key].distance);
         return rangeIndex < 0 ? RANGE_KEYS.length - 1 : rangeIndex;
     }
