@@ -211,6 +211,49 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             assert.lengthOf(warnings, 1);
         });
 
+        describe('with a vehicle that has its own token on the scene', () => {
+            /** A van with a Speed of 3 in the sidebar, and tokens of it with a Speed of 5. */
+            const withTokens = async (count: number, check: (driver: SR5Actor, tokens: TokenDocument.Stored[]) => Promise<void>) => {
+                const driver = await factory.createRigger();
+                const vehicle = await factory.createDrone({ system: { controlMode: 'manual', driver: driver.uuid } });
+                const scene = await factory.createScene({});
+                const tokens = await scene.createEmbeddedDocuments('Token', Array.from({ length: count }, () => (
+                    { name: 'Van', actorId: vehicle.id, actorLink: false }
+                ))) as TokenDocument.Stored[];
+                for (const token of tokens) {
+                    await token.actor!.update({ system: { vehicle_stats: { speed: { base: 5 } } } } as Actor.UpdateData);
+                }
+
+                Object.defineProperty(canvas, 'scene', { value: scene, configurable: true });
+                try {
+                    await check(driver, tokens);
+                } finally {
+                    delete (canvas as { scene?: unknown }).scene;
+                }
+            };
+
+            it('uses the token, not the actor it comes from', async () => {
+                await withTokens(1, async (driver, [token]) => {
+                    const { test, warnings } = await rollStunt(driver);
+
+                    assert.isEmpty(warnings);
+                    assert.equal(test?.actor?.uuid, token.actor!.uuid);
+
+                    const bailout = (await TestCreator.fromItem(await vehicleAction('Bailout'), driver, testOptions))!;
+                    assert.equal(damageOf(bailout).value, 15);
+                });
+            });
+
+            it('is warned when there are two of them', async () => {
+                await withTokens(2, async driver => {
+                    const { test, warnings } = await rollStunt(driver);
+
+                    assert.isUndefined(test);
+                    assert.lengthOf(warnings, 1);
+                });
+            });
+        });
+
         it('is warned when it could be more than one vehicle', async () => {
             const driver = await factory.createRigger();
             for (let i = 0; i < 2; i++) {

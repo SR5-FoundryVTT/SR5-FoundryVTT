@@ -12,7 +12,7 @@ export class PilotVehicleTest<T extends SuccessTestData = SuccessTestData> exten
     static override _getTestingActor(actor: SR5Actor): SR5Actor | undefined {
         if (!actor.isType('character')) return actor;
 
-        const vehicles = RiggerFlow.getDrivenVehicles(actor);
+        const vehicles = RiggerFlow.getVehiclesInPlay(actor);
         const rigged = vehicles.filter(vehicle => RiggerFlow.getJumpedInRigger(vehicle));
         const [vehicle, ...others] = rigged.length > 0 ? rigged : vehicles;
         if (vehicle && others.length === 0) return vehicle;

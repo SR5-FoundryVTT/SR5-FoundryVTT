@@ -12,7 +12,7 @@ export class BailoutTest extends PhysicalResistTest {
      */
     override _prepareData(data: PhysicalResistTestData, options: Partial<TestOptions>): PhysicalResistTestData {
         if (!data.incomingDamage) {
-            const vehicle = this.actor ? RiggerFlow.getDrivenVehicles(this.actor)[0]?.asType('vehicle') : undefined;
+            const vehicle = this.actor ? RiggerFlow.getVehiclesInPlay(this.actor)[0]?.asType('vehicle') : undefined;
             data.incomingDamage = Helpers.createDamageData((vehicle?.system.vehicle_stats.speed.value ?? 0) * 3, 'stun');
         }
         return super._prepareData(data, options);

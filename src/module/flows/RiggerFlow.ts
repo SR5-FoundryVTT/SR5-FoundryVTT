@@ -298,6 +298,17 @@ export const RiggerFlow = {
     },
 
     /**
+     * Get the vehicles somebody could mean when they do something with theirs.
+     *
+     * A vehicle in the sidebar that has a token of its own on the scene is only the template for that token.
+     */
+    getVehiclesInPlay(driver: SR5Actor): SR5Actor[] {
+        const vehicles = this.getDrivenVehicles(driver);
+        const templates = new Set<string | null | undefined>(vehicles.filter(vehicle => vehicle.isToken).map(vehicle => vehicle.token?.baseActor?.uuid));
+        return vehicles.filter(vehicle => !templates.has(vehicle.uuid));
+    },
+
+    /**
      * Take a vehicle from its rigger, but leave the rigger as they are.
      */
     async releaseVehicle(vehicle: SR5Actor, controlMode: FreeControlMode = 'autopilot') {
