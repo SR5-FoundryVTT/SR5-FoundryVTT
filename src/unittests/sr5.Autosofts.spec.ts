@@ -3,7 +3,7 @@ import { SR5Actor } from '@/module/actor/SR5Actor';
 import type { SR5Item } from '@/module/item/SR5Item';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { TestCreator } from '@/module/tests/TestCreator';
-import { collectWarnings, RiggerTestFactory, testOptions } from './RiggerTestFactory';
+import { collectWarnings, RiggerTestFactory, rollDialogs, testOptions } from './RiggerTestFactory';
 
 export const shadowrunAutosofts = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
@@ -220,6 +220,50 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
 
             await drone.items.getName('Armor')!.update({ system: { technology: { equipped: true } } });
             await withSheet(drone, element => { assert.include(element.textContent, '3 / 2'); });
+        });
+    });
+
+    describe('The sheet of a vehicle or rigger', () => {
+        it('has no list of shared autosofts without any', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            const drone = await factory.createDrone();
+            await rcc.addSlave(drone);
+            const header = '.rcc-shared-autosofts-header';
+
+            await withSheet(drone, element => { assert.isNull(element.querySelector(header)); });
+
+            await factory.createAutosoft(rigger, 'clearsight', { technology: { master: rcc.uuid } });
+            await withSheet(drone, element => { assert.isNotNull(element.querySelector(header)); });
+        });
+
+        it('rolls the Device Rating twice for a vehicle, and nothing for its armor', async () => {
+            const drone = await factory.createDrone({ system: { matrix: { rating: 3 } } } as never);
+
+            await withSheet(drone, async element => {
+                const { tests } = await rollDialogs(async () => {
+                    element.querySelector<HTMLElement>('button[data-attribute-id="rating"]')!.click();
+                    await new Promise(resolve => { setTimeout(resolve, 600); });
+                });
+
+                assert.lengthOf(tests, 1);
+                assert.equal(tests[0].pool.value, 2 * (drone.system.matrix?.rating ?? 0));
+            });
+            await withSheet(drone, element => {
+                const armor = element.querySelector<HTMLElement>('[data-modifier-tooltip-path="armor.rating"]')!;
+                assert.isUndefined(armor.dataset.action);
+            });
+        });
+    });
+
+    describe('The Sharing and Noise Reduction of an RCC', () => {
+        it('are whole numbers', async () => {
+            const rcc = await factory.createRcc(await factory.createRigger(), { sharing: 1 });
+
+            await rcc.update({ system: { sharing: 1.6, noise_reduction: 2.2 } });
+
+            assert.equal(rcc.system.sharing, 2);
+            assert.equal(rcc.system.noise_reduction, 2);
         });
     });
 
