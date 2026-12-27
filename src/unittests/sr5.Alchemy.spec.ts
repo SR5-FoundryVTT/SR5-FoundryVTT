@@ -9,6 +9,8 @@ import { PreparationTriggerTest } from "../module/tests/PreparationTriggerTest";
 import { OpposedPreparationForceTest } from "../module/tests/OpposedPreparationForceTest";
 import { PhysicalDefenseTest } from "../module/tests/PhysicalDefenseTest";
 import { DrainTest } from "../module/tests/DrainTest";
+import { CombatRules } from "../module/rules/CombatRules";
+import { DataDefaults } from "../module/data/DataDefaults";
 import { SR5Actor } from "../module/actor/SR5Actor";
 import { SR5Item } from "../module/item/SR5Item";
 import { PreparationTimeDialog } from "../module/apps/dialogs/PreparationTimeDialog";
@@ -431,6 +433,30 @@ export const shadowrunAlchemy = (context: QuenchBatchContext) => {
             assert.isAbove(opposed.against.data.drain, 0);
         });
 
+        it('prepares a health spell with the command trigger only', async () => {
+            const alchemist = await createAlchemist();
+            const [spell] = await alchemist.createEmbeddedDocuments('Item', [{
+                name: 'Heal', type: 'spell',
+                system: { alchemical: true, category: 'health', type: 'mana', range: 'touch', duration: 'permanent', drain: -4 }
+            }]) as SR5Item[];
+
+            const healing = await TestCreator.fromItem(
+                spell, alchemist, { showDialog: false, showMessage: false }) as PreparationCreationTest;
+            healing.data.trigger = 'time';
+            await healing._prepareExecution();
+
+            assert.sameMembers(Object.keys(healing.triggerChoices), ['command']);
+            assert.strictEqual(healing.data.trigger, 'command');
+
+            const fireball = await TestCreator.fromItem(
+                await createAlchemicalSpell(alchemist), alchemist, { showDialog: false, showMessage: false }) as PreparationCreationTest;
+            fireball.data.trigger = 'time';
+            await fireball._prepareExecution();
+
+            assert.sameMembers(Object.keys(fireball.triggerChoices), ['command', 'contact', 'time']);
+            assert.strictEqual(fireball.data.trigger, 'time');
+        });
+
         it('owes its full drain before the force roll resolves', async () => {
             const alchemist = await createAlchemist();
             const spell = await createAlchemicalSpell(alchemist);
@@ -669,6 +695,29 @@ export const shadowrunAlchemy = (context: QuenchBatchContext) => {
 
             assert.isTrue(defense.evaluated);
             assert.include(defense.data.categories, 'defense');
+        });
+    });
+
+    describe('Damage of a preparation', () => {
+        it('converts to Stun behind armor, unless the spell is a direct combat spell', async () => {
+            const alchemist = await factory.createActor({ type: 'character' });
+            const target = await factory.createActor({ type: 'character' });
+            await target.createEmbeddedDocuments('Item', [{
+                name: 'Armor', type: 'armor', system: { armor: { base: 12 }, technology: { equipped: true } }
+            }]);
+
+            const typeAfterHit = async (combatType: 'direct' | 'indirect') => {
+                const preparation = await createPreparation({ combat: { type: combatType } }, alchemist);
+                const damage = DataDefaults.createData('damage', {
+                    base: 5, value: 5,
+                    type: { base: 'physical', value: 'physical' },
+                    source: { actorId: alchemist.id, itemId: preparation.id!, itemName: preparation.name, itemType: 'preparation' }
+                });
+                return CombatRules.modifyDamageTypeAfterHit(damage, target).type.value;
+            };
+
+            assert.strictEqual(await typeAfterHit('direct'), 'physical');
+            assert.strictEqual(await typeAfterHit('indirect'), 'stun');
         });
     });
 

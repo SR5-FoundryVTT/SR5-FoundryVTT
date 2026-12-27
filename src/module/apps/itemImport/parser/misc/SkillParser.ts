@@ -40,7 +40,8 @@ export class SkillParser extends Parser<'skill'> {
             skill.category = "active";
         else {
             skill.category = "knowledge";
-            skill.knowledgeType = category.toLowerCase() as typeof skill.knowledgeType;
+            const knowledgeType = category.toLowerCase();
+            skill.knowledgeType = (knowledgeType === 'interest' ? 'interests' : knowledgeType) as typeof skill.knowledgeType;
         }
 
         if (skill.attribute === 'magic' || category.includes("Magical"))

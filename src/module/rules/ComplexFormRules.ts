@@ -14,8 +14,13 @@ export const ComplexFormRules = {
         return Math.max(1, this.minimalFade - fadeModifier);
     },
 
-    calculateLevel: function(level: number): number {
-        return Math.max(1, level);
+    /**
+     * Keep the level within three times the Resonance rating, as defined in SR5#251 'Threading'.
+     * @param level The level chosen, or used last.
+     * @param resonance The Resonance rating. Without one, there is no upper limit.
+     */
+    calculateLevel: function(level: number, resonance: number = Infinity): number {
+        return Math.max(1, Math.min(level, resonance * 3));
     },
 
     /**

@@ -151,15 +151,32 @@ export abstract class DataImporter {
         const notification = ui.notifications?.info(`${documentType}: Creating ${counter} documents`, { permanent: true });
 
         for (const [key, docs] of itemMap.entries()) {
-            const compendium = Constants.MAP_COMPENDIUM_KEY[key];
-            if (compendium.type === 'Actor') {
-                await SR5Actor.create(docs as Actor.CreateData[], { pack: `world.${compendium.pack}`, keepId: true });
-            } else {
-                await SR5Item.create(docs as Item.CreateData[], { pack: `world.${compendium.pack}`, keepId: true });
-            }
+            const compendium = compendiums[key] ??= (await IH.GetCompendium(key));
+            await this.writeToPack(compendium, docs);
         }
 
         notification.remove();
         ui.notifications?.info(`${documentType}: ${counter} documents created`);
+    }
+
+    /**
+     * Write parsed documents into a world compendium, replacing those whose id it already holds.
+     * Creating over an existing id with `keepId` is rejected and fails the whole batch.
+     *
+     * @param compendium The compendium to write to.
+     * @param docs The parsed documents, each with the id it is stored under.
+     */
+    public static async writeToPack(compendium: CompendiumCollection<'Actor' | 'Item'>, docs: (Actor.CreateData | Item.CreateData)[]): Promise<void> {
+        const options = { pack: compendium.collection };
+        const isActor = compendium.documentName === 'Actor';
+
+        const existing = docs.map(doc => doc._id).filter((id): id is string => typeof id === 'string' && compendium.index.has(id));
+        if (existing.length)
+            await (isActor ? SR5Actor : SR5Item).deleteDocuments(existing, options);
+
+        if (isActor)
+            await SR5Actor.create(docs as Actor.CreateData[], { ...options, keepId: true });
+        else
+            await SR5Item.create(docs as Item.CreateData[], { ...options, keepId: true });
     }
 }

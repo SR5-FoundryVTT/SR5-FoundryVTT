@@ -20,7 +20,7 @@ from lxml import etree  # type: ignore
 # Repository details for fetching XML files if no local path is provided
 OWNER = "chummer5a"
 REPO = "chummer5a"
-BRANCH = "908afb5b751f5d15cee0f5fb42c521932ea02fac"  # v5.226.216
+BRANCH = "98e58852bf29c3a79f206d8bf54abf78e709390b"  # v5.226.275
 
 OUT_DIR = (Path(__file__).parent / "../src/module/apps/itemImport/schema").resolve()
 

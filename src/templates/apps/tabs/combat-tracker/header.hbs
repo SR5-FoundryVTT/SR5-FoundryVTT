@@ -32,7 +32,7 @@
                 data-tooltip aria-label="{{ localize "COMBAT.Create" }}"></button>
         {{#each combats}}
         <button type="button" class="inline-control {{#if active}}active{{/if}}" data-action="cycleCombat"
-                data-combat-id="{{ id }}">
+                data-combat-id="{{ id }}" {{#if name}}data-tooltip aria-label="{{name}}"{{/if}}>
             {{ label }}
         </button>
         {{/each}}
@@ -48,6 +48,11 @@
 
         {{/if}}
     </nav>
+    {{/if}}
+
+    {{!-- Encounter Name --}}
+    {{#if combat.name}}
+    <h2 class="encounter-name">{{ combat.name }}</h2>
     {{/if}}
 
     <div class="encounter-controls {{#if hasCombat}}combat{{/if}}">

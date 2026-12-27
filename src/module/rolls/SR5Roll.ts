@@ -29,8 +29,11 @@ export class SR5Roll extends Roll {
         return this.results.filter(result => result.success).length;
     }
 
+    /**
+     * The dice showing a one, without those replaced by a Second Chance.
+     */
     get glitches(): number {
-        return this.results.filter(result => result.failure).length;
+        return this.results.filter(result => result.failure && !result.rerolled).length;
     }
 
     get glitched(): boolean {

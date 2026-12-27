@@ -13,6 +13,8 @@ export interface SetMarksOptions {
     overwrite?: boolean
     // If not target is given, use this name to indicate mark placement without document present.
     name?: string
+    // Only mark the target itself, not the masters it's slaved to.
+    skipMasters?: boolean
 }
 
 /**

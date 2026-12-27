@@ -2,6 +2,7 @@ import { DeepPartial } from 'fvtt-types/utils';
 
 import { SR5 } from '../../config';
 import { Helpers } from '../../helpers';
+import { MonitorRules } from '@/module/rules/MonitorRules';
 import { SR5Actor } from '../SR5Actor';
 import { SR5Item } from '../../item/SR5Item';
 import { SR5ActiveEffect } from '../../effect/SR5ActiveEffect';
@@ -1232,6 +1233,8 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             value = 0;
         } else if (track === 'matrix' && this.actor.getMatrixTrack()?.value === value) {
             value = 0;
+        } else if (track === 'overflow' && this.actor.getPhysicalTrack()?.overflow.value === value) {
+            value = 0;
         }
 
         if (track === 'stun' || track === 'physical') {
@@ -1348,7 +1351,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         }
 
         sheetData.system.modifiers = sorted as typeof modifiers;
-        sheetData.woundTolerance = 3 + ('wound_tolerance' in modifiers ? modifiers.wound_tolerance : 0);
+        sheetData.woundTolerance = MonitorRules.woundModifierBoxesThreshold('wound_tolerance' in modifiers ? modifiers.wound_tolerance : 0);
     }
 
     /**

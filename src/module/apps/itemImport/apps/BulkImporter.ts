@@ -98,8 +98,8 @@ export class BulkImporter extends BaseClass {
     private static readonly githubConfig = {
         owner: "chummer5a",
         repo: "chummer5a",
-        version: "v5.226.216",
-        branch: "908afb5b751f5d15cee0f5fb42c521932ea02fac",
+        version: "v5.226.275",
+        branch: "98e58852bf29c3a79f206d8bf54abf78e709390b",
     } as const;
 
     static readonly SUPPORTED_LANGUAGES = [
@@ -159,6 +159,13 @@ export class BulkImporter extends BaseClass {
         new ArmorImporter(),
         new ActionImporter(),
     ] as const satisfies readonly DataImporter[];
+
+    /**
+     * The number of Chummer files all importers read, which is what the progress counts.
+     */
+    static get totalFiles() {
+        return BulkImporter.Importers.reduce((total, importer) => total + importer.files.length, 0);
+    }
 
     /**
      * Prepares the context data for rendering the template.
@@ -360,7 +367,7 @@ export class BulkImporter extends BaseClass {
             DataImporter.importMode = BulkImporter.importMode;
 
             // Set total progress count
-            BulkImporter.progress.total = BulkImporter.Importers.length;
+            BulkImporter.progress.total = BulkImporter.totalFiles;
             await this.render();
 
             // Process each importer

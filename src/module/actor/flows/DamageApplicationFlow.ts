@@ -57,8 +57,12 @@ export class DamageApplicationFlow {
         }
 
         // Grunts do not have a stun track and will always receive physical damage.
+        // Stun only fills the monitor, it never overflows into the lethal boxes (SR5 p. 379).
         if (damage.type.value === 'stun') {
             updatedDamage.type.value = 'physical';
+
+            const track = actor.getPhysicalTrack();
+            if (track) updatedDamage.value = Math.min(updatedDamage.value, track.max - track.value);
         }
 
         return updatedDamage;

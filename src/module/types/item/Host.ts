@@ -34,5 +34,3 @@ export class Host extends ItemBase<ReturnType<typeof HostData>> {
         return HostData();
     }
 }
-
-console.log("HostData", HostData(), new Host());

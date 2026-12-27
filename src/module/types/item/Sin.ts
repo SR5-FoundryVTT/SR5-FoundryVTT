@@ -21,5 +21,3 @@ export class Sin extends ItemBase<ReturnType<typeof SinData>> {
         return SinData();
     }
 }
-
-console.log("SinData", SinData(), new Sin());
