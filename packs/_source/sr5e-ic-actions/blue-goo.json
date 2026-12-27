@@ -81,8 +81,8 @@
         "description": "",
         "mod": 0,
         "skill": "",
-        "attribute": "",
-        "attribute2": "",
+        "attribute": "logic",
+        "attribute2": "firewall",
         "armor": false,
         "resist": {
           "test": "",

@@ -46,7 +46,8 @@ export class RangedAttackTest extends SuccessTest<RangedAttackTestData> {
         const prepared: DeepPartial<RangedAttackTestData> = super._prepareData(data, options);
 
         prepared.fireModes = [];
-        prepared.fireMode = {value: 0, defense: 0, label: ''};
+        // A restored attack keeps the mode it was fired with but no rounds, as those have already been fired.
+        prepared.fireMode = {defense: 0, label: '', ...prepared.fireMode, value: 0};
         prepared.suppressiveFireWidth = prepared.suppressiveFireWidth ?? 10;
         prepared.shotgunChoke = prepared.shotgunChoke ?? 'medium';
         WeaponRangeTestBehavior.prepareData(this, prepared);
