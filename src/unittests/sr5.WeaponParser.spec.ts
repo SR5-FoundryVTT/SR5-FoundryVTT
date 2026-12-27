@@ -360,6 +360,21 @@ export const weaponParserBaseTesting = (context: QuenchBatchContext) => {
         });
     });
 
+    describe("Item Import Weapon Skills", () => {
+        const skillOf = (data: Record<string, unknown>) => new TestWeaponParserBase()
+            .getSystem(mockXmlData({ damage: '10P', ap: '-', accuracy: '0', conceal: '0', ...data })).action.skill;
+
+        it("Fires rockets and missiles with Heavy Weapons", () => {
+            for (const name of ['Rocket: Incendiary', 'Missile: Anti-Vehicle', 'Micro-Torpedo: Explosive'])
+                assert.strictEqual(skillOf({ name, category: 'Gear', type: 'Ranged' }), 'heavy_weapons', name);
+        });
+
+        it("Falls back to the exotic skill of the weapon type", () => {
+            assert.strictEqual(skillOf({ name: 'Ink Pouch', category: 'Gear', type: 'Ranged' }), 'exotic_ranged_weapon');
+            assert.strictEqual(skillOf({ name: 'Monowhip', category: 'Whips', type: 'Melee' }), 'exotic_melee_weapon');
+        });
+    });
+
     describe("Item Import Natural Weapon Values", () => {
         const critterParser = new TestCritterParser();
 

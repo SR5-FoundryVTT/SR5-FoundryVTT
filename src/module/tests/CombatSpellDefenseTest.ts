@@ -134,6 +134,8 @@ export class CombatSpellDefenseTest extends DefenseTest<CombatSpellDefenseTestDa
     // oxlint-disable-next-line typescript/require-await -- Awaited by the test flow and overridden by sibling tests.
     async applyActorEffectsForDefense() {
         if (!this.actor) return;
+        // Using Edge on a defense isn't another defense.
+        if (this.beforeEdge) return;
 
         const spell = this.item?.asType('spell', 'preparation')?.system;
 

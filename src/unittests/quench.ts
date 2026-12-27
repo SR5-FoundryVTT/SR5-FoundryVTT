@@ -20,15 +20,20 @@ import { shadowrunDynamicValueEvaluator } from './sr5.DynamicValueEvaluator.spec
 import { shadowrunEffectDuration } from './sr5.EffectDuration.spec';
 import { shadowrunExtendedTests } from './sr5.ExtendedTest.spec';
 import { shadowrunTesting } from './sr5.Testing.spec';
+import { shadowrunEdgeReroll } from './sr5.EdgeReroll.spec';
 import { shadowrunInventoryFlow } from './sr5.Inventory.spec';
 import { weaponParserBaseTesting } from './sr5.WeaponParser.spec';
 import { spiritParserTesting } from './sr5.SpiritParser.spec';
+import { itemImportTesting } from './sr5.ItemImport.spec';
 import { characterImporterTesting } from './actorImport/sr5.CharacterImporter.spec';
 import { spiritImporterTesting } from './actorImport/sr5.SpiritImporter.spec';
+import { actorItemParsersTesting } from './actorImport/sr5.ActorItemParsers.spec';
 import { spriteImporterTesting } from './actorImport/sr5.SpriteImporter.spec';
 import { shadowrunSR5ItemDataPrep } from './sr5.ItemDataPrep.spec';
 import { shadowrunMatrixTesting } from './sr5.MatrixTesting.spec';
 import { shadowrunDriver } from './sr5.Driver.spec';
+import { shadowrunCombat } from './sr5.Combat.spec';
+import { shadowrunTeamwork } from './sr5.Teamwork.spec';
 import { shadowrunNPC } from './sr5.NPC.spec';
 import { itemSkillTesting } from './ItemSkill.spec';
 import { shadowrunOpposedCompileSpriteTesting } from './sr5.OpposedCompileSprite.spec';
@@ -38,8 +43,10 @@ import { shadowrunDiceSoNiceTesting } from './sr5.DiceSoNice.spec';
 import { scatterRulesTesting } from './ScatterRules.spec';
 import { shadowrunDataStorage } from './sr5.DataStorage.spec';
 import { shadowrunChatMessageLayoutTesting } from './sr5.ChatMessageLayout.spec';
+import { shadowrunFoundryUi } from './sr5.FoundryUi.spec';
 import { shadowrunAlchemy } from './sr5.Alchemy.spec';
 import { shadowrunMacros } from './sr5.Macros.spec';
+import { importedGearTesting } from './sr5.ImportedGear.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -98,11 +105,20 @@ export const quenchRegister = (quench: Quench) => {
     registerBatch(quench, 'shadowrun5e.characterImporter', characterImporterTesting, {
         displayName: 'SHADOWRUN5e: Chummer Character Importer',
     });
+    registerBatch(quench, 'shadowrun5e.characterImporterItems', actorItemParsersTesting, {
+        displayName: 'SHADOWRUN5e: Chummer Character Importer Items',
+    });
     registerBatch(quench, 'shadowrun5e.spiritImporter', spiritImporterTesting, {
         displayName: 'SHADOWRUN5e: Chummer Spirit Importer',
     });
     registerBatch(quench, 'shadowrun5e.spriteImporter', spriteImporterTesting, {
         displayName: 'SHADOWRUN5e: Chummer Sprite Importer',
+    });
+    registerBatch(quench, 'shadowrun5e.combat.turns', shadowrunCombat, {
+        displayName: 'SHADOWRUN5e: Combat Turns Test',
+    });
+    registerBatch(quench, 'shadowrun5e.flows.teamwork', shadowrunTeamwork, {
+        displayName: 'SHADOWRUN5e: Teamwork Test',
     });
     registerBatch(quench, 'shadowrun5e.entities.items', shadowrunSR5Item, { displayName: 'SHADOWRUN5e: SR5Item Test' });
     registerBatch(quench, 'shadowrun5e.entities.effects', shadowrunSR5ActiveEffect, {
@@ -151,6 +167,7 @@ export const quenchRegister = (quench: Quench) => {
         displayName: 'SHADOWRUN5e: Rigger Flow Testing',
     });
     registerBatch(quench, 'shadowrun5e.flow.tests', shadowrunTesting, { displayName: 'SHADOWRUN5e: SuccessTest Test' });
+    registerBatch(quench, 'shadowrun5e.flow.edge_reroll', shadowrunEdgeReroll, { displayName: 'SHADOWRUN5e: Edge after a roll' });
     registerBatch(quench, 'shadowrun5e.flow.tests_attack', shadowrunAttackTesting, {
         displayName: 'SHADOWRUN5e: Attack Test',
     });
@@ -163,6 +180,9 @@ export const quenchRegister = (quench: Quench) => {
     registerBatch(quench, 'shadowrun5e.integration.dice_so_nice', shadowrunDiceSoNiceTesting, {
         displayName: 'SHADOWRUN5e: Dice So Nice Integration',
     });
+    registerBatch(quench, 'shadowrun5e.foundry_ui', shadowrunFoundryUi, {
+        displayName: 'SHADOWRUN5e: Foundry Interface',
+    });
     registerBatch(quench, 'shadowrun5e.chat.message_layout', shadowrunChatMessageLayoutTesting, {
         displayName: 'SHADOWRUN5e: Chat Message Layout',
     });
@@ -171,6 +191,12 @@ export const quenchRegister = (quench: Quench) => {
     });
     registerBatch(quench, 'shadowrun5e.parser.spirit', spiritParserTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Spirit Parsing',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.gear', importedGearTesting, {
+        displayName: 'SHADOWRUN5e: Imported Gear Test',
+    });
+    registerBatch(quench, 'shadowrun5e.parser.item_import', itemImportTesting, {
+        displayName: 'SHADOWRUN5e: Data Importer Items',
     });
     registerBatch(quench, 'shadowrun5e.flow.damage', shadowrunDamage, {
         displayName: 'SHADOWRUN5e: Damage Application',

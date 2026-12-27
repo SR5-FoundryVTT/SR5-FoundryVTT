@@ -58,8 +58,7 @@ export class OpposedHackOnTheFlyTest extends OpposedMatrixTest {
         // As we also don't have device marks lists, do not place marks for matrix devices yet.
         if (this.icon instanceof SR5Item && this.icon.type !== 'host') return;
 
-        // Place a mark on the attacker
-        const marks = this.against.data.marks;
-        await this.icon.setMarks(this.against.actor, marks);
+        // A failed Sleaze action gives the target one mark, however many were tried for (SR5#231).
+        await this.icon.setMarks(this.against.actor, 1);
     }
 }

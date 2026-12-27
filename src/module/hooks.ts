@@ -1,6 +1,7 @@
 import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
 import { OpposedRitualTest } from './tests/OpposedRitualTest';
+import { SpellResistTest } from './tests/SpellResistTest';
 import { RitualSpellcastingTest } from './tests/RitualSpellcastingTest';
 import { PreparationCreationTest } from './tests/PreparationCreationTest';
 import { OpposedPreparationForceTest } from './tests/OpposedPreparationForceTest';
@@ -277,6 +278,7 @@ ___________________
                 OpposedPreparationForceTest,
                 PreparationTriggerTest,
                 CombatSpellDefenseTest,
+                SpellResistTest,
                 DrainTest,
                 FadeTest,
                 ComplexFormTest,
@@ -347,6 +349,7 @@ ___________________
                 MatrixDefenseTest,
                 SuppressionDefenseTest,
                 CombatSpellDefenseTest,
+                SpellResistTest,
                 OpposedSummonSpiritTest,
                 OpposedCompileSpriteTest,
                 OpposedRitualTest,
@@ -692,10 +695,10 @@ ___________________
      * @param data The update data given.
      * @param id The items id.
      */
-    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, _userId: string) {
+    static async updateIcConnectedToHostItem(item: SR5Item, _data: Item.UpdateData, _options: Item.Database.OnUpdateOptions, userId: string) {
         // Trigger type specific behaviour.
         if (item.isType('host'))
-            await MatrixICFlow.handleUpdateItemHost(item);
+            await MatrixICFlow.handleUpdateItemHost(item, userId);
     }
 
     static async syncSkillGroupMembership(item: SR5Item) {
