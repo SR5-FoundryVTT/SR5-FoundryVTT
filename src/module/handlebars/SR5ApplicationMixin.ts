@@ -219,7 +219,7 @@ export function SR5ApplicationMixin<BaseClass extends Identity<typeof AnyApplica
                     const target = event.target;
                     if (isElementInstance(target, HTMLInputElement) || isElementInstance(target, HTMLTextAreaElement)) {
                         queueMicrotask(() => {
-                            if (document.activeElement === target) {
+                            if (target.ownerDocument.activeElement === target) {
                                 this.#selectAllFieldText(target);
                             }
                         });
@@ -372,7 +372,7 @@ export function SR5ApplicationMixin<BaseClass extends Identity<typeof AnyApplica
         protected override _configureRenderOptions(options: Parameters<BaseType["_configureRenderOptions"]>[0]) {
             this.pendingFormFieldIndex = undefined;
             // Capture whichever field is currently active before render mutates the DOM.
-            this.#captureFormFieldState(document.activeElement);
+            this.#captureFormFieldState(this.element?.ownerDocument.activeElement ?? null);
             super._configureRenderOptions(options);
             if (options.mode && this.isEditable) this._mode = options.mode;
             // New sheets should always start in edit mode

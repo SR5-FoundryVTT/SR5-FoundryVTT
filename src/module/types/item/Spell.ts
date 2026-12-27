@@ -20,5 +20,3 @@ export class Spell extends ItemBase<ReturnType<typeof SpellData>> {
 
     static override LOCALIZATION_PREFIXES = ["SR5.Spell", "SR5.Item"];
 }
-
-console.log("SpellData", SpellData(), new Spell());
