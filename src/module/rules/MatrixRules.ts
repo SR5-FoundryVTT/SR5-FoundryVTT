@@ -331,11 +331,10 @@ export class MatrixRules {
     }
 
     /**
-     * What active defenses are available for the given item? Based on SR5#190 'Active Defenses'
-     * @param weapon The equipped weapon used for the attack.
-     * @param actor The actor performing the attack.
+     * What active defenses are available for a Matrix defense? Based on SR5#190 'Active Defenses'
+     * @param actor The defending actor.
      */
-    static availableActiveDefenses(weapon: SR5Item, actor: SR5Actor): Shadowrun.ActiveDefenseData {
+    static availableActiveDefenses(actor: SR5Actor): Shadowrun.ActiveDefenseData {
         // General purpose active defenses. ()
         const activeDefenses: Shadowrun.ActiveDefenseData = {
             full_defense: {
@@ -344,16 +343,6 @@ export class MatrixRules {
                 initMod: -10,
             },
         };
-
-        // Intervene is defined in Kill Code pg39
-        // this needs to perform a roll and then add the hits of that roll as a bonus modifier
-        if (weapon.isSlave) {
-            activeDefenses['intervene'] = {
-                label: 'SR5.Intervene',
-                value: 0, // TODO get actor's pan device to use for defending
-                initMod: -5,
-            }
-        }
 
         return activeDefenses;
     }

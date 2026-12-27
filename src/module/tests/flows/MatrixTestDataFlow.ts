@@ -24,6 +24,9 @@ export const MatrixTestDataFlow = {
 
         MatrixTestDataFlow.removeMatrixModifiers(test);
 
+        // Hot-sim, running silent and the public grid affect your own Matrix actions, not your defense (SR5#230, #234, #235).
+        if (test.opposing) return;
+
         const pool = new ModifiableValue(test.data.pool);
         const action = test.data.action;
         const actor = test.source;
@@ -64,13 +67,13 @@ export const MatrixTestDataFlow = {
      *
      * Will add modifiers based on actor data to test pool
      */
-    addMatrixModifiersToPool(actor: SR5Actor, pool: ModifiableValue, atts: any, directConnection = false) {
+    addMatrixModifiersToPool(actor: SR5Actor, pool: ModifiableValue, atts: any, directConnection = false, hotSimModifier = 2) {
         if (Helpers.isMatrix(atts)) {
             if (!("matrix" in actor.system)) return;
 
             // Apply general matrix modifiers based on commlink/cyberdeck status.
             const matrix = actor.system.matrix!;
-            if (matrix.hot_sim) pool.addUnique('SR5.HotSim', 2);
+            if (matrix.hot_sim) pool.addUnique('SR5.HotSim', hotSimModifier);
             if (matrix.running_silent) pool.addUnique('SR5.RunningSilent', -2);
 
             if (!directConnection && actor.network?.isPublicGrid()) {
@@ -90,6 +93,11 @@ export const MatrixTestDataFlow = {
 
         const icon = (test as MatrixTest).icon;
 
+        // IC places its marks through its host, which keeps them. A token of IC connected from the sidebar
+        // isn't part of the network itself, and keeps the marks it placed on its own.
+        const host = actor.isType('ic') ? (actor.hasHost() ? actor : game.actors.get(actor.id!))?.network : undefined;
+        const marksOn = (uuid: string) => Math.max(actor.getMarksPlaced(uuid), host?.getMarksPlaced(uuid) ?? 0);
+
         if (icon) {
             // get the target's persona if the target itself is not an item
             const targetItem = (icon instanceof SR5Item)
@@ -97,7 +105,13 @@ export const MatrixTestDataFlow = {
                     ? icon.getMatrixDevice() : undefined : undefined;
             if (targetItem) {
                 if (!targetItem.uuid) return;
-                const marks = actor.getMarksPlaced(targetItem.uuid);
+                // A host keeps a mark on whatever was picked: the persona or its device.
+                const persona = icon instanceof SR5Actor ? icon : targetItem.persona;
+                const isPersonaDevice = persona?.getMatrixDevice()?.uuid === targetItem.uuid;
+                const marks = Math.max(
+                    marksOn(targetItem.uuid),
+                    host && isPersonaDevice && persona?.uuid ? marksOn(persona.uuid) : 0
+                );
                 if (marks > 0) {
                     // add damage per mark on the target item
                     ModifiableValue.addUnique(
@@ -109,7 +123,7 @@ export const MatrixTestDataFlow = {
                 // if there wasn't a matrix device, see if we have marks placed on the actor itself
             } else if (icon instanceof SR5Actor) {
                 if (!icon.uuid) return;
-                const marks = actor.getMarksPlaced(icon.uuid);
+                const marks = marksOn(icon.uuid);
                 if (marks > 0) {
                     // add damage per mark on the target item
                     ModifiableValue.addUnique(
@@ -347,8 +361,8 @@ export const MatrixTestDataFlow = {
      * Prepare a icon based on token targeting.
      */
     _prepareTokenTargetIcon(test: MatrixTest) {
-        // If a persona has been loaded via uuid already, don't determine it anymore via token targeting.
-        if (test.persona || !test.hasTargets) return;
+        // An icon that has been picked or loaded via uuid wins over token targeting.
+        if (test.persona || test.data.iconUuid || !test.hasTargets) return;
         if (test.targets.length !== 1) {
             console.error('Shadowrun 5e | Multiple targets for mark placement', test.targets);
             return;

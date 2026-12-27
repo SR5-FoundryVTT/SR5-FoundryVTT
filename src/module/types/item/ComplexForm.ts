@@ -30,5 +30,3 @@ export class ComplexForm extends ItemBase<ReturnType<typeof ComplexFormData>> {
 
     static override LOCALIZATION_PREFIXES = ["SR5.ComplexForm", "SR5.Item"];
 }
-
-console.log("ComplexFormData", ComplexFormData(), new ComplexForm());

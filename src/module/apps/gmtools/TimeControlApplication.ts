@@ -137,7 +137,7 @@ export class TimeControlApplication extends HandlebarsApplicationMixin(Applicati
      */
     #syncAbsoluteFields() {
         const fields = this.element?.querySelector<HTMLElement>('.time-absolute-fields');
-        if (!fields || fields.contains(document.activeElement)) return;
+        if (!fields || fields.contains(fields.ownerDocument.activeElement)) return;
 
         const components = WorldTimeFlow.displayComponents();
         const values: Record<string, number> = {

@@ -28,5 +28,3 @@ export class SpritePower extends ItemBase<ReturnType<typeof SpritePowerData>> {
 }
 
 export type SpritePowerType = foundry.data.fields.SchemaField.InitializedData<ReturnType<typeof SpritePowerData>>;
-
-console.log("SpritePowerData", SpritePowerData(), new SpritePower());
