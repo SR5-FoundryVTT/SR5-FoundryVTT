@@ -48,6 +48,10 @@
         "TokenRulerColorPhaseMarkerDescription": "La couleur du point de passage qui marque la fin d'une phase d'action."
     },
     "SR5": {
+        "NetworkManager": {
+            "SinCount": "{count} SIN",
+            "SinName": "SIN : {name}"
+        },
         "Tests": {
             "SpellResistTest": "Résistance aux sorts"
         },
@@ -907,6 +911,10 @@
                 "DisabledOptionSpritePowers": "Pouvoirs Optionels - Désactivés",
                 "EnabledOptionCritterPowers": "Pouvoirs Optionels - Activés",
                 "EnabledOptionSpritePowers": "Pouvoirs Optionels - Activés",
+                "MarkedIcons": "Icônes marquées",
+                "MatrixActions": "Actions matricielles",
+                "NoActiveDevice": "Aucun appareil actif",
+                "OwnedIcons": "Icônes possédées",
                 "Rituals": "Rituels",
                 "RollDroneInfiltration": "Infiltration du drone",
                 "RollDronePerception": "Perception du drone",
@@ -916,7 +924,8 @@
                 "SpiritConfiguration": "Configuration d'esprit",
                 "SpriteConfiguration": "Configuration de sprite",
                 "SpritePowers": "Pouvoirs",
-                "VehicleConfiguration": "Configuration véhicule"
+                "VehicleConfiguration": "Configuration véhicule",
+                "VisibleIcons": "Icônes visibles"
             },
             "Item": {
                 "Network": "Réseau"
@@ -949,6 +958,7 @@
         "LimitMental": "Mentale",
         "LimitPhysical": "Physique",
         "LimitSocial": "Sociale",
+        "LivingPersona": "Persona vivante",
         "Load": "Charger",
         "Loaded": "Chargé",
         "MIGRATION": {
@@ -1107,6 +1117,12 @@
         "Range": "Portée",
         "RangeWeaponAttack": "Attaque arme à distance",
         "Rating": "Indice",
+        "RatingAsAttribute": {
+            "Charisma": "Indice (Charisme)",
+            "Intuition": "Indice (Intuition)",
+            "Logic": "Indice (Logique)",
+            "Willpower": "Indice (Volonté)"
+        },
         "Reach": "Allonge",
         "RecklessSpellButton": "Précipité",
         "Recoil": "Recul",
@@ -1669,6 +1685,12 @@
             "Weapon": "Arme"
         },
         "Tabs": {
+            "Actor": {
+                "MarkedIcons": "Marquées",
+                "MatrixActions": "Actions matricielles",
+                "NetworkIcons": "Visibles",
+                "OwnedIcons": "Possédées"
+            },
             "Item": {
                 "Mods": "Mods"
             }

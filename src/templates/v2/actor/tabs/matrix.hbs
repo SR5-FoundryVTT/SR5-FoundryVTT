@@ -8,6 +8,10 @@
                         {{matrixDevice.name}}
                     </a>
                 </div>
+            {{else if (isType actor 'character' 'vehicle')}}
+                <div class="basic-row">
+                    <label>{{localize (ifThen hasLivingPersona "SR5.LivingPersona" "SR5.Labels.ActorSheet.NoActiveDevice")}}</label>
+                </div>
             {{/if}}
             {{#unless (isType actor 'sprite')}}
                 <div class="basic-row">

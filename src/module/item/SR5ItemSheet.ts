@@ -426,8 +426,10 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
 
         if (this.item.canBeMaster) {
             data.slaves = this.item.slaves;
-            // Prepare PAN counter (1/3) for simple use in handlebar
-            data['pan_counter'] = `(${data.slaves.length}/${MatrixRules.maxPANSlaves(this.item.getRating())})`;
+            // Prepare PAN counter (1/3) for simple use in handlebar. A WAN has no limit. See SR5#233.
+            data['pan_counter'] = this.item.isNetwork()
+                ? `(${data.slaves.length})`
+                : `(${data.slaves.length}/${MatrixRules.maxPANSlaves(this.item.getRating())})`;
         }
 
         if (this.item.canBeSlave) {

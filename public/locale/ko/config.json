@@ -1922,6 +1922,7 @@
                 "MatrixActions": "매트릭스 행동",
                 "Network": "네트워크 마크",
                 "Networks": "네트워크",
+                "NoActiveDevice": "활성 장치 없음",
                 "NoNetwork": "네트워크 없음",
                 "NotorietyShort": "N",
                 "Offline": "오프라인",
@@ -1946,7 +1947,8 @@
                 "StreetCredShort": "SC",
                 "StunTrack": "기절 추적기",
                 "TestKBoardModifiers": "{skip}: 결과창 생략. {descr}: 설명만 표시.",
-                "VehicleConfiguration": "탑승물 설정"
+                "VehicleConfiguration": "탑승물 설정",
+                "VisibleIcons": "보이는 아이콘"
             },
             "Inventory": {
                 "All": "전체",
@@ -2277,6 +2279,8 @@
             "InviteMark": "마크 초대 요청",
             "NetworkType": "유형",
             "NoNetwork": "연결되지 않음",
+            "SinCount": "SIN {count}개",
+            "SinName": "SIN: {name}",
             "Title": "네트워크 관리자"
         },
         "Networks": "네트워크",
@@ -2391,6 +2395,12 @@
         "Range": "사거리",
         "RangeWeaponAttack": "원거리 무기 공격",
         "Rating": "등급",
+        "RatingAsAttribute": {
+            "Charisma": "등급 (매력)",
+            "Intuition": "등급 (직관력)",
+            "Logic": "등급 (논리력)",
+            "Willpower": "등급 (의지력)"
+        },
         "Reach": "길이",
         "Reagent": "시약",
         "RebootConfirmationDialog": {
@@ -3038,10 +3048,10 @@
                 "Magic": "마법",
                 "MarkedIcons": "마크",
                 "Matrix": "매트릭스",
-                "MatrixActions": "행동",
+                "MatrixActions": "매트릭스 행동",
                 "Mods": "부착물",
                 "Network": "네트워크",
-                "NetworkIcons": "아이콘",
+                "NetworkIcons": "보임",
                 "Networks": "테트워크",
                 "OwnedIcons": "소유함",
                 "Social": "사교",

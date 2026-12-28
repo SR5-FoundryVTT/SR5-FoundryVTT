@@ -86,6 +86,16 @@ export const SR5 = {
     physicalAttributes: ['agility', 'body', 'reaction', 'strength'],
 
     /**
+     * Labels for mental attributes that items and hosts replace with their rating. See SR5#237.
+     */
+    ratingAsAttribute: {
+        charisma: 'SR5.RatingAsAttribute.Charisma',
+        intuition: 'SR5.RatingAsAttribute.Intuition',
+        logic: 'SR5.RatingAsAttribute.Logic',
+        willpower: 'SR5.RatingAsAttribute.Willpower',
+    },
+
+    /**
      * All labels for all limits used across all actor and item types.
      */
     limits: {

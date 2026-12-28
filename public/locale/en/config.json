@@ -1949,6 +1949,7 @@
                 "MatrixActions": "Matrix Actions",
                 "Network": "Network",
                 "Networks": "Networks",
+                "NoActiveDevice": "No Active Device",
                 "NoNetwork": "No Network",
                 "NotorietyShort": "N",
                 "Offline": "Offline",
@@ -1974,7 +1975,8 @@
                 "StreetCredShort": "SC",
                 "StunTrack": "Stun Track",
                 "TestKBoardModifiers": "{skip}: skip dialog. {descr}: show only description.",
-                "VehicleConfiguration": "Vehicle Configuration"
+                "VehicleConfiguration": "Vehicle Configuration",
+                "VisibleIcons": "Visible Icons"
             },
             "Inventory": {
                 "All": "All",
@@ -2306,6 +2308,8 @@
             "InviteMark": "Ask to Invite a Mark",
             "NetworkType": "Type",
             "NoNetwork": "Not Connected",
+            "SinCount": "{count} SINs",
+            "SinName": "SIN: {name}",
             "Title": "Network Manager"
         },
         "Networks": "Networks",
@@ -2490,6 +2494,12 @@
         "Range": "Range",
         "RangeWeaponAttack": "Range Weapon Attack",
         "Rating": "Rating",
+        "RatingAsAttribute": {
+            "Charisma": "Rating (Charisma)",
+            "Intuition": "Rating (Intuition)",
+            "Logic": "Rating (Logic)",
+            "Willpower": "Rating (Willpower)"
+        },
         "Reach": "Reach",
         "Reagent": "Reagents",
         "RebootConfirmationDialog": {
@@ -3140,10 +3150,10 @@
                 "Magic": "Magic",
                 "MarkedIcons": "Marked",
                 "Matrix": "Matrix",
-                "MatrixActions": "Actions",
+                "MatrixActions": "Matrix Actions",
                 "Mods": "Mods",
                 "Network": "Network",
-                "NetworkIcons": "Icons",
+                "NetworkIcons": "Visible",
                 "Networks": "Networks",
                 "OwnedIcons": "Owned",
                 "Social": "Social",

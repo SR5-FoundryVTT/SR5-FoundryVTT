@@ -1155,6 +1155,18 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             assert.strictEqual(data.pool.value, 10);
         });
 
+        it('Name the rating used for mental attributes, and count two of them', async () => {
+            const item = await factory.createItem({ type: 'host', system: { rating: 5 } });
+            const action = DataDefaults.createData('action_roll', { attribute: 'willpower', attribute2: 'logic' });
+            const data = TestCreator._prepareTestDataWithActionForItem(action, item, TestCreator._minimalTestData());
+            ModifiableValue.calcTotal(data.pool);
+
+            assert.strictEqual(data.pool.value, 10);
+            assert.deepEqual(data.pool.changes.map(change => change.name), [
+                'SR5.RatingAsAttribute.Willpower', 'SR5.RatingAsAttribute.Logic',
+            ]);
+        });
+
         it('Use an source item to execute a test', async () => {
             const item = await factory.createItem({ type: 'host', system: { rating: 5 } });
             const action = DataDefaults.createData('action_roll', { attribute: 'willpower', attribute2: 'firewall' });

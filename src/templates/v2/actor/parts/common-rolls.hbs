@@ -66,11 +66,11 @@
                         data-tooltip="SR5.Labels.ActorSheet.DisplayingPersona"
                         {{/if}}
                         data-action="togglePersonaRunningSilent" >
-                    <i {{#if system.matrix.running_silent}} class="fa-duotone fa-wifi-fair" {{else}} class="fas fa-wifi" {{/if}} ></i>
+                    <i {{#if system.matrix.running_silent}} class="fas fa-wifi-fair" {{else}} class="fas fa-wifi" {{/if}} ></i>
                 </button>
-                {{#unless (or network vehicle.master)}}
+                {{#unless (or (isType network 'host') (isType vehicle.master 'host'))}}
                     <button class="icon sr5-icon" data-action="openNetworkManager" data-tooltip="SR5.OpenNetworkManager">
-                        <i class="fa-duotone fa-network-wired"></i>
+                        <i class="fas fa-network-wired"></i>
                     </button>
                 {{/unless}}
             {{/if}}
