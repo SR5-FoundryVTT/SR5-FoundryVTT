@@ -483,7 +483,7 @@
         "ComplexForm": "Forma Complexa",
         "ComplexForms": "Formas Complexas",
         "Conceal": "Ocultar",
-        "ConditionMonitor": "Mon. de Con.",
+        "ConditionMonitor": "Monitor de Condição",
         "Contact": {
             "Blackmail": "Chantagem",
             "Connection": "Conexão",
@@ -530,7 +530,7 @@
             "Range": "Alcance",
             "Ranges": {
                 "LineOfSight": "Linha de Visão",
-                "LineOfSightArea": "Linha de Visão (A)",
+                "LineOfSightArea": "Linha de Visão (Área)",
                 "Self": "Próprio",
                 "Special": "Especial",
                 "Touch": "Toque"
@@ -1363,6 +1363,7 @@
         "Marks": "Marcas",
         "MatrixAttrAttack": "Ataque",
         "MatrixAttrDataProc": "Datagrama",
+        "MatrixAttrDataProcShort": "Datagrama",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Subversão",
         "MatrixOpposedDeviceDialog": {
@@ -1625,6 +1626,7 @@
         "RecoilCompensation": "CR",
         "RemoveBonus": "Remover Bônus",
         "RemoveSpecialization": "Remover Especialização",
+        "ResetRunDataConfirmation": "Resetar {name} para uma nova corrida? Isso remove o dano e o recuo e restaura o Trunfo.",
         "Resist": "Resistir",
         "RestoreDefaultSkills": "Restaurar Perícias Padrão",
         "ResultOverrideGlitches": "Falhas",
@@ -1809,8 +1811,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Físico",
             "Range": "Alcance",
-            "RangeLos": "LDV",
-            "RangeLosA": "LDV (A)",
+            "RangeLos": "Linha de Visão",
+            "RangeLosA": "Linha de Visão (Área)",
             "RangeTouch": "Toque",
             "Spell": "Feitiço",
             "Spells": "Feitiços",

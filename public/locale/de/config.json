@@ -1080,7 +1080,7 @@
             "Range": "Reichweite",
             "Ranges": {
                 "LineOfSight": "Blickfeld",
-                "LineOfSightArea": "Blickfeld (F)",
+                "LineOfSightArea": "Blickfeld (Fläche)",
                 "Self": "Selbst",
                 "Special": "Speziell",
                 "Touch": "Berührung"
@@ -2102,7 +2102,8 @@
         "MarkImportsTooltip": "Markiert alle importierten Items dieses Akteurs als überprüft.",
         "Marks": "Marken",
         "MatrixAttrAttack": "Angriff",
-        "MatrixAttrDataProc": "Datenverarb.",
+        "MatrixAttrDataProc": "Datenverarbeitung",
+        "MatrixAttrDataProcShort": "Datenv.",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Schleicher",
         "MatrixDefense": "Matrix Verteidigung",
@@ -2421,6 +2422,7 @@
             "Submit": "Bestätigen",
             "Title": "Rufmanager"
         },
+        "ResetRunDataConfirmation": "{name} für einen neuen Run zurücksetzen? Schaden und Rückstoß werden entfernt und Edge wird wiederhergestellt.",
         "Resist": "Widerstehen",
         "RestoreDefaultSkills": "Standardfertigkeiten wiederherstellen",
         "ResultOverrideGlitches": "Patzer",
@@ -2823,8 +2825,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physisch",
             "Range": "Reichweite",
-            "RangeLos": "BF",
-            "RangeLosA": "BF (F)",
+            "RangeLos": "Blickfeld",
+            "RangeLosA": "Blickfeld (Fläche)",
             "RangeTouch": "B",
             "Spell": "Zauber",
             "Spells": "Zauber",

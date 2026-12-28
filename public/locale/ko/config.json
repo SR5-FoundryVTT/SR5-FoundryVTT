@@ -1079,7 +1079,7 @@
             "Range": "사거리",
             "Ranges": {
                 "LineOfSight": "시야 범위 내",
-                "LineOfSightArea": "시야 범위 내 (A)",
+                "LineOfSightArea": "시야 범위 내 (광역)",
                 "Self": "시전자 적용",
                 "Special": "특수",
                 "Touch": "접촉"
@@ -2102,6 +2102,7 @@
         "Marks": "마커",
         "MatrixAttrAttack": "공격",
         "MatrixAttrDataProc": "데이터 처리",
+        "MatrixAttrDataProcShort": "데이터 처리",
         "MatrixAttrFirewall": "방화벽",
         "MatrixAttrSleaze": "슬리즈",
         "MatrixDefense": "매트릭스 방어",
@@ -2420,6 +2421,7 @@
             "Submit": "적용",
             "Title": "명성 관리"
         },
+        "ResetRunDataConfirmation": "{name}을(를) 신규 런을 위해 초기화할까요? 피해와 반동이 제거되고 엣지가 회복됩니다.",
         "Resist": "저항",
         "RestoreDefaultSkills": "기본 기술 복구",
         "ResultOverrideGlitches": "글리치",
@@ -2822,8 +2824,8 @@
             "ManipulationMental": "정신",
             "ManipulationPhysical": "물리",
             "Range": "사거리",
-            "RangeLos": "시선 방향",
-            "RangeLosA": "시선 방향 (A)",
+            "RangeLos": "시야 범위 내",
+            "RangeLosA": "시야 범위 내 (광역)",
             "RangeTouch": "접촉",
             "Spell": "주문",
             "Spells": "주문",

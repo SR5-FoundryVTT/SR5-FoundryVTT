@@ -290,6 +290,10 @@
         "BulletCount": "Nombre de balles",
         "Bullets": "Balles",
         "BuyHits": "Acheter des succès",
+        "CallInAction": {
+            "Compilation": "Compilation",
+            "Summoning": "Invocation"
+        },
         "COMBAT": {
             "CannotSeizeAgain": "Vous ne pouvez pas reprendre l'initiative avant le debut de votre prochain tour.",
             "InitiativeChangedLabel": "Initiative mise a jour",
@@ -350,7 +354,7 @@
         "ComplexForm": "Forme complexe",
         "ComplexForms": "Formes complexes",
         "Conceal": "Dissimulation",
-        "ConditionMonitor": "Mon. Cond.",
+        "ConditionMonitor": "Moniteur de condition",
         "Contact": {
             "Blackmail": "Chantage",
             "Connection": "Connection",
@@ -394,7 +398,7 @@
             "Range": "Portée",
             "Ranges": {
                 "LineOfSight": "Champ de vision",
-                "LineOfSightArea": "Champ de vision (Z)",
+                "LineOfSightArea": "Champ de vision (Zone)",
                 "Self": "Soi-même",
                 "Special": "Spécial",
                 "Touch": "Contact (C)"
@@ -993,7 +997,8 @@
         "ManualOverride": "Substitution du résultat",
         "Matrix": "Matrice",
         "MatrixAttrAttack": "Attaque",
-        "MatrixAttrDataProc": "Trait. Données",
+        "MatrixAttrDataProc": "Traitement de données",
+        "MatrixAttrDataProcShort": "Traitement",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Corruption",
         "MatrixDice": "Dés init. Matricielle",
@@ -1127,6 +1132,7 @@
         "RecklessSpellButton": "Précipité",
         "Recoil": "Recul",
         "RecoilCompensation": "CR",
+        "ResetRunDataConfirmation": "Réinitialiser {name} pour un nouveau run ? Les dégâts et le recul sont supprimés et l'Edge est restauré.",
         "Resist": "Resister",
         "RestoreDefaultSkills": "Restaurer compétences par défaut",
         "ResultOverrideGlitches": "Glitches",
@@ -1282,8 +1288,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physique",
             "Range": "Portée",
-            "RangeLos": "CDV",
-            "RangeLosA": "CDV (Z)",
+            "RangeLos": "Champ de vision",
+            "RangeLosA": "Champ de vision (Zone)",
             "RangeTouch": "Touché",
             "Spell": "Sort",
             "Spells": "Sorts",
