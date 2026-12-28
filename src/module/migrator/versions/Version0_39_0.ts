@@ -109,6 +109,8 @@ export class Version0_39_0 extends VersionMigration {
      *
      * A magic type quality decides it. Without one, adept powers and spells tell adepts, mystic
      * adepts and magicians apart. Aspected magicians are only recognized by their quality.
+     *
+     * A critter's Magic doesn't make it a magician. It perceives astrally through its Dual Natured power (SR5#395).
      */
     private migrateMagicalType(actor: any): void {
         const magic = actor.system?.magic;
@@ -121,6 +123,7 @@ export class Version0_39_0 extends VersionMigration {
             magic.type = fromQuality[1];
             return;
         }
+        if (actor.system.is_critter) return;
 
         const hasPowers = items.some(item => item.type === 'adept_power');
         const hasSpells = items.some(item => item.type === 'spell');

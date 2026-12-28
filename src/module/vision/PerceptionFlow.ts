@@ -168,7 +168,7 @@ export class PerceptionFlow {
                 token.parent?.grid.units,
                 token.getFlag(SYSTEM_NAME, FLAGS.ManualSenses) ?? [],
             );
-            if (token.actor.type === 'spirit' || token.getFlag(SYSTEM_NAME, FLAGS.AstralPerceptionVision)) {
+            if (PerceptionResolver.alwaysPerceivesAstrally(token.actor) || token.getFlag(SYSTEM_NAME, FLAGS.AstralPerceptionVision)) {
                 detectionModes = this.reconcilePerceivingDetectionModes(detectionModes, range);
             }
         }

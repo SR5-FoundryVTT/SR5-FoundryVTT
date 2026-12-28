@@ -22,6 +22,10 @@ type PerceptionActor = {
 export const ASTRAL_PERCEPTION_POWER_ID = '39224ecf-f3d0-40b6-95a6-2f047f95d736';
 const ASTRAL_PERCEPTION_POWER_NAME = 'Astral Perception';
 
+/** Chummer id of the Dual Natured critter power. */
+export const DUAL_NATURED_POWER_ID = '6ca4a4af-7da0-4cc2-b545-0fe0396cfb46';
+const DUAL_NATURED_POWER_NAME = 'Dual Natured';
+
 /** GM overrides of astral eligibility. 'default' keeps what the magical type grants. */
 const OVERRIDES: Record<string, boolean | undefined> = { allow: true, deny: false };
 
@@ -51,6 +55,7 @@ export class PerceptionResolver {
             },
         };
 
+        if (this.isDualNatured(actor)) resolved.astral.perception = true;
         this.applyMagicalEligibility(actor, resolved);
         return resolved;
     }
@@ -74,6 +79,26 @@ export class PerceptionResolver {
 
         capabilities.astral.perception = OVERRIDES[magic.astralPerceptionOverride] ?? capabilities.astral.perception;
         capabilities.astral.projection = OVERRIDES[magic.astralProjectionOverride] ?? capabilities.astral.projection;
+    }
+
+    /**
+     * Whether the actor always senses the astral plane next to the physical one, without switching to it and
+     * without the distraction penalty (SR5#301,395).
+     */
+    static alwaysPerceivesAstrally(actor: PerceptionActor) {
+        if (actor.type === 'spirit') return true;
+        return this.isDualNatured(actor) && actor.system.magic?.astralPerceptionOverride !== 'deny';
+    }
+
+    /** Whether the actor has the Dual Natured critter power, recognized by its Chummer id or its name. */
+    static isDualNatured(actor: PerceptionActor) {
+        for (const item of actor.items ?? []) {
+            if (item.type !== 'critter_power') continue;
+            const flags = item.system?.importFlags;
+            if (flags?.sourceid === DUAL_NATURED_POWER_ID || flags?.name === DUAL_NATURED_POWER_NAME) return true;
+            if (item.name?.trim().toLowerCase() === DUAL_NATURED_POWER_NAME.toLowerCase()) return true;
+        }
+        return false;
     }
 
     /**

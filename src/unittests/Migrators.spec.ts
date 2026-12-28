@@ -1721,6 +1721,11 @@ export const Migrators = (context: QuenchBatchContext) => {
             assert.deepEqual(keyed.prototypeToken.flags.shadowrun5e.manualSenses, ['thermographic']);
         });
 
+        it('does not turn critters into magicians', () => {
+            const critter: any = { type: 'character', system: { is_critter: true, special: 'magic', magic: {} }, items: [] };
+            new Version0_39_0().migrateActor(critter);
+            assert.notProperty(critter.system.magic, 'type');
+        });
     });
     describe('Version0_39_0 perception target migration', () => {
         it('selects vision migration after the 0.38.2 watermark', () => {

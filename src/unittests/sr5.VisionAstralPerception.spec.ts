@@ -92,6 +92,22 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             assert.isFalse(spirit.statuses.has(ASTRAL_PERCEPTION_STATUS));
         });
 
+        it('lets spirits and dual-natured critters sense the astral plane with their physical vision mode', async () => {
+            const spirit = await factory.createActor({ type: 'spirit' });
+            const critter = await factory.createActor({ type: 'character', system: { is_critter: true, special: 'magic' } });
+            const magician = await factory.createActor({ type: 'character', system: { special: 'magic', magic: { type: 'magician' } } });
+            await critter.createEmbeddedDocuments('Item', [{ name: 'Dual Natured', type: 'critter_power' }]);
+            const mode = new AstralPerceptionDetectionMode({ id: 'astralPerception', label: '' } as any) as any;
+            const canDetect = (actor: any) => mode._canDetect(
+                { visionMode: { id: 'basic' }, object: { document: { actor } } },
+                { document: { actor: spirit } },
+            );
+
+            assert.isTrue(canDetect(spirit), 'spirit');
+            assert.isTrue(canDetect(critter), 'dual-natured critter');
+            assert.isFalse(canDetect(magician), 'a magician has to perceive first');
+        });
+
         it('enables astral rendering and makes the actor dual-natured', async () => {
             const actor = await factory.createActor({
                 type: 'character',

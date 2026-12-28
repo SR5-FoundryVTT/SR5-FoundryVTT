@@ -1,7 +1,19 @@
 import { isAstralForm } from '@/module/vision/astralProjection/AstralProjectionState';
-import { getPhysicalTargetActor, hasPhysicalPresence } from '@/module/vision/physicalVision/physicalDetectionMode';
+import { PerceptionResolver } from '@/module/vision/PerceptionResolver';
+import { getPhysicalTargetActor, hasPhysicalPresence, isAstralSightSource } from '@/module/vision/physicalVision/physicalDetectionMode';
 
 type DetectionTarget = Parameters<typeof getPhysicalTargetActor>[0];
+type AstralViewer = { visionMode?: { id?: string | null } | null; object?: unknown };
+
+/**
+ * Whether a vision source senses the astral plane: by perceiving or projecting, or because its actor always does,
+ * like spirits and dual-natured critters. Those keep their physical vision mode (SR5#301,395).
+ */
+export const sensesAstralPlane = (visionSource: AstralViewer | null | undefined) => {
+    if (isAstralSightSource(visionSource)) return true;
+    const actor = getPhysicalTargetActor(visionSource?.object as DetectionTarget);
+    return !!actor && PerceptionResolver.alwaysPerceivesAstrally(actor);
+};
 
 /**
  * How a target appears to astral perception (SR5#312).
@@ -31,7 +43,7 @@ export const getAstralTier = (target: DetectionTarget): AstralTier | null => {
     if ((token instanceof TokenDocument && isAstralForm(token)) || actor?.type === 'spirit') return 'form';
 
     const astral = actor?.system.visibilityChecks.targets.astral;
-    if (astral?.astralActive) return 'awakened';
+    if (astral?.astralActive || (actor && PerceptionResolver.isDualNatured(actor))) return 'awakened';
     if (astral?.hasAura) return 'aura';
     if (astral?.affectedBySpell) return 'aura';
     return hasPhysicalPresence(target) ? 'shadow' : null;

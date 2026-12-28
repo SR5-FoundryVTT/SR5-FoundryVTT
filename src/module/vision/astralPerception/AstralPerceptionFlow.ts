@@ -33,8 +33,8 @@ export class AstralPerceptionFlow {
     }
 
     static canPerceive(actor: SR5Actor) {
-        // SR5#301,395: spirits perceive astrally without the magician's distraction penalty.
-        if (actor.type === 'spirit') return false;
+        // SR5#301,395: spirits and dual-natured critters always perceive astrally, without the distraction penalty.
+        if (PerceptionResolver.alwaysPerceivesAstrally(actor)) return false;
         return PerceptionResolver.resolve(actor).astral.perception;
     }
 

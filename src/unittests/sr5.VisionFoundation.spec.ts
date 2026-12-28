@@ -1,6 +1,8 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
 import { ASTRAL_PERCEPTION_POWER_ID, PerceptionResolver } from '@/module/vision/PerceptionResolver';
+import { DUAL_NATURED_POWER_ID } from '@/module/vision/PerceptionResolver';
+import { AstralPerceptionFlow } from '@/module/vision/astralPerception/AstralPerceptionFlow';
 import { Version0_39_0 } from '@/module/migrator/versions/Version0_39_0';
 import { SR5TestFactory } from './utils';
 
@@ -181,6 +183,29 @@ export const shadowrunVisionFoundation = (context: QuenchBatchContext) => {
 
             assert.strictEqual(token.detectionModes.thermographic.range, 40);
             assert.notProperty(token.detectionModes, 'lowlight');
+        });
+
+        it('gives dual-natured critters permanent astral perception, but not other magical ones', async () => {
+            const critter = await factory.createActor({
+                type: 'character', system: { is_critter: true, special: 'magic', attributes: { magic: { base: 4 } } },
+            });
+            assert.isFalse(PerceptionResolver.resolve(critter).astral.perception);
+
+            await critter.createEmbeddedDocuments('Item', [{
+                type: 'critter_power', name: 'Natureza Dupla', system: { importFlags: { sourceid: DUAL_NATURED_POWER_ID } },
+            }] as any);
+            assert.isTrue(PerceptionResolver.resolve(critter).astral.perception);
+            assert.isFalse(PerceptionResolver.resolve(critter).astral.projection);
+            assert.isFalse(AstralPerceptionFlow.canPerceive(critter), 'it can not switch to it');
+
+            const scene = await factory.createScene({});
+            const [token] = await scene.createEmbeddedDocuments('Token', [{ actorId: critter.id, actorLink: true }]);
+            PerceptionFlow.refreshScene(scene);
+            assert.isTrue(token.detectionModes.astralPerception.enabled);
+
+            await critter.update({ system: { magic: { astralPerceptionOverride: 'deny' } } });
+            assert.isFalse(PerceptionResolver.alwaysPerceivesAstrally(critter));
+            assert.isFalse(PerceptionResolver.resolve(critter).astral.perception);
         });
 
         it('honors the world setting and per-token automatic-sense opt-out', () => {

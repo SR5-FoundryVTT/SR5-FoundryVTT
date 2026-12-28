@@ -1,7 +1,6 @@
 import { AstralRegionFlow } from '../astralRegions/AstralRegionFlow';
-import { isAstralSightSource } from '../physicalVision/physicalDetectionMode';
 import { AstralAuraFilter } from './astralAuraFilter';
-import { getAstralTier } from './astralSignature';
+import { getAstralTier, sensesAstralPlane } from './astralSignature';
 
 /**
  * Astral perception sees everything that has a place on the astral plane: auras and astral forms, and non-living
@@ -19,7 +18,7 @@ export default class AstralPerceptionDetectionMode extends foundry.canvas.percep
     override _canDetect(
         ...[visionSource, target]: Parameters<foundry.canvas.perception.DetectionMode['_canDetect']>
     ) {
-        return isAstralSightSource(visionSource) && getAstralTier(target) !== null;
+        return sensesAstralPlane(visionSource) && getAstralTier(target) !== null;
     }
 
     override _testPoint(...args: Parameters<foundry.canvas.perception.DetectionMode['_testPoint']>) {

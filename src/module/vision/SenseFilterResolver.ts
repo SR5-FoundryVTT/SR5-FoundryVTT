@@ -1,10 +1,7 @@
 import { MatrixSpottingFlow } from './augmentedReality/MatrixSpottingFlow';
 import { AstralAuraFilter } from '@/module/vision/astralPerception/astralAuraFilter';
-import {
-    ASTRAL_PERCEPTION_VISION_MODE,
-    ASTRAL_PROJECTION_VISION_MODE,
-} from '@/module/vision/astralPerception/astralVisionModes';
-import { getAstralTier } from '@/module/vision/astralPerception/astralSignature';
+import { ASTRAL_PROJECTION_VISION_MODE } from '@/module/vision/astralPerception/astralVisionModes';
+import { getAstralTier, sensesAstralPlane } from '@/module/vision/astralPerception/astralSignature';
 import { HeatSignatureFilter } from '@/module/vision/thermographicVision/heatSignatureFilter';
 import UltrasoundDetectionMode, { ULTRASOUND_VISION_MODE } from '@/module/vision/ultrasoundVision/ultrasoundDetectionMode';
 import AugmentedRealityFilter, { noiseBucket } from '@/module/vision/augmentedReality/arFilter';
@@ -93,7 +90,7 @@ export class SenseFilterResolver {
         if (!astral) return null;
         let config: foundry.canvas.groups.CanvasVisibility.TestConfig | null = null;
         for (const source of canvas.effects!.visionSources) {
-            if (!source.active || source.visionMode?.id !== ASTRAL_PERCEPTION_VISION_MODE) continue;
+            if (!source.active || isAstralProjectionSource(source) || !sensesAstralPlane(source)) continue;
             const mode = (source.object as Token | null)?.document.detectionModes.astralPerception;
             if (!mode?.enabled) continue;
             config ??= this.visibilityTestConfig(token);
