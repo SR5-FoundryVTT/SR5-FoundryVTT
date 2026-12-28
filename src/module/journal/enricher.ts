@@ -34,18 +34,17 @@ export class JournalEnrichers {
 
     /**
      * This hook listens to roll-request clicks, extracts the data and forwards it to create a chat message
-     * @param journal The journal where the roll is triggered
-     * @param html the triggering html
-     * @param data 
+     * @param _sheet The sheet of the journal page where the roll is triggered
+     * @param html the element of that sheet, which stays the same when it's rendered again
      */
-    static setEnricherHooks(journal, html: JQuery, _data) {
+    static setEnricherHooks(_sheet: unknown, html: HTMLElement) {
         const rolls = { 
             "Teamwork": "startTeamworkTest",
             "RollSkill": "rollSkill", 
             "RollAttribute": "rollAttribute" 
         } 
 
-        html.on("click", ".sr5-roll-request", (ev) => {
+        $(html).off("click.sr5RollRequest").on("click.sr5RollRequest", ".sr5-roll-request", (ev) => {
             const element = ev.currentTarget
 
             const rollType = element.dataset.request

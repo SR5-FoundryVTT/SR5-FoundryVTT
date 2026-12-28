@@ -119,21 +119,6 @@ export class Helpers {
         html.find('label.checkbox').on('click', (event) => setContent(event.currentTarget));
     }
 
-    static label(str: string) {
-        // Gracefully fail if for falsy values.
-        if (!str) return '';
-
-        const frags = str.split('_');
-        for (let i = 0; i < frags.length; i++) {
-            frags[i] = frags[i].charAt(0).toUpperCase() + frags[i].slice(1);
-        }
-        frags.forEach((frag, idx) => {
-            if (frag === 'Processing') frags[idx] = 'Proc.';
-            if (frag === 'Mechanic') frags[idx] = 'Mech.';
-        });
-        return frags.join(' ');
-    }
-
     static orderKeys<T extends object>(obj: T): T {
         const record = obj as Record<string, unknown>;
         const keys = Object.keys(record).sort(function keyOrder(k1, k2) {

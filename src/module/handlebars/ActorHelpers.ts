@@ -83,14 +83,16 @@ export const registerActorHelpers = () => {
         const choices: {label: string, value: string}[] = [];
         let currentChoice: { label: string; value: string; } | undefined;
         for (const [key, att] of Object.entries(item.atts as Record<string, any>)) {
+            // The sheet's dropdown is too narrow for the full name of Data Processing.
+            const label = game.i18n.localize(att.att === 'data_processing' ? 'SR5.MatrixAttrDataProcShort' : SR5.matrixAttributes[att.att]);
             if (key === currentAtt) {
                 currentChoice = {
-                    label: game.i18n.localize(SR5.matrixAttributes[att.att]),
+                    label,
                     value: key,
                 };
             } else {
                 choices.push({
-                    label: `(${att.value}) ${game.i18n.localize(SR5.matrixAttributes[att.att])}`,
+                    label: `(${att.value}) ${label}`,
                     value: key,
                 });
             }

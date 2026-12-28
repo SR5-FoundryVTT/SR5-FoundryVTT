@@ -580,7 +580,7 @@ ___________________
                 await new ChangelogApplication().render({ force: true });
         }
 
-        Hooks.on('renderJournalPageSheet', JournalEnrichers.setEnricherHooks.bind(JournalEnrichers));
+        Hooks.on('renderJournalEntryPageSheet', JournalEnrichers.setEnricherHooks.bind(JournalEnrichers));
         HooksManager.registerSocketListeners();
     }
 

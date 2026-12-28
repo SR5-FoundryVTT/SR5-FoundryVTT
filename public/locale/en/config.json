@@ -915,8 +915,8 @@
             }
         },
         "ComplexForms": "Complex Forms",
-        "Conceal": "Conceal",
-        "ConditionMonitor": "Con. Mon.",
+        "Conceal": "Concealability",
+        "ConditionMonitor": "Condition Monitor",
         "ConnectToNetwork": "Connect to Network",
         "Connection": "Connection",
         "Contact": {
@@ -1087,8 +1087,8 @@
             "OptionalSelectionCount": "Optional Powers",
             "Range": "Range",
             "Ranges": {
-                "LineOfSight": "Line Of Sight",
-                "LineOfSightArea": "Line Of Sight (A)",
+                "LineOfSight": "Line of Sight",
+                "LineOfSightArea": "Line of Sight (Area)",
                 "Self": "Self",
                 "Special": "Special",
                 "Touch": "Touch"
@@ -1776,7 +1776,7 @@
                     "conceal": {
                         "base": {
                             "hint": "How hidden this device is to other people",
-                            "label": "Conceal"
+                            "label": "Concealability"
                         }
                     },
                     "condition_monitor": {
@@ -1941,6 +1941,7 @@
                 "MatrixActions": "Matrix Actions",
                 "Network": "Network",
                 "Networks": "Networks",
+                "NoActiveDevice": "No Active Device",
                 "NoNetwork": "No Network",
                 "NotorietyShort": "N",
                 "Offline": "Offline",
@@ -1966,7 +1967,8 @@
                 "StreetCredShort": "SC",
                 "StunTrack": "Stun Track",
                 "TestKBoardModifiers": "{skip}: skip dialog. {descr}: show only description.",
-                "VehicleConfiguration": "Vehicle Configuration"
+                "VehicleConfiguration": "Vehicle Configuration",
+                "VisibleIcons": "Visible Icons"
             },
             "Inventory": {
                 "All": "All",
@@ -2120,7 +2122,8 @@
         "MarkImportsTooltip": "Marks all items on this actor that were imported as having been reviewed.",
         "Marks": "Marks",
         "MatrixAttrAttack": "Attack",
-        "MatrixAttrDataProc": "Data Proc.",
+        "MatrixAttrDataProc": "Data Processing",
+        "MatrixAttrDataProcShort": "Data Proc.",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Sleaze",
         "MatrixDefense": "Matrix Defense",
@@ -2298,6 +2301,8 @@
             "InviteMark": "Ask to Invite a Mark",
             "NetworkType": "Type",
             "NoNetwork": "Not Connected",
+            "SinCount": "{count} SINs",
+            "SinName": "SIN: {name}",
             "Title": "Network Manager"
         },
         "Networks": "Networks",
@@ -2482,6 +2487,12 @@
         "Range": "Range",
         "RangeWeaponAttack": "Range Weapon Attack",
         "Rating": "Rating",
+        "RatingAsAttribute": {
+            "Charisma": "Rating (Charisma)",
+            "Intuition": "Rating (Intuition)",
+            "Logic": "Rating (Logic)",
+            "Willpower": "Rating (Willpower)"
+        },
         "Reach": "Reach",
         "Reagent": "Reagents",
         "RebootConfirmationDialog": {
@@ -2501,6 +2512,7 @@
             "Submit": "Submit",
             "Title": "Reputation Manager"
         },
+        "ResetRunDataConfirmation": "Reset {name} for a new run? This clears damage and recoil and restores Edge.",
         "Resist": "Resist",
         "RestoreDefaultSkills": "Restore Default Skills",
         "ResultOverride": "Result Override",
@@ -2921,8 +2933,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physical",
             "Range": "Range",
-            "RangeLos": "LOS",
-            "RangeLosA": "LOS (A)",
+            "RangeLos": "Line of Sight",
+            "RangeLosA": "Line of Sight (Area)",
             "RangeTouch": "Touch",
             "Spell": "Spell",
             "Spells": "Spells",
@@ -3139,10 +3151,10 @@
                 "Magic": "Magic",
                 "MarkedIcons": "Marked",
                 "Matrix": "Matrix",
-                "MatrixActions": "Actions",
+                "MatrixActions": "Matrix Actions",
                 "Mods": "Mods",
                 "Network": "Network",
-                "NetworkIcons": "Icons",
+                "NetworkIcons": "Visible",
                 "Networks": "Networks",
                 "OwnedIcons": "Owned",
                 "Social": "Social",
