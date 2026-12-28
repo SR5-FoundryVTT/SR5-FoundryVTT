@@ -35,7 +35,7 @@ export class VisionHUD {
                 label: projected ? 'SR5.Vision.ReturnFromAstralProjection' : 'SR5.Vision.BeginAstralProjection',
                 icon: 'fa-ghost',
                 active: projected,
-                toggle: () => AstralProjectionFlow.toggle(token.document),
+                toggle: () => this.rerenderAfter(app, AstralProjectionFlow.toggle(token.document)),
             }));
         }
         if (ManifestationFlow.canManifest(token.document)) {
@@ -58,7 +58,7 @@ export class VisionHUD {
         }
     }
 
-    /** Manifesting and materializing exclude each other, so the HUD redraws to show both buttons' states. */
+    /** Some toggles change what other buttons show, like manifesting and materializing, so the HUD redraws. */
     private static async rerenderAfter(app: foundry.applications.hud.TokenHUD, toggle: Promise<boolean>) {
         const active = await toggle;
         void app.render();

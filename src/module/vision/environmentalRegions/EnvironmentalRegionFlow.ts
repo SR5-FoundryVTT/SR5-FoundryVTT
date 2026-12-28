@@ -1,4 +1,5 @@
 import { SR } from '@/module/constants';
+import type { SituationModifiersApplication } from '@/module/apps/SituationModifiersApplication';
 import { getProjectionBody, getProjectionForm } from '../astralProjection/AstralProjectionState';
 import {
     ENVIRONMENT_REGION_BEHAVIOR,
@@ -19,9 +20,8 @@ const EMPTY_PHYSICAL: RegionalPhysicalEnvironment = { visibility: 0, light: 0, g
 
 export class EnvironmentalRegionFlow {
     private static refreshPending = foundry.utils.debounce(() => {
-        canvas.tokens?.hud.render();
-        const app = foundry.applications.instances.get('situational-modifiers-application');
-        if (app) void app.render({ force: true });
+        const app = foundry.applications.instances.get('situational-modifiers-application') as SituationModifiersApplication | undefined;
+        if (app?.modifiers.refreshRegional()) void app.render({ force: true });
     }, 50);
 
     static registerHooks() {
