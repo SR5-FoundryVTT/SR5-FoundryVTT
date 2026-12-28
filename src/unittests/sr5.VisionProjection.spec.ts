@@ -363,6 +363,24 @@ export const shadowrunVisionProjection = (context: QuenchBatchContext) => {
             assert.isFalse((await defend(body)).isAbandonedBody);
         });
 
+        it('does not keep projecting on a copy or without a body', async () => {
+            const actor = await createMagician();
+            const { body } = await createBody(actor);
+            await AstralProjectionFlow.project(body);
+
+            const copy = await factory.createActor({ ...actor.toObject(), _id: undefined } as any);
+            assert.isFalse(ActorRollDataFlow.isAstrallyProjecting(copy));
+            assert.strictEqual(copy.system.initiative.perception, 'meatspace');
+
+            await AstralProjectionFlow.reconcileWorld(true);
+            assert.isTrue(ActorRollDataFlow.isAstrallyProjecting(actor), 'a valid projection stays');
+            await AstralProjectionFlow.returnToBody(body);
+
+            await actor.setFlag(SYSTEM_NAME, FLAGS.AstralProjecting, true);
+            await AstralProjectionFlow.reconcileWorld(true);
+            assert.isFalse(ActorRollDataFlow.isAstrallyProjecting(actor));
+        });
+
         it('cleans up the body when the form is manually deleted', async () => {
             const actor = await createMagician();
             const { body } = await createBody(actor);

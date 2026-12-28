@@ -255,6 +255,17 @@ export class AstralProjectionFlow {
             await form.delete({ sr5ProjectionReturn: true } as any);
             await this.restoreActor(actor, state.previousInitiativeMode);
         }
+
+        // Actors still flagged as projecting without any body they project from.
+        const projecting = new Set(game.scenes.contents.flatMap(scene => scene.tokens.contents).map(token => {
+            const state = this.getState(token);
+            return state?.role === 'body' ? this.projectingActor(token, state) : null;
+        }));
+        for (const actor of game.actors) {
+            if (!actor.getFlag(SYSTEM_NAME, FLAGS.AstralProjecting) || projecting.has(actor)) continue;
+            // The initiative mode from before the projection was stored on the lost body.
+            await this.restoreActor(actor, 'meatspace');
+        }
     }
 
     private static formTokenData(

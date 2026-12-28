@@ -156,6 +156,14 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         const [data, options] = args;
         await super._preCreate(...args);
 
+        // A copy of a projecting actor has no astral form of its own.
+        if (this.getFlag(SYSTEM_NAME, FLAGS.AstralProjecting)) {
+            this.updateSource({
+                system: { initiative: { perception: 'meatspace' } },
+                [`flags.${SYSTEM_NAME}.-=${FLAGS.AstralProjecting}`]: null,
+            } as any);
+        }
+
         // Abort skill creation data injection when duplicating
         if (foundry.utils.getProperty(data, '_stats.duplicateSource')) return;
 
