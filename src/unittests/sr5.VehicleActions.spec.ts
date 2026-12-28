@@ -324,6 +324,28 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('A driver in control of their vehicle', () => {
+        const opposedActions = ['Ramming', 'Cut Off', 'PIT Maneuver', 'Capsize', 'Switch the Six'];
+
+        for (const controlMode of ['manual', 'remote'] as const) {
+            for (const name of opposedActions) {
+                it(`is defended against with ${name} under ${controlMode} control`, async () => {
+                    const driver = await factory.createRigger({ skills: { pilot_ground_craft: 4 } });
+                    const drone = await factory.createDrone({
+                        system: { controlMode, driver: driver.uuid, terrain: 'tight' },
+                    });
+                    const action = await vehicleAction(name);
+
+                    const test = (await TestCreator.fromItem(action, drone, testOptions))!;
+                    await test.execute();
+
+                    assert.equal(test.data.opposed.test, action.getAction()!.opposed.test);
+                    assert.equal(test.threshold.value, 0);
+                });
+            }
+        }
+    });
+
     describe('Ramming', () => {
         /** With Speed 4, a vehicle walks 40 and runs 80 meters per Combat Turn. */
         const createRammer = () => factory.createDrone({

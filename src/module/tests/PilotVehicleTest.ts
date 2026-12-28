@@ -66,10 +66,9 @@ export class PilotVehicleTest<T extends SuccessTestData = SuccessTestData> exten
                 if (!skillAction) {
                     return { attribute: 'reaction', skill: skillId, limit };
                 }
-                return {
-                    ...skillAction,
-                    limit
-                };
+                // Only what is rolled depends on the driver. The rest of their skill roll would replace the action.
+                const { attribute, skill } = skillAction;
+                return { attribute, skill, limit };
             }
         }
     }
