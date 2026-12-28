@@ -1,6 +1,7 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
 import { ASTRAL_PERCEPTION_POWER_ID, PerceptionResolver } from '@/module/vision/PerceptionResolver';
+import { Version0_39_0 } from '@/module/migrator/versions/Version0_39_0';
 import { SR5TestFactory } from './utils';
 
 const actorData = (overrides: Record<string, unknown> = {}): any => ({
@@ -162,6 +163,24 @@ export const shadowrunVisionFoundation = (context: QuenchBatchContext) => {
             assert.deepEqual(reconciled.tremor, existing.tremor);
             assert.notProperty(reconciled, 'lowlight');
             assert.deepEqual(reconciled.thermographic, { enabled: true, range: 10000 });
+        });
+
+        it('keeps senses set by hand before senses were managed', async () => {
+            const actor = await factory.createActor({ type: 'character', system: { metatype: 'human' } });
+            const scene = await factory.createScene({});
+            const [token] = await scene.createEmbeddedDocuments('Token', [{ actorId: actor.id, actorLink: true }]);
+            token.updateSource({ detectionModes: { thermographic: { enabled: true, range: 40 } } });
+
+            Version0_39_0.migratedActorIds.add(actor.id);
+            try {
+                PerceptionFlow.keepManualSenses([scene]);
+            } finally {
+                Version0_39_0.migratedActorIds.delete(actor.id);
+            }
+            PerceptionFlow.refreshScene(scene);
+
+            assert.strictEqual(token.detectionModes.thermographic.range, 40);
+            assert.notProperty(token.detectionModes, 'lowlight');
         });
 
         it('honors the world setting and per-token automatic-sense opt-out', () => {

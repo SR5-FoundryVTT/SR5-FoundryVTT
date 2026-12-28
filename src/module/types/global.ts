@@ -269,6 +269,7 @@ declare module "fvtt-types/configuration" {
         Token: {
             shadowrun5e: {
                 AutomaticTokenSenses?: boolean;
+                manualSenses?: string[];
                 astralPerceptionVision?: PreviousTokenVision;
                 astralProjection?: AstralProjectionState;
                 TokenMovementPhaseMarkers?: MovementPhaseMarker[];

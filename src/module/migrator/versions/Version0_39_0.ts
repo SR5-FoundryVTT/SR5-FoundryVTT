@@ -1,4 +1,12 @@
 import { VersionMigration } from '../VersionMigration';
+import { BonusConstant } from '@/module/apps/itemImport/helper/BonusConstant';
+import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { getManualSenses } from '@/module/vision/manualSenses';
+
+const { getProperty, randomID, setProperty } = foundry.utils;
+
+/** Detection mode of each physical sense an item can grant. */
+const SENSE_DETECTION_MODES = { lowLight: 'lowlight', thermographic: 'thermographic', ultrasound: 'ultrasound' } as const;
 
 const PERCEPTION_TARGET_PATHS = {
     'system.visibilityChecks.astral.hasAura': 'system.visibilityChecks.targets.astral.hasAura',
@@ -20,13 +28,56 @@ const MAGICAL_TYPE_QUALITIES = [
 export class Version0_39_0 extends VersionMigration {
     readonly TargetVersion = '0.39.0';
 
+    /** Actors migrated by this version, whose tokens can hold senses set by hand. See PerceptionFlow.keepManualSenses. */
+    static readonly migratedActorIds = new Set<string>();
+
     override migrateActor(actor: any): void {
+        if (actor._id) Version0_39_0.migratedActorIds.add(actor._id);
+        this.migratePrototypeSenses(actor);
         this.migrateVision(actor);
         this.migrateMagicalType(actor);
     }
 
+    override migrateItem(item: any): void {
+        this.migrateSenseItem(item);
+    }
+
     override migrateActiveEffect(effect: any): void {
         this.migrateVisionEffect(effect);
+    }
+
+    /** Vision: senses set by hand on the prototype token stay, unless an item of the actor grants them now. */
+    private migratePrototypeSenses(actor: any): void {
+        const items: any[] = actor.items ?? [];
+        const granted = items
+            .map(item => BonusConstant.senseGrants[item.system?.importFlags?.sourceid])
+            .filter(sense => !!sense)
+            .map(sense => SENSE_DETECTION_MODES[sense] as string);
+        const manual = getManualSenses(actor.prototypeToken?.detectionModes).filter(id => !granted.includes(id));
+        if (manual.length) setProperty(actor.prototypeToken, `flags.${SYSTEM_NAME}.${FLAGS.ManualSenses}`, manual);
+    }
+
+    /** Vision: items imported before they granted a sense get the same effect as newly imported ones. */
+    private migrateSenseItem(item: any): void {
+        const sense = BonusConstant.senseGrants[item.system?.importFlags?.sourceid];
+        if (!sense) return;
+
+        const key = `system.visibilityChecks.capabilities.physical.${sense}`;
+        item.effects ??= [];
+        const effects = item.effects as unknown[];
+        if (effects.some(effect => (getProperty(effect as object, 'system.changes') as { key?: string }[] | undefined)?.some(change => change.key === key))) return;
+
+        effects.push({
+            _id: randomID(),
+            name: item.name,
+            img: item.img,
+            type: 'base',
+            system: {
+                onlyForEquipped: !!item.system.technology,
+                targets: [{ id: 'actor', applyTo: 'actor' }],
+                changes: [{ key, type: 'override', value: true, target: 'actor' }],
+            },
+        });
     }
 
     /** Vision: visibility checks moved under system.visibilityChecks.targets, heat became a signature level. */

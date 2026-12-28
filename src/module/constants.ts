@@ -84,6 +84,7 @@ export const FLAGS = {
     AstralPerceptionVision: 'astralPerceptionVision',
     AstralProjection: 'astralProjection',
     AstralProjecting: 'astralProjecting',
+    ManualSenses: 'manualSenses',
     AstralProjectionOperation: 'AstralProjectionOperation',
     TracedIcons: 'tracedIcons',
 } as const;

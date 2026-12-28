@@ -1692,6 +1692,36 @@ export const Migrators = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Version0_39_0 sense migration', () => {
+        const goggles = 'f7f74a85-bd3b-4a46-9c3b-80688c72ef51';
+
+        it('gives known sense items their effect once', () => {
+            const migrator = new Version0_39_0();
+            const item: any = { type: 'equipment', name: 'Thermo', system: { technology: {}, importFlags: { sourceid: goggles } } };
+            migrator.migrateItem(item);
+            migrator.migrateItem(item);
+
+            assert.lengthOf(item.effects, 1);
+            assert.isTrue(item.effects[0].system.onlyForEquipped);
+            assert.strictEqual(item.effects[0].system.changes[0].key, 'system.visibilityChecks.capabilities.physical.thermographic');
+        });
+
+        it('keeps prototype senses no item grants, from both storage shapes', () => {
+            const migrator = new Version0_39_0();
+            const listed: any = {
+                type: 'character', system: {},
+                items: [{ type: 'equipment', system: { importFlags: { sourceid: goggles } } }],
+                prototypeToken: { detectionModes: [{ id: 'thermographic', enabled: true }, { id: 'lowlight', enabled: true }] },
+            };
+            const keyed: any = { type: 'character', system: {}, prototypeToken: { detectionModes: { thermographic: { enabled: true }, lowlight: { enabled: false } } } };
+            migrator.migrateActor(listed);
+            migrator.migrateActor(keyed);
+
+            assert.deepEqual(listed.prototypeToken.flags.shadowrun5e.manualSenses, ['lowlight']);
+            assert.deepEqual(keyed.prototypeToken.flags.shadowrun5e.manualSenses, ['thermographic']);
+        });
+
+    });
     describe('Version0_39_0 perception target migration', () => {
         it('selects vision migration after the 0.38.2 watermark', () => {
             const migrations = Migrator['getMigrators']('0.38.2', 'Actor', { type: 'character' });

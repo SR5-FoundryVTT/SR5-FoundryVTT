@@ -208,4 +208,17 @@ export const MigrationStepFixtures: Record<string, StepFixtures> = {
             } } },
         ],
     },
+    '0.39.0': {
+        Actor: () => [{
+            type: 'character',
+            system: { special: 'magic', magic: {}, visibilityChecks: { meat: { hasHeat: true } } },
+            prototypeToken: { detectionModes: { thermographic: { enabled: true } } },
+        }],
+        Item: () => [{
+            type: 'equipment',
+            name: 'Thermographic Vision',
+            system: { technology: {}, importFlags: { sourceid: 'f7f74a85-bd3b-4a46-9c3b-80688c72ef51' } },
+        }],
+        ActiveEffect: () => [{ system: { changes: [{ key: 'system.visibilityChecks.meat.hasHeat', value: 'true' }] } }],
+    },
 };

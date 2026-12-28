@@ -6,6 +6,8 @@ import { PerceptionResolver } from './PerceptionResolver';
 import { PerceptionRules } from '../rules/PerceptionRules';
 import { AUGMENTED_REALITY_RANGE_METERS } from './augmentedReality/arDetectionMode';
 import { isAstralForm } from './astralProjection/AstralProjectionState';
+import { getManualSenses } from './manualSenses';
+import { Version0_39_0 } from '../migrator/versions/Version0_39_0';
 
 type RefreshDocument = SR5Actor | SR5Item | ActiveEffect | TokenDocument;
 
@@ -20,12 +22,37 @@ export class PerceptionFlow {
     private static refreshPending = foundry.utils.debounce(() => PerceptionFlow.flush(), 100);
 
     static registerHooks() {
+        // World documents are migrated by now, but no scene has reconciled its tokens yet.
+        Hooks.once('setup', () => this.keepManualSenses());
         for (const documentName of ['Actor', 'Item', 'ActiveEffect', 'Token'] as const) {
             Hooks.on(`create${documentName}`, (document: RefreshDocument) => this.schedule(document));
             Hooks.on(`update${documentName}`, (document: RefreshDocument) => this.schedule(document));
             Hooks.on(`delete${documentName}`, (document: RefreshDocument) => this.schedule(document));
         }
         Hooks.on('canvasReady', (canvas) => this.refreshScene(canvas.scene));
+    }
+
+    /**
+     * Remember the senses set by hand on tokens from before senses were managed.
+     *
+     * Those tokens are the only record of such a sense, and reconciling would remove it. The world migration
+     * saves the tokens together with this flag.
+     */
+    static keepManualSenses(scenes: Iterable<Scene> = game.scenes) {
+        for (const scene of scenes) {
+            for (const token of scene.tokens) {
+                if (!token.actor || !Version0_39_0.migratedActorIds.has(token.actorId!)) continue;
+                const { physical, matrix } = PerceptionResolver.resolve(token.actor);
+                const granted = {
+                    lowlight: physical.lowLight,
+                    thermographic: physical.thermographic,
+                    ultrasound: physical.ultrasound,
+                    augmentedReality: matrix.augmentedReality,
+                };
+                const manual = getManualSenses(token.toObject().detectionModes).filter(id => !granted[id]);
+                if (manual.length) token.updateSource({ flags: { [SYSTEM_NAME]: { [FLAGS.ManualSenses]: manual } } } as any);
+            }
+        }
     }
 
     /** Reconcile derived senses after loading or switching scenes. */
@@ -50,11 +77,15 @@ export class PerceptionFlow {
         return foundry.utils.getProperty(token, `flags.${SYSTEM_NAME}.${FLAGS.AutomaticTokenSenses}`) !== false;
     }
 
+    /**
+     * @param manualSenses Managed modes that were set by hand and stay without the actor having the sense.
+     */
     static reconcileDetectionModes(
         detectionModes: DetectionModes,
         capabilities: PerceptionCapabilitiesType,
         range: number,
         sceneUnit = 'm',
+        manualSenses: readonly string[] = [],
     ) {
         const next = foundry.utils.deepClone(detectionModes);
         // Rules ranges are only the defaults of a newly granted sense; a range the GM set on the token stays.
@@ -70,7 +101,7 @@ export class PerceptionFlow {
 
         for (const [id, sense] of Object.entries(managed)) {
             if (sense.enabled) next[id] = { enabled: true, range: sense.range };
-            else delete next[id];
+            else if (!manualSenses.includes(id)) delete next[id];
         }
         return next;
     }
@@ -135,6 +166,7 @@ export class PerceptionFlow {
                 PerceptionResolver.resolve(token.actor),
                 range,
                 token.parent?.grid.units,
+                token.getFlag(SYSTEM_NAME, FLAGS.ManualSenses) ?? [],
             );
             if (token.actor.type === 'spirit' || token.getFlag(SYSTEM_NAME, FLAGS.AstralPerceptionVision)) {
                 detectionModes = this.reconcilePerceivingDetectionModes(detectionModes, range);
