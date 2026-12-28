@@ -238,6 +238,26 @@ export const shadowrunVisionEnvironmentalRegions = (context: QuenchBatchContext)
             assert.deepInclude(modifiers.environmental.applied.active, { light: 0, glare: -3 });
         });
 
+        it('selects a condition a Region imposes instead of overriding it with a good one', async () => {
+            const scene = await createScene();
+            const actor = await factory.createActor({ type: 'character' });
+            const token = await createToken(scene, actor.id, 100, 100);
+            await createRegion(scene, environment({ lightGlare: 'light-moderate' }));
+
+            const { environmental } = actor.getSituationModifiers(token);
+            const { moderate } = environmental.levels;
+            environmental.apply({ reapply: true });
+            assert.strictEqual(environmental.applied.active.light, moderate);
+
+            environmental.toggleSelection('light', moderate);
+            assert.strictEqual(environmental.source.active.light, moderate);
+
+            environmental.apply({ reapply: true });
+            environmental.toggleSelection('light', moderate);
+            assert.notProperty(environmental.source.active, 'light');
+            assert.notProperty(environmental.source.active, 'glare');
+        });
+
         it('uses the exact source token and does not persist ratings to a linked actor', async () => {
             const scene = await createScene();
             const actor = await factory.createActor({

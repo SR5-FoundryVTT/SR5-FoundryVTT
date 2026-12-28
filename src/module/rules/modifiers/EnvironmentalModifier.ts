@@ -25,10 +25,14 @@ export class EnvironmentalModifier extends SituationModifier {
         return SR.combat.environmental.levels;
     }
 
+    /** The selections of this document and its parents, without what Regions impose. */
+    private selected: EnvironmentalModifiersData['active'] = {};
+
     thermalSmoke = 0;
     targetDistance?: number;
 
     override _applyRegionalModifiers(options: SituationalModifierApplyOptions): void {
+        this.selected = { ...this.applied.active };
         const test = options.test;
         const data = test?.data as { targetRanges?: { tokenUuid: string; distance: number }[]; targetRangesSelected?: number; distance?: number } | undefined;
         const selected = data?.targetRanges?.[data.targetRangesSelected ?? 0];
@@ -98,6 +102,11 @@ export class EnvironmentalModifier extends SituationModifier {
         return rows[Math.min(rows.indexOf(worst) + 1, rows.length - 1)];
     }
 
+    /** Conditions a Region imposes aren't selected, so choosing one of them selects it. */
+    override isMatching(modifier: string, level: number): boolean {
+        return this.selected[modifier] === level;
+    }
+
     /**
      * Selecting light clears glare and the other way around, also over a parent document's selection.
      */
@@ -122,7 +131,7 @@ export class EnvironmentalModifier extends SituationModifier {
     override setInactive(modifier: string): void {
         const other = LIGHT_GLARE[modifier];
         for (const key of other ? [modifier, other] : [modifier]) {
-            if (this.source.active[key] !== this.applied.active[key]) this.source.active[key] = this.levels.good;
+            if (this.source.active[key] !== this.selected[key]) this.source.active[key] = this.levels.good;
             else delete this.source.active[key];
         }
         this._updateDocumentSourceModifiers();
