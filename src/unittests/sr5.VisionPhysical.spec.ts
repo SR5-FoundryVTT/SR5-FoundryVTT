@@ -1,4 +1,5 @@
 import { PerceptionRules } from '../module/rules/PerceptionRules';
+import { MatrixSpottingFlow } from '@/module/vision/augmentedReality/MatrixSpottingFlow';
 import { SocketMessage } from '@/module/sockets';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
@@ -863,6 +864,35 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             marked.object.actor.getMarksPlaced = () => 1;
             assert.isTrue(mode._canDetect(marked, sprite));
             assert.isFalse(mode._canDetect(marked, deviceTarget()));
+        });
+
+        it('loses only the icon that hid, until it is found or a new session starts', async () => {
+            const base = await factory.createActor({ type: 'sprite' });
+            const viewer = await factory.createActor({ type: 'sprite' });
+            const scene = await factory.createScene({});
+            const [first, second] = await scene.createEmbeddedDocuments('Token', [
+                { actorId: base.id, actorLink: false, x: 100, y: 100 },
+                { actorId: base.id, actorLink: false, x: 300, y: 100 },
+            ]);
+            const hider = first.actor!;
+            const sibling = second.actor!;
+
+            MatrixSpottingFlow.spot(viewer, hider);
+            MatrixSpottingFlow.spot(viewer, sibling);
+            await MatrixSpottingFlow.lose(viewer, hider);
+            assert.isTrue(MatrixSpottingFlow.isLost(viewer, hider));
+            assert.isTrue(MatrixSpottingFlow.knows(viewer, sibling), 'a token of the same base actor stays spotted');
+
+            MatrixSpottingFlow.spot(viewer, hider);
+            assert.isFalse(MatrixSpottingFlow.knows(viewer, hider), 'automatic spotting does not find it');
+
+            await MatrixSpottingFlow.find(viewer, hider);
+            MatrixSpottingFlow.spot(viewer, hider);
+            assert.isTrue(MatrixSpottingFlow.knows(viewer, hider));
+
+            await MatrixSpottingFlow.lose(viewer, hider);
+            await MatrixSpottingFlow.endSession(viewer);
+            assert.isFalse(MatrixSpottingFlow.isLost(viewer, hider));
         });
 
         it('sends updates of actors the user does not own to the GM', async () => {

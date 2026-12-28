@@ -55,6 +55,7 @@ export default class AugmentedRealityVisionDetectionMode extends foundry.canvas.
         if (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) return true;
         if (!iconOnly || !MatrixTargetingFlow.canSeeIcon(pair.viewer, pair.actor)) return false;
         const state = getMatrixIconState(pair.actor);
+        if (MatrixSpottingFlow.isLost(pair.viewer, pair.actor)) return false;
         return state === 'visible' || (state === 'silent' && MatrixSpottingFlow.knows(pair.viewer, pair.actor));
     }
 
@@ -68,6 +69,7 @@ export default class AugmentedRealityVisionDetectionMode extends foundry.canvas.
         if (!pair) return false;
         if (MatrixTraceFlow.isTraced(pair.viewer, pair.actor)) return true;
         if (MatrixSpottingFlow.knows(pair.viewer, pair.actor)) return true;
+        if (MatrixSpottingFlow.isLost(pair.viewer, pair.actor)) return false;
         if (!MatrixTargetingFlow.sharesHost(pair.viewer, pair.actor) && !super._testRange(...args)) return false;
         // Record only after the automatic spotting range check has passed.
         if (isMatrixOnlyIcon(target) && getMatrixIconState(pair.actor) === 'visible') {

@@ -290,6 +290,10 @@ export const MatrixTargetingFlow = {
     _removeInvisibleIcons(targets: MatrixTargetDocument[], viewer?: SR5Actor) {
         for (let index = targets.length - 1; index >= 0; index -= 1) {
             const target = targets[index].document;
+            if (viewer && target instanceof SR5Actor && MatrixSpottingFlow.isLost(viewer, target)) {
+                targets.splice(index, 1);
+                continue;
+            }
             if (viewer && !target.isOfflineIcon() && (target instanceof SR5Actor
                 ? MatrixSpottingFlow.knows(viewer, target)
                 : target.uuid && viewer.getMarksPlaced(target.uuid) > 0)) continue;

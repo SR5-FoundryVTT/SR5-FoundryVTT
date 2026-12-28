@@ -9,6 +9,14 @@ export class OpposedHideTest extends OpposedMatrixTest {
     }
 }
 
+/** SR5#235,240: a successful Matrix Perception finds an icon again that hid from the observer. */
+export class OpposedMatrixPerceptionTest extends OpposedMatrixTest {
+    override async processFailure() {
+        const target = this.persona ?? this.actor;
+        if (target && this.against.actor) await MatrixSpottingFlow.find(this.against.actor, target);
+    }
+}
+
 /** SR5#235,240: a successful Jack Out ends the persona's spotting session. */
 export class OpposedJackOutTest extends OpposedMatrixTest {
     override async processFailure() {

@@ -467,7 +467,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         }
 
         if (MatrixSpottingFlow.knows(this, persona)) return true;
-        if (persona.isRunningSilent()) return false;
+        if (persona.isRunningSilent() || MatrixSpottingFlow.isLost(this, persona)) return false;
         if (!MatrixTargetingFlow.sharesHost(this, persona) && Helpers.measureTokenDistance(deckerToken, targetToken) > 100) return false;
         MatrixSpottingFlow.spot(this, persona);
         return true;

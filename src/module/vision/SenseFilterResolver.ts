@@ -138,6 +138,7 @@ export class SenseFilterResolver {
             const distance = Math.hypot(token.center.x - source.x, token.center.y - source.y) / distancePixels;
             const range = mode.range ?? Infinity;
             const known = MatrixSpottingFlow.knows(viewer.actor, actor);
+            if (MatrixSpottingFlow.isLost(viewer.actor, actor)) continue;
             if (!known && (iconState === 'silent' || (!sameHost && distance > range))) continue;
             if (!known && (actor.hasActorPersona() ? !actor.isRunningSilent?.() : actor.getMatrixDevice()?.system?.technology?.wireless === 'online')) {
                 MatrixSpottingFlow.spot(viewer.actor, actor);
