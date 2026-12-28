@@ -593,6 +593,77 @@ export const Migrators = (context: QuenchBatchContext) => {
             for (const document of [savedItem, savedActor, savedKnife])
                 assert.strictEqual(document._source._stats.systemVersion, game.system.version);
         });
+
+        describe('on unlinked tokens', () => {
+            /** An unlinked token whose base actor and items are converted but not saved yet. */
+            const createToken = async () => {
+                const base = await factory.createActor({
+                    type: 'character',
+                    items: [{ name: 'Knife', type: 'weapon' }, { name: 'Sword', type: 'weapon' }] as any,
+                }, { skipDefaultSkills: true });
+                const mark = Migrator['_migrationMark'];
+                for (const document of [base, ...base.items]) {
+                    foundry.utils.setProperty(document, '_stats.systemVersion', mark);
+                    foundry.utils.setProperty(document, '_source._stats.systemVersion', mark);
+                    foundry.utils.setProperty(document, '_source.system.description.source', 'converted');
+                }
+                const scene = await factory.createScene({});
+                const [token] = await scene.createEmbeddedDocuments('Token', [{ actorId: base.id, actorLink: false }]);
+                assert.strictEqual(token.actor!._stats.systemVersion, mark, 'the token actor inherits the mark');
+                const loadDelta = async () => {
+                    const [saved] = await (Scene.implementation as any).database.get(Scene.implementation, { query: { _id: scene.id } });
+                    return saved._source.tokens[0].delta;
+                };
+                return { base, token, actor: token.actor as SR5Actor, loadDelta };
+            };
+
+            it('saves only the edit of the actor, which keeps inheriting from its base', async () => {
+                const { base, actor, loadDelta } = await createToken();
+
+                await actor.update({ system: { attributes: { body: { base: 4 } } } } as any);
+
+                assert.strictEqual(actor.system.attributes.body.base, 4);
+                const delta = await loadDelta();
+                assert.deepEqual(delta.system, { attributes: { body: { base: 4 } } });
+                assert.lengthOf(delta.items, 0);
+                await base.update({ system: { attributes: { agility: { base: 5 } } } } as any);
+                assert.strictEqual(actor.system.attributes.agility.base, 5);
+            });
+
+            it('saves an edited item as it was converted', async () => {
+                const { actor, loadDelta } = await createToken();
+
+                await actor.items.getName('Knife')!.update({ system: { technology: { equipped: true } } } as any);
+
+                assert.isTrue(actor.items.getName('Knife')!.system.technology!.equipped);
+                const delta = await loadDelta();
+                assert.lengthOf(delta.items, 1, 'other items stay inherited');
+                assert.strictEqual(delta.items[0].system.description.source, 'converted');
+                assert.isTrue(delta.items[0].system.technology.equipped);
+                assert.isEmpty(delta.system);
+            });
+        });
+
+        it('keeps a document marked when saving its converted data fails', async () => {
+            const item = await factory.createItem({ type: 'weapon' });
+            const mark = Migrator['_migrationMark'];
+            foundry.utils.setProperty(item, '_stats.systemVersion', mark);
+            foundry.utils.setProperty(item, '_source._stats.systemVersion', mark);
+            item.update = async () => { throw new Error('Not saved'); };
+
+            let failed = false;
+            try {
+                await Migrator.updateMigratedDocument(item);
+            } catch {
+                failed = true;
+            } finally {
+                delete (item as any).update;
+            }
+
+            assert.isTrue(failed);
+            assert.strictEqual(item._stats.systemVersion, mark);
+            assert.strictEqual(item._source._stats.systemVersion, mark);
+        });
     });
 
     describe('Version0_37_9 skill group cleanup', () => {
@@ -1727,6 +1798,7 @@ export const Migrators = (context: QuenchBatchContext) => {
             assert.notProperty(critter.system.magic, 'type');
         });
     });
+
     describe('Version0_39_0 perception target migration', () => {
         it('selects vision migration after the 0.38.2 watermark', () => {
             const migrations = Migrator['getMigrators']('0.38.2', 'Actor', { type: 'character' });
