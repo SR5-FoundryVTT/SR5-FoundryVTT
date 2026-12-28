@@ -17,6 +17,11 @@ export interface CombatSpellDefenseTestData extends DefenseTestData {
 export class CombatSpellDefenseTest extends DefenseTest<CombatSpellDefenseTestData> {
     declare against: SpellCastingTest;
 
+    /** Only mana spells affect an astral form (SR5#314), and those aren't resisted with physical attributes. */
+    static override usesPhysicalBody(): boolean {
+        return true;
+    }
+
     override get successLabel(): Translation {
         return 'SR5.TestResults.SpellResisted';
     }

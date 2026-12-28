@@ -9,12 +9,16 @@ import ModifierTypes = Shadowrun.ModifierTypes;
 import { Translation } from '../utils/strings';
 import { ActiveDefenseRules } from "../rules/ActiveDefenseRules";
 import { DeepPartial } from "fvtt-types/utils";
-import { TestOptions } from "./SuccessTest";
+import { SuccessTestData, TestOptions } from "./SuccessTest";
 import { SR5Item } from "../item/SR5Item";
 import { MinimalActionType, OpposedTestType } from "../types/item/Action";
 import { CombatSpellRules } from "../rules/CombatSpellRules";
 import { SpellCastingTestData } from "./SpellCastingTest";
 import { AlchemyRules } from "../rules/AlchemyRules";
+import { ActorRollDataFlow } from "../actor/flows/ActorRollDataFlow";
+import { isAstralForm } from "../vision/astralProjection/AstralProjectionState";
+import { SR5Actor } from "../actor/SR5Actor";
+import { OpposedTestData } from "./OpposedTest";
 
 export interface PhysicalDefenseTestData extends DefenseTestData {
     // Dialog input for cover modifier
@@ -48,6 +52,67 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
     }
 
     /**
+     * Only a body can be attacked physically, and it keeps its own attributes during projection. See SR5#313,315.
+     */
+    static override usesPhysicalBody(): boolean {
+        return true;
+    }
+
+    /**
+     * Whether an attack on a projecting character is aimed at its astral form instead of the body left behind.
+     *
+     * Both share one actor, so only the attack can tell them apart.
+     */
+    static attacksAstralForm(attack: SuccessTestData, actor: SR5Actor): boolean {
+        if (attack.action?.skill === 'astral_combat') return true;
+        const targets = (attack.targetUuids ?? [])
+            .map(uuid => fromUuidSync(uuid as any) as unknown)
+            .filter((target): target is TokenDocument => target instanceof TokenDocument && target.actor === actor);
+        return targets.length > 0 && targets.every(target => isAstralForm(target));
+    }
+
+    /**
+     * SR5#315 an astral form defends with Intuition + Logic, unless the attack configures something else.
+     */
+    static override async _getOpposedActionTestData(
+        againstData: SuccessTestData,
+        document: SR5Actor | SR5Item,
+        previousMessageId: string,
+    ): Promise<OpposedTestData | undefined> {
+        const { opposed } = againstData;
+        if (opposed && !opposed.attribute && !opposed.attribute2 && !opposed.skill
+            && document instanceof SR5Actor && document.isType('character')
+            && ActorRollDataFlow.isAstrallyProjecting(document) && this.attacksAstralForm(againstData, document)) {
+            againstData = { ...againstData, opposed: { ...opposed, attribute: 'intuition', attribute2: 'logic' } };
+        }
+        return super._getOpposedActionTestData(againstData, document, previousMessageId);
+    }
+
+    /**
+     * Whether the attack hits a body whose mind is projecting. The body is in a coma-like state (SR5#313), so it
+     * is unaware of the attack and only cover can protect it (SR5#189).
+     */
+    get isAbandonedBody(): boolean {
+        const actor = this.actor;
+        return !!actor?.isType('character')
+            && ActorRollDataFlow.isAstrallyProjecting(actor)
+            && !PhysicalDefenseTest.attacksAstralForm(this.data.against, actor);
+    }
+
+    /**
+     * Replace the defense pool of an abandoned body by its cover. Applied as a modifier of its own, so the
+     * dialog can disable it. Dice added by hand still count.
+     */
+    applyAbandonedBodyDefense() {
+        const pool = new ModifiableValue(this.data.pool);
+        if (!this.isAbandonedBody) return pool.remove('SR5.AbandonedBody');
+        pool.addUnique('SR5.AbandonedBody', this.data.cover, {
+            type: 'override',
+            priority: ModifiableValue.Priority.MANUAL - 1,
+        });
+    }
+
+    /**
      * Defending against a preparation that can't be dodged. See AlchemyRules.canBeDodged.
      */
     get isUnavoidableContactPreparation(): boolean {
@@ -59,6 +124,7 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
     override prepareBaseValues() {
         super.prepareBaseValues();
         this.applyActiveDefenseLimit();
+        this.applyAbandonedBodyDefense();
 
         // Keep the defense link in the chain so damage can continue to its resistance test, but
         // don't permit dodge dice.
@@ -120,7 +186,7 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
 
         const weapon = this.against.item;
         if (weapon === undefined) return;
-        if (this.isUnavoidableContactPreparation) return;
+        if (this.isUnavoidableContactPreparation || this.isAbandonedBody) return;
         
         this.data.activeDefenses = ActiveDefenseRules.availableActiveDefenses(weapon, actor);
 
@@ -299,7 +365,7 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
      */
     async applyActorEffectsForDefense() {
         if (!this.actor) return;
-        if (this.isUnavoidableContactPreparation) return;
+        if (this.isUnavoidableContactPreparation || this.isAbandonedBody) return;
         // Using Edge on a defense isn't another defense.
         if (this.beforeEdge) return;
 

@@ -17,6 +17,9 @@ import AstralPerceptionDetectionMode from '@/module/vision/astralPerception/astr
 import { ActorRollDataFlow } from '@/module/actor/flows/ActorRollDataFlow';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { PhysicalResistTest } from '@/module/tests/PhysicalResistTest';
+import { PhysicalDefenseTest } from '@/module/tests/PhysicalDefenseTest';
+import { TestCreator } from '@/module/tests/TestCreator';
+import { DataDefaults } from '@/module/data/DataDefaults';
 import { StorageFlow } from '@/module/flows/StorageFlow';
 import {
     ASTRAL_PERCEPTION_VISION_MODE,
@@ -287,7 +290,7 @@ export const shadowrunVisionProjection = (context: QuenchBatchContext) => {
             assert.strictEqual(soak.attributes.body.value, actor.system.attributes.body.value);
             assert.notStrictEqual(soak.attributes.body.value, soak.attributes.willpower.value);
 
-            for (const test of ['NaturalRecoveryPhysicalTest', 'NaturalRecoveryStunTest']) {
+            for (const test of ['NaturalRecoveryPhysicalTest', 'NaturalRecoveryStunTest', 'CombatSpellDefenseTest', 'SpellResistTest']) {
                 const recovery = actor.getRollData({ copySystem: true, action: { test } as any });
                 assert.strictEqual(recovery.attributes.body.value, actor.system.attributes.body.value);
             }
@@ -310,6 +313,54 @@ export const shadowrunVisionProjection = (context: QuenchBatchContext) => {
                 delete registry.CustomAstralTest;
                 await AstralProjectionFlow.returnToBody(body);
             }
+        });
+
+        it('leaves only cover to defend the body, while the astral form defends itself', async () => {
+            const actor = await createMagician({
+                attributes: { reaction: { base: 2 }, intuition: { base: 6 }, logic: { base: 5 } },
+            });
+            const attacker = await factory.createActor({ type: 'character', system: { attributes: { body: { base: 5 } } } });
+            const { body } = await createBody(actor);
+            const form = await AstralProjectionFlow.project(body);
+            if (!form) throw new Error('Failed to project.');
+
+            const defend = async (target: TokenDocument) => {
+                const action = DataDefaults.createData('action_roll', {
+                    test: 'SuccessTest', attribute: 'body', opposed: { test: 'PhysicalDefenseTest' } as any,
+                });
+                const attack = await TestCreator.fromAction(action, attacker, { showDialog: false, showMessage: false });
+                if (!attack) throw new Error('Failed to create the attack.');
+                attack.data.targetUuids = [target.uuid!];
+                const data = await PhysicalDefenseTest._getOpposedActionTestData(attack.data, actor, '');
+                const test = new PhysicalDefenseTest(data as any, { actor }, { showDialog: false, showMessage: false });
+                await test.prepareDocumentData();
+                test.prepareBaseValues();
+                test.calculateBaseValues();
+                return test;
+            };
+
+            const abandoned = await defend(body);
+            assert.isTrue(abandoned.isAbandonedBody);
+            assert.strictEqual(abandoned.pool.value, 0);
+            assert.isEmpty(abandoned.data.activeDefenses);
+
+            abandoned.data.cover = 4;
+            abandoned.prepareBaseValues();
+            abandoned.calculateBaseValues();
+            assert.strictEqual(abandoned.pool.value, 4);
+
+            abandoned.data.cover = 0;
+            abandoned.pool.changes.find(change => change.name === 'SR5.AbandonedBody')!.enabled = false;
+            abandoned.prepareBaseValues();
+            abandoned.calculateBaseValues();
+            assert.strictEqual(abandoned.pool.value, 8, 'disabled by the GM, the body uses its own Reaction');
+
+            const astral = await defend(form);
+            assert.isFalse(astral.isAbandonedBody);
+            assert.strictEqual(astral.pool.value, 11, 'Intuition + Logic');
+
+            await AstralProjectionFlow.returnToBody(body);
+            assert.isFalse((await defend(body)).isAbandonedBody);
         });
 
         it('cleans up the body when the form is manually deleted', async () => {
