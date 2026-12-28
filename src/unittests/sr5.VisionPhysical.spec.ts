@@ -1,4 +1,5 @@
 import { PerceptionRules } from '../module/rules/PerceptionRules';
+import { SocketMessage } from '@/module/sockets';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
 import { PerceptionResolver } from '@/module/vision/PerceptionResolver';
@@ -101,7 +102,11 @@ const tracer = (traced: string[], marked: string[] = traced) => {
     const flags: Record<string, unknown> = { tracedIcons: traced };
     return {
         getFlag: (_scope: string, key: string) => flags[key],
-        setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
+        uuid: 'Actor.tracer',
+        isOwner: true,
+        update: async (data: Record<string, unknown>) => {
+            for (const [path, value] of Object.entries(data)) flags[path.replace('flags.shadowrun5e.', '')] = value;
+        },
         getMarksPlaced: (uuid: string) => marked.includes(uuid) ? 1 : 0,
         flags,
     };
@@ -858,6 +863,22 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
             marked.object.actor.getMarksPlaced = () => 1;
             assert.isTrue(mode._canDetect(marked, sprite));
             assert.isFalse(mode._canDetect(marked, deviceTarget()));
+        });
+
+        it('sends updates of actors the user does not own to the GM', async () => {
+            const emitForGM = SocketMessage.emitForGM;
+            const sent: unknown[] = [];
+            SocketMessage.emitForGM = (type, data) => { sent.push([type, data]); };
+            try {
+                const persona = { ...tracer([], ['Actor.drone']), isOwner: false };
+                await MatrixTraceFlow.trace(persona, { uuid: 'Actor.drone' });
+                assert.deepEqual(persona.flags.tracedIcons, [], 'not updated by this user');
+                assert.deepEqual(sent, [['UpdateDocumentsAsGM', [{
+                    uuid: 'Actor.tracer', updateData: { 'flags.shadowrun5e.tracedIcons': ['Actor.drone'] },
+                }]]]);
+            } finally {
+                SocketMessage.emitForGM = emitForGM;
+            }
         });
 
         it('stores traces on the icon marks land on and ends them with the last mark', async () => {

@@ -1,4 +1,5 @@
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { SocketMessageFlow } from '@/module/flows/SocketMessageFlow';
 
 /** A document marks can be placed on. */
 type MarkedIcon = { uuid: string | null; type?: string };
@@ -12,8 +13,10 @@ type TraceTarget = MarkedIcon & {
 
 /** A persona that places marks and remembers which of the marked icons it traced. */
 type TracingPersona = {
+    uuid: string | null;
+    isOwner: boolean;
+    update(data: Record<string, unknown>): Promise<unknown>;
     getFlag(scope: string, key: string): unknown;
-    setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
     getMarksPlaced(uuid: string): number;
 };
 
@@ -44,7 +47,8 @@ export class MatrixTraceFlow {
         if (!uuid || !persona.getMarksPlaced(uuid)) return;
         const traced = this.tracedUuids(persona).filter(tracedUuid => persona.getMarksPlaced(tracedUuid) > 0);
         if (!traced.includes(uuid)) traced.push(uuid);
-        await persona.setFlag(SYSTEM_NAME, FLAGS.TracedIcons, traced);
+        // The defending user rolls this test and might not own the tracer.
+        await SocketMessageFlow.updateActor(persona as Parameters<typeof SocketMessageFlow.updateActor>[0], { [FLAG_PATH]: traced });
     }
 
     /** Whether the persona knows where the target is, by a trace it still holds a mark for. */
