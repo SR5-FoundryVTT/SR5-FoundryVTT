@@ -32,10 +32,12 @@ const SRStatus = [
                         mode: 'exclude',
                         values: ['assensing', 'astral_combat'],
                     }, {
+                        // SR5#312 penalizes actions. Resisting damage and healing are not actions.
                         type: 'categories',
                         mode: 'exclude',
                         values: [
-                            'attack_matrix', 'brute_force', 'compiling', 'complex_form',
+                            'addiction', 'recovery', 'resist', 'resist_biofeedback', 'resist_disease',
+                            'resist_toxin', 'attack_matrix', 'brute_force', 'compiling', 'complex_form',
                             'defense_matrix', 'drain', 'fade', 'hack_on_the_fly', 'magic',
                             'matrix', 'resist_matrix', 'resonance', 'spell_combat',
                             'spell_detection', 'spell_healing', 'spell_illusion',

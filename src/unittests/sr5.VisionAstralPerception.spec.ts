@@ -191,6 +191,8 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
 
             assert.strictEqual(await poolFor([]), 3);
             assert.strictEqual(await poolFor(['matrix']), 5);
+            assert.strictEqual(await poolFor(['resist']), 5);
+            assert.strictEqual(await poolFor(['recovery', 'recovery_physical']), 5);
             assert.strictEqual(await poolFor([], 'assensing'), 5);
             assert.strictEqual(await poolFor([], 'astral_combat'), 5);
         });
