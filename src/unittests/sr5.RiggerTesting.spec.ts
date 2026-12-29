@@ -4,7 +4,7 @@ import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { SR5 } from '@/module/config';
 import { FLAGS } from '@/module/constants';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
-import { SocketMessageFlow } from '@/module/flows/SocketMessageFlow';
+import { RiggerSocketFlow } from '@/module/flows/RiggerSocketFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VehiclePrep } from '@/module/actor/prep/VehiclePrep';
 import { DataDefaults } from '@/module/data/DataDefaults';
@@ -916,7 +916,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const player = await factory.createPlayer({ others: [target] });
             const data = { action: 'applySensorLock', targetUuid: target.uuid, attackerUuid: target.uuid, netHits: 3 };
 
-            await SocketMessageFlow.handleRiggerTargetMutationAsGM(
+            await RiggerSocketFlow.handleSocketMessage(
                 { type: FLAGS.ExecuteRiggerTargetMutation, data: { ...data, requestingUserId: game.user.id } }, player.id);
 
             assert.isFalse(target.statuses.has('sr5sensorLock'));

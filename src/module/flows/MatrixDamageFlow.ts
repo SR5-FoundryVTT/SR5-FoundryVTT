@@ -6,7 +6,7 @@ import { SocketMessage } from "../sockets";
 import { ResistTestData } from "../tests/flows/ResistTestDataFlow";
 import { TestCreator } from "../tests/TestCreator";
 import { DamageType } from "../types/item/Action";
-import type { RiggerTargetMutationData } from "./SocketMessageFlow";
+import type { RiggerTargetMutationData } from "./RiggerSocketFlow";
 
 /**
  * Handles damage application and related effects in the matrix.

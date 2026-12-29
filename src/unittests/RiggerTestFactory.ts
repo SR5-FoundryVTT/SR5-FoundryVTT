@@ -1,7 +1,7 @@
 import type { SR5Actor } from '@/module/actor/SR5Actor';
 import { TestDialog } from '@/module/apps/dialogs/TestDialog';
 import { SR5 } from '@/module/config';
-import { SocketMessageFlow } from '@/module/flows/SocketMessageFlow';
+import { RiggerSocketFlow } from '@/module/flows/RiggerSocketFlow';
 import type { SR5Item } from '@/module/item/SR5Item';
 import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
@@ -163,7 +163,7 @@ export const asPlayerWithGM = async (player: User.Stored, run: () => unknown) =>
         SocketMessage.emitForGM = emitForGM;
     }
     for (const request of requests) {
-        await SocketMessageFlow.handleRiggerTargetMutationAsGM(request, player.id);
+        await RiggerSocketFlow.handleSocketMessage(request, player.id);
     }
 };
 

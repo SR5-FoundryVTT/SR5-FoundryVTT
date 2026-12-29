@@ -159,6 +159,7 @@ import { SocketMessage } from './sockets';
 import { TagifyHooks } from '@/module/tagify/TagifyHooks';
 import { RiggingHooks } from '@/module/tests/hooks/RiggingHooks';
 import { VehicleSkillFlow } from '@/module/actor/flows/VehicleSkillFlow';
+import { RiggerSocketFlow } from './flows/RiggerSocketFlow';
 import { SocketMessageFlow } from './flows/SocketMessageFlow';
 import { CompendiumBrowser } from './apps/compendiumBrowser/CompendiumBrowser';
 import { Skill } from './types/item/Skill';
@@ -777,7 +778,7 @@ ___________________
             [FLAGS.UnsetDataStorage]: [DataStorage._handleUnsetDataStorageSocketMessage.bind(DataStorage)],
             [FLAGS.UpdateDocumentsAsGM]: [SocketMessageFlow.handleUpdateDocumentsAsGMMessage.bind(SocketMessage)],
             [FLAGS.ApplyExtendedTestRoll]: [ExtendedTestFlow._handleApplyRollSocketMessage.bind(ExtendedTestFlow)],
-            [FLAGS.ExecuteRiggerTargetMutation]: [SocketMessageFlow.handleRiggerTargetMutationAsGM],
+            [FLAGS.ExecuteRiggerTargetMutation]: [RiggerSocketFlow.handleSocketMessage.bind(RiggerSocketFlow)],
         } as const;
 
         game.socket.on(SYSTEM_SOCKET, async (message: Shadowrun.SocketMessageData, senderId?: string) => {

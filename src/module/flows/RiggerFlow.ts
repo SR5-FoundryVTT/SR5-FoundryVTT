@@ -5,7 +5,7 @@ import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import type { InitiativeModeOptions } from '@/module/combat/SR5Combatant';
 import { MatrixRules } from '@/module/rules/MatrixRules';
 import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
-import type { RiggerTargetMutationData } from '@/module/flows/SocketMessageFlow';
+import type { RiggerTargetMutationData } from '@/module/flows/RiggerSocketFlow';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
 import { SocketMessage } from '@/module/sockets';
 import type { TrackType } from '@/module/types/template/ConditionMonitors';
