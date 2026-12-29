@@ -3735,6 +3735,7 @@
             "SkillSetDefaultTypeOutsideCompendium": "Nur Skillsets im konfigurierten Skillset Kompendium beeinflussen neue Akteure.",
             "SummoningNotConcluded": "Herbeirufung unvollständig. Warte auf Gegenprobe des Geists, um Entzug zu bestimmen.",
             "TokenMovementLockedJumpedIn": "{vehicle} ist aktuell geriggt! Metamensch-Tokenbewegung ist gesperrt.",
+            "TokenMovementLockedJumpedInGM": "{vehicle} ist aktuell geriggt. Aktiviere die uneingeschränkte Bewegung, um den Token des Riggers zu bewegen.",
             "TokenSelectionNeeded": "Ein oder mehrere Tokens müssen ausgewählt sein"
         },
         "Weapon": {

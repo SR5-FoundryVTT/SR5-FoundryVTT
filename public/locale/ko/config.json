@@ -3735,6 +3735,7 @@
             "SkillSetDefaultTypeOutsideCompendium": "설정된 기술 설정 컨펜디움에 포함된 기술 설정만 액터 생성에 영향을 줌",
             "SummoningNotConcluded": "소환이 완료되지 않았습니다. 드레인 결정을 위해 영혼 경쟁 판정이 완료되길 기다려야 합니다.",
             "TokenMovementLockedJumpedIn": "{vehicle}은 현재 리거 조종 중입니다! 캐릭터 이동이 잠겼습니다.",
+            "TokenMovementLockedJumpedInGM": "{vehicle}은 현재 리거 조종 중입니다. 리거의 토큰을 움직이려면 제한 없는 이동을 켜십시오.",
             "TokenSelectionNeeded": "하나 이상의 토큰이 선택되어야 함"
         },
         "Weapon": {

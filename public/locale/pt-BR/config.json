@@ -3738,6 +3738,7 @@
             "SkillSetDefaultTypeOutsideCompendium": "Somente conjuntos de perícias no compêndio de conjuntos de perícias configurado afetarão a criação de atores",
             "SummoningNotConcluded": "Invocação incompleta. Aguarde o espírito se opor à invocação para determinar o dreno.",
             "TokenMovementLockedJumpedIn": "{vehicle} está sob controle rigger! Movimento do personagem bloqueado.",
+            "TokenMovementLockedJumpedInGM": "{vehicle} está sob controle rigger. Ative o Movimento Irrestrito para mover o token de quem está em imersão.",
             "TokenSelectionNeeded": "Um ou mais tokens precisam ser selecionados"
         },
         "Weapon": {

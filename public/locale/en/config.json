@@ -3735,6 +3735,7 @@
             "SkillSetDefaultTypeOutsideCompendium": "Only skillsets in the configured skillset compendium will affect actor creation",
             "SummoningNotConcluded": "Summoning incomplete. Wait for spirit to oppose summoning to determine drain.",
             "TokenMovementLockedJumpedIn": "{vehicle} is currently rigged. Your token can't move while you're jumped in.",
+            "TokenMovementLockedJumpedInGM": "{vehicle} is currently rigged. Turn on Unconstrained Movement to move the token of its rigger.",
             "TokenSelectionNeeded": "One or more tokens need to be selected"
         },
         "Weapon": {

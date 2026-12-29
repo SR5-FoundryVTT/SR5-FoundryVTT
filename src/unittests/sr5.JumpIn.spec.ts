@@ -1,13 +1,13 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import type { SR5Actor } from '@/module/actor/SR5Actor';
 import type { SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
-import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
 import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import type { DamageTypeType } from '@/module/types/item/Action';
-import { asPlayer, asPlayerWithGM, clickInDialog, RiggerTestFactory, rollDialogs } from './RiggerTestFactory';
+import { asPlayer, asPlayerWithGM, clickInDialog, collectWarnings, RiggerTestFactory, rollDialogs } from './RiggerTestFactory';
 
 export const shadowrunJumpIn = (context: QuenchBatchContext) => {
     const { describe, it, afterEach } = context;
@@ -356,9 +356,19 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
     });
 
     describe('Token of a jumped-in rigger', () => {
-        const move = (rigger: SR5Actor) => TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
-            { actor: rigger } as unknown as TokenDocument
+        const move = (rigger: SR5Actor, method = 'dragging') => TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
+            { actor: rigger } as unknown as TokenDocument, { method }
         );
+
+        const withUnconstrainedMovement = async (active: boolean, run: () => unknown) => {
+            const before = game.settings.get(CORE_NAME, 'unconstrainedMovement');
+            await game.settings.set(CORE_NAME, 'unconstrainedMovement', active);
+            try {
+                await run();
+            } finally {
+                await game.settings.set(CORE_NAME, 'unconstrainedMovement', before);
+            }
+        };
 
         it('stays put for a player', async () => {
             const { rigger, drone } = await createJumpedInRigger();
@@ -369,7 +379,31 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
             await asPlayer(() => { assert.isUndefined(move(rigger)); });
         });
 
-        it('can be moved by the GM', async () => {
+        it('stays put for a GM who only drags or nudges it', async () => {
+            const { rigger } = await createJumpedInRigger();
+
+            await withUnconstrainedMovement(false, async () => {
+                const warnings = await collectWarnings(async () => {
+                    assert.isFalse(move(rigger, 'dragging'));
+                    assert.isFalse(move(rigger, 'keyboard'));
+                });
+                assert.lengthOf(warnings, 2);
+            });
+        });
+
+        it('can be moved by a GM with unconstrained movement', async () => {
+            const { rigger } = await createJumpedInRigger();
+
+            await withUnconstrainedMovement(true, () => { assert.isUndefined(move(rigger)); });
+        });
+
+        it('follows regions and macros of the GM', async () => {
+            const { rigger } = await createJumpedInRigger();
+
+            await withUnconstrainedMovement(false, () => { assert.isUndefined(move(rigger, 'api')); });
+        });
+
+        it('stays put for a player with unconstrained movement', async () => {
             const { rigger } = await createJumpedInRigger();
 
             assert.isUndefined(move(rigger));
