@@ -12,11 +12,15 @@ interface InventoryRenameContext extends HandlebarsApplicationMixin.RenderContex
 
 export class InventoryRenameApp extends HandlebarsApplicationMixin(ApplicationV2)<InventoryRenameContext> {
     private newName = '';
+    readonly #inventory: string;
+    readonly #actionMode: 'edit' | 'create';
 
     constructor(private readonly actor: SR5Actor,
-                private readonly inventory: string,
-                private readonly actionMode: 'edit' | 'create', options = {}) {
+                inventory: string,
+                actionMode: 'edit' | 'create', options = {}) {
         super(options);
+        this.#inventory = inventory;
+        this.#actionMode = actionMode;
         this.newName = inventory;
     }
 
@@ -37,9 +41,9 @@ export class InventoryRenameApp extends HandlebarsApplicationMixin(ApplicationV2
             return;
         }
         // The saved name can differ from the typed one, and is missing when nothing was saved.
-        const name = this.actionMode === 'create'
+        const name = this.#actionMode === 'create'
             ? await this.actor.inventory.create(this.newName)
-            : await this.actor.inventory.rename(this.inventory, this.newName);
+            : await this.actor.inventory.rename(this.#inventory, this.newName);
         if (!name) return;
 
         if (this.actor.sheet) {

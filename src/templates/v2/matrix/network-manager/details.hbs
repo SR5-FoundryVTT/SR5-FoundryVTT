@@ -45,6 +45,9 @@
                         <img class="list-item-image-connect" src="{{speakerImg this}}" />
                     </button>
                     <a data-action="openUuid" data-uuid="{{this.uuid}}">{{this.name}}</a>
+                    {{#with (objValue @root.sinLabels this.uuid) as |sin|}}
+                        <span class="network-sin" {{#if sin.tooltip}}data-tooltip-text="{{sin.tooltip}}"{{/if}}>({{sin.label}})</span>
+                    {{/with}}
                 </div>
                 <div class="list-item-col midd-col">
                     <label>

@@ -53,7 +53,7 @@ export class HostPrep {
     static prepareMentalAttributes(system: Item.SystemOfType<'host'>) {
         for (const name of SR5.mentalAttributes) {
             const base = system.rating;
-            const label = SR5.attributes[name]
+            const label = SR5.ratingAsAttribute[name];
 
             const attribute = DataDefaults.createData('attribute_field', { label, base });
             system.attributes[name] = attribute;

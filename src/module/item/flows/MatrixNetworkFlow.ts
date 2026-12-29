@@ -402,7 +402,8 @@ export class MatrixNetworkFlow {
                     continue;
                 }
 
-                networks.push(network);
+                // Several SINs can give access to the same network.
+                if (!networks.includes(network)) networks.push(network);
             }
         }
 
@@ -421,6 +422,21 @@ export class MatrixNetworkFlow {
         }
 
         return networks;
+    }
+
+    /**
+     * Name the SINs that give a character access to each network.
+     *
+     * @param character Collect the names from the SINs of this character.
+     * @returns The SIN names by network uuid.
+     */
+    static getSinNamesByNetwork(character: SR5Actor): Record<string, string[]> {
+        const names: Record<string, string[]> = {};
+        for (const sin of character.itemTypes.sin) {
+            for (const uuid of new Set(sin.system.networks)) (names[uuid] ??= []).push(sin.name);
+        }
+
+        return names;
     }
 
     /**

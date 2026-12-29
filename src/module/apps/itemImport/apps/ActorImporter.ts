@@ -92,16 +92,16 @@ export class ActorImporter extends BaseClass {
         },
         actions: {
             import: function(this: ActorImporter) {
-                void this.handleActorImport();
+                void this.#handleActorImport();
             },
             openConfig: function(this: ActorImporter) {
                 void new ImporterSourcesConfig().render({ force: true });
             },
             selectJsonFile: function(this: ActorImporter) {
-                this.openJsonFilePicker();
+                this.#openJsonFilePicker();
             },
             clearSelectedFile: function(this: ActorImporter) {
-                void this.clearSelectedFile();
+                void this.#clearSelectedFile();
             }
         }
     };
@@ -172,7 +172,7 @@ export class ActorImporter extends BaseClass {
         dropZone.addEventListener("drop", (event) => void this.onFileDropZoneDrop(event, dropZone));
     }
 
-    private async handleActorImport() {
+    async #handleActorImport() {
         if (this.isImporting) return;
 
         this.syncFormStateFromDom();
@@ -246,7 +246,7 @@ export class ActorImporter extends BaseClass {
         }
     }
 
-    private openJsonFilePicker() {
+    #openJsonFilePicker() {
         if (this.isImporting) return;
         const fileInput = this.element?.querySelector<HTMLInputElement>("#chummer-file-input");
         if (!fileInput) return;
@@ -306,7 +306,7 @@ export class ActorImporter extends BaseClass {
         await this.setSelectedJsonFile(file);
     }
 
-    private async clearSelectedFile() {
+    async #clearSelectedFile() {
         if (this.isImporting) return;
         this.syncFormStateFromDom();
         this.selectedJsonFile = null;

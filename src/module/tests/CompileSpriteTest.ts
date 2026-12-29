@@ -169,6 +169,10 @@ export class CompileSpriteTest extends SuccessTest<CompileSpriteTestData> {
         return preparedSprite.testUserPermission(game.user, 'OWNER');
     }
 
+    get preparedSpriteLevelLocked(): boolean {
+        return this.preparedActorUsed && !this.preparedSpriteIsEditable;
+    }
+
     get preparedSprite(): SR5Actor | null {
         if (!this.preparedActorUsed) return null;
         return fromUuidSync(this.data.preparedSpriteUuid) as SR5Actor | null;
