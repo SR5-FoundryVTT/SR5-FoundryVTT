@@ -67,6 +67,26 @@ export const ActiveSensorLockFlow = {
     },
 
     /**
+     * Get the net hits of the sensor lock an attacker has on a target, or 0 without one.
+     */
+    getNetHits(attacker: SR5Actor, target: SR5Actor): number {
+        const lock = target.effects.find(effect =>
+            effect.statuses.has('sr5sensorLock') && effect.getFlag('shadowrun5e', 'attackerUuid') === attacker.uuid
+        );
+        return Number(lock?.getFlag('shadowrun5e', 'netHits')) || 0;
+    },
+
+    /**
+     * Bring back what a test changed about a sensor lock, after Edge has turned its outcome around.
+     *
+     * @param netHits The net hits of the lock before that test, or 0 without one.
+     */
+    async restoreSensorLock(attacker: SR5Actor, target: SR5Actor, netHits: number) {
+        if (netHits > 0) await this.applySensorLock(attacker, target, netHits);
+        else await this.removeSensorLock(target, attacker.uuid);
+    },
+
+    /**
      * Apply Active Sensor Lock defense penalty (-netHits) when the locked target defends against the locking attacker.
      */
     applySensorLockDefensePenalty(test: SuccessTest) {

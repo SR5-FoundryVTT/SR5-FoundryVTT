@@ -595,6 +595,62 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             assert.isNull(effect.duration.expiry);
         });
 
+        describe('and Edge', () => {
+            const edge = { attributes: { edge: { base: 3, uses: 3 } } };
+            const lockHits = (actor: SR5Actor) => sensorLocks(actor).map(effect => effect.getFlag('shadowrun5e', 'netHits'));
+
+            /** Roll an action and its defense with this many hits, both on a chat card. */
+            const roll = async (name: string, attacker: SR5Actor, defender: SR5Actor, hits: number, defenseHits: number) => {
+                const test = (await TestCreator.fromItem(await vehicleAction(name), attacker, withCard))!;
+                await rollFaces(test, Array<number>(hits).fill(5));
+                const defense = await opposingTest(test, defender, withCard);
+                return rollFaces(defense, Array<number>(defenseHits).fill(5));
+            };
+
+            it('is gone when the target wins after all', async () => {
+                const target = await factory.createRigger({ system: edge });
+                const defense = await roll('Active Sensor Targeting', await factory.createDrone(), target, 2, 1);
+                assert.deepEqual(lockHits(target), [1]);
+
+                await rollFaces(defense, [5, 5, 5], 'executeWithSecondChance');
+
+                assert.isEmpty(lockHits(target));
+            });
+
+            it('is as it was before when the target wins after all', async () => {
+                const attacker = await factory.createDrone();
+                const target = await factory.createRigger({ system: edge });
+                await roll('Active Sensor Targeting', attacker, target, 4, 1);
+                const defense = await roll('Active Sensor Targeting', attacker, target, 2, 1);
+                assert.deepEqual(lockHits(target), [1]);
+
+                await rollFaces(defense, [5, 5, 5], 'executeWithSecondChance');
+
+                assert.deepEqual(lockHits(target), [3]);
+            });
+
+            it('gets weaker when the target only comes closer', async () => {
+                const target = await factory.createRigger({ system: edge });
+                const defense = await roll('Active Sensor Targeting', await factory.createDrone(), target, 4, 1);
+
+                await rollFaces(defense, [5], 'executeWithSecondChance');
+
+                assert.deepEqual(lockHits(target), [2]);
+            });
+
+            it('is back when the attacker finds the target after all', async () => {
+                const attacker = await factory.createRigger({ system: edge });
+                const target = await factory.createDrone();
+                await roll('Active Sensor Targeting', attacker, target, 3, 1);
+                const defense = await roll('Evade Detection', target, attacker, 2, 1);
+                assert.isEmpty(lockHits(target));
+
+                await rollFaces(defense, [5, 5, 5], 'executeWithSecondChance');
+
+                assert.deepEqual(lockHits(target), [2]);
+            });
+        });
+
         it('is broken by a target that evades detection', async () => {
             const { attacker, target } = await lock();
 

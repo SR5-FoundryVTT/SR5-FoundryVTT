@@ -23,6 +23,8 @@ export interface OpposedTestData extends
     previousMessageId: string
     values: OpposedTestValues
     against: SuccessTestData
+    // The net hits of a sensor lock before this test changed it.
+    previousSensorLock?: number
 }
 
 /**

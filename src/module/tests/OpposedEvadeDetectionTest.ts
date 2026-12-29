@@ -44,6 +44,20 @@ export class OpposedEvadeDetectionTest extends OpposedTest {
         await super.processFailure();
 
         const target = this.against.actor;
-        if (target && this.actor?.uuid) await ActiveSensorLockFlow.removeSensorLock(target, this.actor.uuid);
+        if (!target || !this.actor) return;
+
+        if (!this.beforeEdge) this.data.previousSensorLock = ActiveSensorLockFlow.getNetHits(this.actor, target);
+        await ActiveSensorLockFlow.removeSensorLock(target, this.actor.uuid);
+    }
+
+    override async processSuccess() {
+        await super.processSuccess();
+        if (!this.beforeEdge || this.repeatsOutcome) return;
+
+        const target = this.against.actor;
+        const { previousSensorLock } = this.data;
+        if (target && this.actor && previousSensorLock) {
+            await ActiveSensorLockFlow.restoreSensorLock(this.actor, target, previousSensorLock);
+        }
     }
 }
