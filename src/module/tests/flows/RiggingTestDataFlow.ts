@@ -206,4 +206,3 @@ export const RiggingTestDataFlow = {
         AttributeRules.replacePhysicalAttributesWithMentalAttributes(action);
     }
 }
-
