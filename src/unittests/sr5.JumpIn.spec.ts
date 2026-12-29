@@ -6,7 +6,6 @@ import { DataDefaults } from '@/module/data/DataDefaults';
 import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
-import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import type { DamageTypeType } from '@/module/types/item/Action';
 import { asPlayer, asPlayerWithGM, clickInDialog, collectWarnings, RiggerTestFactory, rollDialogs } from './RiggerTestFactory';
 
@@ -357,9 +356,15 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
     });
 
     describe('Token of a jumped-in rigger', () => {
-        const move = (rigger: SR5Actor, method = 'dragging') => TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
-            { actor: rigger } as unknown as TokenDocument, { method }
-        );
+        /** Move a token of this actor, and tell if it got there. */
+        const move = async (rigger: SR5Actor, method: 'dragging' | 'keyboard' | 'api' = 'dragging') => {
+            const scene = await factory.createScene({
+                tokens: [{ actorId: rigger.id, actorLink: true, x: 100, y: 100 }]
+            } as never);
+            const token = scene.tokens.contents[0];
+            await token.move({ x: 200, y: 100 }, { method } as never);
+            return token._source.x === 200;
+        };
 
         const withUnconstrainedMovement = async (active: boolean, run: () => unknown) => {
             const before = game.settings.get(CORE_NAME, 'unconstrainedMovement');
@@ -374,10 +379,10 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
         it('stays put for a player', async () => {
             const { rigger, drone } = await createJumpedInRigger();
 
-            await asPlayer(() => { assert.isFalse(move(rigger)); });
+            await asPlayer(async () => { assert.isFalse(await move(rigger)); });
 
             await RiggerFlow.jumpOut(drone);
-            await asPlayer(() => { assert.isUndefined(move(rigger)); });
+            await asPlayer(async () => { assert.isTrue(await move(rigger)); });
         });
 
         it('stays put for a GM who only drags or nudges it', async () => {
@@ -385,8 +390,8 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
 
             await withUnconstrainedMovement(false, async () => {
                 const warnings = await collectWarnings(async () => {
-                    assert.isFalse(move(rigger, 'dragging'));
-                    assert.isFalse(move(rigger, 'keyboard'));
+                    assert.isFalse(await move(rigger, 'dragging'));
+                    assert.isFalse(await move(rigger, 'keyboard'));
                 });
                 assert.lengthOf(warnings, 2);
             });
@@ -395,26 +400,26 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
         it('can be moved by a GM with unconstrained movement', async () => {
             const { rigger } = await createJumpedInRigger();
 
-            await withUnconstrainedMovement(true, () => { assert.isUndefined(move(rigger)); });
+            await withUnconstrainedMovement(true, async () => { assert.isTrue(await move(rigger)); });
         });
 
         it('follows regions and macros of the GM', async () => {
             const { rigger } = await createJumpedInRigger();
 
-            await withUnconstrainedMovement(false, () => { assert.isUndefined(move(rigger, 'api')); });
+            await withUnconstrainedMovement(false, async () => { assert.isTrue(await move(rigger, 'api')); });
         });
 
         it('stays put for a player with unconstrained movement', async () => {
             const { rigger } = await createJumpedInRigger();
 
-            await withUnconstrainedMovement(true, async () => asPlayer(() => { assert.isFalse(move(rigger)); }));
+            await withUnconstrainedMovement(true, async () => asPlayer(async () => { assert.isFalse(await move(rigger)); }));
         });
 
         it('can be moved again when the vehicle is gone without a trace', async () => {
             const { rigger, drone } = await createJumpedInRigger();
             await drone.update({ system: { controlMode: 'autopilot' } });
 
-            await asPlayer(() => { assert.isUndefined(move(rigger)); });
+            await asPlayer(async () => { assert.isTrue(await move(rigger)); });
         });
     });
 

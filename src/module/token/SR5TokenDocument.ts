@@ -1,5 +1,5 @@
 import { DeepReadonly } from "fvtt-types/utils";
-import { SYSTEM_NAME, FLAGS } from "../constants";
+import { CORE_NAME, SYSTEM_NAME, FLAGS } from "../constants";
 import { StorageFlow } from "@/module/flows/StorageFlow";
 import { RiggerFlow } from "@/module/flows/RiggerFlow";
 
@@ -38,6 +38,33 @@ export class SR5TokenDocument extends TokenDocument {
         }
 
         return result;
+    }
+
+    protected override async _preUpdateMovement(...args: Parameters<TokenDocument['_preUpdateMovement']>) {
+        if (await super._preUpdateMovement(...args) === false) return false;
+
+        const [movement] = args;
+        if (this.#isBodyLeftBehind(movement.method)) return false;
+        return undefined;
+    }
+
+    /**
+     * Keep the token of a character in place while they are jumped into a vehicle, and tell the user why.
+     *
+     * The body of a rigger often rides along in another vehicle, so GMs can still move it with unconstrained movement.
+     * Nothing stops the regions and macros of a GM, only a token that is dragged or moved with the keyboard.
+     */
+    #isBodyLeftBehind(method: string): boolean {
+        const { isGM } = game.user;
+        if (isGM && !['dragging', 'keyboard'].includes(method)) return false;
+        if (isGM && game.settings.get(CORE_NAME, 'unconstrainedMovement')) return false;
+
+        const vehicle = this.actor && RiggerFlow.getJumpedInVehicle(this.actor);
+        if (!vehicle) return false;
+
+        const warning = isGM ? 'SR5.Warnings.TokenMovementLockedJumpedInGM' : 'SR5.Warnings.TokenMovementLockedJumpedIn';
+        ui.notifications.warn(game.i18n.format(warning, { vehicle: vehicle.name }));
+        return true;
     }
 
     /**

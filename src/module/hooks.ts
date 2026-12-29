@@ -159,7 +159,6 @@ import { SocketMessage } from './sockets';
 import { TagifyHooks } from '@/module/tagify/TagifyHooks';
 import { RiggingHooks } from '@/module/tests/hooks/RiggingHooks';
 import { VehicleSkillFlow } from '@/module/actor/flows/VehicleSkillFlow';
-import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import { SocketMessageFlow } from './flows/SocketMessageFlow';
 import { CompendiumBrowser } from './apps/compendiumBrowser/CompendiumBrowser';
 import { Skill } from './types/item/Skill';
@@ -215,7 +214,6 @@ export class HooksManager {
 
         MatrixHooks.registerHooks();
         RiggingHooks.registerHooks();
-        TokenLockHooks.registerHooks();
         TagifyHooks.registerHooks();
 
         RenderSettings.listen();
