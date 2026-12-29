@@ -2572,7 +2572,6 @@
             "DrainForce": "Drain F{sign}{drain}"
         },
         "RCC": {
-            "Confirm": "Confirm",
             "EditAllocation": "Change Noise Reduction and Sharing",
             "LoadedOnRCC": "Loaded on RCC",
             "NoiseReduction": "Noise Reduction",

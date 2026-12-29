@@ -545,33 +545,46 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             assert.equal(rcc.system.noise_reduction, 2);
         });
 
-        /** Move the slider of the dialog that a sheet opens, click a button, and count the chat cards of that. */
-        const editAllocation = async (owner: SR5Actor, sharing: number, button: string) => {
+        const rccDialog = () => [...foundry.applications.instances.values()]
+            .find(app => app instanceof foundry.applications.api.DialogV2 && app.title === game.i18n.localize('SR5.RCC.EditAllocation'));
+
+        /** Move the slider in the programs tab, answer the dialog when there should be one, and count the chat cards of that. */
+        const editAllocation = async (owner: SR5Actor, sharing: number, answer?: 'yes' | 'no' | 'close') => {
             const before = game.messages.size;
             await withSheet(owner, async element => {
-                element.querySelector<HTMLElement>('[data-action="editRccAllocation"]')!.click();
-                await until(() => !!document.querySelector('dialog input[name="sharing"]'));
-                const slider = document.querySelector<HTMLInputElement>('dialog input[name="sharing"]')!;
-                slider.value = String(sharing);
-                slider.dispatchEvent(new Event('input', { bubbles: true }));
-                const preview = document.querySelector('dialog .rcc-noise-reduction-value')!.textContent;
-                assert.equal(preview, String(5 - sharing));
-                await clickInDialog(`[data-action="${button}"]`);
-                await until(() => !document.querySelector('dialog input[name="sharing"]'));
+                const row = () => element.querySelector<HTMLElement>('[data-tab="programs"] .rcc-allocation')!;
+                const slider = () => row().querySelector<HTMLInputElement>('input[type="range"]')!;
+                const shown = () => [...row().querySelectorAll('strong')].map(({ textContent }) => Number(textContent));
+                const saved = shown();
+
+                slider().value = String(sharing);
+                slider().dispatchEvent(new Event('input', { bubbles: true }));
+                assert.deepEqual(shown(), answer ? [5 - sharing, sharing] : saved);
+                assert.notExists(rccDialog(), 'The dialog opens before the user lets go of the slider');
+
+                slider().dispatchEvent(new Event('change', { bubbles: true }));
                 await new Promise(resolve => { setTimeout(resolve, 300); });
+                if (!answer) {
+                    assert.notExists(rccDialog());
+                    return;
+                }
+
+                assert.exists(rccDialog());
+                if (answer === 'close') await rccDialog()!.close();
+                else await clickInDialog(`[data-action="${answer}"]`);
+                await new Promise(resolve => { setTimeout(resolve, 500); });
+
+                assert.deepEqual(shown(), answer === 'yes' ? [5 - sharing, sharing] : saved);
+                assert.equal(slider().valueAsNumber, answer === 'yes' ? sharing : saved[1]);
             });
             return game.messages.size - before;
-        };
-
-        const until = async (condition: () => boolean) => {
-            for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise(resolve => { setTimeout(resolve, 20); });
         };
 
         it('are only changed when the user confirms it, with one card', async () => {
             const rigger = await factory.createRigger();
             const rcc = await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
 
-            assert.equal(await editAllocation(rigger, 3, 'ok'), 1);
+            assert.equal(await editAllocation(rigger, 3, 'yes'), 1);
 
             assert.equal(rcc.system.sharing, 3);
             assert.equal(rcc.system.noise_reduction, 2);
@@ -581,16 +594,50 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             const rigger = await factory.createRigger();
             const rcc = await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
 
+            assert.equal(await editAllocation(rigger, 3, 'no'), 0);
+
+            assert.equal(rcc.system.sharing, 1);
+        });
+
+        it('stay the same when the user closes the dialog', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
+
             assert.equal(await editAllocation(rigger, 3, 'close'), 0);
 
             assert.equal(rcc.system.sharing, 1);
         });
 
-        it('need no card when the user confirms what they already are', async () => {
+        it('keep points nobody has spent when the slider goes back to where it was', async () => {
             const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1, noiseReduction: 2 });
+
+            assert.equal(await editAllocation(rigger, 1), 0);
+
+            assert.equal(rcc.system.noise_reduction, 2);
+        });
+
+        it('can be changed without any program', async () => {
+            // The sheet of this actor hides what is empty.
+            const rigger = await factory.createRigger({ system: { category_visibility: { default: false } } });
+            const isHidden = (element: HTMLElement) =>
+                element.querySelector('nav [data-tab="programs"]')!.classList.contains('hidden');
+            await withSheet(rigger, element => { assert.isTrue(isHidden(element)); });
+
             await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
 
-            assert.equal(await editAllocation(rigger, 1, 'ok'), 0);
+            await withSheet(rigger, element => { assert.isFalse(isHidden(element)); });
+        });
+
+        it('are next to a count of the autosofts that use Sharing', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 3, noiseReduction: 2 });
+            const autosoft = await factory.createAutosoft(rigger, 'clearsight', {});
+            await autosoft.update({ system: { technology: { equipped: true, master: rcc.uuid } } } as never);
+
+            await withSheet(rigger, element => {
+                assert.include(element.querySelector('[data-tab="programs"] .list-item-header .list-item-icons label')?.textContent, 'Autosofts (1/3)');
+            });
         });
     });
 

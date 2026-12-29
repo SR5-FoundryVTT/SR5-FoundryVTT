@@ -89,7 +89,6 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             setupPAN: SR5MatrixActorSheet.#addAllEquippedWirelessDevicesToPAN,
             removeMarks: SR5MatrixActorSheet.#deleteMarks,
             clearAllMarks: SR5MatrixActorSheet.#clearAllMarks,
-            editRccAllocation: SR5MatrixActorSheet.#editRccAllocation,
         },
     };
 
@@ -194,6 +193,18 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         },
     };
 
+    override async _onRender(...args: Parameters<SR5BaseActorSheet<T>['_onRender']>) {
+        await super._onRender(...args);
+
+        const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+        slider?.addEventListener('input', () => { this.#previewRccAllocation(); });
+        // Nothing of the actor has changed, so its form has nothing to submit.
+        slider?.addEventListener('change', event => {
+            event.stopPropagation();
+            void this.#changeRccAllocation();
+        });
+    }
+
     protected override _prepareTabs(group: string) {
         const parts = super._prepareTabs(group);
         if (group === 'matrixLeft') {
@@ -203,7 +214,8 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
             if (parts.programs
                 && (!this.actor.isType('character', 'vehicle')
-                    || (this.isPlayMode && this.hideEmptyCategories() && !this.actor.hasItemOfType('program')))
+                    || (this.isPlayMode && this.hideEmptyCategories()
+                        && !this.actor.hasItemOfType('program') && !RiggingRules.getActiveRCC(this.actor)))
             ) {
                 parts.programs.hidden = true;
             }
@@ -872,41 +884,60 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     }
 
     /**
-     * Let the user split the Device Rating of the active RCC into Sharing and Noise Reduction. See SR5#267.
+     * Get the allocation the slider stands for, which spends the whole rating of the RCC.
+     *
+     * @returns undefined when the slider is where it was, as the user didn't ask to spend points they had left.
      */
-    static async #editRccAllocation(this: SR5MatrixActorSheet, event: Event) {
-        event.preventDefault();
+    #getChangedRccAllocation(rcc: SR5Item<'device'>) {
+        const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+        if (!slider || slider.valueAsNumber === rcc.system.sharing) return undefined;
+
+        const rating = rcc.getRating();
+        return RiggingRules.clampRCCAllocation(rating, slider.valueAsNumber, rating - slider.valueAsNumber, 'sharing');
+    }
+
+    /**
+     * Show the values the slider stands for.
+     */
+    #previewRccAllocation() {
+        const row = this.element.querySelector<HTMLElement>('.rcc-allocation');
+        const rcc = RiggingRules.getActiveRCC(this.actor);
+        if (!row || !rcc) return;
+
+        const { sharing, noise_reduction } = this.#getChangedRccAllocation(rcc) ?? rcc.system;
+        row.querySelector('.rcc-sharing-value')!.textContent = String(sharing);
+        row.querySelector('.rcc-noise-reduction-value')!.textContent = String(noise_reduction);
+    }
+
+    /**
+     * Let the user confirm how the slider splits the Device Rating of the active RCC into Sharing and Noise Reduction,
+     * and put the slider back when they don't. See SR5#267.
+     */
+    async #changeRccAllocation() {
         const rcc = RiggingRules.getActiveRCC(this.actor);
         if (!rcc?.isOwner) return;
 
-        const rating = rcc.getRating();
-        const split = (sharing: number) => RiggingRules.clampRCCAllocation(rating, sharing, rating - sharing, 'sharing');
+        const allocation = this.#getChangedRccAllocation(rcc);
+        if (!allocation) return;
 
-        const content = await foundry.applications.handlebars.renderTemplate(
-            'systems/shadowrun5e/dist/templates/apps/dialogs/rcc-allocation-dialog.hbs',
-            { rating, sharing: rcc.system.sharing, noiseReduction: rcc.system.noise_reduction }
-        );
-
-        let allocation = split(Number(rcc.system.sharing));
-        const answer = await foundry.applications.api.DialogV2.wait({
+        const change = (label: string, from: number | null | undefined, to: number) =>
+            `<p>${game.i18n.localize(label)}: ${from ?? 0} → <strong>${to}</strong></p>`;
+        const confirmed = await foundry.applications.api.DialogV2.confirm({
             window: { title: 'SR5.RCC.EditAllocation' },
-            classes: ['rcc-allocation-dialog'],
-            content,
-            buttons: [{ action: 'ok', label: 'SR5.RCC.Confirm', icon: 'fas fa-check', default: true }],
-            render: (_event, { element }) => {
-                const slider = element.querySelector<HTMLInputElement>('input[name="sharing"]')!;
-                slider.addEventListener('input', () => {
-                    allocation = split(slider.valueAsNumber);
-                    element.querySelector('.rcc-sharing-value')!.textContent = String(allocation.sharing);
-                    element.querySelector('.rcc-noise-reduction-value')!.textContent = String(allocation.noise_reduction);
-                });
-            },
+            content: change('SR5.RCC.NoiseReduction', rcc.system.noise_reduction, allocation.noise_reduction)
+                + change('SR5.RCC.Sharing', rcc.system.sharing, allocation.sharing),
+            yes: { label: 'COMMON.Confirm', default: true },
+            no: { label: 'Cancel', default: false },
+            modal: true,
             rejectClose: false,
         });
-        if (answer !== 'ok') return;
 
-        // The slider spends the whole rating, but the user didn't ask for that by leaving it where it was.
-        if (allocation.sharing === rcc.system.sharing) return;
+        if (!confirmed) {
+            const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+            if (slider) slider.value = String(rcc.system.sharing);
+            this.#previewRccAllocation();
+            return;
+        }
 
         await rcc.update({ system: allocation });
 

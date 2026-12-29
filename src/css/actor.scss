@@ -301,14 +301,25 @@
         }
     }
 
-    .rcc-allocation {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.15rem 0.35rem;
+    .program-count {
+        white-space: nowrap;
+    }
 
-        button {
-            margin-left: auto;
+    .rcc-allocation {
+        gap: 0.35rem;
+
+        > label {
+            white-space: nowrap;
+        }
+
+        input[type='range'] {
+            flex: 1;
+            min-width: 2.5rem;
+            cursor: pointer;
+
+            &:disabled {
+                cursor: default;
+            }
         }
     }
 

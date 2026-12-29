@@ -1637,7 +1637,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         if (activeDevice.isType('device') && activeDevice.system.category === 'rcc') {
             const sharing = Number(activeDevice.system.sharing || 0);
             const loaded = RiggingRules.getLoadedRCCAutosofts(activeDevice).length;
-            return `(${loaded}/${sharing})`;
+            return `${game.i18n.localize('SR5.Vehicle.Skills.Autosofts')} (${loaded}/${sharing})`;
         }
 
         const active = itemTypes.program.filter(program => program.system.technology?.equipped).length;

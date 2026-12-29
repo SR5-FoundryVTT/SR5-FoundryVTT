@@ -75,17 +75,6 @@
                                 item=../system.matrix.item }}
                         {{/each}}
                     </div>
-                    {{#if rccInfo}}
-                        <div class="rcc-allocation">
-                            <span><i class="fas fa-wifi"></i> {{localize "SR5.RCC.NoiseReduction"}} <strong>{{rccInfo.noiseReduction}}</strong></span>
-                            <span><i class="fas fa-share-nodes"></i> {{localize "SR5.RCC.Sharing"}} <strong>{{rccInfo.sharing}}</strong></span>
-                            {{#if rccInfo.canEdit}}
-                                <button type="button" class="icon sr5-icon" data-action="editRccAllocation" data-tooltip="SR5.RCC.EditAllocation">
-                                    <i class="fas fa-sliders"></i>
-                                </button>
-                            {{/if}}
-                        </div>
-                    {{/if}}
                 {{/if}}
                 <div class="list-item list-item-header">
                     <div class="list-item-start">
