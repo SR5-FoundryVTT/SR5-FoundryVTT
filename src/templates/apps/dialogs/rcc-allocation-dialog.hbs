@@ -1,0 +1,7 @@
+<div class="rcc-allocation-slider">
+    <div class="rcc-allocation-values">
+        <span><i class="fas fa-wifi"></i> {{localize "SR5.RCC.NoiseReduction"}} <strong class="rcc-noise-reduction-value">{{noiseReduction}}</strong></span>
+        <span><strong class="rcc-sharing-value">{{sharing}}</strong> {{localize "SR5.RCC.Sharing"}} <i class="fas fa-share-nodes"></i></span>
+    </div>
+    <input type="range" name="sharing" min="0" max="{{rating}}" step="1" value="{{sharing}}" aria-label="{{localize "SR5.RCC.Sharing"}}" />
+</div>

@@ -163,3 +163,16 @@
         }
     }
 }
+
+.rcc-allocation-dialog {
+    .rcc-allocation-values {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    input[type='range'] {
+        width: 100%;
+        cursor: pointer;
+    }
+}

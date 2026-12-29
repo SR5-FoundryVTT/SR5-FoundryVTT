@@ -2572,6 +2572,8 @@
             "DrainForce": "Dreno F{sign}{drain}"
         },
         "RCC": {
+            "Confirm": "Confirmar",
+            "EditAllocation": "Alterar Redução de Ruído e Compartilhamento",
             "LoadedOnRCC": "Carregado no RCC",
             "NoiseReduction": "Redução de Ruído",
             "ReconfigureTitle": "RCC Reconfigurado",

@@ -5,7 +5,7 @@ import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
 import { NetworkStorage } from '@/module/storage/NetworkStorage';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { TestCreator } from '@/module/tests/TestCreator';
-import { collectWarnings, RiggerTestFactory, rollDialogs, testOptions } from './RiggerTestFactory';
+import { clickInDialog, collectWarnings, RiggerTestFactory, rollDialogs, testOptions } from './RiggerTestFactory';
 
 export const shadowrunAutosofts = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
@@ -337,6 +337,54 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
 
             assert.equal(rcc.system.sharing, 2);
             assert.equal(rcc.system.noise_reduction, 2);
+        });
+
+        /** Move the slider of the dialog that a sheet opens, click a button, and count the chat cards of that. */
+        const editAllocation = async (owner: SR5Actor, sharing: number, button: string) => {
+            const before = game.messages.size;
+            await withSheet(owner, async element => {
+                element.querySelector<HTMLElement>('[data-action="editRccAllocation"]')!.click();
+                await until(() => !!document.querySelector('dialog input[name="sharing"]'));
+                const slider = document.querySelector<HTMLInputElement>('dialog input[name="sharing"]')!;
+                slider.value = String(sharing);
+                slider.dispatchEvent(new Event('input', { bubbles: true }));
+                const preview = document.querySelector('dialog .rcc-noise-reduction-value')!.textContent;
+                assert.equal(preview, String(5 - sharing));
+                await clickInDialog(`[data-action="${button}"]`);
+                await until(() => !document.querySelector('dialog input[name="sharing"]'));
+                await new Promise(resolve => { setTimeout(resolve, 300); });
+            });
+            return game.messages.size - before;
+        };
+
+        const until = async (condition: () => boolean) => {
+            for (let tries = 0; tries < 100 && !condition(); tries++) await new Promise(resolve => { setTimeout(resolve, 20); });
+        };
+
+        it('are only changed when the user confirms it, with one card', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
+
+            assert.equal(await editAllocation(rigger, 3, 'ok'), 1);
+
+            assert.equal(rcc.system.sharing, 3);
+            assert.equal(rcc.system.noise_reduction, 2);
+        });
+
+        it('stay the same when the user cancels', async () => {
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
+
+            assert.equal(await editAllocation(rigger, 3, 'close'), 0);
+
+            assert.equal(rcc.system.sharing, 1);
+        });
+
+        it('need no card when the user confirms what they already are', async () => {
+            const rigger = await factory.createRigger();
+            await factory.createRcc(rigger, { sharing: 1, noiseReduction: 4 });
+
+            assert.equal(await editAllocation(rigger, 1, 'ok'), 0);
         });
     });
 

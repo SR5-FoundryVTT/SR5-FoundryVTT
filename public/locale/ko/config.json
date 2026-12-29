@@ -2572,6 +2572,8 @@
             "DrainForce": "드레인 F{sign}{drain}"
         },
         "RCC": {
+            "Confirm": "확인",
+            "EditAllocation": "노이즈 감소와 공유 변경",
             "LoadedOnRCC": "RCC에 로드됨",
             "NoiseReduction": "노이즈 감소",
             "ReconfigureTitle": "RCC 재구성됨",

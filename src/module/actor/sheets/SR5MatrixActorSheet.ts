@@ -41,7 +41,7 @@ export interface MatrixActorSheetData extends SR5ActorSheetData {
     // the master device being used to connect to the matrix
     matrixDevice: SR5Item | undefined;
     rccInfo?: {
-        rccItemId?: string;
+        canEdit: boolean;
         deviceRating: number;
         sharing: number;
         noiseReduction: number;
@@ -63,7 +63,6 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     // We accept this selection to not be persistant across Foundry sessions.
     selectedMatrixTarget: string | undefined;
     _connectedIconsOpenClose: Record<string, boolean> = {};
-    _rccAllocationDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     override async _prepareContext(options: Parameters<SR5BaseActorSheet["_prepareContext"]>[0]) {
         const data = await super._prepareContext(options);
@@ -90,6 +89,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             setupPAN: SR5MatrixActorSheet.#addAllEquippedWirelessDevicesToPAN,
             removeMarks: SR5MatrixActorSheet.#deleteMarks,
             clearAllMarks: SR5MatrixActorSheet.#clearAllMarks,
+            editRccAllocation: SR5MatrixActorSheet.#editRccAllocation,
         },
     };
 
@@ -280,7 +280,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             const info = RiggingRules.getRCCSharingInfo(rccItem);
             data.rccInfo = {
                 ...info,
-                rccItemId: rccItem.id || undefined,
+                canEdit: rccItem.isOwner,
                 loadedAutosofts: RiggingRules.getLoadedRCCAutosofts(rccItem)
             };
         }
@@ -871,47 +871,48 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         void this.render();
     }
 
-    static async #updateRccAllocation(this: SR5MatrixActorSheet, event: Event) {
-        if (!(event.target instanceof HTMLInputElement)) return;
-        const rccItemId = event.target.dataset.rccItemId;
-        const newSharing = parseInt(event.target.value, 10);
-        if (isNaN(newSharing)) return;
+    /**
+     * Let the user split the Device Rating of the active RCC into Sharing and Noise Reduction. See SR5#267.
+     */
+    static async #editRccAllocation(this: SR5MatrixActorSheet, event: Event) {
+        event.preventDefault();
+        const rcc = RiggingRules.getActiveRCC(this.actor);
+        if (!rcc?.isOwner) return;
 
-        const rccItem = rccItemId
-            ? (this.actor.items.get(rccItemId)
-                ?? (this.actor.master?.id === rccItemId || this.actor.master?.uuid === rccItemId ? this.actor.master : null))
-            : this.actor.getMatrixDevice();
-        if (!rccItem || !rccItem.isType('device') || rccItem.system.category !== 'rcc') return;
-        if (!rccItem.isOwner && !game.user?.isGM) return;
+        const rating = rcc.getRating();
+        const split = (sharing: number) => RiggingRules.clampRCCAllocation(rating, sharing, rating - sharing, 'sharing');
 
-        const deviceRating = rccItem.getRating();
-        const { sharing: boundedSharing, noise_reduction: newNoiseReduction } = RiggingRules.clampRCCAllocation(
-            deviceRating,
-            newSharing,
-            deviceRating - newSharing,
-            'sharing'
+        const content = await foundry.applications.handlebars.renderTemplate(
+            'systems/shadowrun5e/dist/templates/apps/dialogs/rcc-allocation-dialog.hbs',
+            { rating, sharing: rcc.system.sharing, noiseReduction: rcc.system.noise_reduction }
         );
 
-        await rccItem.update({
-            system: {
-                sharing: boundedSharing,
-                noise_reduction: newNoiseReduction
-            }
+        let allocation = split(Number(rcc.system.sharing));
+        const answer = await foundry.applications.api.DialogV2.wait({
+            window: { title: 'SR5.RCC.EditAllocation' },
+            classes: ['rcc-allocation-dialog'],
+            content,
+            buttons: [{ action: 'ok', label: 'SR5.RCC.Confirm', icon: 'fas fa-check', default: true }],
+            render: (_event, { element }) => {
+                const slider = element.querySelector<HTMLInputElement>('input[name="sharing"]')!;
+                slider.addEventListener('input', () => {
+                    allocation = split(slider.valueAsNumber);
+                    element.querySelector('.rcc-sharing-value')!.textContent = String(allocation.sharing);
+                    element.querySelector('.rcc-noise-reduction-value')!.textContent = String(allocation.noise_reduction);
+                });
+            },
+            rejectClose: false,
         });
+        if (answer !== 'ok') return;
 
-        if (this.actor.isType('vehicle')) {
-            void this.render();
-        }
+        // The slider spends the whole rating, but the user didn't ask for that by leaving it where it was.
+        if (allocation.sharing === rcc.system.sharing) return;
 
-        if (this.isPlayMode) {
-            if (this._rccAllocationDebounceTimer) {
-                clearTimeout(this._rccAllocationDebounceTimer);
-            }
-            this._rccAllocationDebounceTimer = setTimeout(() => {
-                void this._sendRccReconfigureMessage(boundedSharing, newNoiseReduction);
-                this._rccAllocationDebounceTimer = null;
-            }, 600);
-        }
+        await rcc.update({ system: allocation });
+
+        // The RCC of a drone belongs to another actor.
+        if (this.actor.isType('vehicle')) void this.render();
+        if (this.isPlayMode) await this._sendRccReconfigureMessage(allocation.sharing, allocation.noise_reduction);
     }
 
     protected async _sendRccReconfigureMessage(sharing: number, noiseReduction: number) {
@@ -929,37 +930,5 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             content,
             style: CONST.CHAT_MESSAGE_STYLES.OTHER,
         });
-    }
-
-    override async _onRender(
-        ...[context, options]: Parameters<SR5BaseActorSheet<T>["_onRender"]>
-    ) {
-        await super._onRender(context, options);
-
-        const rccSliders = this.element.querySelectorAll<HTMLInputElement>('input.rcc-allocation-input');
-        for (const slider of rccSliders) {
-            slider.addEventListener('input', (event) => {
-                if (!(event.target instanceof HTMLInputElement)) return;
-                const container = event.target.closest('.rcc-allocation-slider');
-                if (!container) return;
-
-                const max = Number(event.target.max) || 0;
-                const parsedSharing = parseInt(event.target.value, 10);
-                if (isNaN(parsedSharing)) return;
-
-                const { sharing, noise_reduction: noiseReduction } = RiggingRules.clampRCCAllocation(
-                    max,
-                    parsedSharing,
-                    max - parsedSharing,
-                    'sharing'
-                );
-
-                const noiseEl = container.querySelector<HTMLElement>('.rcc-noise-reduction-value');
-                const sharingEl = container.querySelector<HTMLElement>('.rcc-sharing-value');
-                if (noiseEl) noiseEl.textContent = String(noiseReduction);
-                if (sharingEl) sharingEl.textContent = String(sharing);
-            });
-            slider.addEventListener('change', (event) => void SR5MatrixActorSheet.#updateRccAllocation.call(this, event));
-        }
     }
 }

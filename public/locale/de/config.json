@@ -2572,6 +2572,8 @@
             "DrainForce": "Entzug K{sign}{drain}"
         },
         "RCC": {
+            "Confirm": "Bestätigen",
+            "EditAllocation": "Rauschunterdrückung und Zugriff ändern",
             "LoadedOnRCC": "Geladen auf RCC",
             "NoiseReduction": "Rauschunterdrückung",
             "ReconfigureTitle": "Rigger-Konsole neukonfiguriert",
