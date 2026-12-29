@@ -2574,12 +2574,10 @@
             "LoadedOnRCC": "RCC에 로드됨",
             "NoiseReduction": "노이즈 감소",
             "ReconfigureTitle": "RCC 재구성됨",
-            "ReconfiguredMessage": "RCC 속성 배분을 재구성했습니다",
             "SharedAutosofts": "공유된 RCC 오토소프트",
             "SharedFromRCC": "RCC에서 공유됨",
             "Sharing": "공유",
-            "SimpleAction": "단순 행동",
-            "SimpleActionInCombat": "전투 단순 행동"
+            "SimpleAction": "단순 행동"
         },
         "Radius": "범위",
         "Range": "사거리",

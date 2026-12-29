@@ -916,16 +916,9 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
     protected async _sendRccReconfigureMessage(sharing: number, noiseReduction: number) {
         const speaker = ChatMessage.getSpeaker({ actor: this.actor as Actor.Stored });
-        const inCombat = this.actor.inCombat;
-        const actionLabel = inCombat
-            ? game.i18n.localize('SR5.RCC.SimpleActionInCombat')
-            : game.i18n.localize('SR5.RCC.SimpleAction');
-
         const content = await foundry.applications.handlebars.renderTemplate(
             'systems/shadowrun5e/dist/templates/chat/rcc-reconfigure-card.hbs',
             {
-                actorName: this.actor.name || '',
-                actionLabel,
                 noiseReduction,
                 sharing,
             }

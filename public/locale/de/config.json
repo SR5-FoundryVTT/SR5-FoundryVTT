@@ -2574,12 +2574,10 @@
             "LoadedOnRCC": "Geladen auf RCC",
             "NoiseReduction": "Rauschunterdrückung",
             "ReconfigureTitle": "Rigger-Konsole neukonfiguriert",
-            "ReconfiguredMessage": "hat die Rigger-Konsole neukonfiguriert",
             "SharedAutosofts": "Geteilte RCC-Autosofts",
             "SharedFromRCC": "Geteilt via RCC",
             "Sharing": "Zugriff",
-            "SimpleAction": "Einfache Handlung",
-            "SimpleActionInCombat": "Einfache Handlung (Kampf)"
+            "SimpleAction": "Einfache Handlung"
         },
         "Radius": "Radius",
         "Range": "Reichweite",

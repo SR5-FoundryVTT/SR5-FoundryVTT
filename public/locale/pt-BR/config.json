@@ -2574,12 +2574,10 @@
             "LoadedOnRCC": "Carregado no RCC",
             "NoiseReduction": "Redução de Ruído",
             "ReconfigureTitle": "RCC Reconfigurado",
-            "ReconfiguredMessage": "reconfigurou os atributos do RCC",
             "SharedAutosofts": "Autosofts Compartilhados do RCC",
             "SharedFromRCC": "Compartilhado do RCC",
             "Sharing": "Compartilhamento",
-            "SimpleAction": "Ação Simples",
-            "SimpleActionInCombat": "Ação Simples de Combate"
+            "SimpleAction": "Ação Simples"
         },
         "Radius": "Raio",
         "Range": "Alcance",

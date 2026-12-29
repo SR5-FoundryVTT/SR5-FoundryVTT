@@ -1283,31 +1283,24 @@
         }
 
         &.rcc-reconfigure-card {
-            .card-header--title {
-                gap: 0.4rem;
-                color: var(--sr5-card-accent);
-
-                .header-name {
-                    color: var(--sr5-card-accent);
-                }
-            }
-
             .card-main-content {
-                padding: 0.4rem 0.5rem;
+                padding: 0.25rem 0.5rem;
             }
 
-            .rcc-reconfigure-summary {
-                margin: 0 0 0.4rem;
-            }
-
+            .rcc-reconfigure-title,
             .rcc-reconfigure-stats {
                 display: flex;
-                justify-content: space-around;
-                gap: 0.5rem;
-                padding: 0.35rem 0.5rem;
-                background: var(--sr5-card-surface-soft);
-                border: 1px solid var(--sr5-card-border-soft);
-                border-radius: 4px;
+                flex-flow: row wrap;
+                justify-content: space-between;
+                column-gap: 0.75rem;
+            }
+
+            .rcc-reconfigure-action {
+                opacity: 0.75;
+            }
+
+            .rcc-stat {
+                white-space: nowrap;
             }
 
             .rcc-stat--noise i {
