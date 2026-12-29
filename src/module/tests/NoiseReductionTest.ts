@@ -14,7 +14,10 @@ export class NoiseReductionTest extends MatrixTest {
     override async afterSuccess() {
         await super.afterSuccess();
 
-        const hits = this.hits.value;
+        // Edge only adds the hits that haven't reduced the noise already.
+        const hits = this.repeatsOutcome ? this.unappliedHits : this.hits.value;
+        if (hits === 0) return;
+
         await this.actor.createEmbeddedDocuments('ActiveEffect', [{
             name: game.i18n.localize('SR5.Rigger.EWarNoiseReductionEffect'),
             img: 'systems/shadowrun5e/dist/icons/redist/waveform.svg',

@@ -46,6 +46,33 @@ export const setHits = (test: SuccessTest, hits: number) => {
     ModifiableValue.addUnique(test.data.limit, 'Test', 0, override);
 };
 
+/**
+ * Roll a test with six dice that show these faces, and a 1 after them. Unlike bought hits, these can be rerolled with Edge.
+ *
+ * @param edge Roll the test on the chat card of this one again, by using Edge.
+ */
+export const rollFaces = async (test: SuccessTest, faces: number[], edge?: 'executeWithSecondChance' | 'executeWithPushTheLimit') => {
+    const { randomUniform } = CONFIG.Dice;
+    const left = [...faces];
+    let rolled = test;
+    if (edge) {
+        const message = fromUuidSync(test.data.messageUuid as `ChatMessage.${string}`) as ChatMessage.Stored;
+        rolled = await TestCreator.fromMessage(message.id) as unknown as SuccessTest;
+    } else {
+        const override = { type: 'override', priority: ModifiableValue.Priority.TOP } as const;
+        ModifiableValue.addUnique(test.data.pool, 'Test', 6, override);
+        ModifiableValue.addUnique(test.data.limit, 'Test', 0, override);
+    }
+
+    CONFIG.Dice.randomUniform = () => 1 - ((left.shift() ?? 1) - 0.5) / 6;
+    try {
+        await rolled[edge ?? 'execute']();
+    } finally {
+        CONFIG.Dice.randomUniform = randomUniform;
+    }
+    return rolled;
+};
+
 const wait = (milliseconds: number) => new Promise(resolve => { setTimeout(resolve, milliseconds); });
 
 /** Click a button of a dialog as soon as that dialog is there. */

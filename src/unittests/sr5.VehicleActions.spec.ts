@@ -7,7 +7,7 @@ import type { RammingTest } from '@/module/tests/RammingTest';
 import type { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import {
-    asPlayer, cardOf, collectTests, collectWarnings, opposingTest, RiggerTestFactory, rollOpposed, setHits, testOptions,
+    asPlayer, cardOf, collectTests, collectWarnings, opposingTest, RiggerTestFactory, rollFaces, rollOpposed, setHits, testOptions,
     vehicleAction
 } from './RiggerTestFactory';
 
@@ -706,6 +706,20 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             const changes = rigger.effects.contents.flatMap(effect => effect.system.changes as unknown as { key: string, value: string }[]);
             assert.deepEqual(changes.map(({ key, value }) => [key, Number(value)]), [['noise.noise_reduction', 2]]);
         });
+
+        for (const edge of ['executeWithSecondChance', 'executeWithPushTheLimit'] as const) {
+            it(`counts every hit only once after ${edge}`, async () => {
+                const rigger = await factory.createRigger({ system: { attributes: { edge: { base: 3, uses: 3 } } } });
+                const test = (await TestCreator.fromItem(await vehicleAction('E-War Noise Reduction'), rigger, withCard))!;
+                await rollFaces(test, [5, 5]);
+
+                const again = await rollFaces(test, [5], edge);
+
+                assert.equal(again.hits.value, 3);
+                const changes = rigger.effects.contents.flatMap(effect => effect.system.changes as unknown as { value: string }[]);
+                assert.equal(changes.reduce((total, { value }) => total + Number(value), 0), 3);
+            });
+        }
     });
 
     describe('Cut Off', () => {
