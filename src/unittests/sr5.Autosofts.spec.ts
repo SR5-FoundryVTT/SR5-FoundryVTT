@@ -449,6 +449,35 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             assert.deepEqual(tests.map(test => test.pool.value), [7, 4]);
         });
 
+        it('change on an open sheet along with the RCC and the driver', async () => {
+            const shown = async (element: HTMLElement, wanted: string[]) => {
+                const pools = () => rowsOf(element).map(({ pool }) => pool);
+                for (let tries = 0; tries < 50 && pools().join() !== wanted.join(); tries++) {
+                    await new Promise(resolve => { setTimeout(resolve, 20); });
+                }
+                assert.deepEqual(pools(), wanted);
+            };
+
+            const rigger = await factory.createRigger({ skills: { pilot_ground_craft: 4 } });
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            await factory.createAutosoft(rigger, 'clearsight', { rating: 2, technology: { master: rcc.uuid } });
+            const drone = await factory.createDrone();
+            await rcc.addSlave(drone);
+            await withSheet(drone, async element => {
+                await shown(element, ['5']);
+                await rcc.update({ system: { sharing: 0 } });
+                await shown(element, ['–']);
+            });
+
+            const van = await factory.createDrone({ system: { controlMode: 'manual' } });
+            await van.addVehicleDriver(rigger.uuid);
+            await withSheet(van, async element => {
+                await shown(element, ['7', '2', '4', '2']);
+                await rigger.update({ system: { attributes: { reaction: { base: 5 } } } });
+                await shown(element, ['9', '2', '4', '2']);
+            });
+        });
+
         it('still include the ones an old vehicle has', async () => {
             const drone = await factory.createDrone({ skills: { perception: 3, sneaking: 0 } });
 

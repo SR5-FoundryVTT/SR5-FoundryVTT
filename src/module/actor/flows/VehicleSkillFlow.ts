@@ -132,6 +132,19 @@ export const VehicleSkillFlow = {
     },
 
     /**
+     * Render the open sheets of vehicles that show the skills or autosofts of this actor.
+     */
+    refreshSheets(source: SR5Actor | null | undefined) {
+        if (!source) return;
+
+        for (const app of foundry.applications.instances.values()) {
+            const vehicle = 'document' in app && app.document instanceof SR5Actor ? app.document.asType('vehicle') : undefined;
+            if (!vehicle || vehicle === source || !app.rendered) continue;
+            if (source === vehicle.getVehicleDriver() || source === vehicle.master?.actorOwner) void app.render();
+        }
+    },
+
+    /**
      * Roll a skill of a vehicle with the limit of the vehicle, whoever controls it. SR5#270 'Drone Perception'
      */
     async rollSkill(vehicle: SR5Actor<'vehicle'>, skill: string, options: Shadowrun.ActorRollOptions = {}) {

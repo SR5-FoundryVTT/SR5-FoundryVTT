@@ -4,6 +4,7 @@ import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { ActionRollType } from '@/module/types/item/Action';
 import { SR5Item } from '@/module/item/SR5Item';
+import { VehicleSkillFlow } from '@/module/actor/flows/VehicleSkillFlow';
 
 export const RiggingHooks = {
     registerHooks: () => {
@@ -20,6 +21,11 @@ export const RiggingHooks = {
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceDefenseForAutopilot.bind(this));
         Hooks.on('sr5_beforePrepareTestDataWithAction', RiggingHooks.onBeforePrepareTestDataWithAction_ReplaceWeaponSkill.bind(this));
         Hooks.on('sr5_afterPrepareTestDataWithAction', RiggingHooks.onAfterPrepareTestDataWithAction_WarnAboutAutosoft.bind(this));
+
+        Hooks.on('updateActor', actor => { VehicleSkillFlow.refreshSheets(actor); });
+        for (const hook of ['createItem', 'updateItem', 'deleteItem'] as const) {
+            Hooks.on(hook, (item: SR5Item) => { VehicleSkillFlow.refreshSheets(item.actorOwner); });
+        }
     },
 
     onTestPrepareBaseValues_AddSensorTargeting: (test: SuccessTest) => {
