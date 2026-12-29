@@ -657,6 +657,7 @@
         "Attribute": "Atributo",
         "Attributes": "Atributos",
         "Autosoft": "Autosoft",
+        "AutosoftLabel": "Autosoft de {type}",
         "AutosoftTypes": {
             "Clearsight": "Clearsight",
             "ElectronicWarfare": "Guerra Eletrônica",

@@ -2,6 +2,7 @@ import { RollDataOptions } from "../../item/Types";
 import { SR5Actor } from "../SR5Actor";
 import { SR5Item } from "../../item/SR5Item";
 import { RiggingRules } from '@/module/rules/RiggingRules';
+import type { Translation } from '@/module/utils/strings';
 
 /**
  * Handling around actor roll data resolution.
@@ -29,7 +30,9 @@ export const ActorRollDataFlow = {
                 RiggingRules.injectAutosoftSkills(actor, rollData, {
                     attack: weapon && action ? { weapon, skill: action.skill } : undefined,
                     localize: (key: string) => game.i18n.localize(key),
+                    format: (key, data) => game.i18n.format(key as Translation, data),
                 });
+                RiggingRules.namePilotInRollData(rollData);
             }
         }
         return rollData;

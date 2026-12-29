@@ -657,6 +657,7 @@
         "Attribute": "특성치",
         "Attributes": "특성치",
         "Autosoft": "오토소프트",
+        "AutosoftLabel": "{type} 오토소프트",
         "AutosoftTypes": {
             "Clearsight": "클리어사이트",
             "ElectronicWarfare": "전자전",

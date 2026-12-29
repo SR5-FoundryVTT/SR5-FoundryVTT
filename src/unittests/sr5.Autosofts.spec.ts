@@ -39,6 +39,31 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             assert.equal((await attackWith(rifle, drone)).pool.value, 5);
         });
 
+        it('names the autosoft and Pilot instead of a skill and attribute the drone does not have', async () => {
+            const drone = await factory.createDrone();
+            const rifle = await factory.createWeapon(drone, { skill: 'automatics' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2 });
+
+            const { pool } = (await attackWith(rifle, drone)).codeTerms;
+
+            assert.deepEqual(pool.map(({ text, valueText }) => [text, valueText]), [
+                [game.i18n.format('SR5.AutosoftLabel', { type: game.i18n.localize('SR5.AutosoftTypes.Targeting') }), '2'],
+                [game.i18n.localize('SR5.Vehicle.Stats.Pilot'), '3'],
+            ]);
+            assert.notEqual(drone.system.attributes.agility.label, 'SR5.Vehicle.Stats.Pilot');
+        });
+
+        it('names the skill of a drone that is better than its autosoft', async () => {
+            const drone = await factory.createDrone({ skills: { gunnery: 5 } });
+            const rifle = await factory.createWeapon(drone, { skill: 'automatics' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2 });
+
+            const { pool } = (await attackWith(rifle, drone)).codeTerms;
+
+            assert.equal(pool[0].text, drone.getSkill('gunnery')!.label);
+            assert.equal(pool[0].valueText, '5');
+        });
+
         it('works with a Targeting autosoft that was set to the skill of the weapon', async () => {
             const drone = await factory.createDrone();
             const rifle = await factory.createWeapon(drone, { skill: 'automatics' });

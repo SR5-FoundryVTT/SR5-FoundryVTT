@@ -531,17 +531,22 @@ export class RiggingRules {
      *
      * @param options.attack The weapon the drone attacks with, and the skill it is rolled with. Only Targeting autosofts
      *                       for this weapon work then, and they stand in for that skill.
+     * @param options.format Used to name a skill after the autosoft it comes from.
      */
     static injectAutosoftSkills(
         drone: SR5Actor,
         rollData: SR5Actor['system'],
-        options: { attack?: { weapon: SR5Item<'weapon'>; skill: string }; localize?: (key: string) => string } = {}
+        options: {
+            attack?: { weapon: SR5Item<'weapon'>; skill: string };
+            localize?: (key: string) => string;
+            format?: (key: string, data: Record<string, string>) => string;
+        } = {}
     ) {
         if (!drone.isType('vehicle')) return;
 
         rollData.skills = structuredClone(rollData.skills);
 
-        const { attack, localize } = options;
+        const { attack, localize, format } = options;
         for (const { item, rating } of this.getAllEffectiveAutosofts(drone, attack?.weapon)) {
             const skillKey = attack && item.system.autosoftType === 'targeting'
                 ? attack.skill
@@ -550,9 +555,26 @@ export class RiggingRules {
 
             const skill = rollData.skills.active[skillKey] ??= this.createAutosoftSkill(item, skillKey, localize);
             const current = new ModifiableValue(skill).get('SR5.Autosoft') ?? 0;
+            const before = skill.value;
             ModifiableValue.addUnique(skill, 'SR5.Autosoft', Math.max(current, rating), { type: 'upgrade' });
             ModifiableValue.calcTotal(skill);
+
+            // Name what is really rolled, unless the drone has a skill of its own that is better.
+            const typeLabel = SR5.autosoftTypes[item.system.autosoftType as keyof typeof SR5.autosoftTypes];
+            if (skill.value > before && typeLabel && localize && format) {
+                skill.label = format('SR5.AutosoftLabel', { type: localize(typeLabel) });
+            }
         }
+    }
+
+    /**
+     * A drone on autopilot uses its Pilot in place of these attributes, so name it that way. SR5#199 'Pilot'
+     */
+    static namePilotInRollData(rollData: SR5Actor<'vehicle'>['system']) {
+        const { attributes } = rollData;
+        const replaced = ['agility', 'reaction', 'willpower', 'logic', 'intuition', 'charisma'] as const;
+        const named = replaced.map(name => [name, { ...attributes[name], label: SR5.vehicle.stats.pilot }] as const);
+        rollData.attributes = { ...attributes, ...Object.fromEntries(named) } as typeof attributes;
     }
 
     /**
