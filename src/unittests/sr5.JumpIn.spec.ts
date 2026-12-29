@@ -3,6 +3,7 @@ import type { SR5Actor } from '@/module/actor/SR5Actor';
 import type { SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
 import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
 import { TokenLockHooks } from '@/module/token/TokenLockHooks';
@@ -406,7 +407,7 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
         it('stays put for a player with unconstrained movement', async () => {
             const { rigger } = await createJumpedInRigger();
 
-            assert.isUndefined(move(rigger));
+            await withUnconstrainedMovement(true, async () => asPlayer(() => { assert.isFalse(move(rigger)); }));
         });
 
         it('can be moved again when the vehicle is gone without a trace', async () => {
@@ -414,6 +415,34 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
             await drone.update({ system: { controlMode: 'autopilot' } });
 
             await asPlayer(() => { assert.isUndefined(move(rigger)); });
+        });
+    });
+
+    describe('The owned icons of a rigger', () => {
+        for (const controlMode of ['autopilot', 'manual', 'remote', 'rigger'] as const) {
+            it(`list a drone in ${controlMode} mode next to them`, async () => {
+                const rigger = await factory.createRigger();
+                const drone = await factory.createDrone({ system: { controlMode, driver: rigger.uuid } });
+
+                const icons = MatrixTargetingFlow.prepareOwnIcons(rigger);
+
+                assert.deepEqual(icons.map(({ document }) => document.uuid), [rigger.uuid, drone.uuid]);
+                assert.isTrue(icons.every(target => target.icons.length === 0));
+            });
+        }
+
+        it('show how a drone is controlled', async () => {
+            const rigger = await factory.createRigger();
+            const drone = await factory.createDrone({ system: { controlMode: 'remote', driver: rigger.uuid } });
+            const sheet = rigger.sheet as SR5MatrixActorSheet;
+
+            await sheet.render({ force: true });
+            try {
+                const row = sheet.element.querySelector(`[data-context-menu="owned-icon"][data-uuid="${drone.uuid}"]`);
+                assert.exists(row?.querySelector('.control-mode[data-tooltip="SR5.ControlModes.Remote"]'));
+            } finally {
+                await sheet.close();
+            }
         });
     });
 

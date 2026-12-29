@@ -24,10 +24,12 @@
         </div>
 
         <div class="list-item-icons midd-icons">
-            {{#if (and (isType @root.actor 'character') (isType item.document 'vehicle') (eq item.document.system.controlMode 'rigger'))}}
-                <span class="icon sr5-icon active" data-tooltip="SR5.Rigger.JumpedIn">
-                    <i class="fas fa-steering-wheel"></i>
-                </span>
+            {{#if (isType item.document 'vehicle')}}
+                {{#with item.document.system.controlMode as |controlMode|}}
+                    <span class="control-mode" data-tooltip="{{lookup @root.config.controlModes controlMode}}">
+                        <i class="{{lookup @root.config.controlModeIcons controlMode}}"></i>
+                    </span>
+                {{/with}}
             {{/if}}
             {{> 'systems/shadowrun5e/dist/templates/v2/list-items/wireless-icon.hbs' item.document }}
             {{> 'systems/shadowrun5e/dist/templates/v2/list-items/connected-icons-toggle.hbs' item }}

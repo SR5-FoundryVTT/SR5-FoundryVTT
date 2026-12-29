@@ -1007,6 +1007,13 @@ export const SR5 = {
         manual: 'SR5.ControlModes.Manual',
     },
 
+    controlModeIcons: {
+        autopilot: 'fas fa-robot',
+        remote: 'fas fa-tower-broadcast',
+        rigger: 'fas fa-steering-wheel',
+        manual: 'fas fa-car-side',
+    },
+
     icTypes: {
         acid: "SR5.IC.Types.Acid",
         binder: "SR5.IC.Types.Binder",
