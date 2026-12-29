@@ -1,3 +1,4 @@
+import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import type { SR5Item } from '@/module/item/SR5Item';
@@ -335,6 +336,13 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             const vehicle = await factory.createActor({ type: 'vehicle' }, { skipDefaultSkills: false });
             assert.lengthOf(vehicle.itemsForType.get('skill') ?? [], 0);
         });
+
+        it('gets none from the skill set for vehicles', async () => {
+            const skillSets = await PackItemFlow.getAllPackSkillSets();
+            const vehicle = skillSets.find(({ name }) => name === 'Vehicle')!;
+            assert.isEmpty(vehicle.system.set.skills);
+            assert.isEmpty(vehicle.system.set.groups);
+        });
     });
 
     describe('The skills on the sheet of a vehicle', () => {
@@ -478,13 +486,14 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             });
         });
 
-        it('still include the ones an old vehicle has', async () => {
+        it('end with every skill of the vehicle itself', async () => {
             const drone = await factory.createDrone({ skills: { perception: 3, sneaking: 0 } });
+            await factory.createAutosoft(drone, 'clearsight', { rating: 2, name: 'Eyes' });
 
             await withSheet(drone, element => {
-                const names = [...element.querySelectorAll<HTMLElement>('#active-skills-scroll [data-skill-name]')]
-                    .map(({ dataset }) => dataset.skillName);
-                assert.deepEqual(names, ['Perception']);
+                const names = [...element.querySelectorAll<HTMLElement>('[data-tab="skills"] :is(.vehicle-skill-name, [data-skill-name])')]
+                    .map(row => row.dataset.skillName ?? row.textContent.trim());
+                assert.deepEqual(names, ['Eyes', 'Perception', 'Sneaking']);
             });
         });
     });

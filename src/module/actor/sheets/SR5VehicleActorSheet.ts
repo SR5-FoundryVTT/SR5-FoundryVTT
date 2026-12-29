@@ -206,7 +206,7 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
             templates: [...SheetFlow.templateActorSystemParts(
                 'active-skills', 'vehicle-skills-list', 'vehicle-attributes', 'vehicle-paired-attribute'
             ), ...SheetFlow.templateListItem('skill')],
-            scrollable: ['#active-skills-scroll']
+            scrollable: ['#active-skills-scroll', '#vehicle-skills-scroll']
         },
         inventory: {
             template: SheetFlow.templateBase('actor/tabs/inventory'),

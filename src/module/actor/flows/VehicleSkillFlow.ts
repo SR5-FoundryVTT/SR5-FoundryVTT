@@ -49,7 +49,7 @@ export const VehicleSkillFlow = {
             isAutopilot,
             driver: isDriven ? vehicle.getVehicleDriver()?.name : undefined,
             rows: isAutopilot ? this.prepareAutosofts(vehicle) : isDriven ? this.prepareDriverSkills(vehicle) : [],
-            own: Object.values(vehicle.system.skills.active).filter(skill => skill.value > 0),
+            own: Object.values(vehicle.system.skills.active),
         };
     },
 

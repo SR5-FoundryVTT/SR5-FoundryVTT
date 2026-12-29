@@ -1,5 +1,5 @@
 <div class="fill-container">
-    <section id="active-skills-scroll" class="scrollable">
+    <section id="vehicle-skills-scroll" class="scrollable">
         <div class="list-item list-item-header">
             <div class="list-item-start">
                 {{#if vehicleSkills.isAutopilot}}
@@ -59,11 +59,22 @@
             {{/if}}
         {{/each}}
 
+        {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/header.hbs'
+            label="SR5.Vehicle.Skills.Own"
+            headerAction="filterTrainedSkills"
+            category='active'
+            cssClass="active-skills-header"
+        }}
         {{#if vehicleSkills.own.length}}
-            {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/header.hbs' label="SR5.Vehicle.Skills.Own" category='own' }}
+            <div class="list-item">
+                <input id="filter-active-skills" class="short text" type="text" placeholder="{{localize 'SR5.Filter'}}..." />
+            </div>
+        {{/if}}
+        {{!-- Filtering moves the skills to the start of this element. --}}
+        <div id="active-skills-scroll">
             {{#each vehicleSkills.own as |skill|}}
                 {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/item.hbs' category='active' skill=skill }}
             {{/each}}
-        {{/if}}
+        </div>
     </section>
 </div>
