@@ -266,8 +266,8 @@ export const RiggerFlow = {
             window: { title: 'SR5.Rigger.JumpIn' },
             content: `<p>${question}</p>`,
             buttons: [
-                { action: 'cold_sim', label: 'SR5.Labels.ActorSheet.ColdSim', default: true },
-                { action: 'hot_sim', label: 'SR5.HotSim' },
+                { action: 'cold_sim', label: 'SR5.Labels.ActorSheet.ColdSim', tooltip: 'SR5.Rigger.ColdSimHint', default: true },
+                { action: 'hot_sim', label: 'SR5.HotSim', tooltip: 'SR5.Rigger.HotSimHint' },
             ],
             rejectClose: false,
         }) as Promise<SimMode | null>;
