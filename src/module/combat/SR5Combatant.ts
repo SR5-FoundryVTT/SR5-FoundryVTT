@@ -5,6 +5,7 @@ import { Migrator } from "../migrator/Migrator";
 import { CombatRules } from "../rules/CombatRules";
 import { FLAGS, SR, SYSTEM_NAME } from "../constants";
 import { SocketMessage } from "../sockets";
+import { RiggerFlow } from "../flows/RiggerFlow";
 
 const INITIATIVE_MODE_OPTIONS = ['meatspace', 'astral', 'cold_sim', 'hot_sim'] as const;
 export type InitiativeModeOptions = typeof INITIATIVE_MODE_OPTIONS[number];
@@ -71,8 +72,24 @@ export class SR5Combatant extends Combatant<"base"> {
         return super.update(...args);
     }
 
+    /**
+     * The rigger who is jumped into this vehicle, if they are part of the same combat.
+     *
+     * Such a vehicle uses the initiative of its rigger (SR5#270 'Drone Initiative'), so both share one score and one turn.
+     */
+    get riggerCombatant(): Combatant.Stored | undefined {
+        const rigger = this.actor ? RiggerFlow.getJumpedInRigger(this.actor) : undefined;
+        return rigger ? this.combat?.getCombatantsByActor(rigger as Actor.Stored)[0] : undefined;
+    }
+
+    /** The vehicles this combatant is jumped into. This should be one at most, but control modes can also be set by hand. */
+    get riggedCombatants(): Combatant.Stored[] {
+        return this.combat?.combatants.filter(combatant => combatant.riggerCombatant === this) ?? [];
+    }
+
     /** Checks if the combatant can perform an action. */
     canAct(): boolean {
+        if (this.riggerCombatant) return false;
         return this.initiative !== null && this.initiative > 0;
     }
 
@@ -462,6 +479,8 @@ export class SR5Combatant extends Combatant<"base"> {
         }
 
         await this.update({ system: { attackedLastTurn: false } });
+
+        for (const vehicle of this.riggedCombatants) await vehicle.turnUpdate(pass);
     }
 
     /** Prepares the data object for updating at the end of an initiative pass. */

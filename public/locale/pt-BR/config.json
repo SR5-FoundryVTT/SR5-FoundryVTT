@@ -700,6 +700,7 @@
             "InitiativeChangedLabel": "Iniciativa Atualizada",
             "InitiativeDecreased": "Iniciativa diminuída",
             "InitiativeIncreased": "Iniciativa aumentada",
+            "JumpedInto": "em {vehicle}",
             "ModeAstral": "Astral",
             "ModeChangeNewInitiative": "Nova iniciativa",
             "ModeChangePreviousInitiative": "Iniciativa anterior",
@@ -722,6 +723,9 @@
             "ToggleActedStatusGMOnly": "Alternar status de Já Agiu (Somente Mestre)",
             "ToggleDead": "Alternar Combatente Derrotado",
             "ToggleVis": "Alternar Visibilidade do Combatente",
+            "VehiclePing": "Veículo: Sinalizar",
+            "VehicleToggleDead": "Veículo: Alternar Derrotado",
+            "VehicleToggleVis": "Veículo: Alternar Visibilidade",
             "TrackerTitle": "Turno {round} (Passo {pass})",
             "TrackerTitleReview": "Turno {round} (Revisão)"
         },

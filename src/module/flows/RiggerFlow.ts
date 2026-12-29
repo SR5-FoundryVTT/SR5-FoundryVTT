@@ -61,6 +61,12 @@ export const RiggerFlow = {
         Hooks.on('deleteScene', (scene, _options, userId) => {
             if (userId === game.user.id) void this.releaseDeletedScene(scene);
         });
+        // The combat tracker shows a rigger and their vehicle as one entry.
+        Hooks.on('updateActor', (actor, { system }) => {
+            if (!actor.isType('vehicle') || !system || !('controlMode' in system || 'driver' in system)) return;
+            if (!game.combats.some(combat => combat.getCombatantsByActor(actor as Actor.Stored).length > 0)) return;
+            for (const app of game.combats.apps) void app.render();
+        });
     },
 
     /**
@@ -132,11 +138,12 @@ export const RiggerFlow = {
             await rigger.setFlag(SYSTEM_NAME, 'previousInitiativeMode', rigger.initiativeMode);
         }
         for (const other of this._getVehiclesRiggedBy(rigger)) {
-            if (other.uuid !== vehicle.uuid) await this.releaseVehicle(other);
+            if (other.uuid !== vehicle.uuid) await this.releaseVehicle(other, 'autopilot', { rollInitiative: true });
         }
 
         await vehicle.update({ system: { driver: rigger.uuid, controlMode: 'rigger' } });
         await vehicle.toggleStatusEffect('sr5riggedVehicle', { active: true });
+        for (const combat of game.combats) await combat.clearRiggedInitiative();
 
         await rigger.setFlag(SYSTEM_NAME, 'jumpedInVehicleUuid', vehicle.uuid!);
         await rigger.toggleStatusEffect('sr5jumpedIn', { active: true });
@@ -161,15 +168,17 @@ export const RiggerFlow = {
             return false;
         }
 
-        await this.vacate(vehicle, options.targetMode);
+        await this.vacate(vehicle, options.targetMode, { rollInitiative: true });
         ui.notifications.info(game.i18n.format('SR5.Rigger.JumpedOutSuccess', { vehicle: vehicle.name }));
         return true;
     },
 
     /**
      * Free a vehicle and the rigger who is jumped into it, whoever that is.
+     *
+     * @param options See releaseVehicle.
      */
-    async vacate(vehicle: SR5Actor, controlMode?: FreeControlMode) {
+    async vacate(vehicle: SR5Actor, controlMode?: FreeControlMode, options: { rollInitiative?: boolean } = {}) {
         if (!vehicle.isType('vehicle')) return;
 
         // Deleting a scene and its actors gets here for each of them, and freeing somebody twice at once fails.
@@ -178,15 +187,15 @@ export const RiggerFlow = {
         if (running) return running;
         if (vehicle.system.controlMode !== 'rigger') return;
 
-        const vacated = this._vacate(vehicle, controlMode).finally(() => { vacating.delete(uuid); });
+        const vacated = this._vacate(vehicle, controlMode, options).finally(() => { vacating.delete(uuid); });
         vacating.set(uuid, vacated);
         return vacated;
     },
 
-    async _vacate(vehicle: SR5Actor, controlMode?: FreeControlMode) {
+    async _vacate(vehicle: SR5Actor, controlMode?: FreeControlMode, options?: { rollInitiative?: boolean }) {
         const rigger = this.getJumpedInRigger(vehicle);
         if (rigger) await this.releaseRigger(rigger, vehicle.uuid!);
-        await this.releaseVehicle(vehicle, controlMode);
+        await this.releaseVehicle(vehicle, controlMode, options);
     },
 
     /**
@@ -363,12 +372,26 @@ export const RiggerFlow = {
 
     /**
      * Take a vehicle from its rigger, but leave the rigger as they are.
+     *
+     * @param options.rollInitiative Let the vehicle act on its own right away, as its rigger left on purpose.
+     *                               Otherwise the autopilot takes over in the next Combat Turn, see SR5#269.
      */
-    async releaseVehicle(vehicle: SR5Actor, controlMode: FreeControlMode = 'autopilot') {
-        if (!vehicle.isOwner) return askGM({ action: 'releaseVehicle', targetUuid: vehicle.uuid!, controlMode });
+    async releaseVehicle(vehicle: SR5Actor, controlMode: FreeControlMode = 'autopilot', { rollInitiative = false } = {}) {
+        if (!vehicle.isOwner) return askGM({ action: 'releaseVehicle', targetUuid: vehicle.uuid!, controlMode, rollInitiative });
+
+        const shared = game.combats.map(combat => ({
+            combat,
+            vehicles: combat.getCombatantsByActor(vehicle as Actor.Stored).flatMap(combatant => {
+                const rigger = combatant.riggerCombatant;
+                return rigger ? [{ vehicle: combatant, rigger }] : [];
+            }),
+        }));
 
         await vehicle.update({ system: { controlMode } });
         await vehicle.toggleStatusEffect('sr5riggedVehicle', { active: false });
+
+        if (!rollInitiative || isFull(vehicle.getPhysicalTrack()) || isFull(vehicle.getMatrixTrack())) return;
+        for (const { combat, vehicles } of shared) await combat.rollAfterJumpOut(vehicles);
     },
 
     /**

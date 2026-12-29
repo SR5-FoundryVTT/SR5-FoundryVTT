@@ -1,5 +1,6 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5Actor } from '@/module/actor/SR5Actor';
+import type { SR5Combat } from '@/module/combat/SR5Combat';
 import type { SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
 import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
@@ -15,7 +16,12 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
     const assert: Chai.AssertStatic = context.assert;
     const factory = new RiggerTestFactory();
 
-    afterEach(async () => { await factory.destroy(); });
+    const combats: Combat.Stored[] = [];
+
+    afterEach(async () => {
+        for (const combat of combats.splice(0)) await combat.delete();
+        await factory.destroy();
+    });
 
     const hotSim = { matrix: { vr: true, hot_sim: true }, initiative: { perception: 'matrix' } } as const;
     const coldSim = { matrix: { vr: true, hot_sim: false }, initiative: { perception: 'matrix' } } as const;
@@ -585,6 +591,203 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
             } finally {
                 await sheet.close();
             }
+        });
+    });
+
+    describe('In a combat', () => {
+        /** Start a combat in which everybody has the initiative score given for them. */
+        const startCombat = async (...entries: [actor: Actor.Stored, initiative: number | null][]) => {
+            const combat = await Combat.create({}) as Combat.Stored;
+            combats.push(combat);
+            await combat.activate();
+            await combat.createEmbeddedDocuments('Combatant', entries.map(([actor, initiative]) => ({ actorId: actor.id, initiative })));
+            await combat.update({ round: 1, turn: 0 });
+            const combatantOf = (actor: SR5Actor) => (combat as unknown as SR5Combat).getCombatantsByActor(actor as Actor.Stored)[0];
+            return { combat: combat as unknown as SR5Combat, combatantOf };
+        };
+
+        const createParty = async () => {
+            const rigger = await factory.createRigger({ controlRig: 2 });
+            const drone = await factory.createDrone();
+            const ganger = await factory.createRigger();
+            return { rigger, drone, ganger };
+        };
+
+        /** What the combat tracker lists, from top to bottom. */
+        const trackerRows = async () => {
+            await ui.combat!.render({ force: true });
+            return [...ui.combat!.element.querySelectorAll<HTMLElement>('li.combatant')].map(row => ({
+                id: row.dataset.combatantId,
+                initiative: row.querySelector<HTMLInputElement>('.initiative-input')?.value,
+                isActive: row.classList.contains('active'),
+                vehicles: [...row.querySelectorAll<HTMLElement>('.combatant-vehicle-badge')].map(badge => badge.dataset.combatantId),
+                text: row.querySelector('.combatant-vehicle-name')?.textContent.trim(),
+            }));
+        };
+
+        it('the rigger and the vehicle share one entry and one turn', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combat, combatantOf } = await startCombat([rigger, 25], [ganger, 20], [drone, 15]);
+            assert.lengthOf(await trackerRows(), 3);
+
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+
+            assert.isNull(combatantOf(drone).initiative);
+            const rows = await trackerRows();
+            assert.deepEqual(rows.map(({ id, vehicles }) => [id, vehicles]), [
+                [combatantOf(rigger).id, [combatantOf(drone).id]],
+                [combatantOf(ganger).id, []],
+            ]);
+            assert.include(rows[0].text, drone.name);
+
+            const turns: (string | null | undefined)[] = [];
+            for (let count = 0; count < 4; count++) {
+                turns.push(combat.combatant?.id);
+                await combat.nextTurn();
+            }
+            const pass = [combatantOf(rigger).id, combatantOf(ganger).id];
+            assert.deepEqual(turns, [...pass, ...pass]);
+        });
+
+        it('the vehicle never rolls or acts, also when the rigger joins later', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+            const { combat, combatantOf } = await startCombat([ganger, 20], [drone, 30]);
+            assert.lengthOf(await trackerRows(), 2);
+            assert.isTrue(combatantOf(drone).canAct());
+
+            await combat.createEmbeddedDocuments('Combatant', [{ actorId: rigger.id, initiative: 10 }]);
+            assert.lengthOf(await trackerRows(), 2);
+            assert.isFalse(combatantOf(drone).canAct());
+
+            await combat.resetAll();
+            await combat.rollAll();
+            assert.isNull(combatantOf(drone).initiative);
+            assert.isNotNull(combatantOf(rigger).initiative);
+        });
+
+        it('a vehicle has its own entry while the rigger is not part of the combat', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combatantOf } = await startCombat([ganger, 20], [drone, 15]);
+
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+
+            assert.equal(combatantOf(drone).initiative, 15);
+            assert.deepEqual((await trackerRows()).map(({ id }) => id), [combatantOf(ganger).id, combatantOf(drone).id]);
+        });
+
+        it('jumping out lets the vehicle roll, and act unless the rigger did in this pass', async () => {
+            for (const hasActed of [false, true]) {
+                const { rigger, drone, ganger } = await createParty();
+                const { combat, combatantOf } = await startCombat([ganger, 30], [rigger, 20], [drone, 10]);
+                await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+                await combat.update({ system: { pass: 2 } });
+                if (hasActed) await combat.nextTurn();
+
+                await RiggerFlow.jumpOut(drone);
+
+                // Pilot 3 x 2 and 4D6, less 10 for the first pass.
+                assert.isAtLeast(combatantOf(drone).initiative!, 0);
+                assert.isAtMost(combatantOf(drone).initiative!, 20);
+                assert.equal(combatantOf(drone).acted(), hasActed);
+                assert.lengthOf(await trackerRows(), 3);
+                await combat.delete();
+                combats.length = 0;
+            }
+        });
+
+        it('a vehicle whose rigger was thrown out waits for the next combat turn', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combat, combatantOf } = await startCombat([rigger, 25], [ganger, 20], [drone, 15]);
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+
+            await rollDialogs(() => RiggerFlow.ejectDriver(drone));
+            assert.isNull(combatantOf(drone).initiative);
+            assert.isFalse(combatantOf(drone).canAct());
+
+            await combat.nextRound();
+            assert.isNotNull(combatantOf(drone).initiative);
+        });
+
+        it('a deleted vehicle does not roll any more', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combat } = await startCombat([rigger, 25], [ganger, 20], [drone, 15]);
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+
+            const rolled: string[] = [];
+            const { rollInitiative } = combat;
+            combat.rollInitiative = async function (this: SR5Combat, ids, options) {
+                rolled.push(...[ids].flat());
+                return rollInitiative.call(this, ids, options);
+            };
+            await drone.delete();
+
+            assert.isEmpty(rolled);
+            assertInBody(rigger);
+        });
+
+        it('effects on the vehicle end with the turn of the rigger', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combat } = await startCombat([rigger, 60], [ganger, 20], [drone, 15]);
+            const effect = new ActiveEffect.implementation(
+                { name: 'Test', duration: { expiry: 'sr5MyActionEnd' } } as ActiveEffect.CreateData, { parent: drone }
+            );
+            assert.isFalse(effect.isExpiryEvent('sr5ActionPhaseEnd', { combat } as never));
+
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+            assert.isTrue(effect.isExpiryEvent('sr5ActionPhaseEnd', { combat } as never));
+
+            await combat.nextTurn();
+            assert.isFalse(effect.isExpiryEvent('sr5ActionPhaseEnd', { combat } as never));
+        });
+
+        it('what the vehicle does costs initiative of the rigger', async () => {
+            const { rigger, drone } = await createParty();
+            const { combatantOf } = await startCombat([rigger, 25], [drone, 15]);
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+            const before = combatantOf(rigger).initiative!;
+
+            assert.isTrue(drone.combatActive);
+            assert.equal(drone.combatInitiativeScore, before);
+            await drone.changeCombatInitiative(-10);
+
+            assert.equal(combatantOf(rigger).initiative, before - 10);
+            assert.isNull(combatantOf(drone).initiative);
+        });
+
+        it('the turn of the rigger is also a new one for the vehicle', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combat, combatantOf } = await startCombat([ganger, 30], [rigger, 25], [drone, 15]);
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+            await drone.addRecoil(3);
+            await combatantOf(drone).update({ system: { attackedLastTurn: true } });
+
+            await combat.nextTurn();
+            assert.equal(combat.combatant?.id, combatantOf(rigger).id);
+            assert.equal(drone.system.values.recoil.base, 3);
+            assert.isFalse(combatantOf(drone).system.attackedLastTurn);
+
+            await combatantOf(rigger).turnUpdate(1);
+            assert.equal(drone.system.values.recoil.base, 0);
+        });
+
+        it('players see the vehicle of a hidden rigger as an entry of its own', async () => {
+            const { rigger, drone, ganger } = await createParty();
+            const { combatantOf } = await startCombat([rigger, 25], [ganger, 20], [drone, 15]);
+            await RiggerFlow.jumpIn(rigger, drone, { simMode: 'hot_sim' });
+            await combatantOf(rigger).update({ hidden: true });
+            await factory.createPlayer({ owned: [ganger], others: [rigger, drone] });
+
+            await asPlayer(async () => {
+                const rows = await trackerRows();
+                assert.deepEqual(rows.map(({ id, vehicles }) => [id, vehicles]), [
+                    [combatantOf(drone).id, []],
+                    [combatantOf(ganger).id, []],
+                ]);
+                assert.isTrue(rows[0].isActive);
+                assert.equal(rows[0].initiative, String(combatantOf(rigger).initiative));
+            });
+            assert.lengthOf(await trackerRows(), 2);
         });
     });
 

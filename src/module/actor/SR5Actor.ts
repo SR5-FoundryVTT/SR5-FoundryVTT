@@ -1682,12 +1682,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Determine if this actor is an active combatant in the current combat.
      *
-     * @returns true if the actor is a combatant with an initiative score, false otherwise.
+     * @returns true if the actor is a combatant with an initiative score of their own or of their rigger, false otherwise.
      */
     get combatActive(): boolean {
         if (!game.combat) return false;
         const combatants = game.combat.getCombatantsByActor(this as Actor.Stored);
-        return combatants.length > 0 && combatants.some(c => c.initiative != null);
+        return combatants.length > 0 && combatants.some(c => (c.riggerCombatant ?? c).initiative != null);
     }
 
     get combatants() {

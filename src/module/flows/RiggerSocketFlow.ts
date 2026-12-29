@@ -8,7 +8,7 @@ export type RiggerTargetMutationData =
     | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number }
     | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null }
     | { action: 'releaseRigger'; targetUuid: string; vehicleUuid: string }
-    | { action: 'releaseVehicle'; targetUuid: string; controlMode: 'autopilot' | 'manual' | 'remote' }
+    | { action: 'releaseVehicle'; targetUuid: string; controlMode: 'autopilot' | 'manual' | 'remote'; rollInitiative?: boolean }
     | { action: 'ejectDriver'; targetUuid: string; reason: EjectReason }
     | { action: 'resistBiofeedback'; targetUuid: string; damage: DamageType; deviceDestroyed: boolean };
 
@@ -51,7 +51,8 @@ export const RiggerSocketFlow = {
                 break;
             }
             case 'releaseVehicle': {
-                if (isOwnedBySender(RiggerFlow.getJumpedInRigger(target))) await RiggerFlow.releaseVehicle(target, data.controlMode);
+                if (!isOwnedBySender(RiggerFlow.getJumpedInRigger(target))) break;
+                await RiggerFlow.releaseVehicle(target, data.controlMode, { rollInitiative: data.rollInitiative === true });
                 break;
             }
             case 'ejectDriver': {

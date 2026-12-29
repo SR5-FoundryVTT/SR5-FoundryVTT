@@ -700,6 +700,7 @@
             "InitiativeChangedLabel": "우선권 갱신됨",
             "InitiativeDecreased": "우선권 감소",
             "InitiativeIncreased": "우선권 증가",
+            "JumpedInto": "{vehicle}에 점프인",
             "ModeAstral": "아스트랄",
             "ModeChangeNewInitiative": "새 우선권",
             "ModeChangePreviousInitiative": "이전 우선권",
@@ -722,6 +723,9 @@
             "ToggleActedStatusGMOnly": "행동 완료 상태 전환 (GM 전용)",
             "ToggleDead": "전투원 격파 상태 전환",
             "ToggleVis": "전투원 표시 여부 전환",
+            "VehiclePing": "차량: 핑",
+            "VehicleToggleDead": "차량: 격파 상태 전환",
+            "VehicleToggleVis": "차량: 표시 여부 전환",
             "TrackerTitle": "턴 {round} (패스 {pass})",
             "TrackerTitleReview": "턴 {round} (검토)"
         },

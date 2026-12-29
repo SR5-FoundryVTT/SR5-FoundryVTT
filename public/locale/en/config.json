@@ -700,6 +700,7 @@
             "InitiativeChangedLabel": "Initiative Updated",
             "InitiativeDecreased": "Initiative decreased",
             "InitiativeIncreased": "Initiative increased",
+            "JumpedInto": "in {vehicle}",
             "ModeAstral": "Astral",
             "ModeChangeNewInitiative": "New initiative",
             "ModeChangePreviousInitiative": "Previous initiative",
@@ -722,6 +723,9 @@
             "ToggleActedStatusGMOnly": "Toggle Acted Status (GM Only)",
             "ToggleDead": "Toggle Combatant Defeated",
             "ToggleVis": "Toggle Combatant Visibility",
+            "VehiclePing": "Vehicle: Ping",
+            "VehicleToggleDead": "Vehicle: Toggle Defeated",
+            "VehicleToggleVis": "Vehicle: Toggle Visibility",
             "TrackerTitle": "Turn {round} (Pass {pass})",
             "TrackerTitleReview": "Turn {round} (Review)"
         },

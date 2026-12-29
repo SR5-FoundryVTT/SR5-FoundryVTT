@@ -700,6 +700,7 @@
             "InitiativeChangedLabel": "Initiative aktualisiert",
             "InitiativeDecreased": "Initiative verringert",
             "InitiativeIncreased": "Initiative erhoeht",
+            "JumpedInto": "in {vehicle}",
             "ModeAstral": "Astral",
             "ModeChangeNewInitiative": "Neue Initiative",
             "ModeChangePreviousInitiative": "Vorherige Initiative",
@@ -722,6 +723,9 @@
             "ToggleActedStatusGMOnly": "Gehandelt-Status umschalten (nur SL)",
             "ToggleDead": "Besiegt-Status des Kombattanten umschalten",
             "ToggleVis": "Sichtbarkeit des Kombattanten umschalten",
+            "VehiclePing": "Fahrzeug: Anpingen",
+            "VehicleToggleDead": "Fahrzeug: Besiegt-Status umschalten",
+            "VehicleToggleVis": "Fahrzeug: Sichtbarkeit umschalten",
             "TrackerTitle": "Zug {round} (Durchgang {pass})",
             "TrackerTitleReview": "Zug {round} (Abnahme)"
         },
