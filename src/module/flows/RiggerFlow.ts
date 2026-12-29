@@ -32,6 +32,9 @@ const ejectReasonLabels = {
 
 const isFull = (track?: TrackType | ConditionType) => !!track && track.max > 0 && track.value >= track.max;
 
+/** The vehicles that are being vacated right now, by their uuid. */
+const vacating = new Map<string, Promise<void>>();
+
 /** Let a GM do what the user has no permission for. */
 const askGM = (data: RiggerTargetMutationData) => { SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, data); };
 
@@ -167,8 +170,20 @@ export const RiggerFlow = {
      * Free a vehicle and the rigger who is jumped into it, whoever that is.
      */
     async vacate(vehicle: SR5Actor, controlMode?: FreeControlMode) {
-        if (!vehicle.isType('vehicle') || vehicle.system.controlMode !== 'rigger') return;
+        if (!vehicle.isType('vehicle')) return;
 
+        // Deleting a scene and its actors gets here for each of them, and freeing somebody twice at once fails.
+        const uuid = vehicle.uuid!;
+        const running = vacating.get(uuid);
+        if (running) return running;
+        if (vehicle.system.controlMode !== 'rigger') return;
+
+        const vacated = this._vacate(vehicle, controlMode).finally(() => { vacating.delete(uuid); });
+        vacating.set(uuid, vacated);
+        return vacated;
+    },
+
+    async _vacate(vehicle: SR5Actor, controlMode?: FreeControlMode) {
         const rigger = this.getJumpedInRigger(vehicle);
         if (rigger) await this.releaseRigger(rigger, vehicle.uuid!);
         await this.releaseVehicle(vehicle, controlMode);

@@ -1,5 +1,5 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
-import type { SR5Actor } from '@/module/actor/SR5Actor';
+import { SR5Actor } from '@/module/actor/SR5Actor';
 import type { SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
 import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
@@ -379,6 +379,17 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
                 assertFree(drone);
             });
         }
+
+        it('are freed only once when the scene is deleted along with both actors', async () => {
+            const { rigger, drone } = await createJumpedInRigger();
+            const scene = await factory.createScene({ tokens: [{ actorId: drone.id, actorLink: true }] } as never);
+
+            await deleteScene(scene.tokens.contents[0]);
+            await SR5Actor.deleteDocuments([rigger.id!, drone.id!]);
+
+            assert.notExists(game.actors.get(rigger.id!));
+            assert.notExists(game.actors.get(drone.id!));
+        });
 
         it('leave a vehicle rigged that still has a token elsewhere', async () => {
             const { rigger, drone } = await createJumpedInRigger();
