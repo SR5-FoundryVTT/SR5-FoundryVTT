@@ -2,6 +2,7 @@ import { SR5 } from '@/module/config';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import { SkillNamingFlow } from '@/module/flows/SkillNamingFlow';
 import { AttributeRules } from '@/module/rules/AttributeRules';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { SkillRules } from '@/module/rules/SkillRules';
@@ -17,6 +18,8 @@ interface VehicleSkillRow {
     img: string;
     /** What this row is for: the type of an autosoft and its weapon. */
     detail?: string;
+    /** The skill an autosoft stands in for. */
+    skillLabel?: string;
     /** The RCC that shares an autosoft. */
     sharedBy?: string;
     /** The autosoft this row is about. */
@@ -102,16 +105,18 @@ export const VehicleSkillFlow = {
 
             return (weapons.length > 0 ? weapons : [undefined]).map((weapon): VehicleSkillRow => {
                 const rating = isOwn ? Math.min(item.getRating(), pilot) : item.getRating();
+                const skill = RiggingRules.getSkillForAutosoft(item, drone);
                 const type = SR5.autosoftTypes[item.system.autosoftType as keyof typeof SR5.autosoftTypes];
                 return {
                     name: item.name,
                     img: item.img ?? '',
                     detail: [type ? game.i18n.localize(type as Translation) : '', weapon?.name].filter(Boolean).join(': '),
+                    skillLabel: SkillNamingFlow.localizeSkillName(skill),
                     sharedBy: isOwn ? undefined : master?.name,
                     uuid: item.uuid ?? undefined,
                     rating,
                     pool: pilot + rating,
-                    skill: isTargeting ? undefined : RiggingRules.getSkillForAutosoft(item, drone),
+                    skill: isTargeting ? undefined : skill,
                     weapon: weapon?.uuid ?? undefined,
                     problem: findProblem(weapon),
                 };

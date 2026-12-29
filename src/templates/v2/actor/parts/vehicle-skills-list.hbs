@@ -1,4 +1,7 @@
 <div class="fill-container">
+    <div class="list-item">
+        <input id="filter-active-skills" class="short text" type="text" placeholder="{{localize 'SR5.Filter'}}..." />
+    </div>
     <section id="vehicle-skills-scroll" class="scrollable">
         <div class="list-item list-item-header">
             <div class="list-item-start">
@@ -20,7 +23,8 @@
         </div>
         {{#each vehicleSkills.rows as |row|}}
             <div class="list-item-container">
-                <div class="list-item vehicle-skill {{#if row.problem}}vehicle-skill-off{{/if}}">
+                <div class="list-item vehicle-skill {{#if row.problem}}vehicle-skill-off{{/if}}"
+                     data-search="{{row.name}} {{row.detail}} {{row.skillLabel}}">
                     <div class="list-item-start">
                         {{#if row.problem}}
                             <img class="list-item-image-container" src="{{row.img}}" alt="" />
@@ -65,9 +69,6 @@
             category='active'
             cssClass="active-skills-header"
         }}
-        <div class="list-item">
-            <input id="filter-active-skills" class="short text" type="text" placeholder="{{localize 'SR5.Filter'}}..." />
-        </div>
         {{!-- Filtering moves the skills to the start of this element. --}}
         <div id="active-skills-scroll">
             {{#each vehicleSkills.others as |skill|}}

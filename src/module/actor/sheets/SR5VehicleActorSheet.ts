@@ -10,6 +10,7 @@ import { VehicleSkillFlow, type VehicleSkills } from '@/module/actor/flows/Vehic
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { isElementInstance } from '@/module/utils/dom';
+import { matchesFuzzyQuery } from '@/module/utils/fuzzySearch';
 
 interface VehicleSheetDataFields extends MatrixActorSheetData {
     isVehicle: boolean;
@@ -285,6 +286,16 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         } else {
             // fallback to normal attribute roll if no limit could be found
             await this.actor.rollAttribute(attribute, { event });
+        }
+    }
+
+    /** The autosofts and the skills of the driver are searched along with the skills of the vehicle. */
+    override _filterActiveSkillsElements() {
+        super._filterActiveSkillsElements();
+
+        for (const row of this.element?.querySelectorAll<HTMLElement>('.vehicle-skill') ?? []) {
+            const isMatch = matchesFuzzyQuery(this._filters.skills, row.dataset.search ?? '');
+            row.parentElement?.classList.toggle('hidden', !isMatch);
         }
     }
 

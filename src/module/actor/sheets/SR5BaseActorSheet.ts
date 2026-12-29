@@ -572,7 +572,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await super._onRender(context, options);
         this.activateListeners_LEGACY($(this.element));
         await this.prepareModifierTooltips();
-        this.#filterActiveSkillsElements();
+        this._filterActiveSkillsElements();
 
         // drag and drop handling to change the positions of favorited items
         const dragDropFavorites = new foundry.applications.ux.DragDrop({
@@ -1718,17 +1718,17 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         event.target.closest<HTMLElement>('.active-skills-header')!
             .querySelector<HTMLElement>('.skill-rtg-label')!
             .innerText = game.i18n.localize(this._filters.showUntrainedSkills ? 'SR5.Rtg' : 'SR5.RtgAboveZero');
-        this.#filterActiveSkillsElements();
+        this._filterActiveSkillsElements();
     }
 
     static #handleFilterActiveSkills(
         this: SR5BaseActorSheet, event: KeyboardEvent | null, query: string, _rgx: RegExp, _content: HTMLElement | null
     ) {
         this._filters.skills = query;
-        this.#filterActiveSkillsElements();
+        this._filterActiveSkillsElements();
     }
 
-    #filterActiveSkillsElements() {
+    _filterActiveSkillsElements() {
         // The search is delayed and can run after the sheet was closed.
         if (this.state < foundry.applications.api.ApplicationV2.RENDER_STATES.RENDERING) return;
 

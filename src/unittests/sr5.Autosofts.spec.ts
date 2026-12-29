@@ -526,6 +526,43 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             });
         });
 
+        it('are all searched by one filter above them', async () => {
+            const search = async (element: HTMLElement, query: string) => {
+                const input = element.querySelector<HTMLInputElement>('#filter-active-skills')!;
+                input.value = query;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                await new Promise(resolve => { setTimeout(resolve, 400); });
+                return [...element.querySelectorAll<HTMLElement>('[data-tab="skills"] .list-item-container:not(.hidden)')]
+                    .map(row => row.querySelector<HTMLElement>('[data-skill-name]')?.dataset.skillName
+                        ?? row.querySelector('.vehicle-skill-name')!.textContent.trim());
+            };
+
+            const drone = await factory.createDrone();
+            await factory.createWeapon(drone, { name: 'LMG' });
+            await factory.createAutosoft(drone, 'clearsight', { rating: 2, name: 'Eyes' });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, name: 'Aim' });
+
+            await withSheet(drone, async element => {
+                const input = element.querySelector('#filter-active-skills')!;
+                const first = element.querySelector('.vehicle-skill')!;
+                assert.isOk(input.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+                const all = await search(element, '');
+                assert.includeMembers(all, ['Eyes', 'Aim', 'sneaking']);
+                assert.deepEqual(await search(element, 'Eyes'), ['Eyes']);
+                assert.deepEqual(await search(element, 'LMG'), ['Aim']);
+                // An autosoft is also found by the skill it stands in for.
+                assert.deepEqual(await search(element, game.i18n.localize('SR5.Skill.Gunnery')), ['Aim']);
+                assert.deepEqual(await search(element, game.i18n.localize('SR5.Skill.Sneaking')), ['sneaking']);
+
+                // The search stays when the sheet is rendered again.
+                await search(element, 'Eyes');
+                await drone.sheet!.render({ force: true } as never);
+                assert.lengthOf(element.querySelectorAll('.list-item-container:not(.hidden) > .vehicle-skill'), 1);
+                assert.sameMembers(await search(element, ''), all);
+            });
+        });
+
         it('roll an untrained one with the limit of the vehicle', async () => {
             const drone = await factory.createDrone();
 
