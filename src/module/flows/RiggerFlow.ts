@@ -1,7 +1,7 @@
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
 import { Helpers } from '@/module/helpers';
-import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import type { InitiativeModeOptions } from '@/module/combat/SR5Combatant';
 import { MatrixRules } from '@/module/rules/MatrixRules';
 import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
@@ -72,6 +72,29 @@ export const RiggerFlow = {
         const vehicle = uuid ? fromUuidSync(uuid) : undefined;
         if (!(vehicle instanceof SR5Actor)) return undefined;
         return this.getJumpedInRigger(vehicle)?.uuid === rigger.uuid ? vehicle : undefined;
+    },
+
+    /**
+     * Does the token of a character have to stay where it is, as they are jumped into a vehicle?
+     *
+     * The body of a rigger often rides along in another vehicle, so GMs can still move it with unconstrained movement.
+     * Nothing stops the regions and macros of a GM, only a token that is dragged or moved with the keyboard.
+     */
+    blocksMovement(token: TokenDocument, movement: { method: string }): boolean {
+        if (game.user.isGM) {
+            if (!['dragging', 'keyboard'].includes(movement.method)) return false;
+            if (game.settings.get(CORE_NAME, 'unconstrainedMovement')) return false;
+        }
+        return !!token.actor && !!this.getJumpedInVehicle(token.actor);
+    },
+
+    /**
+     * Tell the user why the token of a jumped-in rigger doesn't move.
+     */
+    notifyBlockedMovement(token: TokenDocument) {
+        const vehicle = token.actor && this.getJumpedInVehicle(token.actor);
+        const warning = game.user.isGM ? 'SR5.Warnings.TokenMovementLockedJumpedInGM' : 'SR5.Warnings.TokenMovementLockedJumpedIn';
+        ui.notifications.warn(game.i18n.format(warning, { vehicle: vehicle?.name ?? '' }));
     },
 
     /**
