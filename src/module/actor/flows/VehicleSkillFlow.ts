@@ -131,6 +131,13 @@ export const VehicleSkillFlow = {
         });
     },
 
+    registerHooks() {
+        Hooks.on('updateActor', (actor) => { this.refreshSheets(actor); });
+        for (const hook of ['createItem', 'updateItem', 'deleteItem'] as const) {
+            Hooks.on(hook, (item: SR5Item) => { this.refreshSheets(item.actorOwner); });
+        }
+    },
+
     /**
      * Render the open sheets of vehicles that show the skills or autosofts of this actor.
      */

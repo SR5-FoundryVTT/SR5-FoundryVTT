@@ -200,10 +200,6 @@ export class HooksManager {
         Hooks.on('updateItem', (item, data, options, userId) => { void HooksManager.updateIcConnectedToHostItem(item, data, options, userId); });
         Hooks.on('updateItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('deleteItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
-        Hooks.on('updateActor', (actor) => { VehicleSkillFlow.refreshSheets(actor); });
-        for (const hook of ['createItem', 'updateItem', 'deleteItem'] as const) {
-            Hooks.on(hook, (item: SR5Item) => { VehicleSkillFlow.refreshSheets(item.actorOwner); });
-        }
         Hooks.on('getChatMessageContextOptions', SuccessTest.chatMessageContextOptions.bind(SuccessTest));
         Hooks.on('sr5_afterTestComplete', (test: SuccessTest) => { void BlastScatterFlow.handle(test); });
         Hooks.on('renderChatMessageHTML', HooksManager.chatMessageListeners.bind(HooksManager));
@@ -216,6 +212,7 @@ export class HooksManager {
 
         MatrixHooks.registerHooks();
         RiggingHooks.registerHooks();
+        VehicleSkillFlow.registerHooks();
         TagifyHooks.registerHooks();
 
         RenderSettings.listen();
