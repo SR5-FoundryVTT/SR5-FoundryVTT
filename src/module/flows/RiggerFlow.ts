@@ -115,6 +115,8 @@ export const RiggerFlow = {
 
         const simMode = options.simMode ?? await this._chooseSimMode(rigger, vehicle);
         if (!simMode) return;
+        // Somebody else can have jumped in while the user made their choice.
+        if (this._isOccupied(rigger, vehicle)) return;
 
         // Jumping out leads back to this mode, also after going from vehicle to vehicle.
         if (!rigger.getFlag(SYSTEM_NAME, 'previousInitiativeMode')) {
@@ -249,11 +251,7 @@ export const RiggerFlow = {
             return false;
         }
 
-        const occupant = this.getJumpedInRigger(vehicle);
-        if (occupant && occupant.uuid !== rigger.uuid) {
-            ui.notifications.error(game.i18n.format('SR5.Rigger.AlreadyRigged', { rigger: occupant.name, vehicle: vehicle.name }));
-            return false;
-        }
+        if (this._isOccupied(rigger, vehicle)) return false;
 
         const missing: string[] = [];
         if (rigger.getControlRigRating() < 1) {
@@ -270,6 +268,17 @@ export const RiggerFlow = {
             else ui.notifications.warn(message);
         }
         return !isRequired || missing.length === 0;
+    },
+
+    /**
+     * Tell the user when somebody else is jumped into a vehicle.
+     */
+    _isOccupied(rigger: SR5Actor, vehicle: SR5Actor): boolean {
+        const occupant = this.getJumpedInRigger(vehicle);
+        if (!occupant || occupant.uuid === rigger.uuid) return false;
+
+        ui.notifications.error(game.i18n.format('SR5.Rigger.AlreadyRigged', { rigger: occupant.name, vehicle: vehicle.name }));
+        return true;
     },
 
     /**

@@ -51,6 +51,26 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
     };
 
     describe('Jumping in', () => {
+        it('lets only one of two riggers into a vehicle who choose their sim mode at the same time', async () => {
+            const riggers = [await factory.createRigger({ controlRig: 2 }), await factory.createRigger({ controlRig: 2 })];
+            const drone = await factory.createDrone();
+
+            const jumps = riggers.map(async rigger => RiggerFlow.jumpIn(rigger, drone));
+            const buttons = () => [...document.querySelectorAll<HTMLElement>('dialog button[data-action="hot_sim"]')];
+            for (let tries = 0; tries < 100 && buttons().length < 2; tries++) await new Promise(resolve => { setTimeout(resolve, 20); });
+            const [first, second] = buttons();
+            first.click();
+            await Promise.race(jumps);
+            const winner = RiggerFlow.getJumpedInRigger(drone);
+            second.click();
+            await Promise.all(jumps);
+
+            assert.exists(winner);
+            assert.equal(RiggerFlow.getJumpedInRigger(drone)?.uuid, winner?.uuid);
+            assert.lengthOf(riggers.filter(isJumpedIn), 1);
+            assertInBody(riggers.find(rigger => rigger.uuid !== winner?.uuid)!);
+        });
+
         it('tells nobody else about a missing rigger interface', async () => {
             const rigger = await factory.createRigger({ controlRig: 2 });
             const car = await factory.createDrone({ system: { isDrone: false } });
