@@ -850,7 +850,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             }, { parent: drone } as any);
 
             const skills = drone.getRollData({ copySystem: true }).skills.active;
-            assert.isUndefined(skills.gunnery);
+            assert.equal(skills.gunnery.value, 0);
             assert.equal(skills.automatics.value, 2);
         });
 

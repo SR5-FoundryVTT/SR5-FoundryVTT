@@ -312,6 +312,26 @@
         }
     }
 
+    .vehicle-skill {
+        .vehicle-skill-detail {
+            margin-left: 0.5rem;
+            font-size: 0.85em;
+            opacity: 0.75;
+        }
+
+        .list-item-icons {
+            gap: 0.35rem;
+        }
+
+        &.vehicle-skill-off {
+            .list-item-start,
+            .vehicle-skill-rating,
+            .vehicle-skill-pool {
+                opacity: 0.55;
+            }
+        }
+    }
+
     .rcc-shared-autosofts-header {
         margin-top: 0.5rem;
 

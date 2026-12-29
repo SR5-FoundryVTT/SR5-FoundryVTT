@@ -1,0 +1,145 @@
+import { SR5 } from '@/module/config';
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import { SR5Item } from '@/module/item/SR5Item';
+import { AttributeRules } from '@/module/rules/AttributeRules';
+import { RiggingRules } from '@/module/rules/RiggingRules';
+import { SkillRules } from '@/module/rules/SkillRules';
+import type { SkillFieldType } from '@/module/types/template/Skills';
+import type { Translation } from '@/module/utils/strings';
+
+/** Why an autosoft doesn't work for a drone. Each one is a translation within SR5.Vehicle.Skills. */
+type AutosoftProblem = 'RCCNotEquipped' | 'RunsItsOwn' | 'NotShared' | 'NoWeapon' | 'WrongModel' | 'BetterOne';
+
+/** Something a vehicle can roll in place of a skill of its own. */
+interface VehicleSkillRow {
+    name: string;
+    img: string;
+    /** What this row is for: the type of an autosoft and its weapon. */
+    detail?: string;
+    /** The RCC that shares an autosoft. */
+    sharedBy?: string;
+    /** The autosoft this row is about. */
+    uuid?: string;
+    rating: number;
+    /** The dice of skill and attribute, before any modifiers. */
+    pool: number;
+    /** Either the key of a skill or the uuid of a weapon is rolled, or else the vehicle evades detection. */
+    skill?: string;
+    weapon?: string;
+    problem?: AutosoftProblem;
+}
+
+export interface VehicleSkills {
+    isAutopilot: boolean;
+    driver?: string;
+    rows: VehicleSkillRow[];
+    /** Skill items of the vehicle itself, which a newly created one doesn't have. */
+    own: SkillFieldType[];
+}
+
+/**
+ * What a vehicle uses in place of skills: autosofts on autopilot, and else the skills of its driver.
+ */
+export const VehicleSkillFlow = {
+    prepareSkills(vehicle: SR5Actor<'vehicle'>): VehicleSkills {
+        const isAutopilot = vehicle.system.controlMode === 'autopilot';
+        const isDriven = vehicle.isControlledByDriver();
+
+        return {
+            isAutopilot,
+            driver: isDriven ? vehicle.getVehicleDriver()?.name : undefined,
+            rows: isAutopilot ? this.prepareAutosofts(vehicle) : isDriven ? this.prepareDriverSkills(vehicle) : [],
+            own: Object.values(vehicle.system.skills.active).filter(skill => skill.value > 0),
+        };
+    },
+
+    /**
+     * List the autosofts a drone runs or could get from its RCC, the working ones first.
+     *
+     * A Targeting autosoft is listed once for each weapon it is for.
+     */
+    prepareAutosofts(drone: SR5Actor<'vehicle'>): VehicleSkillRow[] {
+        const pilot = drone.system.vehicle_stats.pilot.value;
+        const own = RiggingRules.getRunningLocalAutosofts(drone);
+        const master = drone.master;
+        const shared = master ? RiggingRules.getAllMatchingRCCAutosofts(master) : [];
+        const loaded = master ? RiggingRules.getLoadedRCCAutosofts(master) : [];
+
+        const rows = [...own, ...shared].flatMap(item => {
+            const isOwn = own.includes(item);
+            const isTargeting = item.system.autosoftType === 'targeting';
+            const weapons = isTargeting
+                ? (drone.itemsForType.get('weapon') ?? []).filter(weapon => RiggingRules.doesAutosoftMatchDrone(drone, item, weapon))
+                : [];
+
+            const findProblem = (weapon?: SR5Item<'weapon'>): AutosoftProblem | undefined => {
+                if (!isOwn && !master?.isEquipped()) return 'RCCNotEquipped';
+                if (!isOwn && own.length > 0) return 'RunsItsOwn';
+                if (!isOwn && !loaded.includes(item)) return 'NotShared';
+                if (isTargeting && !weapon) return 'NoWeapon';
+                if (!RiggingRules.doesAutosoftMatchDrone(drone, item, weapon)) return 'WrongModel';
+
+                const best = RiggingRules.getAllEffectiveAutosofts(drone, weapon)
+                    .find(({ item: { system } }) => system.autosoftType === item.system.autosoftType);
+                return best?.item === item ? undefined : 'BetterOne';
+            };
+
+            return (weapons.length > 0 ? weapons : [undefined]).map((weapon): VehicleSkillRow => {
+                const rating = isOwn ? Math.min(item.getRating(), pilot) : item.getRating();
+                const type = SR5.autosoftTypes[item.system.autosoftType as keyof typeof SR5.autosoftTypes];
+                return {
+                    name: item.name,
+                    img: item.img ?? '',
+                    detail: [type ? game.i18n.localize(type as Translation) : '', weapon?.name].filter(Boolean).join(': '),
+                    sharedBy: isOwn ? undefined : master?.name,
+                    uuid: item.uuid ?? undefined,
+                    rating,
+                    pool: pilot + rating,
+                    skill: isTargeting ? undefined : RiggingRules.getSkillForAutosoft(item, drone),
+                    weapon: weapon?.uuid ?? undefined,
+                    problem: findProblem(weapon),
+                };
+            });
+        });
+
+        return rows.sort((a, b) => Number(!!a.problem) - Number(!!b.problem));
+    },
+
+    /**
+     * List the skills a driver uses for this vehicle. The roll data of a driven vehicle has the values of its driver.
+     */
+    prepareDriverSkills(vehicle: SR5Actor<'vehicle'>): VehicleSkillRow[] {
+        const rollData = vehicle.getRollData() as SR5Actor['system'];
+        const keys = [vehicle.getVehicleTypeSkillName(), 'gunnery', 'perception', 'sneaking'];
+
+        return keys.flatMap(key => {
+            const skill = key ? vehicle.getSkillByKey(key, rollData.skills) : undefined;
+            if (!skill || !key) return [];
+
+            const name = vehicle.isControlledByDriver('rigger', 'remote')
+                ? AttributeRules.getMentalAttribute(skill.attribute)
+                : skill.attribute;
+            const attribute = vehicle.getAttribute(name, { rollData });
+
+            return {
+                name: skill.label,
+                img: skill.img,
+                rating: skill.value,
+                pool: Math.max(SkillRules.level(skill) + (attribute?.value ?? 0), 0),
+                skill: key,
+            };
+        });
+    },
+
+    /**
+     * Roll a skill of a vehicle with the limit of the vehicle, whoever controls it. SR5#270 'Drone Perception'
+     */
+    async rollSkill(vehicle: SR5Actor<'vehicle'>, skill: string, options: Shadowrun.ActorRollOptions = {}) {
+        const action = vehicle.skillActionData(skill);
+        if (!action) return;
+
+        action.limit.attribute = RiggingRules.getVehicleSkillLimit(skill, vehicle.system.environment) ?? action.limit.attribute;
+        const test = await vehicle.tests.fromAction(action, vehicle, { showDialog: vehicle.tests.shouldShowDialog(options.event) });
+        return test?.execute();
+    },
+};

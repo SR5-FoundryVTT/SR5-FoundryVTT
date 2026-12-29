@@ -34,6 +34,8 @@ export const ActorRollDataFlow = {
                 });
                 RiggingRules.namePilotInRollData(rollData);
             }
+            const skill = (options.action ?? options.testData?.action)?.skill;
+            RiggingRules.addUntrainedSkills(rollData, skill, (key: string) => game.i18n.localize(key));
         }
         return rollData;
     },

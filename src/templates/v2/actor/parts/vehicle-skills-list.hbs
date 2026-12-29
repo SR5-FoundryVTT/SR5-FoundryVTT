@@ -1,0 +1,69 @@
+<div class="fill-container">
+    <section id="active-skills-scroll" class="scrollable">
+        <div class="list-item list-item-header">
+            <div class="list-item-start">
+                {{#if vehicleSkills.isAutopilot}}
+                    <label>{{localize "SR5.Vehicle.Skills.Autosofts"}}</label>
+                {{else if vehicleSkills.driver}}
+                    <label>{{localize "SR5.Vehicle.Skills.OfDriver" driver=vehicleSkills.driver}}</label>
+                {{else}}
+                    <label>{{localize "SR5.Vehicle.Skills.NoDriver"}}</label>
+                {{/if}}
+            </div>
+            {{#if vehicleSkills.rows.length}}
+                <div class="list-item-col skinny-col"><label>{{localize "SR5.Rtg"}}</label></div>
+                <div class="list-item-col skinny-col">
+                    <label data-tooltip="SR5.Vehicle.Skills.PoolHint">{{localize "SR5.Vehicle.Skills.Pool"}}</label>
+                </div>
+            {{/if}}
+            <div class="list-item-icons"></div>
+        </div>
+        {{#each vehicleSkills.rows as |row|}}
+            <div class="list-item-container">
+                <div class="list-item vehicle-skill {{#if row.problem}}vehicle-skill-off{{/if}}">
+                    <div class="list-item-start">
+                        {{#if row.problem}}
+                            <img class="list-item-image-container" src="{{row.img}}" alt="" />
+                        {{else}}
+                            <button type="button" class="list-item-image-container icon sr5-icon"
+                                    data-action="rollVehicleSkill"
+                                    data-skill="{{row.skill}}"
+                                    data-weapon="{{row.weapon}}"
+                                    data-tooltip="{{localize 'SR5.Labels.ActorSheet.TestKBoardModifiers'
+                                                             skip=@root.bindings.skip descr=@root.bindings.card}}">
+                                <img src="{{row.img}}" class="list-item-image-roll" alt="" />
+                            </button>
+                        {{/if}}
+                        <span class="vehicle-skill-name">{{row.name}}</span>
+                        {{#if row.detail}}<span class="vehicle-skill-detail">{{row.detail}}</span>{{/if}}
+                    </div>
+                    <div class="list-item-col skinny-col vehicle-skill-rating">{{row.rating}}</div>
+                    <div class="list-item-col skinny-col vehicle-skill-pool">{{#if row.problem}}–{{else}}{{row.pool}}{{/if}}</div>
+                    <div class="list-item-icons">
+                        {{#if row.problem}}
+                            <i class="fas fa-triangle-exclamation vehicle-skill-problem"
+                               data-tooltip="{{localize (concat 'SR5.Vehicle.Skills.' row.problem)}}"></i>
+                        {{/if}}
+                        {{#if row.sharedBy}}
+                            <i class="fas fa-wifi" data-tooltip="{{localize 'SR5.Vehicle.Skills.SharedBy' rcc=row.sharedBy}}"></i>
+                        {{/if}}
+                        {{#if row.uuid}}
+                            <a data-action="openSource" data-source="{{row.uuid}}" data-tooltip="SR5.OpenSource"><i class="fas fa-file"></i></a>
+                        {{/if}}
+                    </div>
+                </div>
+            </div>
+        {{else}}
+            {{#if vehicleSkills.isAutopilot}}
+                <div class="list-item">{{localize "SR5.Vehicle.Skills.NoAutosofts"}}</div>
+            {{/if}}
+        {{/each}}
+
+        {{#if vehicleSkills.own.length}}
+            {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/header.hbs' label="SR5.Vehicle.Skills.Own" category='own' }}
+            {{#each vehicleSkills.own as |skill|}}
+                {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/item.hbs' category='active' skill=skill }}
+            {{/each}}
+        {{/if}}
+    </section>
+</div>

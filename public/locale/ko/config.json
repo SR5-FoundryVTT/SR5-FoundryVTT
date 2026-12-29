@@ -3650,6 +3650,22 @@
                 "Speed": "속도 (m/턴)",
                 "SpeedOption": "{speed} (피해 {damage})"
             },
+            "Skills": {
+                "Autosofts": "오토소프트",
+                "BetterOne": "같은 종류의 더 좋은 오토소프트가 대신 사용됩니다.",
+                "NoAutosofts": "실행 중인 오토소프트가 없습니다. 모든 판정은 비숙련으로 굴립니다.",
+                "NoDriver": "이 차량을 운전하는 사람이 없습니다",
+                "NoWeapon": "이 차량에는 이 오토소프트에 맞는 무기가 없습니다.",
+                "NotShared": "RCC의 공유 등급이 이 오토소프트에는 너무 낮습니다.",
+                "OfDriver": "{driver}의 기술",
+                "Own": "차량의 기술",
+                "Pool": "풀",
+                "PoolHint": "수정치 적용 전의 주사위 풀",
+                "RCCNotEquipped": "이 오토소프트를 공유하는 RCC가 장비되어 있지 않습니다.",
+                "RunsItsOwn": "자체 오토소프트를 실행 중인 드론은 RCC의 오토소프트를 사용할 수 없습니다.",
+                "SharedBy": "{rcc}에서 공유",
+                "WrongModel": "이 오토소프트는 다른 모델용입니다."
+            },
             "Stats": {
                 "Acceleration": "가속력",
                 "Body": "신체",

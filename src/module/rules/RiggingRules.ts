@@ -9,6 +9,7 @@ import { SkillRules } from '@/module/rules/SkillRules';
 import { SuccessTestData } from '@/module/tests/SuccessTest';
 import type { ActionRollType, DamageType, MinimalActionType } from '@/module/types/item/Action';
 import type { AutosoftType } from '@/module/types/item/Program';
+import type { SkillFieldType } from '@/module/types/template/Skills';
 
 /** An autosoft that works for a drone, and the rating it has there. */
 interface EffectiveAutosoft {
@@ -82,6 +83,43 @@ export class RiggingRules {
         'exotic_melee_weapon',
         'unarmed_combat'
     ] as const;
+
+    /**
+     * The skills that are used to control a vehicle, and the attribute each of them is rolled with.
+     */
+    static readonly VehicleSkillAttributes: Readonly<Record<string, SkillFieldType['attribute']>> = {
+        perception: 'intuition',
+        sneaking: 'agility',
+        gunnery: 'agility',
+        electronic_warfare: 'logic',
+        pilot_aerospace: 'reaction',
+        pilot_aircraft: 'reaction',
+        pilot_exotic_vehicle: 'reaction',
+        pilot_ground_craft: 'reaction',
+        pilot_walker: 'reaction',
+        pilot_watercraft: 'reaction',
+        blades: 'agility',
+        clubs: 'agility',
+        exotic_melee_weapon: 'agility',
+        unarmed_combat: 'agility',
+    };
+
+    /**
+     * Those of them nobody can use untrained. See SR5#142 'Electronic Warfare' and SR5#146 'Vehicle Skills'
+     */
+    static readonly VehicleSkillsWithoutDefaulting: readonly string[] = [
+        'electronic_warfare', 'exotic_melee_weapon',
+        'pilot_aerospace', 'pilot_aircraft', 'pilot_exotic_vehicle', 'pilot_walker'
+    ];
+
+    /**
+     * The limit of a vehicle for a skill that is rolled with it. SR5#270 'Drone Perception' and 'Drone Infiltration'
+     */
+    static getVehicleSkillLimit(skill: string, environment: 'handling' | 'speed') {
+        if (skill === 'perception') return 'sensor';
+        if (skill === 'sneaking') return 'handling';
+        return this.isPilotSkill(skill) ? environment : undefined;
+    }
 
     /**
      * Is this the skill of a Vehicle Test? See SR5#199 'Vehicle Tests'
@@ -545,14 +583,19 @@ export class RiggingRules {
 
         rollData.skills = structuredClone(rollData.skills);
 
-        const { attack, localize, format } = options;
+        const { attack, localize = (key: string) => key, format } = options;
         for (const { item, rating } of this.getAllEffectiveAutosofts(drone, attack?.weapon)) {
             const skillKey = attack && item.system.autosoftType === 'targeting'
                 ? attack.skill
                 : this.getSkillForAutosoft(item, drone);
             if (!skillKey || rating <= 0) continue;
 
-            const skill = rollData.skills.active[skillKey] ??= this.createAutosoftSkill(item, skillKey, localize);
+            const skill = rollData.skills.active[skillKey] ??= this.createVehicleSkill(skillKey, localize, {
+                id: item.id || skillKey,
+                img: item.img || 'icons/svg/item-bag.svg',
+                attribute: 'pilot',
+                canDefault: true,
+            });
             const current = new ModifiableValue(skill).get('SR5.Autosoft') ?? 0;
             const before = skill.value;
             ModifiableValue.addUnique(skill, 'SR5.Autosoft', Math.max(current, rating), { type: 'upgrade' });
@@ -560,7 +603,7 @@ export class RiggingRules {
 
             // Name what is really rolled, unless the drone has a skill of its own that is better.
             const typeLabel = SR5.autosoftTypes[item.system.autosoftType as keyof typeof SR5.autosoftTypes];
-            if (skill.value > before && typeLabel && localize && format) {
+            if (skill.value > before && typeLabel && format) {
                 skill.label = format('SR5.AutosoftLabel', { type: localize(typeLabel) });
             }
         }
@@ -577,21 +620,45 @@ export class RiggingRules {
     }
 
     /**
-     * Create a skill for a drone that only has it because of an autosoft.
+     * Vehicles have no skills of their own, so whatever neither an autosoft nor a driver knows is rolled untrained.
+     *
+     * @param actionSkill Another skill that an action needs.
      */
-    private static createAutosoftSkill(autosoft: SR5Item<'program'>, skillKey: string, localize?: (key: string) => string) {
-        const name = (SR5.activeSkills as Record<string, string>)[skillKey] || skillKey;
+    static addUntrainedSkills(rollData: SR5Actor['system'], actionSkill: string | undefined, localize: (key: string) => string) {
+        const { active, knowledge, language } = rollData.skills;
+        const known = [active, language, ...Object.values(knowledge)].flatMap(skills => Object.entries(skills));
+
+        for (const key of new Set([...Object.keys(this.VehicleSkillAttributes), actionSkill])) {
+            // An action can also name its skill the way a sheet does.
+            if (!key || known.some(([id, { name, label }]) => [id, name, label].includes(key))) continue;
+
+            active[key] = this.createVehicleSkill(key, localize, {
+                attribute: this.VehicleSkillAttributes[key] ?? '',
+                canDefault: !this.VehicleSkillsWithoutDefaulting.includes(key),
+            });
+        }
+    }
+
+    /**
+     * Create a skill without a rating for a vehicle that has no such item.
+     */
+    private static createVehicleSkill(
+        key: string,
+        localize: (key: string) => string,
+        data: { attribute: SkillFieldType['attribute']; canDefault: boolean; id?: string; img?: string }
+    ) {
+        const label = (SR5.activeSkills as Record<string, string>)[key];
 
         return DataDefaults.createData('skill_field', {
-            id: autosoft.id || skillKey,
-            key: skillKey,
-            name,
-            img: autosoft.img || 'icons/svg/item-bag.svg',
-            label: localize ? localize(name) : name,
+            id: key,
+            key,
+            // Skills are found again by their name.
+            name: key,
+            img: 'icons/svg/item-bag.svg',
+            label: label ? localize(label) : key,
             base: 0,
-            attribute: 'pilot',
-            canDefault: true,
             specs: [],
+            ...data,
         });
     }
 }

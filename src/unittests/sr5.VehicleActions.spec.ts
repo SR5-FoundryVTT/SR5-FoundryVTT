@@ -44,7 +44,7 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
                 await test.execute();
 
                 assert.equal(test.threshold.value, 0);
-                assert.equal(test.pool.value, 3);
+                assert.equal(test.pool.value, 2);
                 assert.isFalse(test.opposed);
             });
         }
@@ -386,7 +386,7 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             await test.execute();
 
             assert.equal(test.data.damage.value, 14);
-            assert.equal(test.pool.value, 2);
+            assert.equal(test.pool.value, 1);
         });
 
         it('starts out running for a vehicle with that status', async () => {
@@ -507,8 +507,8 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             const tests = await cardOf(defense).click('VehicleControlTest');
 
             assert.deepEqual(thresholds(tests), [[rammer.id, 2], [target.id, 3]]);
-            // Pilot, limited by Handling.
-            assert.deepEqual(tests.map(test => test.pool.value), [5, 3]);
+            // Pilot and untrained, limited by Handling.
+            assert.deepEqual(tests.map(test => test.pool.value), [4, 2]);
             assert.deepEqual(tests.map(test => test.limit.value), [3, 3]);
         });
 

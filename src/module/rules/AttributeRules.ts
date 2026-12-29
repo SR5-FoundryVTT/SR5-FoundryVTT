@@ -74,6 +74,11 @@ export class AttributeRules {
         }
     }
 
+    /** The attribute that is used in place of this one while controlling a vehicle over the Matrix. */
+    static getMentalAttribute(attribute: string): string {
+        return (this.PhysicalToMentalAttributeMap as Record<string, string>)[attribute] ?? attribute;
+    }
+
     static PhysicalToMentalAttributeMap = {
         'agility': 'logic',
     } as const;

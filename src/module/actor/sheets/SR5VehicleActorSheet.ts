@@ -1,4 +1,3 @@
-import { SR5 } from '@/module/config';
 import { SR5Actor } from "../SR5Actor";
 import { SR5Item } from '../../item/SR5Item';
 import { MatrixNetworkFlow } from "@/module/item/flows/MatrixNetworkFlow";
@@ -7,6 +6,7 @@ import { Helpers } from '@/module/helpers';
 import { MatrixRules } from '@/module/rules/MatrixRules';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { PackItemFlow } from "@/module/item/flows/PackItemFlow";
+import { VehicleSkillFlow, type VehicleSkills } from '@/module/actor/flows/VehicleSkillFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { isElementInstance } from '@/module/utils/dom';
@@ -18,6 +18,7 @@ interface VehicleSheetDataFields extends MatrixActorSheetData {
         master: SR5Item | undefined
     };
     modifications: SR5Item<'modification'>[];
+    vehicleSkills: VehicleSkills;
     autosoftInfo: {
         maxSlots: number;
         runningCount: number;
@@ -45,6 +46,7 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
     static override DEFAULT_OPTIONS = {
         actions: {
             rollAttribute: SR5VehicleActorSheet.#rollVehicleAttribute,
+            rollVehicleSkill: SR5VehicleActorSheet.#rollVehicleSkill,
             pickDriver: SR5VehicleActorSheet.#pickDriver,
             connectToDriver: SR5VehicleActorSheet.#connectToDriver,
             removeMaster: SR5VehicleActorSheet.#removeMaster,
@@ -84,6 +86,7 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         data.vehicle = this._prepareVehicleFields();
         data.modifications = this._prepareEquippedModifications();
         data.isVehicle = true;
+        data.vehicleSkills = VehicleSkillFlow.prepareSkills(this.actor.asType('vehicle')!);
 
         const maxSlots = RiggingRules.getMaxAutosoftSlots(this.actor);
         const runningCount = RiggingRules.getRunningPrograms(this.actor).length;
@@ -201,7 +204,7 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         skills: {
             template: SheetFlow.templateBase('actor/tabs/vehicle-skills'),
             templates: [...SheetFlow.templateActorSystemParts(
-                'active-skills', 'vehicle-attributes', 'vehicle-paired-attribute'
+                'active-skills', 'vehicle-skills-list', 'vehicle-attributes', 'vehicle-paired-attribute'
             ), ...SheetFlow.templateListItem('skill')],
             scrollable: ['#active-skills-scroll']
         },
@@ -282,6 +285,16 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
             // fallback to normal attribute roll if no limit could be found
             await this.actor.rollAttribute(attribute, { event });
         }
+    }
+
+    static async #rollVehicleSkill(this: SR5VehicleActorSheet, event: PointerEvent, target: HTMLElement) {
+        event.preventDefault();
+
+        const { skill, weapon } = target.dataset;
+        const item = weapon ? fromUuidSync(weapon) : undefined;
+        if (item instanceof SR5Item) await this._handleRollItem(item, event);
+        else if (skill) await VehicleSkillFlow.rollSkill(this.actor.asType('vehicle')!, skill, { event });
+        else await this.actor.rollVehicleAction('Evade Detection' as Shadowrun.PackActionName, { event });
     }
 
     static async #removeMaster(this: SR5VehicleActorSheet, event: Event) {

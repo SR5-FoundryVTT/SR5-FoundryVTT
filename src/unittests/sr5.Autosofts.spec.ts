@@ -4,6 +4,7 @@ import type { SR5Item } from '@/module/item/SR5Item';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
 import { NetworkStorage } from '@/module/storage/NetworkStorage';
 import { RiggingRules } from '@/module/rules/RiggingRules';
+import type { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import { clickInDialog, collectWarnings, RiggerTestFactory, rollDialogs, testOptions } from './RiggerTestFactory';
 
@@ -164,8 +165,8 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             const pistol = await factory.createWeapon(drone, { name: 'Ares Predator V', skill: 'gunnery' });
             await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'Ares Predator' });
 
-            // Pilot 3
-            assert.equal((await attackWith(pistol, drone)).pool.value, 3);
+            // Pilot 3 and untrained
+            assert.equal((await attackWith(pistol, drone)).pool.value, 2);
         });
 
         it('knows a renamed weapon by its name in Chummer', async () => {
@@ -279,6 +280,182 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             await withSheet(drone, element => {
                 const armor = element.querySelector<HTMLElement>('[data-modifier-tooltip-path="armor.rating"]')!;
                 assert.isUndefined(armor.dataset.action);
+            });
+        });
+    });
+
+    describe('A vehicle without a skill', () => {
+        const poolOf = async (roll: () => Promise<unknown>) => {
+            const { tests } = await rollDialogs(roll);
+            assert.lengthOf(tests, 1);
+            return tests[0].pool.value;
+        };
+
+        it('rolls untrained on autopilot', async () => {
+            const drone = await factory.createDrone();
+
+            assert.equal(await poolOf(() => drone.rollSkill('perception')), 2);
+            assert.equal(await poolOf(() => drone.rollVehiclePilotByLimit('handling')), 2);
+        });
+
+        it('rolls untrained when its driver does not have the skill either', async () => {
+            const driver = await factory.createRigger();
+            const vehicle = await factory.createDrone({ system: { controlMode: 'manual' } });
+            await vehicle.addVehicleDriver(driver.uuid);
+
+            assert.equal(await poolOf(() => vehicle.rollVehiclePilotByLimit('handling')), 2);
+        });
+
+        it('rolls untrained for any other skill of an action', async () => {
+            const drone = await factory.createDrone();
+            const action = await factory.createItem({
+                type: 'action', system: { action: { test: 'SuccessTest', skill: 'computer', attribute: 'pilot' } }
+            } as never, { parent: drone } as Item.ConstructionContext);
+
+            const test = (await TestCreator.fromItem(action, drone, testOptions))!;
+            await test.execute();
+            assert.equal(test.pool.value, 2);
+        });
+
+        it('rolls its autosoft when Handling is clicked', async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'maneuvering', { rating: 2 });
+
+            assert.equal(await poolOf(() => drone.rollVehiclePilotByLimit('handling')), 5);
+        });
+
+        it('warns for a skill nobody can use untrained', async () => {
+            const plane = await factory.createDrone({ system: { vehicleType: 'air' } });
+            const warnings = await collectWarnings(() => rollDialogs(() => plane.rollVehiclePilotByLimit('handling')));
+
+            assert.include(warnings, 'SR5.Warnings.SkillCantBeDefault');
+        });
+
+        it('gets none when it is created', async () => {
+            const vehicle = await factory.createActor({ type: 'vehicle' }, { skipDefaultSkills: false });
+            assert.lengthOf(vehicle.itemsForType.get('skill') ?? [], 0);
+        });
+    });
+
+    describe('The skills on the sheet of a vehicle', () => {
+        /** What each row says: its name, source, rating and pool, and if it works. */
+        const rowsOf = (element: HTMLElement) => [...element.querySelectorAll<HTMLElement>('.vehicle-skill')].map(row => ({
+            name: row.querySelector('.vehicle-skill-name')!.textContent.trim(),
+            rating: Number(row.querySelector('.vehicle-skill-rating')!.textContent),
+            pool: row.querySelector('.vehicle-skill-pool')!.textContent.trim(),
+            problem: row.querySelector<HTMLElement>('.vehicle-skill-problem')?.dataset.tooltip,
+            button: row.querySelector<HTMLElement>('[data-action="rollVehicleSkill"]'),
+        }));
+
+        const rollRow = async (vehicle: SR5Actor, ...indices: number[]) => {
+            const tests: SuccessTest[] = [];
+            await withSheet(vehicle, async element => {
+                for (const index of indices) {
+                    const rolled = await rollDialogs(async () => {
+                        rowsOf(element)[index].button!.click();
+                        await new Promise(resolve => { setTimeout(resolve, 600); });
+                    });
+                    tests.push(...rolled.tests);
+                }
+            });
+            return tests;
+        };
+
+        it('are the autosofts of a drone on autopilot', async () => {
+            const drone = await factory.createDrone();
+            await factory.createAutosoft(drone, 'clearsight', { rating: 2, name: 'Eyes' });
+            await factory.createAutosoft(drone, 'evasion', { rating: 5, name: 'Dodge' });
+
+            await withSheet(drone, element => {
+                const rows = rowsOf(element);
+                assert.sameDeepMembers(rows.map(({ name, rating, pool }) => ({ name, rating, pool })), [
+                    { name: 'Eyes', rating: 2, pool: '5' },
+                    // Its Pilot limits the rating.
+                    { name: 'Dodge', rating: 3, pool: '6' },
+                ]);
+                assert.isTrue(rows.every(({ button, problem }) => button && !problem));
+            });
+        });
+
+        it('roll the pool they show, with the limit of the vehicle', async () => {
+            for (const [autosoftType, limit] of [
+                ['clearsight', 'sensor'], ['stealth', 'handling'], ['maneuvering', 'handling'], ['evasion', 'handling']
+            ]) {
+                const drone = await factory.createDrone();
+                await factory.createAutosoft(drone, autosoftType, { rating: 2 });
+
+                const [test, ...others] = await rollRow(drone, 0);
+                assert.lengthOf(others, 0, autosoftType);
+                assert.equal(test.pool.value, 5, autosoftType);
+                assert.equal(test.data.action.limit.attribute, limit, autosoftType);
+            }
+        });
+
+        it('roll the attack of every weapon a Targeting autosoft is for', async () => {
+            const drone = await factory.createDrone();
+            await factory.createWeapon(drone, { name: 'LMG' });
+            const taser = await factory.createWeapon(drone, { name: 'Taser' });
+            await taser.update({ system: { action: { type: 'simple' } } });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2, targetWeapon: 'Taser' });
+
+            await withSheet(drone, element => { assert.lengthOf(rowsOf(element), 1); });
+            const [test] = await rollRow(drone, 0);
+            assert.equal(test.item?.name, 'Taser');
+            assert.equal(test.pool.value, 5);
+        });
+
+        it('say why an autosoft does not work', async () => {
+            const problemsOf = async (vehicle: SR5Actor) => {
+                let problems: (string | undefined)[] = [];
+                await withSheet(vehicle, element => {
+                    const rows = rowsOf(element);
+                    assert.isTrue(rows.every(({ button, problem }) => !button === !!problem));
+                    problems = rows.map(({ problem }) => problem);
+                });
+                return problems;
+            };
+            const text = (key: string) => game.i18n.localize(`SR5.Vehicle.Skills.${key}` as never);
+
+            const rigger = await factory.createRigger();
+            const rcc = await factory.createRcc(rigger, { sharing: 1 });
+            const drone = await factory.createDrone();
+            await rcc.addSlave(drone);
+            const link = { technology: { master: rcc.uuid } };
+            await factory.createAutosoft(rigger, 'clearsight', { rating: 4, ...link });
+            await factory.createAutosoft(rigger, 'stealth', { rating: 2, ...link });
+            assert.deepEqual(await problemsOf(drone), [undefined, text('NotShared')]);
+
+            await factory.createAutosoft(drone, 'targeting');
+            await factory.createAutosoft(drone, 'maneuvering', { targetModel: 'Other' });
+            const own = await problemsOf(drone);
+            assert.sameMembers(own as string[], [
+                text('NoWeapon'), text('WrongModel'), text('RunsItsOwn'), text('RunsItsOwn')
+            ]);
+        });
+
+        it('are those of the driver while someone drives', async () => {
+            const driver = await factory.createRigger({ skills: { pilot_ground_craft: 4, gunnery: 2, sneaking: 1 } });
+            const vehicle = await factory.createDrone({ system: { controlMode: 'remote' } });
+            await vehicle.addVehicleDriver(driver.uuid);
+            await factory.createAutosoft(vehicle, 'clearsight');
+
+            // Reaction and Agility 3, Logic and Intuition 5. Agility gives way to Logic, and Perception is untrained.
+            await withSheet(vehicle, element => {
+                assert.deepEqual(rowsOf(element).map(({ rating, pool }) => [rating, pool]), [
+                    [4, '7'], [2, '7'], [0, '4'], [1, '6']
+                ]);
+            });
+            const tests = await rollRow(vehicle, 1, 2);
+            assert.deepEqual(tests.map(test => test.pool.value), [7, 4]);
+        });
+
+        it('still include the ones an old vehicle has', async () => {
+            const drone = await factory.createDrone({ skills: { perception: 3, sneaking: 0 } });
+
+            await withSheet(drone, element => {
+                const names = [...element.querySelectorAll<HTMLElement>('#active-skills-scroll [data-skill-name]')]
+                    .map(({ dataset }) => dataset.skillName);
+                assert.deepEqual(names, ['Perception']);
             });
         });
     });

@@ -3650,6 +3650,22 @@
                 "Speed": "Geschwindigkeit (m/Runde)",
                 "SpeedOption": "{speed} (Schaden {damage})"
             },
+            "Skills": {
+                "Autosofts": "Autosofts",
+                "BetterOne": "Stattdessen wird eine bessere Autosoft dieser Art benutzt.",
+                "NoAutosofts": "Es laufen keine Autosofts. Alles wird ungeübt gewürfelt.",
+                "NoDriver": "Niemand fährt dieses Fahrzeug",
+                "NoWeapon": "Dieses Fahrzeug hat keine Waffe, für die diese Autosoft gemacht ist.",
+                "NotShared": "Der Zugriff der Rigger-Konsole ist zu niedrig für diese Autosoft.",
+                "OfDriver": "Fertigkeiten von {driver}",
+                "Own": "Fertigkeiten des Fahrzeugs",
+                "Pool": "Pool",
+                "PoolHint": "Der Würfelpool vor allen Modifikatoren",
+                "RCCNotEquipped": "Die Rigger-Konsole mit dieser Autosoft ist nicht ausgerüstet.",
+                "RunsItsOwn": "Eine Drohne mit eigenen laufenden Autosofts bekommt keine von ihrer Rigger-Konsole.",
+                "SharedBy": "Geteilt von {rcc}",
+                "WrongModel": "Diese Autosoft ist für ein anderes Modell gemacht."
+            },
             "Stats": {
                 "Acceleration": "Beschleunigung",
                 "Body": "Rumpf",

@@ -435,7 +435,7 @@
       ],
       "groups": [],
       "default": {
-        "type": "vehicle"
+        "type": ""
       }
     },
     "source": {
