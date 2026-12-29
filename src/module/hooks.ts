@@ -113,7 +113,7 @@ import { IconAssign } from './apps/iconAssigner/IconAssign';
 import { initDiceSoNice } from './rolls/DiceSoNice';
 import { SR5TokenDocument } from './token/SR5TokenDocument';
 import { SR5TokenRuler } from './token/SR5TokenRuler';
-import { SR5TokenHUD } from '@/module/token/SR5TokenHUD';
+import { RiggerHUD } from '@/module/apps/RiggerHUD';
 
 import { CombatDM } from './types/combat/Combat';
 import { CombatantDM } from './types/combat/Combatant';
@@ -194,6 +194,7 @@ export class HooksManager {
         Hooks.on('renderCompendiumDirectory', HooksManager.renderCompendiumDirectory.bind(HooksManager));
         Hooks.on('renderActorDirectory', HooksManager.renderActorDirectory.bind(HooksManager));
         Hooks.on('renderTokenHUD', SituationModifiersApplication.onRenderTokenHUD.bind(SituationModifiersApplication));
+        Hooks.on('renderTokenHUD', RiggerHUD.onRenderTokenHUD.bind(RiggerHUD));
         Hooks.on('moveToken', SR5TokenDocument.moveToken.bind(SR5Token));
         Hooks.on('createItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('updateItem', (item, data, options, userId) => { void HooksManager.updateIcConnectedToHostItem(item, data, options, userId); });
@@ -455,7 +456,6 @@ ___________________
         CONFIG.Token.objectClass = SR5Token;
         CONFIG.Token.documentClass = SR5TokenDocument;
         CONFIG.Token.rulerClass = SR5TokenRuler;
-        CONFIG.Token.hudClass = SR5TokenHUD as any;
         CONFIG.Token.movement.actions['run'] = {
             label: 'SR5.MovementTypes.Run',
             icon: 'fa-solid fa-person-running',
