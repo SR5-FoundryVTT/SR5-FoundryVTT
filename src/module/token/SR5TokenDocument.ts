@@ -63,17 +63,20 @@ export class SR5TokenDocument extends TokenDocument {
     }
 
     /**
-     * Free the rigger of every vehicle that loses its last token.
+     * Free the rigger of every vehicle that loses its last token, and the vehicle of every rigger who is gone with theirs.
      */
     protected static override async _preDeleteOperation(...args: Parameters<typeof TokenDocument['_preDeleteOperation']>) {
         if (await super._preDeleteOperation(...args) === false) return false;
 
         const [tokens] = args;
-        for (const vehicle of new Set(tokens.map(token => token.actor))) {
-            if (!vehicle?.isType('vehicle')) continue;
-
-            const vehicleTokens = vehicle.getDependentTokens({ linked: true, concreteOnly: true });
-            if (vehicleTokens.every(token => tokens.includes(token))) await RiggerFlow.vacate(vehicle);
+        for (const actor of new Set(tokens.map(token => token.actor))) {
+            if (actor?.isType('vehicle')) {
+                const vehicleTokens = actor.getDependentTokens({ linked: true, concreteOnly: true });
+                if (vehicleTokens.every(token => tokens.includes(token))) await RiggerFlow.vacate(actor);
+            } else if (actor?.isToken) {
+                const vehicle = RiggerFlow.getJumpedInVehicle(actor);
+                if (vehicle) await RiggerFlow.vacate(vehicle);
+            }
         }
         return undefined;
     }

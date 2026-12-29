@@ -54,6 +54,12 @@ export const RiggerFlow = {
     isRiggerInterfaceItem,
     hasRiggerInterface,
 
+    registerHooks() {
+        Hooks.on('deleteScene', (scene, _options, userId) => {
+            if (userId === game.user.id) void this.releaseDeletedScene(scene);
+        });
+    },
+
     /**
      * Get the rigger who is jumped into a vehicle.
      */
@@ -362,6 +368,32 @@ export const RiggerFlow = {
         await rigger.unsetFlag(SYSTEM_NAME, 'previousInitiativeMode');
         await rigger.toggleStatusEffect('sr5jumpedIn', { active: false });
         await rigger.setInitiativeMode(mode);
+    },
+
+    /**
+     * Free everybody who was jumped in with a token of a deleted scene. Foundry doesn't delete these tokens one by one.
+     */
+    async releaseDeletedScene(scene: Scene) {
+        for (const actor of new Set(scene.tokens.map(token => token.actor))) {
+            if (!actor) continue;
+
+            if (actor.isType('vehicle')) {
+                if (actor.system.controlMode !== 'rigger') continue;
+                if (!actor.isToken) {
+                    const tokens = actor.getDependentTokens({ linked: true, concreteOnly: true });
+                    if (tokens.every(token => token.parent?.id === scene.id)) await this.vacate(actor);
+                    continue;
+                }
+                // The vehicle is gone, so only its rigger is left to be freed.
+                const rigger = actor.getVehicleDriver();
+                if (rigger) await this.releaseRigger(rigger, actor.uuid!);
+            } else if (actor.isToken) {
+                const uuid = actor.getFlag(SYSTEM_NAME, 'jumpedInVehicleUuid');
+                const vehicle = uuid ? fromUuidSync(uuid) : undefined;
+                if (!(vehicle instanceof SR5Actor) || !vehicle.isType('vehicle')) continue;
+                if (vehicle.system.controlMode === 'rigger' && vehicle.system.driver === actor.uuid) await this.releaseVehicle(vehicle);
+            }
+        }
     },
 
     async _createEjectMessage(rigger: SR5Actor, vehicle: SR5Actor, reason: EjectReason) {

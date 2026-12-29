@@ -213,6 +213,7 @@ export class HooksManager {
         MatrixHooks.registerHooks();
         RiggingHooks.registerHooks();
         VehicleSkillFlow.registerHooks();
+        RiggerFlow.registerHooks();
         TagifyHooks.registerHooks();
 
         RenderSettings.listen();

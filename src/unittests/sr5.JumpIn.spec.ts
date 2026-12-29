@@ -314,6 +314,85 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Tokens that are gone', () => {
+        const createUnlinked = async (actor: Actor.Stored) => {
+            const scene = await factory.createScene({ tokens: [{ actorId: actor.id, actorLink: false }] } as never);
+            const token = scene.tokens.contents[0];
+            return { token, actor: token.actor as SR5Actor };
+        };
+        /** Delete the scene of a token. The factory only knows scenes that still exist. */
+        const deleteScene = async (token: TokenDocument) => {
+            const scene = token.parent!;
+            factory.scenes.splice(factory.scenes.findIndex(({ id }) => id === scene.id), 1);
+            await scene.delete();
+        };
+        const until = async (condition: () => boolean) => {
+            for (let tries = 0; tries < 40 && !condition(); tries++) await new Promise(resolve => { setTimeout(resolve, 25); });
+        };
+        const assertFree = (vehicle: SR5Actor) => {
+            assert.equal(vehicle.asType('vehicle')?.system.controlMode, 'autopilot');
+            assert.isFalse(vehicle.statuses.has('sr5riggedVehicle'));
+        };
+
+        it('free the vehicle of a rigger without an actor of their own', async () => {
+            const drone = await factory.createDrone();
+            const { token, actor } = await createUnlinked(await factory.createRigger({ controlRig: 2 }));
+            await RiggerFlow.jumpIn(actor, drone, { simMode: 'hot_sim' });
+
+            await token.delete();
+
+            assertFree(drone);
+        });
+
+        it('leave a rigger jumped in who has an actor of their own', async () => {
+            const { rigger, drone } = await createJumpedInRigger();
+            const scene = await factory.createScene({ tokens: [{ actorId: rigger.id, actorLink: true }] } as never);
+
+            await scene.tokens.contents[0].delete();
+
+            assert.equal(RiggerFlow.getJumpedInRigger(drone)?.uuid, rigger.uuid);
+        });
+
+        it('free the vehicle of a rigger whose scene is deleted', async () => {
+            const drone = await factory.createDrone();
+            const { token, actor } = await createUnlinked(await factory.createRigger({ controlRig: 2 }));
+            await RiggerFlow.jumpIn(actor, drone, { simMode: 'hot_sim' });
+
+            await deleteScene(token);
+            await until(() => !drone.statuses.has('sr5riggedVehicle'));
+
+            assertFree(drone);
+        });
+
+        for (const actorLink of [false, true]) {
+            it(`free the rigger of a vehicle whose scene is deleted, ${actorLink ? 'linked' : 'unlinked'}`, async () => {
+                const rigger = await factory.createRigger({ controlRig: 2 });
+                const drone = await factory.createDrone();
+                const scene = await factory.createScene({ tokens: [{ actorId: drone.id, actorLink }] } as never);
+                const token = scene.tokens.contents[0];
+                await RiggerFlow.jumpIn(rigger, token.actor as SR5Actor, { simMode: 'hot_sim' });
+
+                await deleteScene(token);
+                await until(() => !isJumpedIn(rigger) && !rigger.isUsingVR && !drone.statuses.has('sr5riggedVehicle'));
+
+                assertInBody(rigger);
+                assertFree(drone);
+            });
+        }
+
+        it('leave a vehicle rigged that still has a token elsewhere', async () => {
+            const { rigger, drone } = await createJumpedInRigger();
+            const tokens = [{ actorId: drone.id, actorLink: true }];
+            const scene = await factory.createScene({ tokens } as never);
+            await factory.createScene({ tokens } as never);
+
+            await deleteScene(scene.tokens.contents[0]);
+            await new Promise(resolve => { setTimeout(resolve, 300); });
+
+            assert.equal(RiggerFlow.getJumpedInRigger(drone)?.uuid, rigger.uuid);
+        });
+    });
+
     describe('Players and what they own', () => {
         it('leaves jumping out to the rigger, whoever owns the vehicle', async () => {
             const { rigger, drone } = await createJumpedInRigger();
