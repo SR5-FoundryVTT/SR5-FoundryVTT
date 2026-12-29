@@ -317,6 +317,23 @@ export const shadowrunRulesModifiers = (context: QuenchBatchContext) => {
                 await modifiers.updateDocument();
                 assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), 0);
             });
+
+            it('adds up the noise reduction of several modifier effects', async () => {
+                const actor = await factory.createActor({ type: 'character' });
+                const modifiers = actor.getSituationModifiers();
+                modifiers.source.noise.active.value = -5;
+                await modifiers.updateDocument();
+
+                await actor.createEmbeddedDocuments('ActiveEffect', ['1', '3'].map(value => ({
+                    name: `Noise Reduction ${value}`,
+                    system: {
+                        targets: [{ id: 'm', applyTo: 'modifier' }],
+                        changes: [{ key: 'noise.noise_reduction', value, type: 'custom', target: 'm' }]
+                    },
+                })));
+
+                assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), -1);
+            });
         })
     })
 }

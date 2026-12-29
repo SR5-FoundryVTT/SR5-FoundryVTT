@@ -1,9 +1,15 @@
 import { SR5Actor } from "../../actor/SR5Actor";
 import { SR5ActiveEffect } from "../SR5ActiveEffect";
 import { SituationModifier } from "../../rules/modifiers/SituationModifier";
+import type { NoiseModifier } from "../../rules/modifiers/NoiseModifier";
 import { imageMagnification, lowLightVision, smartlink, thermographicVision, tracerRounds, ultrasound } from "./EnvironmentalChangeFlow";
 import { SuccessTest } from "../../tests/SuccessTest";
 import { allApplicableDocumentEffects, allApplicableItemsEffects } from "../../effects";
+
+/** Unlike the other handlers, every change counts and brings its own value. */
+const noiseReduction = (modifier: SituationModifier | NoiseModifier, _test?: SuccessTest, change?: ActiveEffect.ChangeData) => {
+    if ('addNoiseReduction' in modifier) modifier.addNoiseReduction(Number(change?.value) || 0);
+};
 
 /**
  * TODO: Documentation.
@@ -24,11 +30,7 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
             'smartlink': smartlink,
             'ultrasound': ultrasound,
             'thermographic_vision': thermographicVision,
-            'noise_reduction': (modifier, _test, change) => {
-                if (typeof modifier.addNoiseReduction === 'function') {
-                    modifier.addNoiseReduction(Number(change?.value) || 0);
-                }
-            }
+            'noise_reduction': noiseReduction,
         }
     }
 
