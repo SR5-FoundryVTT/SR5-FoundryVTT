@@ -5,6 +5,7 @@ import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
+import { SR5Token } from '@/module/token/SR5Token';
 import { MatrixNetworkFlow } from '@/module/item/flows/MatrixNetworkFlow';
 import type { DamageTypeType } from '@/module/types/item/Action';
 import { asPlayer, asPlayerWithGM, clickInDialog, collectWarnings, RiggerTestFactory, rollDialogs } from './RiggerTestFactory';
@@ -375,6 +376,32 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
                 await game.settings.set(CORE_NAME, 'unconstrainedMovement', before);
             }
         };
+
+        /** Start to drag a token of this actor, and tell if that is possible. */
+        const startDrag = async (rigger: SR5Actor, options?: { notify: boolean }) => {
+            const scene = await factory.createScene({ tokens: [{ actorId: rigger.id, actorLink: true }] } as never);
+            const token = new SR5Token(scene.tokens.contents[0] as never);
+            return token._canDragLeftStart(game.user, { interactionData: {} } as never, options);
+        };
+
+        it('warns as soon as somebody starts to drag it', async () => {
+            const { rigger, drone } = await createJumpedInRigger();
+
+            await withUnconstrainedMovement(false, async () => {
+                const warnings = await collectWarnings(async () => {
+                    assert.isFalse(await startDrag(rigger));
+                    await asPlayer(async () => { assert.isFalse(await startDrag(rigger)); });
+                });
+                assert.lengthOf(warnings, 2);
+
+                // Foundry asks again without a warning for every token that is dragged along.
+                assert.isEmpty(await collectWarnings(async () => { assert.isFalse(await startDrag(rigger, { notify: false })); }));
+            });
+            await withUnconstrainedMovement(true, async () => { assert.isTrue(await startDrag(rigger)); });
+
+            await RiggerFlow.jumpOut(drone);
+            await withUnconstrainedMovement(false, async () => { assert.isTrue(await startDrag(rigger)); });
+        });
 
         it('stays put for a player', async () => {
             const { rigger, drone } = await createJumpedInRigger();

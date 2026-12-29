@@ -1,6 +1,15 @@
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { FLAGS, SYSTEM_NAME } from '../constants';
 
 export class SR5Token extends foundry.canvas.placeables.Token {
+    /** Tokens that can't be moved don't start to be dragged either, the way Foundry treats locked ones. */
+    override _canDragLeftStart(...args: Parameters<foundry.canvas.placeables.Token['_canDragLeftStart']>) {
+        if (!super._canDragLeftStart(...args)) return false;
+        if (!RiggerFlow.blocksMovement(this.document, { method: 'dragging' })) return true;
+        if (args[2]?.notify !== false) RiggerFlow.notifyBlockedMovement(this.document);
+        return false;
+    }
+
     override _onUpdate(...args: Parameters<foundry.canvas.placeables.Token['_onUpdate']>) {
         super._onUpdate(...args);
 
