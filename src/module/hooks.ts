@@ -158,6 +158,7 @@ import { MatrixNetworkFlow } from './item/flows/MatrixNetworkFlow';
 import { SocketMessage } from './sockets';
 import { TagifyHooks } from '@/module/tagify/TagifyHooks';
 import { RiggingHooks } from '@/module/tests/hooks/RiggingHooks';
+import { VehicleSkillFlow } from '@/module/actor/flows/VehicleSkillFlow';
 import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import { SocketMessageFlow } from './flows/SocketMessageFlow';
 import { CompendiumBrowser } from './apps/compendiumBrowser/CompendiumBrowser';
@@ -198,6 +199,10 @@ export class HooksManager {
         Hooks.on('updateItem', (item, data, options, userId) => { void HooksManager.updateIcConnectedToHostItem(item, data, options, userId); });
         Hooks.on('updateItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('deleteItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
+        Hooks.on('updateActor', (actor) => { VehicleSkillFlow.refreshSheets(actor); });
+        for (const hook of ['createItem', 'updateItem', 'deleteItem'] as const) {
+            Hooks.on(hook, (item: SR5Item) => { VehicleSkillFlow.refreshSheets(item.actorOwner); });
+        }
         Hooks.on('getChatMessageContextOptions', SuccessTest.chatMessageContextOptions.bind(SuccessTest));
         Hooks.on('sr5_afterTestComplete', (test: SuccessTest) => { void BlastScatterFlow.handle(test); });
         Hooks.on('renderChatMessageHTML', HooksManager.chatMessageListeners.bind(HooksManager));
