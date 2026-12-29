@@ -3660,7 +3660,7 @@
                 "NoWeapon": "Este veículo não tem uma arma para este autosoft.",
                 "NotShared": "O Compartilhamento do RCC é baixo demais para este autosoft.",
                 "OfDriver": "Perícias de {driver}",
-                "Own": "Perícias do veículo",
+                "Others": "Outras perícias",
                 "Pool": "Parada",
                 "PoolHint": "A parada de dados antes de qualquer modificador",
                 "RCCNotEquipped": "O RCC que compartilha este autosoft não está equipado.",

@@ -46,6 +46,7 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
     static override DEFAULT_OPTIONS = {
         actions: {
             rollAttribute: SR5VehicleActorSheet.#rollVehicleAttribute,
+            rollSkill: SR5VehicleActorSheet.#rollOtherSkill,
             rollVehicleSkill: SR5VehicleActorSheet.#rollVehicleSkill,
             pickDriver: SR5VehicleActorSheet.#pickDriver,
             connectToDriver: SR5VehicleActorSheet.#connectToDriver,
@@ -295,6 +296,13 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         if (item instanceof SR5Item) await this._handleRollItem(item, event);
         else if (skill) await VehicleSkillFlow.rollSkill(this.actor.asType('vehicle')!, skill, { event });
         else await this.actor.rollVehicleAction('Evade Detection' as Shadowrun.PackActionName, { event });
+    }
+
+    static async #rollOtherSkill(this: SR5VehicleActorSheet, event: PointerEvent, target: HTMLElement) {
+        event.preventDefault();
+
+        const skill = target.closest<HTMLElement>('[data-skill-name]')?.dataset.skillName;
+        if (skill) await VehicleSkillFlow.rollSkill(this.actor.asType('vehicle')!, skill, { event });
     }
 
     static async #removeMaster(this: SR5VehicleActorSheet, event: Event) {

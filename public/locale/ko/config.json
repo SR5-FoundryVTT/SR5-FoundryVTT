@@ -3657,7 +3657,7 @@
                 "NoWeapon": "이 차량에는 이 오토소프트에 맞는 무기가 없습니다.",
                 "NotShared": "RCC의 공유 등급이 이 오토소프트에는 너무 낮습니다.",
                 "OfDriver": "{driver}의 기술",
-                "Own": "차량의 기술",
+                "Others": "다른 기술",
                 "Pool": "풀",
                 "PoolHint": "수정치 적용 전의 주사위 풀",
                 "RCCNotEquipped": "이 오토소프트를 공유하는 RCC가 장비되어 있지 않습니다.",

@@ -1,6 +1,7 @@
 import { SR5 } from '@/module/config';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
+import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { AttributeRules } from '@/module/rules/AttributeRules';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { SkillRules } from '@/module/rules/SkillRules';
@@ -33,8 +34,8 @@ export interface VehicleSkills {
     isAutopilot: boolean;
     driver?: string;
     rows: VehicleSkillRow[];
-    /** Skill items of the vehicle itself, which a newly created one doesn't have. */
-    own: SkillFieldType[];
+    /** Every other skill the vehicle can roll, most of them untrained. */
+    others: SkillFieldType[];
 }
 
 /**
@@ -44,13 +45,28 @@ export const VehicleSkillFlow = {
     prepareSkills(vehicle: SR5Actor<'vehicle'>): VehicleSkills {
         const isAutopilot = vehicle.system.controlMode === 'autopilot';
         const isDriven = vehicle.isControlledByDriver();
+        const rows = isAutopilot ? this.prepareAutosofts(vehicle) : isDriven ? this.prepareDriverSkills(vehicle) : [];
 
         return {
             isAutopilot,
             driver: isDriven ? vehicle.getVehicleDriver()?.name : undefined,
-            rows: isAutopilot ? this.prepareAutosofts(vehicle) : isDriven ? this.prepareDriverSkills(vehicle) : [],
-            own: Object.values(vehicle.system.skills.active),
+            rows,
+            others: this.prepareOtherSkills(vehicle, rows),
         };
+    },
+
+    /**
+     * List the skill items of a vehicle, and those skills it only gets for a roll that no row is about.
+     */
+    prepareOtherSkills(vehicle: SR5Actor<'vehicle'>, rows: VehicleSkillRow[]): SkillFieldType[] {
+        const own = vehicle.system.skills.active;
+        const rollData = vehicle.getRollData() as SR5Actor['system'];
+        const listed = new Set(rows.filter(row => !row.problem).map(row => row.skill));
+
+        const others = Object.entries(rollData.skills.active).filter(([key, skill]) =>
+            !own[key] && !listed.has(key) && new ModifiableValue(skill).get('SR5.Autosoft') === undefined
+        );
+        return [...Object.values(own), ...others.map(([, skill]) => skill)];
     },
 
     /**
@@ -158,7 +174,7 @@ export const VehicleSkillFlow = {
         const action = vehicle.skillActionData(skill);
         if (!action) return;
 
-        action.limit.attribute = RiggingRules.getVehicleSkillLimit(skill, vehicle.system.environment) ?? action.limit.attribute;
+        action.limit.attribute = RiggingRules.getVehicleSkillLimit(action.skill, vehicle.system.environment) ?? action.limit.attribute;
         const test = await vehicle.tests.fromAction(action, vehicle, { showDialog: vehicle.tests.shouldShowDialog(options.event) });
         return test?.execute();
     },

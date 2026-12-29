@@ -3657,7 +3657,7 @@
                 "NoWeapon": "This vehicle has no weapon this autosoft is for.",
                 "NotShared": "The Sharing rating of the RCC is too low for this autosoft.",
                 "OfDriver": "Skills of {driver}",
-                "Own": "Skills of the vehicle",
+                "Others": "Other skills",
                 "Pool": "Pool",
                 "PoolHint": "The dice pool before any modifiers",
                 "RCCNotEquipped": "The RCC that shares this autosoft isn't equipped.",

@@ -486,14 +486,56 @@ export const shadowrunAutosofts = (context: QuenchBatchContext) => {
             });
         });
 
-        it('end with every skill of the vehicle itself', async () => {
+        /** The names of all skills in the order they are shown. */
+        const namesOf = (element: HTMLElement) =>
+            [...element.querySelectorAll<HTMLElement>('[data-tab="skills"] :is(.vehicle-skill-name, [data-skill-name])')]
+                .map(row => row.dataset.skillName ?? row.textContent.trim());
+
+        it('end with every other skill of the vehicle', async () => {
             const drone = await factory.createDrone({ skills: { perception: 3, sneaking: 0 } });
             await factory.createAutosoft(drone, 'clearsight', { rating: 2, name: 'Eyes' });
 
             await withSheet(drone, element => {
-                const names = [...element.querySelectorAll<HTMLElement>('[data-tab="skills"] :is(.vehicle-skill-name, [data-skill-name])')]
-                    .map(row => row.dataset.skillName ?? row.textContent.trim());
-                assert.deepEqual(names, ['Eyes', 'Perception', 'Sneaking']);
+                const [first, ...others] = namesOf(element);
+                assert.equal(first, 'Eyes');
+                assert.includeMembers(others, ['Perception', 'Sneaking', 'gunnery']);
+                assert.notInclude(others, 'perception');
+                assert.notInclude(others, 'sneaking');
+            });
+        });
+
+        it('include the untrained ones of a vehicle nobody drives', async () => {
+            const vehicle = await factory.createDrone({ system: { controlMode: 'manual' } });
+
+            await withSheet(vehicle, element => {
+                assert.sameMembers(namesOf(element), Object.keys(RiggingRules.VehicleSkillAttributes));
+            });
+        });
+
+        it('are not repeated when an autosoft stands in for them', async () => {
+            const drone = await factory.createDrone();
+            await factory.createWeapon(drone, { name: 'LMG' });
+            await factory.createAutosoft(drone, 'clearsight', { rating: 2 });
+            await factory.createAutosoft(drone, 'targeting', { rating: 2 });
+
+            await withSheet(drone, element => {
+                const names = namesOf(element);
+                assert.notInclude(names, 'perception');
+                assert.notInclude(names, 'gunnery');
+                assert.include(names, 'sneaking');
+            });
+        });
+
+        it('roll an untrained one with the limit of the vehicle', async () => {
+            const drone = await factory.createDrone();
+
+            await withSheet(drone, async element => {
+                const { tests: [test] } = await rollDialogs(async () => {
+                    element.querySelector<HTMLElement>('[data-skill-name="perception"] [data-action="rollSkill"]')!.click();
+                    await new Promise(resolve => { setTimeout(resolve, 600); });
+                });
+                assert.equal(test.pool.value, 2);
+                assert.equal(test.data.action.limit.attribute, 'sensor');
             });
         });
     });

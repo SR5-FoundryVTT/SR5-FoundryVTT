@@ -3657,7 +3657,7 @@
                 "NoWeapon": "Dieses Fahrzeug hat keine Waffe, für die diese Autosoft gemacht ist.",
                 "NotShared": "Der Zugriff der Rigger-Konsole ist zu niedrig für diese Autosoft.",
                 "OfDriver": "Fertigkeiten von {driver}",
-                "Own": "Fertigkeiten des Fahrzeugs",
+                "Others": "Andere Fertigkeiten",
                 "Pool": "Pool",
                 "PoolHint": "Der Würfelpool vor allen Modifikatoren",
                 "RCCNotEquipped": "Die Rigger-Konsole mit dieser Autosoft ist nicht ausgerüstet.",

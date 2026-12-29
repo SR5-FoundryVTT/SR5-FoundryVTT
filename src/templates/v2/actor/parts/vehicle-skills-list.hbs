@@ -60,19 +60,17 @@
         {{/each}}
 
         {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/header.hbs'
-            label="SR5.Vehicle.Skills.Own"
+            label="SR5.Vehicle.Skills.Others"
             headerAction="filterTrainedSkills"
             category='active'
             cssClass="active-skills-header"
         }}
-        {{#if vehicleSkills.own.length}}
-            <div class="list-item">
-                <input id="filter-active-skills" class="short text" type="text" placeholder="{{localize 'SR5.Filter'}}..." />
-            </div>
-        {{/if}}
+        <div class="list-item">
+            <input id="filter-active-skills" class="short text" type="text" placeholder="{{localize 'SR5.Filter'}}..." />
+        </div>
         {{!-- Filtering moves the skills to the start of this element. --}}
         <div id="active-skills-scroll">
-            {{#each vehicleSkills.own as |skill|}}
+            {{#each vehicleSkills.others as |skill|}}
                 {{> 'systems/shadowrun5e/dist/templates/v2/list-items/skill/item.hbs' category='active' skill=skill }}
             {{/each}}
         </div>
