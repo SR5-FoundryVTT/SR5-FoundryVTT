@@ -54,6 +54,10 @@ export class SR5TokenDocument extends TokenDocument {
     ) {
         const allowed = await super._preUpdateMovement(...args);
         if (allowed === false) return false;
+        if (AstralProjectionFlow.blocksMovement(this, args[0])) {
+            AstralProjectionFlow.notifyBlockedMovement();
+            return false;
+        }
         if (!AstralRegionFlow.blocksMovement(this, args[0])) return allowed;
         AstralRegionFlow.notifyBlockedMovement();
         return false;

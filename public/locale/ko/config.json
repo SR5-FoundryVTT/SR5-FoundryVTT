@@ -3530,6 +3530,8 @@
             "AstralFormName": "{name} — 아스트랄 형상",
             "CannotProjectAstrally": "이 액터는 아스트랄 투사를 사용할 수 없습니다.",
             "CannotControlAstralProjection": "이 액터의 아스트랄 투사를 소유하고 있지 않습니다.",
+            "BodyCannotMove": "아스트랄 투사 중에는 육체를 움직일 수 없습니다.",
+            "BodyCannotMoveGM": "이 마법사는 아스트랄 투사 중입니다. 육체를 움직이려면 제한 없는 이동을 켜십시오.",
             "AlreadyProjectingAstrally": "이 액터는 이미 아스트랄 투사 중입니다.",
             "AstralToggleFailed": "아스트랄 시야를 전환하지 못했습니다. 자세한 내용은 콘솔을 확인하세요.",
             "AstralPerceptionOverride": "아스트랄 지각 재정의",

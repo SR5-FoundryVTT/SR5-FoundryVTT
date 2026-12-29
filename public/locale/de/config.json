@@ -3584,6 +3584,8 @@
             "AstralFormName": "{name} — Astralgestalt",
             "CannotProjectAstrally": "Dieser Akteur kann keine astrale Projektion verwenden.",
             "CannotControlAstralProjection": "Du besitzt die astrale Projektion dieses Akteurs nicht.",
+            "BodyCannotMove": "Dein Körper kann sich nicht bewegen, während du astral projizierst.",
+            "BodyCannotMoveGM": "Dieser Magier projiziert gerade astral. Aktiviere die uneingeschränkte Bewegung, um den Körper zu bewegen.",
             "AlreadyProjectingAstrally": "Dieser Akteur projiziert bereits astral.",
             "AstralToggleFailed": "Astrale Sicht konnte nicht umgeschaltet werden. Details in der Konsole.",
             "AstralPerceptionOverride": "Override für astrale Wahrnehmung",

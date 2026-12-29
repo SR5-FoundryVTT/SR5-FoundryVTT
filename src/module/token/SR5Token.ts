@@ -6,6 +6,7 @@ import { ULTRASOUND_VISION_MODE } from '@/module/vision/ultrasoundVision/ultraso
 import { SenseFilterResolver } from '@/module/vision/SenseFilterResolver';
 import type AugmentedRealityFilter from '@/module/vision/augmentedReality/arFilter';
 import { isMatrixOnlyIcon } from '@/module/vision/augmentedReality/matrixIcon';
+import { AstralProjectionFlow } from '@/module/vision/astralProjection/AstralProjectionFlow';
 import { getProjectionForm } from '@/module/vision/astralProjection/AstralProjectionState';
 import { MANIFEST_STATUS, MATERIALIZE_STATUS } from '@/module/vision/astralProjection/ManifestationState';
 import { ManifestationFilter } from '@/module/vision/astralProjection/manifestationFilter';
@@ -13,6 +14,14 @@ import { getPhysicalPresence } from '@/module/vision/physicalVision/physicalDete
 import { isNonOpticalVisionMode } from '@/module/vision/SR5VisionSource';
 
 export class SR5Token extends foundry.canvas.placeables.Token {
+    /** Tokens that can't be moved don't start to be dragged either, the way Foundry treats locked ones. */
+    override _canDragLeftStart(...args: Parameters<foundry.canvas.placeables.Token['_canDragLeftStart']>) {
+        if (!super._canDragLeftStart(...args)) return false;
+        if (!AstralProjectionFlow.blocksMovement(this.document, { method: 'dragging' })) return true;
+        if (args[2]?.notify !== false) AstralProjectionFlow.notifyBlockedMovement();
+        return false;
+    }
+
     /** SR5#301: a spirit sees only astrally until materialization gives it physical senses. */
     override _getVisionSourceData() {
         const data = super._getVisionSourceData();

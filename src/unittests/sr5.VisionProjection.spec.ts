@@ -1,5 +1,6 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
-import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { SR5Token } from '@/module/token/SR5Token';
 import {
     ASTRAL_FORM_ALPHA,
     ASTRAL_RUN_METERS,
@@ -138,6 +139,106 @@ export const shadowrunVisionProjection = (context: QuenchBatchContext) => {
             assert.isFalse(await ManifestationFlow.toggleMaterialize(token));
             assert.isFalse(actor.statuses.has(MANIFEST_STATUS));
             assert.isFalse(actor.statuses.has(MATERIALIZE_STATUS));
+        });
+    });
+
+    describe('Body of a projecting magician', () => {
+        const asPlayer = async (run: () => Promise<void>) => {
+            Object.defineProperty(game.user, 'isGM', { value: false, configurable: true });
+            try {
+                await run();
+            } finally {
+                delete (game.user as { isGM?: unknown }).isGM;
+            }
+        };
+
+        const withUnconstrainedMovement = async (active: boolean, run: () => Promise<void>) => {
+            const before = game.settings.get(CORE_NAME, 'unconstrainedMovement');
+            await game.settings.set(CORE_NAME, 'unconstrainedMovement', active);
+            try {
+                await run();
+            } finally {
+                await game.settings.set(CORE_NAME, 'unconstrainedMovement', before);
+            }
+        };
+
+        /** Run something and get the warnings it shows. */
+        const collectWarnings = async (run: () => unknown) => {
+            const warnings: unknown[] = [];
+            Object.defineProperty(ui.notifications, 'warn', { value: (message: unknown) => warnings.push(message), configurable: true });
+            try {
+                await run();
+            } finally {
+                delete (ui.notifications as { warn?: unknown }).warn;
+            }
+            return warnings;
+        };
+
+        const project = async () => {
+            const { body } = await createBody(await createMagician());
+            const form = await AstralProjectionFlow.project(body);
+            if (!form) throw new Error('The magician did not project.');
+            return { body, form };
+        };
+
+        /** Move a token by one square, and tell if it got there. */
+        const move = async (token: TokenDocument, method: 'dragging' | 'keyboard' | 'api' = 'dragging') => {
+            const x = token._source.x + 100;
+            await token.move({ x, y: token._source.y }, { method } as never);
+            return token._source.x === x;
+        };
+
+        const startDrag = (token: TokenDocument, options?: { notify: boolean }) =>
+            new SR5Token(token as never)._canDragLeftStart(game.user, { interactionData: {} } as never, options);
+
+        it('stays put for a player, while the astral form moves', async () => {
+            const { body, form } = await project();
+
+            await withUnconstrainedMovement(true, async () => asPlayer(async () => {
+                assert.lengthOf(await collectWarnings(async () => { assert.isFalse(await move(body)); }), 1);
+                assert.isTrue(await move(form));
+            }));
+        });
+
+        it('only moves for a GM with unconstrained movement', async () => {
+            const { body } = await project();
+
+            await withUnconstrainedMovement(false, async () => {
+                assert.isFalse(await move(body, 'dragging'));
+                assert.isFalse(await move(body, 'keyboard'));
+            });
+            await withUnconstrainedMovement(true, async () => { assert.isTrue(await move(body)); });
+        });
+
+        it('follows regions and macros of the GM', async () => {
+            const { body } = await project();
+
+            await withUnconstrainedMovement(false, async () => { assert.isTrue(await move(body, 'api')); });
+        });
+
+        it('warns as soon as somebody starts to drag it', async () => {
+            const { body, form } = await project();
+
+            await withUnconstrainedMovement(false, async () => {
+                assert.lengthOf(await collectWarnings(() => { assert.isFalse(startDrag(body)); }), 1);
+                assert.isEmpty(await collectWarnings(() => { assert.isFalse(startDrag(body, { notify: false })); }));
+                assert.isTrue(startDrag(form));
+            });
+            await withUnconstrainedMovement(true, async () => { assert.isTrue(startDrag(body)); });
+        });
+
+        it('can be moved again after the magician returned or lost their astral form', async () => {
+            const { body, form } = await project();
+            await AstralProjectionFlow.returnToBody(form);
+
+            const lost = await project();
+            await lost.form.delete();
+
+            await withUnconstrainedMovement(false, async () => {
+                assert.isTrue(startDrag(body));
+                assert.isTrue(await move(body));
+                assert.isTrue(await move(lost.body));
+            });
         });
     });
 

@@ -3525,6 +3525,8 @@
             "AstralFormName": "{name} — Astral Form",
             "CannotProjectAstrally": "This actor cannot use astral projection.",
             "CannotControlAstralProjection": "You do not own this actor's astral projection.",
+            "BodyCannotMove": "Your body can't move while you're astrally projecting.",
+            "BodyCannotMoveGM": "This magician is astrally projecting. Turn on Unconstrained Movement to move their body.",
             "AlreadyProjectingAstrally": "This actor is already astrally projecting.",
             "AstralToggleFailed": "Astral vision could not be toggled. See the console for details.",
             "ToggleManifestation": "Toggle Manifestation",

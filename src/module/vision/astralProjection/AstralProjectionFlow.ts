@@ -1,5 +1,5 @@
 import { SR5Actor } from '@/module/actor/SR5Actor';
-import { FLAGS, SYSTEM_NAME } from '@/module/constants';
+import { CORE_NAME, FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { SocketMessage } from '@/module/sockets';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
 import { PerceptionResolver } from '@/module/vision/PerceptionResolver';
@@ -68,6 +68,24 @@ export class AstralProjectionFlow {
 
     static isProjected(token: TokenDocument) {
         return !!this.getState(token);
+    }
+
+    /**
+     * Test if a token is the body a magician left behind to project, which is in a coma-like state. See SR5#313
+     *
+     * Others can carry the body away, so GMs can still move it with unconstrained movement. Nothing stops the
+     * regions and macros of a GM, only a token that is dragged or moved with the keyboard.
+     */
+    static blocksMovement(token: TokenDocument, movement: { method: string }) {
+        if (game.user.isGM) {
+            if (!['dragging', 'keyboard'].includes(movement.method)) return false;
+            if (game.settings.get(CORE_NAME, 'unconstrainedMovement')) return false;
+        }
+        return !!getProjectionForm(token);
+    }
+
+    static notifyBlockedMovement() {
+        ui.notifications.warn(game.i18n.localize(game.user.isGM ? 'SR5.Vision.BodyCannotMoveGM' : 'SR5.Vision.BodyCannotMove'));
     }
 
     /** Astral movement rates of a form in its scene's units. Other tokens use their actor's movement. */
