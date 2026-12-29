@@ -9,8 +9,6 @@ export const RiggingHooks = {
     registerHooks: () => {
         // Every other limit modifier applies to the limit of passive targeting.
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddSensorTargeting.bind(this));
-        // A control rig lowers the threshold that results from the terrain.
-        Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddTerrainModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddControlRigModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddRealityModifier.bind(this));
         Hooks.on('sr5_testPrepareBaseValues', RiggingHooks.onTestPrepareBaseValues_AddEvasionAutosoft.bind(this));
@@ -27,10 +25,6 @@ export const RiggingHooks = {
     onTestPrepareBaseValues_AddSensorTargeting: (test: SuccessTest) => {
         RiggingTestDataFlow.addPassiveTargetingLimit(test);
         RiggingTestDataFlow.addSignatureModifier(test);
-    },
-
-    onTestPrepareBaseValues_AddTerrainModifier: (test: SuccessTest) => {
-        RiggingTestDataFlow.addTerrainModifier(test);
     },
 
     onTestPrepareBaseValues_AddControlRigModifier: (test: SuccessTest) => {

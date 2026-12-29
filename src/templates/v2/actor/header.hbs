@@ -115,15 +115,6 @@
                                         classes="short sr5-select" localize=true }}
                         </div>
                     </div>
-                    <div class="list-item">
-                        <div class="list-item-start">
-                            <label style="text-wrap: nowrap;" data-tooltip="SR5.Tooltips.Actor.Terrain">{{localize "SR5.Vehicle.Terrain"}}</label>
-                        </div>
-                        <div class="list-item-start">
-                            {{formInput systemFields.terrain value=source.system.terrain options=vehicle.terrains
-                                        classes="short sr5-select" }}
-                        </div>
-                    </div>
                 </div>
             {{/if}}
             {{#if (or isSpirit isSprite)}}

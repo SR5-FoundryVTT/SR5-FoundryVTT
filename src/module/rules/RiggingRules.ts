@@ -98,19 +98,6 @@ export class RiggingRules {
     }
 
     /**
-     * How much harder a terrain makes a Vehicle Test. See SR5#201 'Terrain Modifiers Table', and R5#173 for
-     * obstructed and impossible terrain.
-     */
-    static readonly TerrainModifiers = {
-        open: 0,
-        light: 1,
-        restricted: 2,
-        obstructed: 3,
-        tight: 4,
-        impossible: 6,
-    } as const satisfies Record<keyof typeof SR5.vehicle.terrains, number>;
-
-    /**
      * Determine if the provided testData should be considered a matrix action when a Rigger is jumped in
      * Defined in SR5 pg #266 "VR AND RIGGING"
      * @param testData

@@ -36,13 +36,13 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
         ];
 
         for (const stunt of stunts) {
-            it(`like ${stunt} is as hard as the terrain`, async () => {
-                const drone = await factory.createDrone({ system: { terrain: 'tight' } });
+            it(`like ${stunt} leaves its threshold to the GM`, async () => {
+                const drone = await factory.createDrone();
 
                 const test = (await TestCreator.fromItem(await vehicleAction(stunt), drone, testOptions))!;
                 await test.execute();
 
-                assert.equal(test.threshold.value, 4);
+                assert.equal(test.threshold.value, 0);
                 assert.equal(test.pool.value, 3);
                 assert.isFalse(test.opposed);
             });
@@ -64,7 +64,7 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
 
     describe('Switch the Six', () => {
         it('is opposed by the vehicle of the target', async () => {
-            const drone = await factory.createDrone({ system: { terrain: 'tight' } });
+            const drone = await factory.createDrone();
 
             const { test, defense } = await rollOpposed(
                 await vehicleAction('Switch the Six'), drone, await factory.createDrone(), { hits: 3, defenseHits: 1 }
@@ -332,7 +332,7 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
                 it(`is defended against with ${name} under ${controlMode} control`, async () => {
                     const driver = await factory.createRigger({ skills: { pilot_ground_craft: 4 } });
                     const drone = await factory.createDrone({
-                        system: { controlMode, driver: driver.uuid, terrain: 'tight' },
+                        system: { controlMode, driver: driver.uuid },
                     });
                     const action = await vehicleAction(name);
 

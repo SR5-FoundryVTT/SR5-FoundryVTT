@@ -156,15 +156,9 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
         const master = this.actor.master || undefined;
 
-        const terrains = Object.entries(SR5.vehicle.terrains).map(([value, label]) => ({
-            value,
-            label: `${game.i18n.localize(label)} (+${RiggingRules.TerrainModifiers[value]})`,
-        }));
-
         return {
             driver,
             master,
-            terrains,
         };
     }
 

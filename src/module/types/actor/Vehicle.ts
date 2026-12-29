@@ -45,11 +45,6 @@ const VehicleData = () => ({
         initial: "speed",
         choices: SR5.vehicle.environments,
     }),
-    terrain: new StringField({
-        required: true,
-        initial: "open",
-        choices: SR5.vehicle.terrains,
-    }),
     category: new StringField({
         required: true,
         initial: "medium",

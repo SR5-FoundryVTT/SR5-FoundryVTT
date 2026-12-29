@@ -112,17 +112,6 @@ export const RiggingTestDataFlow = {
     },
 
     /**
-     * The terrain a vehicle is in raises the threshold of its Vehicle Tests, but not those against somebody else's hits.
-     */
-    addTerrainModifier: (test: SuccessTest) => {
-        const vehicle = test.actor?.asType('vehicle');
-        if (!vehicle || test.opposed || test.opposing || !RiggingRules.isPilotSkill(test.data.action.skill)) return;
-
-        ModifiableValue.setUnique(test.data.threshold, 'SR5.Vehicle.Terrain', RiggingRules.TerrainModifiers[vehicle.system.terrain]);
-        ModifiableValue.calcTotal(test.data.threshold, { min: 0 });
-    },
-
-    /**
      * Apply the control rig of a rigger who is jumped in. SR5#452 'Control Rig'
      */
     addControlRigModifier: (test: SuccessTest) => {

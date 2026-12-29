@@ -3476,8 +3476,7 @@
                 "RemoveSkillSet": "Remover o conjunto de perícias atual, bem como todas as perícias e grupos de perícias originados dele",
                 "ResetActorForNewRun": "Redefinir dano, trunfo, etc. para uma nova corrida",
                 "RollInitiative": "Rolar Iniciativa",
-                "SetupPAN": "Adicionar todos os Dispositivos Sem Fio equipados à Persona deste personagem",
-                "Terrain": "Aumenta o limiar dos testes de veículo, exceto nos Testes de Oposição"
+                "SetupPAN": "Adicionar todos os Dispositivos Sem Fio equipados à Persona deste personagem"
             },
             "CallInAction": {
                 "ActorType": "Tipo de ator para chamar",
@@ -3660,15 +3659,6 @@
                 "Speed": "Velocidade"
             },
             "Stealth": "Furtividade",
-            "Terrain": "Terreno",
-            "Terrains": {
-                "Impossible": "Impossível",
-                "Light": "Leve",
-                "Obstructed": "Obstruído",
-                "Open": "Aberto",
-                "Restricted": "Restrito",
-                "Tight": "Apertado"
-            },
             "Type": "Tipo",
             "Types": {
                 "Aerospace": "Espaçonave",

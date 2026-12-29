@@ -167,38 +167,27 @@ export const shadowrunVehicleTests = (context: QuenchBatchContext) => {
         });
     });
 
-    describe('Difficult terrain', () => {
-        it('raises the threshold of a vehicle test', async () => {
-            const vehicle = await factory.createDrone({ system: { terrain: 'restricted' } });
-
-            const test = await roll(vehicle, 'drone_pilot_vehicle', { threshold: 1 });
+    describe('The threshold of a vehicle test', () => {
+        it('is the one that was asked for', async () => {
+            const test = await roll(await factory.createDrone(), 'drone_pilot_vehicle', { threshold: 3 });
 
             assert.equal(test.threshold.value, 3);
         });
 
-        it('is easier with a control rig', async () => {
-            const test = await roll(await createDriven('rigger', { terrain: 'tight' }), 'drone_pilot_vehicle');
+        it('is lower with a control rig', async () => {
+            const test = await roll(await createDriven('rigger'), 'drone_pilot_vehicle', { threshold: 4 });
 
-            // Tight terrain is 4, the control rig has a rating of 2.
+            // The control rig has a rating of 2.
             assert.equal(test.threshold.value, 2);
         });
 
-        it('leaves the threshold of a perception test alone', async () => {
-            const vehicle = await factory.createDrone({ system: { terrain: 'tight' } });
-
-            const test = await roll(vehicle, 'drone_perception', { threshold: 1 });
-
-            assert.equal(test.threshold.value, 1);
-        });
-
-        it('changes nothing between two vehicles', async () => {
-            const attacker = await factory.createDrone({ system: { terrain: 'tight' } });
-            const defender = await factory.createDrone({ system: { terrain: 'tight' } });
+        it('is made of the hits of the attacker between two vehicles', async () => {
+            const attacker = await factory.createDrone();
             const test = (await TestCreator.fromItem(await vehicleAction('Cut Off'), attacker, testOptions))!;
             setHits(test, 3);
             await test.execute();
 
-            const defense = await (await opposingTest(test, defender)).execute();
+            const defense = await (await opposingTest(test, await factory.createDrone())).execute();
 
             assert.equal(test.threshold.value, 0);
             assert.equal(defense.threshold.value, 3);
