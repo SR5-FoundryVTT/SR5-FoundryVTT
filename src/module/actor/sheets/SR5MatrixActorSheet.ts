@@ -50,6 +50,7 @@ export interface MatrixActorSheetData extends SR5ActorSheetData {
         isOverSharingLimit: boolean;
         loadedAutosofts: SR5Item[];
     };
+    hasLivingPersona: boolean;
     // Matrix ICONs that are owned by this actor
     ownedIcons: MatrixTargetDocument[];
 
@@ -272,6 +273,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     _prepareMatrixDevice(data: MatrixActorSheetData) {
         const device = this.actor?.getMatrixDevice();
         data.matrixDevice = device;
+        data.hasLivingPersona = this.actor.hasLivingPersona();
 
         const rccItem = this.actor ? RiggingRules.getActiveRCC(this.actor) : undefined;
         if (rccItem) {

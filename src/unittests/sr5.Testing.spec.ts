@@ -49,6 +49,14 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             }
         });
 
+        it('accept the roll mode names from before Foundry v14', () => {
+            const modes = { publicroll: 'public', gmroll: 'gm', blindroll: 'blind', selfroll: 'self', gm: 'gm' };
+            for (const [rollMode, expected] of Object.entries(modes)) {
+                const test = TestCreator.fromPool({ pool: 1 }, { rollMode: rollMode as ChatMessage.Mode });
+                assert.strictEqual(test.data.options?.rollMode as string, expected, rollMode);
+            }
+        });
+
         it('evaluate a roll from action data', async () => {
             const action = await factory.createItem({
                 type: 'action',
@@ -1187,6 +1195,18 @@ export const shadowrunTesting = (context: QuenchBatchContext) => {
             ModifiableValue.calcTotal(data.pool);
 
             assert.strictEqual(data.pool.value, 10);
+        });
+
+        it('Name the rating used for mental attributes, and count two of them', async () => {
+            const item = await factory.createItem({ type: 'host', system: { rating: 5 } });
+            const action = DataDefaults.createData('action_roll', { attribute: 'willpower', attribute2: 'logic' });
+            const data = TestCreator._prepareTestDataWithActionForItem(action, item, TestCreator._minimalTestData());
+            ModifiableValue.calcTotal(data.pool);
+
+            assert.strictEqual(data.pool.value, 10);
+            assert.deepEqual(data.pool.changes.map(change => change.name), [
+                'SR5.RatingAsAttribute.Willpower', 'SR5.RatingAsAttribute.Logic',
+            ]);
         });
 
         it('Use an source item to execute a test', async () => {

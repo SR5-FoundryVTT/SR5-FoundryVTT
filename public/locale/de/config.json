@@ -1137,7 +1137,7 @@
             "Range": "Reichweite",
             "Ranges": {
                 "LineOfSight": "Blickfeld",
-                "LineOfSightArea": "Blickfeld (F)",
+                "LineOfSightArea": "Blickfeld (Fläche)",
                 "Self": "Selbst",
                 "Special": "Speziell",
                 "Touch": "Berührung"
@@ -2005,6 +2005,7 @@
                 "MatrixActions": "Matrix Handlungen",
                 "Network": "Netzwerk",
                 "Networks": "Netzwerke",
+                "NoActiveDevice": "Kein aktives Gerät",
                 "NoNetwork": "Kein Netzwerk",
                 "NotorietyShort": "B",
                 "Offline": "Offline",
@@ -2030,7 +2031,8 @@
                 "StreetCredShort": "SR",
                 "StunTrack": "Geistiger Monitor",
                 "TestKBoardModifiers": "{skip}: überspringe Dialog. {descr}: zeige nur Beschreibung.",
-                "VehicleConfiguration": "Fahrzeug-Konfiguration"
+                "VehicleConfiguration": "Fahrzeug-Konfiguration",
+                "VisibleIcons": "Sichtbare Icons"
             },
             "Inventory": {
                 "All": "Alle",
@@ -2184,7 +2186,8 @@
         "MarkImportsTooltip": "Markiert alle importierten Items dieses Akteurs als überprüft.",
         "Marks": "Marken",
         "MatrixAttrAttack": "Angriff",
-        "MatrixAttrDataProc": "Datenverarb.",
+        "MatrixAttrDataProc": "Datenverarbeitung",
+        "MatrixAttrDataProcShort": "Datenv.",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Schleicher",
         "MatrixDefense": "Matrix Verteidigung",
@@ -2369,6 +2372,8 @@
             "InviteMark": "Marke einladen",
             "NetworkType": "Netzwerktyp",
             "NoNetwork": "Kein Netzwerk",
+            "SinCount": "{count} SINs",
+            "SinName": "SIN: {name}",
             "Title": "Netzwerkmanager"
         },
         "Networks": "Netzwerke",
@@ -2580,6 +2585,12 @@
         "Range": "Reichweite",
         "RangeWeaponAttack": "Fernkampfangriff",
         "Rating": "Stufe",
+        "RatingAsAttribute": {
+            "Charisma": "Stufe (Charisma)",
+            "Intuition": "Stufe (Intuition)",
+            "Logic": "Stufe (Logik)",
+            "Willpower": "Stufe (Willenskraft)"
+        },
         "Reach": "Reichweite",
         "Reagent": "Reagenzien",
         "RebootConfirmationDialog": {
@@ -2600,6 +2611,7 @@
             "Submit": "Bestätigen",
             "Title": "Rufmanager"
         },
+        "ResetRunDataConfirmation": "{name} für einen neuen Run zurücksetzen? Schaden und Rückstoß werden entfernt und Edge wird wiederhergestellt.",
         "Resist": "Widerstehen",
         "RestoreDefaultSkills": "Standardfertigkeiten wiederherstellen",
         "ResultOverride": "Ergebnis-Überschreibung",
@@ -3051,8 +3063,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Physisch",
             "Range": "Reichweite",
-            "RangeLos": "BF",
-            "RangeLosA": "BF (F)",
+            "RangeLos": "Blickfeld",
+            "RangeLosA": "Blickfeld (Fläche)",
             "RangeTouch": "B",
             "Spell": "Zauber",
             "Spells": "Zauber",
@@ -3269,14 +3281,14 @@
                 "Inventory": "Inventar",
                 "Licenses": "Lizenzen",
                 "Magic": "Magie",
-                "MarkedIcons": "Markierte Icons",
+                "MarkedIcons": "Markiert",
                 "Matrix": "Matrix",
                 "MatrixActions": "Matrix Handlungen",
                 "Mods": "Modifikationen",
                 "Network": "Netzwerk",
-                "NetworkIcons": "Netzwerk-Icons",
+                "NetworkIcons": "Sichtbar",
                 "Networks": "Netzwerke",
-                "OwnedIcons": "Eigene Icons",
+                "OwnedIcons": "Im Besitz",
                 "Social": "Sozial",
                 "Spirit": "Geist",
                 "Sprite": "Sprite",

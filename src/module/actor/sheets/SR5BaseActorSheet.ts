@@ -1729,8 +1729,10 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
     }
 
     #filterActiveSkillsElements() {
-        // The filter runs with a delay, and the sheet can be closed by then.
-        const skillContainer = this.element?.querySelector<HTMLElement>('#active-skills-scroll');
+        // The search is delayed and can run after the sheet was closed.
+        if (this.state < foundry.applications.api.ApplicationV2.RENDER_STATES.RENDERING) return;
+
+        const skillContainer = this.element.querySelector<HTMLElement>('#active-skills-scroll');
         if (!skillContainer) return;
 
         const activeSkillRows = Array.from(
@@ -2194,8 +2196,11 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      */
     static async #resetActorRunData(this: SR5BaseActorSheet, event: PointerEvent) {
         event.preventDefault();
-        const userConsented = await Helpers.confirmDeletion();
-        if (!userConsented) return;
+        const confirmed = await foundry.applications.api.DialogV2.confirm({
+            window: { title: game.i18n.localize('SR5.Labels.ActorSheet.ResetActorForNewRun') },
+            content: game.i18n.format('SR5.ResetRunDataConfirmation', { name: foundry.utils.escapeHTML(this.actor.name) }),
+        });
+        if (!confirmed) return;
         await this.actor.resetRunData()
     }
 

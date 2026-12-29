@@ -99,13 +99,13 @@ export class CompendiumBrowser extends BaseClass {
         },
         actions: {
             clearSearch: function (this: CompendiumBrowser) {
-                this._onClearSearch();
+                this.#onClearSearch();
             },
             acceptSelection: async function(this: CompendiumBrowser) {
-                await this._onAcceptSelection();
+                await this.#onAcceptSelection();
             },
             cancelSelection: function (this: CompendiumBrowser) {
-                this._onCancelSelection();
+                this.#onCancelSelection();
             },
             openDoc: (event: MouseEvent, target: HTMLElement) => CompendiumBrowser._openDoc(event, target),
             openSource: (event: MouseEvent, target: HTMLElement) => CompendiumBrowser._openSource(event, target),
@@ -373,7 +373,7 @@ export class CompendiumBrowser extends BaseClass {
     }
 
     /** Handles the click event for the 'clear search' button, resetting the query. */
-    private _onClearSearch() {
+    #onClearSearch() {
         this._searchQuery = "";
         void this.render({ parts: ["filters", this.activeTab === "Settings" ? "settings" : "results"] });
     }
@@ -423,7 +423,7 @@ export class CompendiumBrowser extends BaseClass {
     }
 
     /** Handles the accept button in selection mode. */
-    private async _onAcceptSelection(this:  CompendiumBrowser) {
+    async #onAcceptSelection(this:  CompendiumBrowser) {
         if (!this.selectionMode || !this.selectedEntryUuid) return;
 
         const entry = this.scrollState.entries.find((candidate) => candidate.uuid === this.selectedEntryUuid);
@@ -434,7 +434,7 @@ export class CompendiumBrowser extends BaseClass {
     }
 
     /** Handles the cancel button in selection mode. */
-    private _onCancelSelection() {
+    #onCancelSelection() {
         void this.close();
     }
 

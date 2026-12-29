@@ -17,6 +17,7 @@ import { SR5Item } from '@/module/item/SR5Item';
 import { SR5ItemSheet } from '@/module/item/SR5ItemSheet';
 import { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
+import { JournalEnrichers } from '@/module/journal/enricher';
 import { SR5TestFactory } from './utils';
 
 const { renderTemplate } = foundry.applications.handlebars;
@@ -125,6 +126,31 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Roll requests in journals', () => {
+        it('post one request per click, also after rendering the page again', async () => {
+            const journal = await JournalEntry.implementation.create({
+                name: '#QUENCH', pages: [{ name: 'Page', type: 'text', text: { content: '<p>@RollSkill[perception 3]</p>' } }],
+            });
+            const requests: string[] = [];
+            const createChatMessage = JournalEnrichers.createChatMessage.bind(JournalEnrichers);
+            JournalEnrichers.createChatMessage = (data: { rollEntity: string }) => {
+                requests.push(data.rollEntity);
+                return Promise.resolve();
+            };
+            try {
+                const sheet = await renderApp(journal!.sheet as foundry.applications.api.ApplicationV2.Any);
+                await until(() => !!sheet.element.querySelector('.sr5-roll-request'));
+                await sheet.render({ force: true });
+                await until(() => !!sheet.element.querySelector('.sr5-roll-request'));
+                click(sheet, '.sr5-roll-request');
+                assert.deepEqual(requests, ['perception']);
+            } finally {
+                JournalEnrichers.createChatMessage = createChatMessage;
+                await journal!.delete();
+            }
+        });
+    });
+
     describe('Actor sheets', () => {
         it('reorder favorites the actor owns', async () => {
             const actor = await factory.createActor({ type: 'character' });
@@ -203,7 +229,44 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
         });
     });
 
+    describe('Matrix sheet parts', () => {
+        it('name the persona or say that no device is active', async () => {
+            const mundane = await factory.createActor({ type: 'character' });
+            const technomancer = await factory.createActor({
+                type: 'character', system: { special: 'resonance', attributes: { resonance: { base: 4 } } },
+            });
+
+            const header = async (actor: SR5Actor) => {
+                const sheet = await renderApp(actor.sheet as SR5BaseActorSheet);
+                return sheet.element.querySelector('[data-tab="matrix"] .list-item-header')!.textContent;
+            };
+            assert.include(await header(mundane), game.i18n.localize('SR5.Labels.ActorSheet.NoActiveDevice'));
+            assert.include(await header(technomancer), game.i18n.localize('SR5.LivingPersona'));
+        });
+    });
+
     describe('Item sheets', () => {
+        it('hide the details of a host from limited viewers', async () => {
+            const host = new SR5Item<'host'>({ type: 'host', name: '#QUENCH Host', system: { rating: 7 } });
+            const footer = async (isLimited: boolean) => parse(await renderTemplate(
+                SheetFlow.templateBase('item/footer'),
+                { item: host, system: host.system, systemFields: host.system.schema.fields, config: SR5, isLimited },
+            )).textContent;
+
+            assert.include(await footer(false), game.i18n.localize('SR5.Rating'));
+            assert.strictEqual((await footer(true)).trim(), '');
+        });
+
+        it('count the devices of a network without a limit', async () => {
+            const grid = await factory.createItem({ type: 'grid' });
+            const commlink = await factory.createItem({ type: 'device', system: { technology: { rating: 2 } } });
+            const counter = async (item: SR5Item) =>
+                ((await (item.sheet as SR5ItemSheet)._prepareContext({ isFirstRender: true } as never)) as unknown as { pan_counter: string }).pan_counter;
+
+            assert.strictEqual(await counter(grid), '(0)');
+            assert.strictEqual(await counter(commlink), '(0/6)');
+        });
+
         it('remove all networks of a SIN', async () => {
             const grid = await factory.createItem({ type: 'grid', name: '#QUENCH Grid' });
             const sin = await factory.createItem({ type: 'sin', system: { networks: [grid.uuid] } });
