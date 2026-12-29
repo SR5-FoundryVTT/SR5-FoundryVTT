@@ -10,7 +10,7 @@ import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
 import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
-import { Version0_39_0 } from '@/module/migrator/versions/Version0_39_0';
+import { Version0_39_0 } from 'src/module/migrator/versions/Version0_39_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
