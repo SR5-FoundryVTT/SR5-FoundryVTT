@@ -3646,6 +3646,11 @@
             },
             "OffRoad": "Fora de Estrada",
             "OnRoad": "Na Estrada",
+            "Ramming": {
+                "Running": "Precisa correr ({modifier} dados, até {distance} m)",
+                "Speed": "Velocidade (m/turno)",
+                "SpeedOption": "{speed} (VD {damage})"
+            },
             "Stats": {
                 "Acceleration": "Aceleração",
                 "Body": "Corpo",

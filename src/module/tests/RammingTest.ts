@@ -4,14 +4,19 @@ import { PilotVehicleTest } from './PilotVehicleTest';
 import { SuccessTestData } from './SuccessTest';
 
 export interface RammingTestData extends SuccessTestData {
-    // How fast the vehicle has to be to reach its target.
-    movement: 'walk' | 'run'
+    // Does the vehicle have to use its running rate to reach the target?
+    running: boolean
+    // The slowest speed in the row of the Ramming Damage Table that was picked, in meters per Combat Turn.
+    speed: number
+    // The movement rate that speed was picked for.
+    speedRate: number
 }
 
 /**
  * A vehicle rams somebody. See SR5#203 'Ramming'
  *
  * It's a melee attack: the target defends itself and resists damage as usual, which depends on the speed of the vehicle.
+ * Its movement rate is the best guess for that speed, but the user can pick another one.
  */
 export class RammingTest extends PilotVehicleTest<RammingTestData> {
     static readonly RunningModifier = -3;
@@ -36,27 +41,33 @@ export class RammingTest extends PilotVehicleTest<RammingTestData> {
         return this.data.damage.value > 0;
     }
 
-    get movementOptions(): { value: RammingTestData['movement'], label: string }[] {
-        const movement = this.actor?.asType('vehicle')?.system.movement;
-        const walk = movement?.walk.value ?? 0;
-        const run = movement?.run.value ?? 0;
-        return [
-            { value: 'walk', label: `${game.i18n.localize('SR5.WalkingSpeed')} (${walk}m)` },
-            { value: 'run', label: `(${RammingTest.RunningModifier}) ${game.i18n.localize('SR5.RunningSpeed')} (${run}m)` },
-        ];
+    get runningLabel(): string {
+        return game.i18n.format('SR5.Vehicle.Ramming.Running', {
+            modifier: String(RammingTest.RunningModifier),
+            distance: String(this.actor?.asType('vehicle')?.system.movement.run.value ?? 0),
+        });
+    }
+
+    get speedOptions(): { value: number, damage: number, label: string }[] {
+        const body = this.actor?.asType('vehicle')?.system.attributes.body.value ?? 0;
+        return RiggingRules.RammingSpeeds.map(({ min, max }) => {
+            const damage = RiggingRules.calculateRammingDV(body, min);
+            const speed = max === Infinity ? `${min}+` : `${min}–${max}`;
+            return { value: min, damage, label: game.i18n.format('SR5.Vehicle.Ramming.SpeedOption', { speed, damage: String(damage) }) };
+        });
     }
 
     override async prepareDocumentData() {
         await super.prepareDocumentData();
 
-        const isRunning = ['sr5run', 'sr5sprint'].some(status => this.actor?.statuses.has(status));
-        this.data.movement ??= isRunning ? 'run' : 'walk';
+        // These effects only change tests, so the actor itself doesn't list their status.
+        this.data.running ??= this.actor?.effects.some(effect => effect.active && ['sr5run', 'sr5sprint'].some(status => effect.statuses.has(status))) ?? false;
     }
 
     override applyPoolModifiers() {
         super.applyPoolModifiers();
 
-        const modifier = this.data.movement === 'run' ? RammingTest.RunningModifier : 0;
+        const modifier = this.data.running ? RammingTest.RunningModifier : 0;
         ModifiableValue.setUnique(this.data.pool, 'SR5.RunningSpeed', modifier);
     }
 
@@ -67,7 +78,13 @@ export class RammingTest extends PilotVehicleTest<RammingTestData> {
         if (!vehicle) return;
 
         const { attributes, movement } = vehicle.system;
-        this.data.damage.base = RiggingRules.calculateRammingDV(attributes.body.value, movement[this.data.movement].value);
+        const rate = (this.data.running ? movement.run : movement.walk).value;
+        if (this.data.speedRate !== rate) {
+            this.data.speedRate = rate;
+            this.data.speed = RiggingRules.getRammingSpeed(rate).min;
+        }
+
+        this.data.damage.base = RiggingRules.calculateRammingDV(attributes.body.value, this.data.speed);
         this.data.damage.type.value = 'physical';
     }
 

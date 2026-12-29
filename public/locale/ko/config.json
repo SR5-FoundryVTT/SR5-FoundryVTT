@@ -3643,6 +3643,11 @@
             },
             "OffRoad": "비도로",
             "OnRoad": "도로",
+            "Ramming": {
+                "Running": "달려야 함 (주사위 {modifier}개, 최대 {distance}m)",
+                "Speed": "속도 (m/턴)",
+                "SpeedOption": "{speed} (피해 {damage})"
+            },
             "Stats": {
                 "Acceleration": "가속력",
                 "Body": "신체",

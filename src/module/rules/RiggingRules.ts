@@ -109,16 +109,28 @@ export class RiggingRules {
     }
 
     /**
+     * The speeds in meters per Combat Turn that change the damage of a ramming vehicle, and how often its Body counts
+     * then. SR5#203 'Ramming Damage Table'
+     */
+    static readonly RammingSpeeds = [
+        { min: 1, max: 10, multiplier: 0.5 },
+        { min: 11, max: 50, multiplier: 1 },
+        { min: 51, max: 200, multiplier: 2 },
+        { min: 201, max: 300, multiplier: 3 },
+        { min: 301, max: 500, multiplier: 5 },
+        { min: 501, max: Infinity, multiplier: 10 },
+    ] as const;
+
+    /** The row of the Ramming Damage Table for a speed. The slowest one also stands for a vehicle that can't move. */
+    static getRammingSpeed(speedMetersPerTurn: number) {
+        return this.RammingSpeeds.find(({ max }) => speedMetersPerTurn <= max)!;
+    }
+
+    /**
      * Multiplier based on the Ramming Damage Table (SR5 CRB p. 203)
      */
     static calculateRammingMultiplier(speedMetersPerTurn: number): number {
-        if (speedMetersPerTurn <= 0) return 0;
-        if (speedMetersPerTurn <= 10) return 0.5;
-        if (speedMetersPerTurn <= 50) return 1;
-        if (speedMetersPerTurn <= 200) return 2;
-        if (speedMetersPerTurn <= 300) return 3;
-        if (speedMetersPerTurn <= 500) return 5;
-        return 10;
+        return speedMetersPerTurn <= 0 ? 0 : this.getRammingSpeed(speedMetersPerTurn).multiplier;
     }
 
     /**

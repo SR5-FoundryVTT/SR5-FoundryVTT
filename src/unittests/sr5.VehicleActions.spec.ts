@@ -3,6 +3,7 @@ import type { SR5Actor } from '@/module/actor/SR5Actor';
 import type { DefenseTestData } from '@/module/tests/DefenseTest';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
+import type { RammingTest } from '@/module/tests/RammingTest';
 import type { SuccessTest } from '@/module/tests/SuccessTest';
 import { TestCreator } from '@/module/tests/TestCreator';
 import {
@@ -352,9 +353,11 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             system: { attributes: { body: { base: 7 } }, vehicle_stats: { pilot: { base: 5 }, speed: { base: 4 } } },
         });
 
-        const ram = async (rammer: SR5Actor, movement: 'walk' | 'run' = 'walk') => {
-            const test = (await TestCreator.fromItem(await vehicleAction('Ramming'), rammer, testOptions))!;
-            Object.assign(test.data, { movement });
+        const createRamming = async (rammer: SR5Actor) =>
+            (await TestCreator.fromItem(await vehicleAction('Ramming'), rammer, testOptions)) as RammingTest;
+
+        const ram = async (rammer: SR5Actor) => {
+            const test = await createRamming(rammer);
             setHits(test, 3);
             return test.execute();
         };
@@ -378,12 +381,50 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
         });
 
         it('does twice its Body at its running rate, but with 3 dice less', async () => {
-            const test = (await TestCreator.fromItem(await vehicleAction('Ramming'), await createRammer(), testOptions))!;
-            Object.assign(test.data, { movement: 'run' });
+            const test = await createRamming(await createRammer());
+            test.data.running = true;
             await test.execute();
 
             assert.equal(test.data.damage.value, 14);
             assert.equal(test.pool.value, 2);
+        });
+
+        it('starts out running for a vehicle with that status', async () => {
+            const rammer = await createRammer();
+            const isRunning = async () => {
+                const test = await createRamming(rammer);
+                await test.execute();
+                return test.data.running;
+            };
+            assert.isFalse(await isRunning());
+
+            await rammer.toggleStatusEffect('sr5run', { active: true });
+
+            assert.isTrue(await isRunning());
+        });
+
+        it('does the damage of the speed that was picked, until the vehicle starts running', async () => {
+            const test = await createRamming(await createRammer());
+            await test.execute();
+            assert.equal(test.data.speed, 11);
+
+            test.data.speed = 301;
+            test.prepareBaseValues();
+            test.calculateBaseValues();
+            assert.equal(test.data.damage.value, 35);
+
+            test.data.running = true;
+            test.prepareBaseValues();
+            test.calculateBaseValues();
+            assert.equal(test.data.speed, 51);
+            assert.equal(test.data.damage.value, 14);
+        });
+
+        it('offers every speed of the table with its damage', async () => {
+            const test = await createRamming(await createRammer());
+
+            assert.deepEqual(test.speedOptions.map(({ value }) => value), [1, 11, 51, 201, 301, 501]);
+            assert.deepEqual(test.speedOptions.map(({ damage }) => damage), [4, 7, 14, 21, 35, 70]);
         });
 
         it('lets a pedestrian evade with Reaction and Intuition, or dodge, but not block or parry', async () => {

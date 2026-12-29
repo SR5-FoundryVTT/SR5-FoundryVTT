@@ -3643,6 +3643,11 @@
             },
             "OffRoad": "Off Road",
             "OnRoad": "On Road",
+            "Ramming": {
+                "Running": "Has to run ({modifier} dice, up to {distance} m)",
+                "Speed": "Speed (m/turn)",
+                "SpeedOption": "{speed} (DV {damage})"
+            },
             "Stats": {
                 "Acceleration": "Acceleration",
                 "Body": "Body",

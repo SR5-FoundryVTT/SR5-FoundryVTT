@@ -3643,6 +3643,11 @@
             },
             "OffRoad": "Off-Road",
             "OnRoad": "Auf Straße",
+            "Ramming": {
+                "Running": "Muss rennen ({modifier} Würfel, bis {distance} m)",
+                "Speed": "Geschwindigkeit (m/Runde)",
+                "SpeedOption": "{speed} (Schaden {damage})"
+            },
             "Stats": {
                 "Acceleration": "Beschleunigung",
                 "Body": "Rumpf",
