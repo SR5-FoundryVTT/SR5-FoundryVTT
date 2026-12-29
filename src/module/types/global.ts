@@ -198,13 +198,6 @@ declare module "fvtt-types/configuration" {
     }
 
     interface FlagConfig {
-        Actor: {
-            shadowrun5e: {
-                overwatchScore?: number;
-                jumpedInVehicleUuid?: string;
-                previousInitiativeMode?: InitiativeModeOptions;
-            }
-        };
         ActiveEffect: {
             shadowrun5e: {
                 appliedByMessage?: string;
@@ -212,6 +205,13 @@ declare module "fvtt-types/configuration" {
                 attackerUuid?: string | null;
                 netHits?: number;
             };
+        };
+        Actor: {
+            shadowrun5e: {
+                overwatchScore?: number;
+                jumpedInVehicleUuid?: string;
+                previousInitiativeMode?: InitiativeModeOptions;
+            }
         };
         ChatMessage: {
             shadowrun5e: {
