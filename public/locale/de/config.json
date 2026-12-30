@@ -9,14 +9,14 @@
         }
     },
     "SETTINGS": {
-        "AutomaticTokenSenses": "Token-Sinne automatisch verwalten",
-        "AutomaticTokenSensesDescription": "Aktualisiert systemverwaltete Wahrnehmungsmodi, wenn sich Akteur-, Gegenstands-, Effekt- oder Tokendaten ändern. Einzelne Tokens können über das Flag shadowrun5e.AutomaticTokenSenses ausgenommen werden.",
         "ApplyLimitsDescription": "Sollen Limits auf auf Würfen angewendet werden?",
         "ApplyLimitsName": "Verwende Limits bei Würfen",
         "AutomateMultiDefenseModifier": "Automatisiere Verteidigungsmodifikator",
         "AutomateMultiDefenseModifierDescription": "Automatische Anwendung des Verteidigungsmodifikators, wenn man mehrfach pro Runde angegriffen wird.",
         "AutomateProgressiveRecoil": "Automatisiere kumulativen Rückstoß",
         "AutomateProgressiveRecoilDescription": "Kumulativer Rückstoß wird automatisch aufgerechnet.",
+        "AutomaticTokenSenses": "Token-Sinne automatisch verwalten",
+        "AutomaticTokenSensesDescription": "Aktualisiert systemverwaltete Wahrnehmungsmodi, wenn sich Akteur-, Gegenstands-, Effekt- oder Tokendaten ändern. Einzelne Tokens können über das Flag shadowrun5e.AutomaticTokenSenses ausgenommen werden.",
         "CompendiumBrowserBlacklist": "Kompendium Browser Blacklist",
         "CompendiumBrowserBlacklistDescription": "Im Kompendium Browser auszublendende Kompendien",
         "DefaultOpposedTestActorSelection": "Nutze immer Ziele für Vergleichsproben",
@@ -3118,8 +3118,8 @@
         },
         "StatusEffects": {
             "AstralPerception": "Astrale Wahrnehmung",
-            "Manifesting": "Manifesting",
-            "Materialized": "Materialized",
+            "Manifesting": "Manifestiert",
+            "Materialized": "Materialisiert",
             "Running": "Laufen",
             "Sprinting": "Sprint"
         },
@@ -3528,83 +3528,83 @@
         },
         "VehicleStunImmunity": "Fahrzeugimmunität gegen Betäubungsschaden",
         "Vision": {
-            "AstralProjection": "Astral Projection",
-            "ToggleManifestation": "Toggle Manifestation",
-            "ToggleMaterialization": "Toggle Materialization",
-            "CannotManifest": "Only spirits and astral forms can manifest.",
-            "CannotMaterialize": "Only spirits can materialize.",
-            "CannotControlAstralState": "You do not own this actor.",
+            "AlreadyProjectingAstrally": "Dieser Akteur projiziert bereits astral.",
+            "AstralFormName": "{name} — Astralgestalt",
             "AstralPerception": "Astrale Wahrnehmung",
+            "AstralPerceptionOverride": "Override für astrale Wahrnehmung",
+            "AstralPerceptionOverrideHint": "SL-Override, ob dieser Akteur astral wahrnehmen darf.",
+            "AstralProjection": "Astrale Projektion",
+            "AstralProjectionOverride": "Override für astrale Projektion",
+            "AstralProjectionOverrideHint": "SL-Override, ob dieser Akteur astral projizieren darf.",
             "AstralRegions": {
-                "Barrier": { "Label": "Astrale Barriere" },
-                "Ward": { "Label": "Astraler Schutzkreis" },
-                "BlockSight": "Astrale Sicht blockieren",
-                "BlockSightHint": "Verhindert, dass astrale Sicht die Grenze dieser Region überschreitet.",
+                "AllowedActors": "Erlaubte Akteure",
+                "AllowedActorsHint": "Der Erschaffer der Barriere und alle, die er durchlässt. Diese Akteure ignorieren die Barriere für Sicht und Bewegung.",
+                "Barrier": {
+                    "Label": "Astrale Barriere"
+                },
                 "BlockMovement": "Astrale Bewegung blockieren",
                 "BlockMovementHint": "Verhindert, dass astrale Formen die Grenze dieser Region überschreiten.",
-                "MovementBlocked": "Eine astrale Barriere blockiert diese Bewegung.",
+                "BlockSight": "Astrale Sicht blockieren",
+                "BlockSightHint": "Verhindert, dass astrale Sicht die Grenze dieser Region überschreitet.",
                 "Force": "Kraft",
                 "ForceHint": "Die Kraft der Manabarriere. Askennenproben durch sie erhalten einen Würfelpoolmalus in Höhe dieses Werts.",
                 "ForcePenalty": "Kraft der Astralbarriere",
-                "AllowedActors": "Erlaubte Akteure",
-                "AllowedActorsHint": "Der Erschaffer der Barriere und alle, die er durchlässt. Diese Akteure ignorieren die Barriere für Sicht und Bewegung."
+                "MovementBlocked": "Eine astrale Barriere blockiert diese Bewegung.",
+                "Ward": {
+                    "Label": "Astraler Schutzkreis"
+                }
             },
+            "AstralToggleFailed": "Astrale Sicht konnte nicht umgeschaltet werden. Details in der Konsole.",
+            "AugmentedReality": "Erweiterte Realität",
+            "BeginAstralProjection": "Astrale Projektion beginnen",
+            "BodyCannotMove": "Dein Körper kann sich nicht bewegen, während du astral projizierst.",
+            "BodyCannotMoveGM": "Dieser Magier projiziert gerade astral. Aktiviere die uneingeschränkte Bewegung, um den Körper zu bewegen.",
+            "CannotControlAstralProjection": "Du besitzt die astrale Projektion dieses Akteurs nicht.",
+            "CannotControlAstralState": "Du besitzt diesen Akteur nicht.",
+            "CannotManifest": "Nur Geister und Astralgestalten können sich manifestieren.",
+            "CannotMaterialize": "Nur Geister können sich materialisieren.",
+            "CannotPerceiveAstrally": "Dieser Akteur kann keine astrale Wahrnehmung verwenden.",
+            "CannotProjectAstrally": "Dieser Akteur kann keine astrale Projektion verwenden.",
             "EnvironmentalRegions": {
-                "ThermalSmoke": "Thermorauch",
+                "BackgroundCount": {
+                    "Contribution": "Regionale Hintergrundstrahlung",
+                    "Hint": "Die höchste überlappende Stufe gilt für magische Handlungen.",
+                    "Label": "Hintergrundstrahlung"
+                },
                 "Environment": {
                     "Label": "SR5-Umgebung"
-                },
-                "Level": {
-                    "None": "Keine",
-                    "Light": "Leicht",
-                    "Moderate": "Mäßig",
-                    "Heavy": "Schwer"
-                },
-                "BackgroundCount": {
-                    "Label": "Hintergrundstrahlung",
-                    "Hint": "Die höchste überlappende Stufe gilt für magische Handlungen.",
-                    "Contribution": "Regionale Hintergrundstrahlung"
-                },
-                "MatrixNoise": {
-                    "Label": "Matrixrauschen",
-                    "Hint": "Stufen überlappender Regionen werden addiert.",
-                    "Contribution": "Regionales Matrixrauschen"
-                },
-                "Visibility": {
-                    "Label": "Sichtverhältnisse",
-                    "Hint": "Sichtverhältnisse innerhalb dieser Region.",
-                    "Contribution": "Regionale Sichtverhältnisse"
-                },
-                "Light": {
-                    "Label": "Licht / Blendung",
-                    "Hint": "Licht- oder Blendverhältnisse innerhalb dieser Region.",
-                    "Contribution": "Regionales Licht"
                 },
                 "Glare": {
                     "Contribution": "Regionale Blendung"
                 },
+                "Level": {
+                    "Heavy": "Schwer",
+                    "Light": "Leicht",
+                    "Moderate": "Mäßig",
+                    "None": "Keine"
+                },
+                "Light": {
+                    "Contribution": "Regionales Licht",
+                    "Hint": "Licht- oder Blendverhältnisse innerhalb dieser Region.",
+                    "Label": "Licht / Blendung"
+                },
+                "MatrixNoise": {
+                    "Contribution": "Regionales Matrixrauschen",
+                    "Hint": "Stufen überlappender Regionen werden addiert.",
+                    "Label": "Matrixrauschen"
+                },
+                "ThermalSmoke": "Thermorauch",
+                "Visibility": {
+                    "Contribution": "Regionale Sichtverhältnisse",
+                    "Hint": "Sichtverhältnisse innerhalb dieser Region.",
+                    "Label": "Sichtverhältnisse"
+                },
                 "Wind": {
-                    "Label": "Wind",
+                    "Contribution": "Regionaler Wind",
                     "Hint": "Windverhältnisse innerhalb dieser Region.",
-                    "Contribution": "Regionaler Wind"
+                    "Label": "Wind"
                 }
             },
-            "CannotPerceiveAstrally": "Dieser Akteur kann keine astrale Wahrnehmung verwenden.",
-            "ToggleAstralPerception": "Astrale Wahrnehmung umschalten",
-            "BeginAstralProjection": "Astrale Projektion beginnen",
-            "ReturnFromAstralProjection": "In den Körper zurückkehren",
-            "AstralFormName": "{name} — Astralgestalt",
-            "CannotProjectAstrally": "Dieser Akteur kann keine astrale Projektion verwenden.",
-            "CannotControlAstralProjection": "Du besitzt die astrale Projektion dieses Akteurs nicht.",
-            "BodyCannotMove": "Dein Körper kann sich nicht bewegen, während du astral projizierst.",
-            "BodyCannotMoveGM": "Dieser Magier projiziert gerade astral. Aktiviere die uneingeschränkte Bewegung, um den Körper zu bewegen.",
-            "AlreadyProjectingAstrally": "Dieser Akteur projiziert bereits astral.",
-            "AstralToggleFailed": "Astrale Sicht konnte nicht umgeschaltet werden. Details in der Konsole.",
-            "AstralPerceptionOverride": "Override für astrale Wahrnehmung",
-            "AstralPerceptionOverrideHint": "SL-Override, ob dieser Akteur astral wahrnehmen darf.",
-            "AstralProjectionOverride": "Override für astrale Projektion",
-            "AstralProjectionOverrideHint": "SL-Override, ob dieser Akteur astral projizieren darf.",
-            "AugmentedReality": "Erweiterte Realität",
             "LowLight": "Restlistverstärkung",
             "MagicalType": "Magischer Typ",
             "MagicalTypeHint": "Bestimmt die standardmäßige Berechtigung für astrale Wahrnehmung und Projektion.",
@@ -3620,15 +3620,19 @@
                 "Default": "Magischen Typ verwenden",
                 "Deny": "Verweigern"
             },
+            "ReturnFromAstralProjection": "In den Körper zurückkehren",
             "ThermographicSignature": "Thermografische Signatur",
             "ThermographicSignatureHint": "Legt fest, wie dieser Akteur durch Infrarotsicht erscheint.",
             "ThermographicSignatures": {
-                "None": "Keine",
                 "Cold": "Kalt",
-                "Warm": "Warm",
-                "Hot": "Heiß"
+                "Hot": "Heiß",
+                "None": "Keine",
+                "Warm": "Warm"
             },
             "ThermographicVision": "Infrarotsicht",
+            "ToggleAstralPerception": "Astrale Wahrnehmung umschalten",
+            "ToggleManifestation": "Manifestation umschalten",
+            "ToggleMaterialization": "Materialisierung umschalten",
             "Ultrasound": "Ultraschall"
         },
         "Walk": "Gehen",
