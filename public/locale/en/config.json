@@ -83,7 +83,7 @@
     },
     "SR5": {
         "AP": "AP",
-        "AbandonedBody": "Projecting: only cover defends the body",
+        "AbandonedBody": "Projecting",
         "Accessory": "Accessory",
         "Accuracy": "Accuracy",
         "Action": "Action",

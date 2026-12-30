@@ -100,15 +100,16 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
     }
 
     /**
-     * Replace the defense pool of an abandoned body by its cover. Applied as a modifier of its own, so the
-     * dialog can disable it. Dice added by hand still count.
+     * Remove the defense pool of an abandoned body. Applied as a modifier of its own, so the dialog can disable
+     * it. Only cover and dice added by hand come after it, see applyPoolCoverModifier.
      */
     applyAbandonedBodyDefense() {
         const pool = new ModifiableValue(this.data.pool);
         if (!this.isAbandonedBody) return pool.remove('SR5.AbandonedBody');
-        pool.addUnique('SR5.AbandonedBody', this.data.cover, {
+        pool.addUnique('SR5.AbandonedBody', 0, {
             type: 'override',
-            priority: ModifiableValue.Priority.MANUAL - 1,
+            priority: ModifiableValue.Priority.MANUAL - 2,
+            source: 'SR5 313',
         });
     }
 
@@ -233,8 +234,11 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
             Number(this.data.cover) :
             this.data.cover;
 
+        // Cover still protects an abandoned body, so it applies after the rest of the pool is removed.
+        const options = this.isAbandonedBody ? { priority: ModifiableValue.Priority.MANUAL - 1 } : {};
+
         // Apply zero modifier also, to sync pool.mod and modifiers.mod
-        ModifiableValue.setUnique(this.data.pool, 'SR5.Cover', this.data.cover);
+        ModifiableValue.setUnique(this.data.pool, 'SR5.Cover', this.data.cover, options);
     }
 
     get coverOptions(): { value: number, label: string }[] {
