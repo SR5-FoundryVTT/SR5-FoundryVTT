@@ -58,8 +58,8 @@ export class InitiativePrep {
         // Recalculate selected initiative to be sure.
         ModifiableValue.calcTotal(initiative.current.constant);
 
-        // Disable blitz if edge is depleted.
-        if (attributes.edge.uses >= attributes.edge.value)
+        // Disable blitz without any Edge left.
+        if (attributes.edge.uses <= 0)
             initiative.blitz = false;
 
         // Apply blitz ini rules.

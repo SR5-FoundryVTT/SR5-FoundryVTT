@@ -104,11 +104,13 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     modifiers: ModifierFlow;
 
     // Quick access for all items of a type.
-    itemsForType = new Map<Item.ConfiguredSubType, SR5Item[]>() as TypedItemMap;
+    // Foundry prepares new actors within the parent constructor. An initializer would throw the result away.
+    declare itemsForType: TypedItemMap;
 
     constructor(data: Actor.CreateData<SubType>, context?: Actor.ConstructionContext) {
         super(data, context);
 
+        this.itemsForType ??= new Map<Item.ConfiguredSubType, SR5Item[]>() as TypedItemMap;
         this.inventory = new InventoryFlow(this);
         this.modifiers = new ModifierFlow(this);
     }
@@ -1027,7 +1029,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param options Success Test options
      */
     async vehicleActionTest(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
-        return this.packActionTest(SR5.packNames.VehicleActionsPack as Shadowrun.PackName, actionName, options);
+        return this.packActionTest(PackItemFlow.getVehicleActionsPackName(), actionName, options);
     }
 
     /**
@@ -1058,7 +1060,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param options Success Test options
      */
     async rollVehicleAction(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
-        return this.rollPackAction(SR5.packNames.VehicleActionsPack as Shadowrun.PackName, actionName, options);
+        return this.rollPackAction(PackItemFlow.getVehicleActionsPackName(), actionName, options);
     }
 
     /**
@@ -1644,13 +1646,21 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         await combatant.adjustInitiative(modifier);
     }
 
+    /**
+     * The mode this actor currently acts in. Use setInitiativeMode to change it.
+     */
+    get initiativeMode(): InitiativeModeOptions {
+        if (!this.isType('character', 'spirit')) return 'meatspace';
+
+        const { perception } = this.system.initiative;
+        if (perception !== 'matrix') return perception;
+        return this.isUsingHotSim ? 'hot_sim' : 'cold_sim';
+    }
+
     async setInitiativeMode(mode: InitiativeModeOptions): Promise<void> {
         if (!this.isType('character', 'spirit')) return;
 
-        const currentPerception = this.system.initiative.perception;
-        const fromMode = currentPerception !== 'matrix' ? currentPerception
-            : (this.isUsingHotSim ? 'hot_sim' : 'cold_sim');
-
+        const fromMode = this.initiativeMode;
         if (fromMode === mode) return;
 
         const isMatrixMode = mode === 'cold_sim' || mode === 'hot_sim';
@@ -1680,12 +1690,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Determine if this actor is an active combatant in the current combat.
      *
-     * @returns true if the actor is a combatant with an initiative score, false otherwise.
+     * @returns true if the actor is a combatant with an initiative score of their own or of their rigger, false otherwise.
      */
     get combatActive(): boolean {
         if (!game.combat) return false;
         const combatants = game.combat.getCombatantsByActor(this as Actor.Stored);
-        return combatants.length > 0 && combatants.some(c => c.initiative != null);
+        return combatants.length > 0 && combatants.some(c => (c.riggerCombatant ?? c).initiative != null);
     }
 
     get combatants() {
@@ -1740,6 +1750,10 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         const driver = await fromUuid(uuid) as SR5Actor;
         if (!driver) return;
 
+        // Nobody can take the place of a rigger who is still jumped in.
+        const rigger = RiggerFlow.getJumpedInRigger(this);
+        if (rigger && rigger.uuid !== driver.uuid && !await RiggerFlow.jumpOut(this)) return;
+
         // NOTE: In THEORY almost all actor types can drive a vehicle.
         // ... drek, in theory a drone could drive another vehicle even...
 
@@ -1748,6 +1762,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
     async removeVehicleDriver() {
         if (!this.isType('vehicle') || !this.hasDriver()) return;
+        if (!await RiggerFlow.jumpOut(this)) return;
         await this.update({ system: { driver: '' } });
     }
 
@@ -1768,51 +1783,6 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         // If no driver id is set, we won't get an actor and should explicitly return undefined.
         if (!driver || !(driver instanceof SR5Actor)) return undefined;
         return driver;
-    }
-
-    private _resolveJumpTargets(targetVehicle?: SR5Actor): { vehicle: SR5Actor | null; driver: SR5Actor | null } {
-        const vehicle = targetVehicle || (this.isType('vehicle') ? this : null);
-        const driver = this.isType('vehicle') ? (this.getVehicleDriver() || null) : this;
-        return { vehicle, driver };
-    }
-
-    /**
-     * Jump a rigger/character actor into a vehicle actor, or jump into a specified vehicle.
-     */
-    async jumpIn(targetVehicle?: SR5Actor) {
-        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
-        if (vehicle && driver) {
-            await RiggerFlow.jumpIn(driver, vehicle);
-        }
-    }
-
-    /**
-     * Jump out of a vehicle actor.
-     */
-    async jumpOut(targetVehicle?: SR5Actor) {
-        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
-        if (vehicle) {
-            await RiggerFlow.jumpOut(driver, vehicle);
-        }
-    }
-
-    /**
-     * Trigger forced ejection & dump shock for a jumped-in vehicle.
-     */
-    async ejectDriver(isDeviceDestroyed = false) {
-        if (this.isType('vehicle')) {
-            await RiggerFlow.ejectDriver(this, isDeviceDestroyed);
-        }
-    }
-
-    /**
-     * Toggle jump-in / jump-out state between driver and vehicle.
-     */
-    async toggleJumpIn(targetVehicle?: SR5Actor) {
-        const { vehicle, driver } = this._resolveJumpTargets(targetVehicle);
-        if (vehicle) {
-            await RiggerFlow.toggleJumpIn(driver, vehicle);
-        }
     }
 
     /**
@@ -2314,6 +2284,10 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param args
      */
     override async _preDelete(...args: Parameters<Actor["_preDelete"]>) {
+        // Nobody stays jumped in when the vehicle or its rigger is gone.
+        const vehicle = this.isType('vehicle') ? this : RiggerFlow.getJumpedInVehicle(this);
+        if (vehicle) await RiggerFlow.vacate(vehicle);
+
         await StorageFlow.deleteStorageReferences(this);
         return super._preDelete(...args);
     }

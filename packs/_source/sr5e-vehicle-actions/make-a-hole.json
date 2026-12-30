@@ -1,6 +1,6 @@
 {
   "_id": "fOSe2yU8Hx01bI1q",
-  "name": "Clear the Way",
+  "name": "Make a Hole",
   "type": "action",
   "flags": {},
   "img": "systems/shadowrun5e/dist/icons/importer/vehicle/truck.svg",
@@ -9,7 +9,7 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "R5 178"
     },
     "action": {
       "type": "complex",
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 2,
-        "value": 2
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,

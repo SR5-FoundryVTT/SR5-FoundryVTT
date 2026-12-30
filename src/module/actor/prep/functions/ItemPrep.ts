@@ -1,5 +1,6 @@
 import { SR5Item } from 'src/module/item/SR5Item';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 import { SR5 } from '@/module/config';
  
 export class ItemPrep {
@@ -68,5 +69,23 @@ export class ItemPrep {
         for (const immunity of Object.values(armor.immunities)) {
             ModifiableValue.calcTotal(immunity);
         }
+    }
+
+    /**
+     * Prepare the control rig rating from the best equipped implant.
+     * - Active Effects come on top, for everything that improves a control rig or replaces the implant.
+     */
+    static prepareControlRig(system: Actor.SystemOfType<'character'>, items: SR5Item[]) {
+        const rating = system.values.control_rig_rating;
+
+        for (const item of items) {
+            if (!item.isEquipped() || !RiggingRules.isControlRig(item)) continue;
+            ModifiableValue.add(
+                rating, item.name, item.getRating(),
+                { type: 'upgrade', priority: ModifiableValue.Priority.BASE }
+            );
+        }
+
+        ModifiableValue.calcTotal(rating, { min: 0 });
     }
 }

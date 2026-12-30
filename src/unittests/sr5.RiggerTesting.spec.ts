@@ -1,15 +1,16 @@
 import { TestCreator } from "@/module/tests/TestCreator";
-import { SR5TestFactory } from "./utils";
+import { RiggerTestFactory } from "./RiggerTestFactory";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { SR5 } from '@/module/config';
+import { FLAGS } from '@/module/constants';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
+import { RiggerSocketFlow } from '@/module/flows/RiggerSocketFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VehiclePrep } from '@/module/actor/prep/VehiclePrep';
-import { TokenLockHooks } from '@/module/token/TokenLockHooks';
 import { DataDefaults } from '@/module/data/DataDefaults';
 
 export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
-    const factory = new SR5TestFactory();
+    const factory = new RiggerTestFactory();
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
@@ -21,45 +22,11 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
     const testOptions = { showDialog: false, showMessage: false };
 
-    const createDriver = async () => {
-        const actor = await factory.createActor({ type: 'character',
-            system: {
-                attributes: {
-                    intuition: { base: 5, },
-                    reaction: { base: 3, },
-                    agility: { base: 3, },
-                    logic: { base: 5, }
-                },
-                skills: {
-                    active: {
-                        gunnery: { base: 5, attribute: 'agility' },
-                        pilot_ground_craft: { base: 5, attribute: 'reaction' },
-                        perception: { base: 4, attribute: 'intuition' },
-                        sneaking: { base: 4, attribute: 'agility' }
-                    }
-                },
-                matrix: {
-                    hot_sim: true,
-                    vr: true,
-                    running_silent: false,
-                },
-                values: {
-                    control_rig_rating: { base: 3 },
-                }
-            }
-        });
-
-        const gunnery = actor.items.get(actor.system.skills.active.gunnery?.id);
-        await gunnery?.update({ system: { skill: { rating: 5 }}});
-        const pilot_ground_craft = actor.items.get(actor.system.skills.active.pilot_ground_craft?.id);
-        await pilot_ground_craft?.update({ system: { skill: { rating: 5 }} });
-        const perception = actor.items.get(actor.system.skills.active.perception?.id);
-        await perception?.update({ system: { skill: { rating: 4 }} });
-        const sneaking = actor.items.get(actor.system.skills.active.sneaking?.id);
-        await sneaking?.update({ system: { skill: { rating: 4 }} });
-        
-        return actor;
-    }
+    const createDriver = async (skills: Record<string, number> = {}) => factory.createRigger({
+        controlRig: 3,
+        skills: { gunnery: 5, pilot_ground_craft: 5, perception: 4, sneaking: 4, ...skills },
+        system: { matrix: { hot_sim: true, vr: true, running_silent: false } },
+    });
 
     const createVehicle = async () => {
         return await factory.createActor({ type: 'vehicle',
@@ -93,8 +60,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             // Reaction + pilot + 1 for hot-sim while jumped in (SR5 p. 266) + control rig.
             assert.equal(test!.pool.value, 12);
-            // handling limit + control rig
-            assert.equal(test!.limit.value, 6);
+            // handling limit + control rig + virtual reality
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Builds speed click-roll action as Reaction + related Pilot with speed limit', async () => {
@@ -112,8 +79,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // speed limit + control rig
-            assert.equal(test!.limit.value, 6);
+            // speed limit + control rig + virtual reality
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Jump into a Vehicle and Perform Driving Test', async () => {
@@ -126,8 +93,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await test!.execute();
             // dicepool should be Reaction + Pilot + Hot Sim + Control Rig
             assert.equal(test!.pool.value, 12);
-            // limit should be Control Rig + Handling/Speed
-            assert.equal(test!.limit.value, 6);
+            // limit should be Handling/Speed + Control Rig + Virtual Reality
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Jump into a Vehicle and Perform Drone Perception', async () => {
@@ -138,9 +105,9 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             const test = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_perception', vehicle, testOptions);
             assert.notEqual(test, undefined);
             await test!.execute();
-            // dicepool should be Intuition + Pilot + Hot Sim + Control Rig
-            // SR5 p. 266: Sensor Tests are Vehicle actions, which get +1 in hot-sim.
-            assert.equal(test!.pool.value, 13);
+            // dicepool should be Intuition + Perception + Hot Sim
+            // SR5 266 VR and Rigging -- Sensor Tests get the Matrix bonus, but the Control Rig only helps vehicle skills
+            assert.equal(test!.pool.value, 10);
             // limit should be Sensor + Control Rig
             assert.equal(test!.limit.value, 7);
         });
@@ -166,8 +133,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
 
             // pool should not receive vehicle hurt directly
             assert.equal(test!.pool.value, 12);
-            // handling limit (3) + control rig (3) + hurt (-1)
-            assert.equal(test!.limit.value, 5);
+            // handling limit (3) + control rig (3) + virtual reality (2) + hurt (-1)
+            assert.equal(test!.limit.value, 7);
         });
 
         it('Does not apply vehicle hurt penalty to non-handling limits', async () => {
@@ -199,8 +166,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.notEqual(test, undefined);
             await test!.execute();
 
-            // speed limit + control rig, unaffected by vehicle damaged handling penalty
-            assert.equal(test!.limit.value, 6);
+            // speed limit + control rig + virtual reality, unaffected by vehicle damaged handling penalty
+            assert.equal(test!.limit.value, 8);
         });
 
         it('Resets previously jumped-in rigger vehicle to autopilot on jump-in while preserving remote and manual modes', async () => {
@@ -253,7 +220,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(carManual.system.controlMode, 'manual');
 
             // Jump out of Drone B
-            await RiggerFlow.jumpOut(driver, droneB);
+            await RiggerFlow.jumpOut(droneB);
             assert.equal(droneB.system.controlMode, 'autopilot');
         });
 
@@ -275,13 +242,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         });
 
         it('Injects driver rigging attributes and skills via getRollData/getSkill/getAttribute on jumpIn without mutating non-rigging skills', async () => {
-            const driver = await createDriver();
-            const spellcasting = driver.items.get(driver.system.skills.active.spellcasting?.id);
-            await spellcasting?.update({ system: { skill: { rating: 6 } } });
-            const sneaking = driver.items.get(driver.system.skills.active.sneaking?.id);
-            await sneaking?.update({ system: { skill: { rating: 3 } } });
-            const ewar = driver.items.get(driver.system.skills.active.electronic_warfare?.id);
-            await ewar?.update({ system: { skill: { rating: 4 } } });
+            const driver = await createDriver({ spellcasting: 6, sneaking: 3, electronic_warfare: 4 });
+            assert.equal(driver.getSkill('spellcasting')?.value, 6);
 
             const vehicle = await factory.createActor({
                 type: 'vehicle',
@@ -309,15 +271,13 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await RiggerFlow.jumpIn(driver, vehicle);
 
             assert.equal(vehicle.system.controlMode, 'rigger');
-            // No ActiveEffects created on vehicle
-            assert.isFalse(vehicle.effects.some(e => e.getFlag('shadowrun5e', 'isJumpedInEffect') === true));
             // Sheet stats remain base, roll limits get control rig bonus
             assert.equal(vehicle.system.vehicle_stats.handling.value, 3);
             assert.equal(vehicle.system.vehicle_stats.speed.value, 3);
             const rollTest = await TestCreator.fromPackAction(SR5.packNames.GeneralActionsPack, 'drone_pilot_vehicle', vehicle, testOptions);
             assert.notEqual(rollTest, undefined);
             await rollTest!.execute();
-            assert.equal(rollTest!.limit.value, 6);
+            assert.equal(rollTest!.limit.value, 8);
 
             // Driver rigging attributes and skills injected via getRollData / getAttribute / getSkill
             const rollData = vehicle.getRollData();
@@ -341,7 +301,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.isTrue(!vehicle.getSkill('spellcasting') || vehicle.getSkill('spellcasting')?.value === 0);
 
             // Jump out
-            await RiggerFlow.jumpOut(driver, vehicle);
+            await RiggerFlow.jumpOut(vehicle);
 
             assert.equal(vehicle.system.controlMode, 'autopilot');
             assert.equal(vehicle.system.vehicle_stats.handling.value, 3);
@@ -404,8 +364,9 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.equal(RiggingRules.calculateRammingMultiplier(400), 5);
             assert.equal(RiggingRules.calculateRammingMultiplier(600), 10);
 
-            assert.equal(RiggingRules.calculateRammingDV(10, 50, 2), 12);
-            assert.equal(RiggingRules.calculateRammingDV(10, 200, 0), 20);
+            // Half of a Body of 7 is rounded up.
+            assert.equal(RiggingRules.calculateRammingDV(7, 10), 4);
+            assert.equal(RiggingRules.calculateRammingDV(10, 200), 20);
         });
 
         it('Detects rigger interface modification items via system.mod_vehicle.is_rigger_interface', async () => {
@@ -450,35 +411,8 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             await RiggerFlow.jumpIn(driver, vehicle);
             assert.equal(vehicle.system.controlMode, 'rigger');
 
-            await RiggerFlow.jumpOut(driver, vehicle, { targetMode: 'remote' });
+            await RiggerFlow.jumpOut(vehicle, { targetMode: 'remote' });
             assert.equal(vehicle.system.controlMode, 'remote');
-        });
-
-        it('Blocks jumped-in rigger token movement via onPreMoveToken_LockJumpedInRigger without setting tokenDoc.locked', async () => {
-            const driver = await createDriver();
-            const vehicle = await createVehicle();
-
-            await RiggerFlow.jumpIn(driver, vehicle);
-
-            const mockTokenDoc = {
-                actor: driver,
-                locked: false
-            } as unknown as TokenDocument;
-
-            assert.isFalse(mockTokenDoc.locked);
-            const moveAllowed = TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
-                mockTokenDoc,
-                { constrainOptions: { ignoreWalls: false, ignoreCost: false } } as unknown as TokenDocument.MovementOperation
-            );
-            assert.strictEqual(moveAllowed, false);
-            assert.isFalse(mockTokenDoc.locked);
-
-            await RiggerFlow.jumpOut(driver, vehicle);
-            const moveAfterJumpOut = TokenLockHooks.onPreMoveToken_LockJumpedInRigger(
-                mockTokenDoc,
-                { constrainOptions: { ignoreWalls: false, ignoreCost: false } } as unknown as TokenDocument.MovementOperation
-            );
-            assert.isUndefined(moveAfterJumpOut);
         });
 
         it('Identifies rigger interface modifications via source ID and canonical English names', () => {
@@ -538,7 +472,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
             assert.deepEqual(RiggingRules.resolveOpposedActorAction(autopilotVehicle, 'sensorLock'), {
                 attribute: 'pilot',
                 attribute2: '',
-                skill: 'sneaking',
+                skill: '',
                 limit: { attribute: 'handling' }
             });
 
@@ -727,17 +661,7 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
         });
 
         it('Isolates weapon-specific Targeting autosoft to the matching weapon without mutating drone system skills', async () => {
-            const drone = await factory.createActor({
-                type: 'vehicle',
-                system: {
-                    isDrone: true,
-                    controlMode: 'autopilot',
-                    vehicle_stats: {
-                        pilot: { base: 3 },
-                        sensor: { base: 3 }
-                    }
-                }
-            });
+            const drone = await factory.createDrone({ skills: { gunnery: 0 } });
 
             await drone.createEmbeddedDocuments('Item', [
                 {
@@ -772,15 +696,15 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                 system: {
                     type: 'autosoft',
                     autosoftType: 'targeting',
-                    targetWeapon: fnHar.uuid,
-                    technology: { rating: 4, equipped: true }
+                    targetWeapon: 'FN HAR',
+                    technology: { rating: 3, equipped: true }
                 }
             }, { parent: drone } as any);
 
             const fnHarTest = await TestCreator.fromItem(fnHar, drone, testOptions);
             assert.notEqual(fnHarTest, undefined);
-            // Pilot/Agility (3) + Targeting Autosoft (4) = 7
-            assert.equal(fnHarTest!.pool.value, 7);
+            // Pilot/Agility (3) + Targeting Autosoft (3) = 6
+            assert.equal(fnHarTest!.pool.value, 6);
 
             const aresAlphaTest = await TestCreator.fromItem(aresAlpha, drone, testOptions);
             assert.notEqual(aresAlphaTest, undefined);
@@ -921,12 +845,13 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                     type: 'autosoft',
                     autosoftType: 'targeting',
                     skill: 'automatics',
-                    technology: { rating: 4, equipped: true }
+                    technology: { rating: 2, equipped: true }
                 }
             }, { parent: drone } as any);
 
-            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'gunnery' }).rating, 0);
-            assert.equal(RiggingRules.getEffectiveAutosoft(drone, 'targeting', { skill: 'automatics' }).rating, 4);
+            const skills = drone.getRollData({ copySystem: true }).skills.active;
+            assert.equal(skills.gunnery.value, 0);
+            assert.equal(skills.automatics.value, 2);
         });
 
         /** A vehicle with its driver, in the given control mode. */
@@ -982,6 +907,19 @@ export const shadowrunRiggerTesting = (context: QuenchBatchContext) => {
                 await test!.execute();
                 assert.equal(test!.data.action.skill, 'sneaking', controlMode);
             }
+        });
+    });
+
+    describe('Requests from players to the GM', () => {
+        it('ignores a request in the name of somebody else', async () => {
+            const target = await factory.createDrone();
+            const player = await factory.createPlayer({ others: [target] });
+            const data = { action: 'applySensorLock', targetUuid: target.uuid, attackerUuid: target.uuid, netHits: 3 };
+
+            await RiggerSocketFlow.handleSocketMessage(
+                { type: FLAGS.ExecuteRiggerTargetMutation, data: { ...data, requestingUserId: game.user.id } }, player.id);
+
+            assert.isFalse(target.statuses.has('sr5sensorLock'));
         });
     });
 };

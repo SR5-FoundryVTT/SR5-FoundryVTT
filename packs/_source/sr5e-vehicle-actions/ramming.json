@@ -9,12 +9,14 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 177"
+      "source": "SR5 203"
     },
     "action": {
       "type": "complex",
-      "test": "PilotVehicleTest",
+      "test": "RammingTest",
       "categories": [
+        "attack",
+        "attack_melee",
         "rigging"
       ],
       "attribute": "",
@@ -66,8 +68,8 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "OpposedVehicleTest",
+        "type": "",
+        "test": "PhysicalDefenseTest",
         "attribute": "reaction",
         "attribute2": "intuition",
         "skill": "",

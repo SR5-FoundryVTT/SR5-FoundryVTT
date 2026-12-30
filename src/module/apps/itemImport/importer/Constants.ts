@@ -143,6 +143,95 @@ export class Constants {
         'Carbines': 'carbine',
     } as const satisfies Record<string, Exclude<keyof typeof SR5.weaponRangeCategories, "manual">> ;
 
+    /** All other vehicles drive on the ground. For drones, see DRONES_BY_VEHICLE_TYPE. */
+    public static readonly MAP_CATEGORY_TO_VEHICLE_TYPE = {
+        'Boats': 'water',
+        'Submarines': 'water',
+        'Fixed-Wing Aircraft': 'air',
+        'LTAV': 'air',
+        'Rotorcraft': 'air',
+        'VTOL/VSTOL': 'air',
+        'Drones: Anthro': 'walker',
+        'Drones: Missile': 'air',
+    } as const satisfies Record<string, keyof typeof SR5.vehicle.types>;
+
+    /** Chummer sorts most drones by size only, so the ones that don't drive on the ground are listed here. */
+    public static readonly DRONES_BY_VEHICLE_TYPE = {
+        air: [
+            "Aerodesign Systems Condor LDSD-23 (Minidrone)",
+            "Aeroquip M.E.D.-1 'Dustoff' Medical Evacuation Drone (Large)",
+            "Ammo Drone (Small)",
+            "Cyberspace Designs Dalmatian (Large)",
+            "Cyberspace Designs Dragonfly (Minidrone)",
+            "Cyberspace Designs Dragonfly (Small)",
+            "Cyberspace Designs Wolfhound (Small)",
+            "F-B Bumblebee",
+            "Federated-Boeing Kull (Medium)",
+            "GTS Tower (Large)",
+            "Horizon CU^3 (Minidrone)",
+            "Horizon CU^3 Professional (Minidrone)",
+            "Horizon Flying Eye (Minidrone)",
+            "Horizon Flying Eye w/Flash-Pak and Grenade (Minidrone)",
+            "Horizon Mini-Zep (Small)",
+            "Horizon Noizquito (Microdrone)",
+            "Lockheed Optic-X2 (Small)",
+            "MCT Fly-Spy (Minidrone)",
+            "MCT Seven (Hovers) (Small)",
+            "MCT Seven (Soars) (Small)",
+            "MCT-Nissan Roto-drone (Medium)",
+            "Messerschmitt-Kawasaki Heuschrecke 2",
+            "Messerschmitt-Kawasaki Hugin",
+            "Messerschmitt-Kawasaki Jagdschrecke",
+            "Messerschmitt-Kawasaki Libelle",
+            "Messerschmitt-Kawasaki Munin",
+            "Mitsuhama FED-11",
+            "Mitsuhama Malakim (Large)",
+            "NeoNET Avenging Angel (Huge)",
+            "Ocular Drone",
+            "PW Sundowner (Small)",
+            "Renraku Dove-4 (Small)",
+            "Renraku LEBD-2 (Medium)",
+            "Renraku Pelican (Small)",
+            "Siemens FWD Screamer",
+        ],
+        water: [
+            "Evo Barrakuda",
+            "MCT Guppy",
+            "MCT Seven (Swims) (Small)",
+            "Proteus Krake (Small)",
+            "Proteus Nachtaal",
+            "Saeder-Krupp MK-17D Neptune (Large)",
+            "Sony Goldfish (Microdrone)",
+        ],
+        walker: [
+            "Ares Cheetah (Medium)",
+            "Ares Mule (Large)",
+            "Aztechnology Crawler (Small)",
+            "Clockwork Greyhound",
+            "Jena Robotnik Araneus",
+            "Jena Robotnik Tegenaria",
+            "MCT Seven (Quad) (Small)",
+            "Microweave Spider (Mini)",
+            "Remote Cyberhand",
+            "Ruhrmetall Wolfspinne 8V2",
+            "Shiawase Kanmushi (Microdrone)",
+        ],
+        exotic: [
+            "Festo Pigeon 2.0 (Minidrone)",
+            "Schiebel Robotic Crust Mark II",
+        ],
+    } as const satisfies Partial<Record<keyof typeof SR5.vehicle.types, readonly string[]>>;
+
+    public static readonly MAP_AUTOSOFT_TO_TYPE = {
+        'Clearsight Autosoft': 'clearsight',
+        'Electronic Warfare Autosoft': 'electronic_warfare',
+        '[Model] Evasion Autosoft': 'evasion',
+        '[Model] Maneuvering Autosoft': 'maneuvering',
+        '[Model] Stealth Autosoft': 'stealth',
+        '[Weapon] Melee Autosoft': 'targeting',
+        '[Weapon] Targeting Autosoft': 'targeting',
+    } as const satisfies Record<string, keyof typeof SR5.autosoftTypes>;
+
     public static readonly attributeTable = {
         "BOD": "body", "AGI": "agility", "REA": "reaction",
         "STR": "strength", "WIL": "willpower","LOG": "logic",

@@ -37,6 +37,7 @@ export class Version0_39_0 extends VersionMigration {
         this.migratePrototypeSenses(actor);
         this.migrateVision(actor);
         this.migrateMagicalType(actor);
+        this.migrateDriver(actor);
         this.migrateRiggerInterfaces(actor);
     }
 
@@ -46,7 +47,7 @@ export class Version0_39_0 extends VersionMigration {
 
     override migrateItem(item: any): void {
         this.migrateSenseItem(item);
-        if (this.isRiggerInterfaceModification(item)) this.applyRiggerInterfaceModification(item);
+        this.migrateRiggerInterface(item);
     }
 
     override migrateActiveEffect(effect: any): void {
@@ -153,12 +154,30 @@ export class Version0_39_0 extends VersionMigration {
         }
     }
 
-    /** Rigging: rigger interface modifications of a vehicle get the checkbox that lets a rigger jump in. */
+    /** Rigger: the driver of a vehicle is stored by uuid. Older and imported vehicles only have the id of the actor. */
+    private migrateDriver(actor: any): void {
+        if (actor?.type !== 'vehicle' || !this.hasBareDriverId(actor)) return;
+        actor.system.driver = `Actor.${actor.system.driver}`;
+    }
+
+    /** Rigger: the modifications of a vehicle are migrated together with it. */
     private migrateRiggerInterfaces(actor: any): void {
-        if (actor.type !== 'vehicle' || !Array.isArray(actor.items)) return;
-        for (const item of actor.items) {
-            if (this.isRiggerInterfaceModification(item)) this.applyRiggerInterfaceModification(item);
-        }
+        if (actor?.type !== 'vehicle' || !Array.isArray(actor.items)) return;
+        for (const item of actor.items) this.migrateRiggerInterface(item);
+    }
+
+    /** Rigger: modifications that are a rigger interface say so in their system data. */
+    private migrateRiggerInterface(item: any): void {
+        if (!this.isRiggerInterfaceModification(item)) return;
+        item.system ??= {};
+        if (!item.system.type) item.system.type = 'vehicle';
+        item.system.mod_vehicle ??= { is_rigger_interface: false };
+        item.system.mod_vehicle.is_rigger_interface = true;
+    }
+
+    private hasBareDriverId(vehicle: Readonly<any>): boolean {
+        const driver = vehicle.system?.driver;
+        return typeof driver === 'string' && driver !== '' && !driver.includes('.');
     }
 
     private isRiggerInterfaceModification(item: Readonly<any>): boolean {
@@ -174,12 +193,5 @@ export class Version0_39_0 extends VersionMigration {
             englishName: importFlags?.name,
             fallbackName: item.name,
         });
-    }
-
-    private applyRiggerInterfaceModification(item: any): void {
-        item.system ??= {};
-        if (!item.system.type) item.system.type = 'vehicle';
-        item.system.mod_vehicle ??= { is_rigger_interface: false };
-        item.system.mod_vehicle.is_rigger_interface = true;
     }
 }

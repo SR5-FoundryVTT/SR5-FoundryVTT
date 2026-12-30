@@ -1,24 +1,23 @@
 {
-  "_id": "2Lfy3X2En8IdtDqU",
-  "name": "Change Linked Device Mode",
+  "_id": "SRRzFj51pyzRuOg7",
+  "name": "Zen Control",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/gears.svg",
+  "img": "systems/shadowrun5e/dist/icons/duality.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "R5 177"
     },
     "action": {
       "type": "free",
-      "test": "SuccessTest",
+      "test": "ZenControlTest",
       "categories": [
-        "matrix",
         "rigging"
       ],
-      "attribute": "",
+      "attribute": "edge",
       "attribute2": "",
       "skill": "",
       "armor": false,
@@ -93,9 +92,7 @@
         "mod": 0
       },
       "modifiers": [
-        "noise",
-        "global",
-        "wounds"
+        "global"
       ],
       "alt_mod": 0,
       "dice_pool_mod": []
@@ -121,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728572,
+    "modifiedTime": 1789061728574,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!2Lfy3X2En8IdtDqU"
+  "_key": "!items!SRRzFj51pyzRuOg7"
 }

@@ -1,9 +1,9 @@
 {
-  "_id": "5vY9qMQrjNXmAWKE",
-  "name": "Strafing Run",
+  "_id": "crOluF36867RLGsf",
+  "name": "Clear Exit",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/importer/vehicle/vtol.svg",
+  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
   "effects": [],
   "system": {
     "description": {
@@ -13,13 +13,13 @@
     },
     "action": {
       "type": "complex",
-      "test": "SuccessTest",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "reaction",
+      "attribute": "",
       "attribute2": "",
-      "skill": "pilot_aircraft",
+      "skill": "",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 2,
-        "value": 2
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,
@@ -123,5 +123,5 @@
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!5vY9qMQrjNXmAWKE"
+  "_key": "!items!crOluF36867RLGsf"
 }

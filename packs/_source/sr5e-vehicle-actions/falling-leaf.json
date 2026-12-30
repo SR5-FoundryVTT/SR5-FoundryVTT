@@ -9,7 +9,7 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 176"
+      "source": "R5 178"
     },
     "action": {
       "type": "complex",
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 3,
-        "value": 3
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,

@@ -1,0 +1,25 @@
+<form>
+    <div class="dialog-content-common">
+        {{> 'systems/shadowrun5e/dist/templates/apps/dialogs/parts/success-test-documents.hbs'}}
+        <hr/>
+        <div>
+            <div class="form-group">
+                <label for="{{rootId}}-running">{{test.runningLabel}}</label>
+                <input type="checkbox" class="checkbox" id="{{rootId}}-running" name="test.data.running" {{checked test.data.running}} />
+            </div>
+            <div class="form-group">
+                <label>{{localize "SR5.Vehicle.Ramming.Speed"}}</label>
+                <select name="test.data.speed" data-dtype="Number">
+                    {{selectOptions test.speedOptions selected=test.data.speed}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>{{localize "SR5.DamageValue"}}</label>
+                <input type="number" value="{{test.data.damage.value}}" name="test.data.damage"/>
+            </div>
+        </div>
+    </div>
+    <div>
+        {{> 'systems/shadowrun5e/dist/templates/apps/dialogs/parts/success-test-common.hbs'}}
+    </div>
+</form>

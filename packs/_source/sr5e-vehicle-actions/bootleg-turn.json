@@ -1,25 +1,25 @@
 {
-  "_id": "3md7uKW7pGqoVQ3l",
-  "name": "Vehicle Melee Attack",
+  "_id": "y2UxGiuckS7Ne7Cb",
+  "name": "Bootleg Turn",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/fist.svg",
+  "img": "systems/shadowrun5e/dist/icons/redist/boot.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 179"
+      "source": "R5 174"
     },
     "action": {
       "type": "complex",
-      "test": "SuccessTest",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "reaction",
+      "attribute": "",
       "attribute2": "",
-      "skill": "pilot_ground_craft",
+      "skill": "",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "value": 0,
-        "base": 0
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,
@@ -66,20 +66,20 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "PhysicalDefenseTest",
-        "attribute": "reaction",
-        "attribute2": "intuition",
+        "type": "",
+        "test": "",
+        "attribute": "",
+        "attribute2": "",
         "skill": "",
         "armor": false,
         "mod": 0,
         "description": "",
         "resist": {
-          "test": "PhysicalResistTest",
+          "test": "",
           "skill": "",
-          "attribute": "body",
+          "attribute": "",
           "attribute2": "",
-          "armor": true,
+          "armor": false,
           "mod": 0
         }
       },
@@ -123,5 +123,5 @@
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!3md7uKW7pGqoVQ3l"
+  "_key": "!items!y2UxGiuckS7Ne7Cb"
 }

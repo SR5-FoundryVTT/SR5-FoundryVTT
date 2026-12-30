@@ -10,7 +10,7 @@ import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
 import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
-import { Version0_39_0 } from '@/module/migrator/versions/Version0_39_0';
+import { Version0_39_0 } from 'src/module/migrator/versions/Version0_39_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
@@ -2079,6 +2079,28 @@ export const Migrators = (context: QuenchBatchContext) => {
                 assert.isTrue(new Version0_39_0().handlesItem(item));
                 assert.isTrue(Migrator.migrate('Item', item));
                 assert.isTrue(item.system.mod_vehicle.is_rigger_interface);
+            }
+        });
+
+        it('links a vehicle to the driver it only has the bare id of', () => {
+            const createVehicle = (driver: string): any => ({
+                _id: foundry.utils.randomID(16),
+                _stats: { systemVersion: '0.38.0' },
+                name: 'Evo Falcon-EX',
+                type: 'vehicle',
+                items: [],
+                effects: [],
+                system: DataDefaults.baseSystemData('vehicle', { driver }),
+            });
+
+            const vehicle = createVehicle('IdOfTheRigger123');
+            assert.isTrue(Migrator.migrate('Actor', vehicle));
+            assert.equal(vehicle.system.driver, 'Actor.IdOfTheRigger123');
+
+            for (const driver of ['Actor.IdOfTheRigger123', '']) {
+                const unchanged = createVehicle(driver);
+                Migrator.migrate('Actor', unchanged);
+                assert.equal(unchanged.system.driver, driver);
             }
         });
 

@@ -433,7 +433,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
                 : `(${data.slaves.length}/${MatrixRules.maxPANSlaves(this.item.getRating())})`;
         }
 
-        if (this.item.canBeSlave) {
+        if (this.item.canBeMatrixIcon) {
             data['master'] = this.item.master;
         }
 
@@ -469,59 +469,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             data.preparationCreationTime = WorldTimeFlow.format(this.item.system.created.worldTime);
         }
 
-        if (this.item.isType('program')) {
-            const owner = this.item.actorOwner;
-            const models: Array<{ value: string; label: string }> = [{ value: '', label: `-- ${game.i18n.localize('SR5.Default')} --` }];
-            const weapons: Array<{ value: string; label: string }> = [{ value: '', label: `-- ${game.i18n.localize('SR5.Default')} --` }];
-            let actorRccs: Array<{ value: string; label: string }> | undefined;
-
-            if (owner) {
-                if (owner.isType('vehicle')) {
-                    const modelVal = owner.system.model || owner.name;
-                    if (modelVal) {
-                        const modelLabel = owner.system.model
-                            ? (owner.name && owner.name !== owner.system.model ? `${owner.name} (${owner.system.model})` : owner.system.model)
-                            : (owner.name || modelVal);
-                        models.push({ value: modelVal, label: modelLabel });
-                    }
-                    for (const w of (owner.itemsForType.get('weapon') || [])) {
-                        if (w.uuid) {
-                            weapons.push({ value: w.uuid, label: w.name || w.uuid });
-                        }
-                    }
-                } else {
-                    const vehicles = ActorOwnershipFlow.getOwnedVehicles(owner);
-                    for (const v of vehicles) {
-                        const modelVal = v.system.model || v.name;
-                        if (modelVal && !models.some(m => m.value === modelVal)) {
-                            const modelLabel = v.system.model
-                                ? (v.name && v.name !== v.system.model ? `${v.name} (${v.system.model})` : v.system.model)
-                                : (v.name || modelVal);
-                            models.push({ value: modelVal, label: modelLabel });
-                        }
-                        for (const w of (v.itemsForType.get('weapon') || [])) {
-                            if (w.uuid && !weapons.some(wp => wp.value === w.uuid)) {
-                                weapons.push({ value: w.uuid, label: `${w.name} (${v.name})` });
-                            }
-                        }
-                    }
-
-                    const rccs: Array<{ value: string; label: string }> = [
-                        { value: '', label: `-- ${game.i18n.localize('SR5.None')} --` },
-                        ...(owner.itemsForType.get('device') ?? [])
-                            .filter((d): d is SR5Item<'device'> => d.isType('device') && d.system.category === 'rcc' && !!d.uuid)
-                            .map(d => ({ value: d.uuid!, label: d.name || d.uuid! }))
-                    ];
-                    if (rccs.length > 1) {
-                        actorRccs = rccs;
-                    }
-                }
-            }
-
-            data['actorModels'] = models.length > 1 ? models : undefined;
-            data['actorWeapons'] = weapons.length > 1 ? weapons : undefined;
-            data['actorRccs'] = actorRccs;
-        }
+        Object.assign(data, this._prepareAutosoftChoices());
 
         data.rollModes = CONFIG.ChatMessage.modes;
 
@@ -531,6 +479,52 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
         data.bindings = this._prepareKeybindings();
 
         return data;
+    }
+
+    /**
+     * Prepare what the owner of an autosoft can choose from: models of their drones, the weapons of these, and RCCs.
+     *
+     * Without anything to choose from, the sheet shows a text input instead.
+     */
+    _prepareAutosoftChoices() {
+        const program = this.item.asType('program');
+        const owner = program?.actorOwner;
+        if (!program || !owner) return {};
+
+        const vehicle = owner.asType('vehicle');
+        const vehicles = vehicle ? [vehicle] : ActorOwnershipFlow.getOwnedVehicles(owner);
+        const models = vehicles.map(({ name, system }) => system.model || name);
+        const weapons = vehicles.flatMap(({ itemsForType }) => itemsForType.get('weapon') ?? []).map(({ name }) => name);
+        const { targetModel, targetWeapon } = program._source.system;
+
+        // A drone runs its own autosofts, only others can load them on an RCC.
+        const rccs = vehicle ? [] : (owner.itemsForType.get('device') ?? []).filter(({ system }) => system.category === 'rcc');
+        // Copies of an actor have the same item ids, but other uuids.
+        const loadedOn = program._source.system.technology.master.split('.').at(-1);
+
+        return {
+            actorModels: this._getAutosoftTargets(models, targetModel),
+            actorWeapons: this._getAutosoftTargets(weapons, targetWeapon),
+            actorRccs: rccs.length === 0 ? undefined : [
+                { value: '', label: `-- ${game.i18n.localize('SR5.None')} --`, selected: false },
+                ...rccs.map(({ id, name, uuid }) => ({ value: uuid, label: name, selected: id === loadedOn })),
+            ],
+        };
+    }
+
+    /**
+     * Prepare the names an autosoft can be made for. This always includes the current one, even if its owner has none.
+     */
+    _getAutosoftTargets(names: string[], current: string | undefined) {
+        if (names.length === 0) return;
+
+        const targets = new Set(names.map(name => name.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b)));
+        if (current) targets.add(current);
+
+        return [
+            { value: '', label: `-- ${game.i18n.localize('SR5.Default')} --`, selected: !current },
+            ...[...targets].map(name => ({ value: name, label: name, selected: name === current })),
+        ];
     }
 
     /**
@@ -1323,7 +1317,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             return this.item.addNewNetwork(item);
         }
         // dropped Network on any other type should result in connecting to that network
-        if (this.item.isNetwork() && item.canBeSlave) {
+        if (this.item.isNetwork() && item.canBeMatrixIcon) {
             return this.item.addSlave(item);
         }
         if (this.item.canBeMaster && item.canBeSlave) {

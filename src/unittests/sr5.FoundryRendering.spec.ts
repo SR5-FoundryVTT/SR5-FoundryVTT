@@ -151,10 +151,11 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
     });
 
     describe('token movement', () => {
-        const move = async (started: boolean | undefined, cost: number, flags: Record<string, unknown> = {}) => {
+        const move = async (started: boolean | undefined, cost: number, type = 'character', flags: Record<string, unknown> = {}) => {
             const toggled: Record<string, boolean> = {};
             const token = {
                 actor: {
+                    isType: (...types: string[]) => types.includes(type),
                     system: { movement: { walk: { value: 10 }, run: { value: 20 } } },
                     toggleStatusEffect: async (id: string, { active }: { active: boolean }) => { toggled[id] = active; },
                 },
@@ -181,9 +182,25 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
             assert.deepEqual(await move(true, 5), { sr5run: false, sr5sprint: false });
         });
 
+        it('gives vehicles a status of their own, and never lets them sprint', async () => {
+            assert.deepEqual(await move(true, 5, 'vehicle'), { sr5vehicleRun: false });
+            assert.deepEqual(await move(true, 15, 'vehicle'), { sr5vehicleRun: true });
+            assert.deepEqual(await move(true, 25, 'vehicle'), { sr5vehicleRun: true });
+        });
+
+        it('offers each status only to the actors it is for', () => {
+            const offered = (type: string) => CONFIG.statusEffects
+                .filter(({ hud }) => typeof hud !== 'object' || hud.actorTypes?.includes(type as never) !== false)
+                .map(({ id }) => id)
+                .filter(id => ['sr5run', 'sr5sprint', 'sr5vehicleRun'].includes(id));
+
+            assert.deepEqual(offered('vehicle'), ['sr5vehicleRun']);
+            for (const type of ['character', 'ic', 'spirit', 'sprite']) assert.deepEqual(offered(type), ['sr5run', 'sr5sprint'], type);
+        });
+
         it('sets no status for an astral form', async () => {
             const flags = { [FLAGS.AstralProjection]: { role: 'form', bodyTokenId: 'body', previousInitiativeMode: 'meatspace' } };
-            assert.deepEqual(await move(true, 25, flags), {});
+            assert.deepEqual(await move(true, 25, 'character', flags), {});
         });
     });
 };

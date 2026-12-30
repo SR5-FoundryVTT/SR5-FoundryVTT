@@ -7,7 +7,16 @@ import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { AttributeRules } from '@/module/rules/AttributeRules';
 import { SkillRules } from '@/module/rules/SkillRules';
 import { SuccessTestData } from '@/module/tests/SuccessTest';
-import type { ActionRollType, MinimalActionType } from '@/module/types/item/Action';
+import type { ActionRollType, DamageType, MinimalActionType } from '@/module/types/item/Action';
+import type { AutosoftType } from '@/module/types/item/Program';
+import type { SkillFieldType } from '@/module/types/template/Skills';
+
+/** An autosoft that works for a drone, and the rating it has there. */
+interface EffectiveAutosoft {
+    item: SR5Item<'program'>;
+    rating: number;
+    source: 'local' | 'rcc';
+}
 
 export class RiggingRules {
     /**
@@ -19,7 +28,9 @@ export class RiggingRules {
         const injectAttributes = ['intuition', 'reaction', 'logic', 'agility'];
         AttributeRules.injectAttributes(injectAttributes, driver, rollData, { bigger: false });
 
-        const injectSkills = ['perception', 'sneaking', 'gunnery', 'electronic_warfare', ...this.PilotSkills];
+        const injectSkills = [
+            'perception', 'sneaking', 'gunnery', 'electronic_warfare', ...this.PilotSkills, ...this.MeleeSkills
+        ];
         SkillRules.injectSkills(injectSkills, driver, rollData, { bigger: false });
     }
     /**
@@ -64,6 +75,67 @@ export class RiggingRules {
     }
 
     /**
+     * Skills to attack with the arm of a drone, see R5#165 'Mechanical Arm'
+     */
+    static readonly MeleeSkills = [
+        'blades',
+        'clubs',
+        'exotic_melee_weapon',
+        'unarmed_combat'
+    ] as const;
+
+    /**
+     * The skills that are used to control a vehicle, and the attribute each of them is rolled with.
+     */
+    static readonly VehicleSkillAttributes: Readonly<Record<string, SkillFieldType['attribute']>> = {
+        perception: 'intuition',
+        sneaking: 'agility',
+        gunnery: 'agility',
+        electronic_warfare: 'logic',
+        pilot_aerospace: 'reaction',
+        pilot_aircraft: 'reaction',
+        pilot_exotic_vehicle: 'reaction',
+        pilot_ground_craft: 'reaction',
+        pilot_walker: 'reaction',
+        pilot_watercraft: 'reaction',
+        blades: 'agility',
+        clubs: 'agility',
+        exotic_melee_weapon: 'agility',
+        unarmed_combat: 'agility',
+    };
+
+    /**
+     * Those of them nobody can use untrained. See SR5#142 'Electronic Warfare' and SR5#146 'Vehicle Skills'
+     */
+    static readonly VehicleSkillsWithoutDefaulting: readonly string[] = [
+        'electronic_warfare', 'exotic_melee_weapon',
+        'pilot_aerospace', 'pilot_aircraft', 'pilot_exotic_vehicle', 'pilot_walker'
+    ];
+
+    /**
+     * The limit of a vehicle for a skill that is rolled with it. SR5#270 'Drone Perception' and 'Drone Infiltration'
+     */
+    static getVehicleSkillLimit(skill: string, environment: 'handling' | 'speed') {
+        if (skill === 'perception') return 'sensor';
+        if (skill === 'sneaking') return 'handling';
+        return this.isPilotSkill(skill) ? environment : undefined;
+    }
+
+    /**
+     * Is this the skill of a Vehicle Test? See SR5#199 'Vehicle Tests'
+     */
+    static isPilotSkill(skill: string): boolean {
+        return (this.PilotSkills as readonly string[]).includes(skill);
+    }
+
+    /**
+     * Is this one of the skills in the Vehicle Skills category? See SR5#146 'Vehicle Skills'
+     */
+    static isVehicleSkill(skill: string): boolean {
+        return skill === 'gunnery' || this.isPilotSkill(skill);
+    }
+
+    /**
      * Determine if the provided testData should be considered a matrix action when a Rigger is jumped in
      * Defined in SR5 pg #266 "VR AND RIGGING"
      * @param testData
@@ -71,30 +143,75 @@ export class RiggingRules {
     static isConsideredMatrixAction(testData: SuccessTestData): boolean {
         if (testData.categories.includes('rigging')) return true;
         if (['sensor', 'handling', 'speed'].includes(testData.action.limit.attribute)) return true;
-        if (['gunnery', ...this.PilotSkills].includes(testData.action.skill)) return true;
-        return false;
+        return this.isVehicleSkill(testData.action.skill);
+    }
+
+    /**
+     * The speeds in meters per Combat Turn that change the damage of a ramming vehicle, and how often its Body counts
+     * then. SR5#203 'Ramming Damage Table'
+     */
+    static readonly RammingSpeeds = [
+        { min: 1, max: 10, multiplier: 0.5 },
+        { min: 11, max: 50, multiplier: 1 },
+        { min: 51, max: 200, multiplier: 2 },
+        { min: 201, max: 300, multiplier: 3 },
+        { min: 301, max: 500, multiplier: 5 },
+        { min: 501, max: Infinity, multiplier: 10 },
+    ] as const;
+
+    /** The row of the Ramming Damage Table for a speed. The slowest one also stands for a vehicle that can't move. */
+    static getRammingSpeed(speedMetersPerTurn: number) {
+        return this.RammingSpeeds.find(({ max }) => speedMetersPerTurn <= max)!;
     }
 
     /**
      * Multiplier based on the Ramming Damage Table (SR5 CRB p. 203)
      */
     static calculateRammingMultiplier(speedMetersPerTurn: number): number {
-        if (speedMetersPerTurn <= 0) return 0;
-        if (speedMetersPerTurn <= 10) return 0.5;
-        if (speedMetersPerTurn <= 50) return 1;
-        if (speedMetersPerTurn <= 200) return 2;
-        if (speedMetersPerTurn <= 300) return 3;
-        if (speedMetersPerTurn <= 500) return 5;
-        return 10;
+        return speedMetersPerTurn <= 0 ? 0 : this.getRammingSpeed(speedMetersPerTurn).multiplier;
     }
 
     /**
-     * Calculate total ramming DV from attacker Body, movement speed, and net hits (SR5 CRB p. 203).
+     * Calculate the base damage of a ramming vehicle from its Body and speed (SR5 CRB p. 203).
      */
-    static calculateRammingDV(attackerBody: number, speedMetersPerTurn: number, netHits: number): number {
-        const mult = RiggingRules.calculateRammingMultiplier(speedMetersPerTurn);
-        const baseDV = Math.ceil(attackerBody * mult);
-        return baseDV + Math.max(0, netHits);
+    static calculateRammingDV(attackerBody: number, speedMetersPerTurn: number): number {
+        return Math.ceil(attackerBody * RiggingRules.calculateRammingMultiplier(speedMetersPerTurn));
+    }
+
+    /**
+     * Characters have 6 dice less to resist the damage of a ramming vehicle, other vehicles don't. SR5#203 'Ramming'
+     */
+    static applyRammingArmorPenetration(damage: DamageType, target: SR5Actor) {
+        ModifiableValue.setUnique(damage.ap, 'SR5.Tests.RammingTest', target.isType('vehicle') ? 0 : -6);
+        ModifiableValue.calcTotal(damage.ap);
+    }
+
+    /**
+     * A vehicle on autopilot defends itself with Pilot + autosoft [Handling].
+     * SR5#184 'Sensor Defense Table' and SR5#205 'Attacks against Vehicles'
+     */
+    static readonly AutopilotDefense = {
+        attribute: 'pilot',
+        attribute2: '',
+        skill: '',
+        limit: { attribute: 'handling' }
+    } as const satisfies DeepPartial<MinimalActionType>;
+
+    static isAutopilotDefense(action: ActionRollType): boolean {
+        const { attribute, skill, limit } = this.AutopilotDefense;
+        return action.attribute === attribute && action.skill === skill && action.limit.attribute === limit.attribute;
+    }
+
+    /**
+     * The dice pool modifier for sensors that look for this target. SR5#184 'Signature Table'
+     *
+     * Whether a vehicle is electric or oversized isn't known, so that part of the table is left to the user.
+     */
+    static getSignatureModifier(target: SR5Actor): number {
+        const vehicle = target.asType('vehicle');
+        if (!vehicle) return target.isType('character') ? -3 : 0;
+        if (!vehicle.system.isDrone) return 0;
+        return vehicle.system.category === 'micro' ? -6 : -3;
     }
 
     /**
@@ -111,9 +228,10 @@ export class RiggingRules {
     ): DeepPartial<MinimalActionType> {
         const vehicleData = actor.asType('vehicle');
         if (vehicleData) {
-            const attribute = vehicleData.system.controlMode === 'autopilot' ? 'pilot' : 'reaction';
+            const isAutopilot = vehicleData.system.controlMode === 'autopilot';
+            const attribute = isAutopilot ? 'pilot' : 'reaction';
             if (variant === 'sensorLock') {
-                return {
+                return isAutopilot ? this.AutopilotDefense : {
                     attribute,
                     attribute2: '',
                     skill: 'sneaking',
@@ -121,7 +239,10 @@ export class RiggingRules {
                 };
             }
 
-            const limitAttribute = options.limitAttribute === 'speed' ? 'speed' : (vehicleData.system.environment || 'handling');
+            // Both sides of a vehicle action use the same limit.
+            const limitAttribute = ['handling', 'speed'].includes(options.limitAttribute ?? '')
+                ? options.limitAttribute
+                : vehicleData.system.environment;
             return {
                 attribute,
                 attribute2: '',
@@ -155,8 +276,8 @@ export class RiggingRules {
     }
 
     /**
-     * Calculate maximum local autosoft slots for a drone.
-     * SR5 CRB pg 269: Drones have autosoft program slots equal to ceil(Device Rating / 2) [or ceil(Pilot / 2)].
+     * Calculate how many programs a drone can run at once: half of its Device Rating, which is its Pilot rating.
+     * Autosofts and cyberprograms share these slots. SR5#269 'Autosofts'
      */
     static getMaxAutosoftSlots(drone: SR5Actor): number {
         if (!drone.isType('vehicle')) return 0;
@@ -165,36 +286,39 @@ export class RiggingRules {
     }
 
     /**
-     * Get running/equipped local autosofts on a drone actor.
+     * Get all programs a drone runs itself, each of them uses one of its slots.
      */
-    static getRunningLocalAutosofts(drone: SR5Actor): SR5Item<'program'>[] {
+    static getRunningPrograms(drone: SR5Actor): SR5Item<'program'>[] {
         if (!drone.isType('vehicle')) return [];
-        const programs = (drone.itemsForType.get('program') || []).filter(item => item.isType('program'));
-        return programs.filter(item => {
-            return item.system.type === 'autosoft' && item.isEquipped();
-        });
+        return (drone.itemsForType.get('program') ?? []).filter(item => item.isEquipped());
     }
 
     /**
-     * Get all equipped autosofts on the RCC owner that belong to this RCC device.
-     * Requires autosofts to be explicitly linked to this RCC via technology.master.
+     * Get the autosofts a drone runs itself.
+     */
+    static getRunningLocalAutosofts(drone: SR5Actor): SR5Item<'program'>[] {
+        return this.getRunningPrograms(drone).filter(({ system }) => system.type === 'autosoft');
+    }
+
+    /**
+     * Get all running autosofts that are linked to this RCC.
+     *
+     * Both always belong to the same actor. Only the id within the link counts, since a copy or an unlinked token
+     * of that actor has another uuid.
      */
     static getAllMatchingRCCAutosofts(rccItem: SR5Item): SR5Item<'program'>[] {
         if (!rccItem.isType('device') || rccItem.system.category !== 'rcc') return [];
 
-        const owner = rccItem.actorOwner;
-        if (!owner) return [];
-
-        const programs = (owner.itemsForType.get('program') || []).filter(item => item.isType('program'));
-
-        return programs.filter(item => {
-            if (item.system.type !== 'autosoft' || !item.isEquipped()) return false;
-            return item.system.technology?.master === rccItem.uuid;
-        });
+        const programs = rccItem.actorOwner?.itemsForType.get('program') ?? [];
+        return programs.filter(({ system }) =>
+            system.type === 'autosoft'
+            && system.technology.equipped
+            && system.technology.master.split('.').at(-1) === rccItem.id
+        );
     }
 
     /**
-     * Get loaded/equipped autosofts from an RCC device, capped by its Sharing rating.
+     * Get the autosofts an RCC shares with its drones. The best ones count, if it runs more than its Sharing rating.
      */
     static getLoadedRCCAutosofts(rccItem: SR5Item): SR5Item<'program'>[] {
         if (!rccItem.isType('device') || rccItem.system.category !== 'rcc') return [];
@@ -202,7 +326,9 @@ export class RiggingRules {
         const sharing = Number(rccItem.system.sharing || 0);
         if (sharing <= 0) return [];
 
-        return this.getAllMatchingRCCAutosofts(rccItem).slice(0, sharing);
+        return this.getAllMatchingRCCAutosofts(rccItem)
+            .sort((a, b) => b.getRating() - a.getRating() || a.name.localeCompare(b.name))
+            .slice(0, sharing);
     }
 
     /**
@@ -322,6 +448,28 @@ export class RiggingRules {
         return this.isRiggerInterfaceModName(options.fallbackName);
     }
 
+    static readonly CONTROL_RIG_SOURCE_IDS = new Set([
+        '16b45886-2916-48eb-aea5-ecb74da835bd', // Control Rig (SR5 p. 452)
+        '35203a28-d5fa-477f-b2e1-fd6b00aa6649', // Vehicle Control Rig (2050 p. 203)
+    ]);
+
+    static readonly CONTROL_RIG_ENGLISH_NAMES = new Set([
+        'control rig',
+        'vehicle control rig',
+        'vehicle control rig (2050)',
+    ]);
+
+    /**
+     * Determine whether an item is the implant that lets a character jump into vehicles.
+     */
+    static isControlRig(item: SR5Item): boolean {
+        if (!item.isType('cyberware')) return false;
+
+        const { sourceid, name } = item.system.importFlags ?? {};
+        return this.CONTROL_RIG_SOURCE_IDS.has(sourceid?.trim().toLowerCase() ?? '')
+            || this.CONTROL_RIG_ENGLISH_NAMES.has((name || item.name).trim().toLowerCase());
+    }
+
     /**
      * Resolve the target skill key for an autosoft program.
      * Uses item.system.skill if explicitly set, otherwise infers from autosoftType.
@@ -348,227 +496,169 @@ export class RiggingRules {
     }
 
     /**
-     * Check whether an autosoft's targetModel and targetWeapon restrictions match a given drone (and optional weapon/model context).
+     * Autosofts are written for one model of drone or weapon, which is known by its name.
      */
-    static doesAutosoftMatchDrone(
-        drone: SR5Actor,
-        item: SR5Item<'program'>,
-        options?: { model?: string; weapon?: string; weaponUuid?: string }
-    ): boolean {
+    private static isModel(model: string, ...names: (string | null | undefined)[]): boolean {
+        const wanted = model.trim().toLowerCase();
+        return names.some(name => name?.trim().toLowerCase() === wanted);
+    }
+
+    /**
+     * Check whether an autosoft was written for a drone and its weapon. SR5#269 'Autosofts'
+     *
+     * @param weapon Limit Targeting autosofts to this weapon. By default, any weapon of the drone will do.
+     */
+    static doesAutosoftMatchDrone(drone: SR5Actor, autosoft: SR5Item<'program'>, weapon?: SR5Item<'weapon'>): boolean {
         if (!drone.isType('vehicle')) return false;
 
-        const requestedWeapon = options?.weapon || '';
-        const requestedWeaponUuid = options?.weaponUuid || '';
+        const { autosoftType, targetModel, targetWeapon } = autosoft.system;
 
-        // 1. Targeting autosoft matches specific targetWeapon if specified
-        if (item.system.autosoftType === 'targeting' && item.system.targetWeapon) {
-            const tw = item.system.targetWeapon.trim();
-            const droneWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
-            const twName = droneWeapons.find(w => w.uuid === tw || w.id === tw)?.name?.trim().toLowerCase()
-                ?? item.targetWeaponLabel.trim().toLowerCase();
-
-            if (requestedWeapon || requestedWeaponUuid) {
-                const rw = requestedWeapon.trim().toLowerCase();
-                const uuidMatch = requestedWeaponUuid && tw === requestedWeaponUuid;
-                const nameMatch = rw && (twName === rw || rw.includes(twName) || twName.includes(rw));
-                if (!uuidMatch && !nameMatch) {
-                    return false;
-                }
-            } else {
-                const hasMatchingWeapon = droneWeapons.some(w => {
-                    if (w.uuid === tw || w.id === tw) return true;
-                    const wName = (w.name || '').trim().toLowerCase();
-                    return Boolean(wName && (twName === wName || wName.includes(twName) || twName.includes(wName)));
-                });
-                if (!hasMatchingWeapon) {
-                    return false;
-                }
-            }
+        if (autosoftType === 'targeting' && targetWeapon) {
+            const weapons = weapon ? [weapon] : drone.itemsForType.get('weapon') ?? [];
+            return weapons.some(({ name, system }) => this.isModel(targetWeapon, name, system.importFlags?.name));
         }
 
-        // 2. Maneuvering / Stealth / Evasion autosofts match specific model if specified
-        if (['maneuvering', 'stealth', 'evasion'].includes(item.system.autosoftType || '') && item.system.targetModel) {
-            const tm = item.system.targetModel.trim().toLowerCase();
-            const candidateModels = [
-                options?.model,
-                drone.system.model,
-                drone.prototypeToken?.name,
-                drone.name
-            ].filter((m): m is string => Boolean(m)).map(m => m.trim().toLowerCase());
-
-            const modelMatches = candidateModels.some(
-                cm => cm === tm || cm.includes(tm) || tm.includes(cm) || item.system.targetModel === drone.uuid
-            );
-            if (!modelMatches) {
-                return false;
-            }
+        if (['maneuvering', 'stealth', 'evasion'].includes(autosoftType ?? '') && targetModel) {
+            return this.isModel(targetModel, drone.system.model, drone.name, drone.system.importFlags?.name);
         }
 
         return true;
     }
 
     /**
-     * Get all effective autosofts running on a drone.
-     * Follows SR5 CRB p. 267: if any local autosoft is running, all RCC shared autosofts are ignored.
+     * Get the autosofts that work for a drone, the best ones first.
+     *
+     * A drone that runs an autosoft of its own gets none from its RCC, see SR5#267 'Sharing'. Its Pilot program
+     * limits the rating of its own autosofts, but not of shared ones, see R5#127 'Autosofts'.
+     *
+     * @param weapon Limit Targeting autosofts to this weapon.
      */
-    static getAllEffectiveAutosofts(drone: SR5Actor): SR5Item<'program'>[] {
+    static getAllEffectiveAutosofts(drone: SR5Actor, weapon?: SR5Item<'weapon'>): EffectiveAutosoft[] {
         if (!drone.isType('vehicle')) return [];
 
-        const localAutosofts = this.getRunningLocalAutosofts(drone);
-        if (localAutosofts.length > 0) {
-            return localAutosofts.filter(item => this.doesAutosoftMatchDrone(drone, item));
-        }
+        const pilot = drone.system.vehicle_stats.pilot.value;
+        const own = this.getRunningLocalAutosofts(drone);
+        const shared = drone.master?.isEquipped() ? this.getLoadedRCCAutosofts(drone.master) : [];
 
-        const masterItem = drone.master;
-        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc' && masterItem.isEquipped()) {
-            return this.getLoadedRCCAutosofts(masterItem).filter(item => this.doesAutosoftMatchDrone(drone, item));
-        }
+        const autosofts: EffectiveAutosoft[] = own.length > 0
+            ? own.map(item => ({ item, rating: Math.min(item.getRating(), pilot), source: 'local' }))
+            : shared.map(item => ({ item, rating: item.getRating(), source: 'rcc' }));
 
-        return [];
+        return autosofts
+            .filter(({ item }) => this.doesAutosoftMatchDrone(drone, item, weapon))
+            .sort((a, b) => b.rating - a.rating);
     }
 
     /**
-     * Resolve effective autosoft rating for a drone action.
-     * Hierarchy:
-     * 1. If drone has ANY local running autosofts: use local matching autosoft (RCC ignored).
-     * 2. Else if drone is slaved to an active RCC: use RCC loaded matching autosoft.
-     * 3. Else rating = 0.
+     * Get the best autosoft of a type that works for a drone.
      */
     static getEffectiveAutosoft(
         drone: SR5Actor,
-        autosoftType: string,
-        options?: { model?: string; weapon?: string; weaponUuid?: string; skill?: string }
-    ): { rating: number; source: 'local' | 'rcc' | 'none'; name?: string } {
-        if (!drone.isType('vehicle')) return { rating: 0, source: 'none' };
+        autosoftType: AutosoftType
+    ): { rating: number; source: EffectiveAutosoft['source'] | 'none'; name?: string } {
+        const autosoft = this.getAllEffectiveAutosofts(drone).find(({ item }) => item.system.autosoftType === autosoftType);
+        if (!autosoft) return { rating: 0, source: 'none' };
 
-        const requestedSkill = options?.skill || '';
-
-        const matchesAutosoft = (item: SR5Item<'program'>) => {
-            const itemSkill = RiggingRules.getSkillForAutosoft(item, drone);
-
-            // 1. Skill / Autosoft Type match check
-            if (autosoftType && item.system.autosoftType !== autosoftType) {
-                return false;
-            }
-            if (requestedSkill && itemSkill !== requestedSkill) {
-                return false;
-            }
-
-            // 2. Target Weapon & Target Model match check
-            return RiggingRules.doesAutosoftMatchDrone(drone, item, options);
-        };
-
-        const localAutosofts = this.getRunningLocalAutosofts(drone);
-
-        if (localAutosofts.length > 0) {
-            const match = localAutosofts.find(matchesAutosoft);
-            if (match) {
-                return {
-                    rating: match.getRating(),
-                    source: 'local',
-                    name: match.name
-                };
-            }
-            return { rating: 0, source: 'local' };
-        }
-
-        // Check if slaved to an active equipped RCC master device
-        const masterItem = drone.master;
-        if (masterItem && masterItem.isType('device') && masterItem.system.category === 'rcc' && masterItem.isEquipped()) {
-            const rccAutosofts = this.getLoadedRCCAutosofts(masterItem);
-            const match = rccAutosofts.find(matchesAutosoft);
-            if (match) {
-                return {
-                    rating: match.getRating(),
-                    source: 'rcc',
-                    name: match.name
-                };
-            }
-        }
-
-        return { rating: 0, source: 'none' };
+        const { item, rating, source } = autosoft;
+        return { rating, source, name: item.name };
     }
 
     /**
      * Inject effective autosoft ratings into vehicle rollData skills without mutating actor.system.
+     *
+     * @param options.attack The weapon the drone attacks with, and the skill it is rolled with. Only Targeting autosofts
+     *                       for this weapon work then, and they stand in for that skill.
+     * @param options.format Used to name a skill after the autosoft it comes from.
      */
     static injectAutosoftSkills(
         drone: SR5Actor,
         rollData: SR5Actor['system'],
-        options?: { weaponItem?: SR5Item; localize?: (key: string) => string }
+        options: {
+            attack?: { weapon: SR5Item<'weapon'>; skill: string };
+            localize?: (key: string) => string;
+            format?: (key: string, data: Record<string, string>) => string;
+        } = {}
     ) {
         if (!drone.isType('vehicle')) return;
 
         rollData.skills = structuredClone(rollData.skills);
 
-        for (const skill of Object.values(rollData.skills.active)) {
-            if (new ModifiableValue(skill).get('SR5.Autosoft') !== undefined) {
-                ModifiableValue.remove(skill, 'SR5.Autosoft');
-                ModifiableValue.calcTotal(skill);
+        const { attack, localize = (key: string) => key, format } = options;
+        for (const { item, rating } of this.getAllEffectiveAutosofts(drone, attack?.weapon)) {
+            const skillKey = attack && item.system.autosoftType === 'targeting'
+                ? attack.skill
+                : this.getSkillForAutosoft(item, drone);
+            if (!skillKey || rating <= 0) continue;
+
+            const skill = rollData.skills.active[skillKey] ??= this.createVehicleSkill(skillKey, localize, {
+                id: item.id || skillKey,
+                img: item.img || 'icons/svg/item-bag.svg',
+                attribute: 'pilot',
+                canDefault: true,
+            });
+            const current = new ModifiableValue(skill).get('SR5.Autosoft') ?? 0;
+            const before = skill.value;
+            ModifiableValue.addUnique(skill, 'SR5.Autosoft', Math.max(current, rating), { type: 'upgrade' });
+            ModifiableValue.calcTotal(skill);
+
+            // Name what is really rolled, unless the drone has a skill of its own that is better.
+            const typeLabel = SR5.autosoftTypes[item.system.autosoftType as keyof typeof SR5.autosoftTypes];
+            if (skill.value > before && typeLabel && format) {
+                skill.label = format('SR5.AutosoftLabel', { type: localize(typeLabel) });
             }
         }
+    }
 
-        const effectiveAutosofts = this.getAllEffectiveAutosofts(drone);
-        if (effectiveAutosofts.length === 0) return;
+    /**
+     * A drone on autopilot uses its Pilot in place of these attributes, so name it that way. SR5#199 'Pilot'
+     */
+    static namePilotInRollData(rollData: SR5Actor<'vehicle'>['system']) {
+        const { attributes } = rollData;
+        const replaced = ['agility', 'reaction', 'willpower', 'logic', 'intuition', 'charisma'] as const;
+        const named = replaced.map(name => [name, { ...attributes[name], label: SR5.vehicle.stats.pilot }] as const);
+        rollData.attributes = { ...attributes, ...Object.fromEntries(named) } as typeof attributes;
+    }
 
-        const allWeapons = (drone.itemsForType?.get('weapon') || []).filter(w => w.isType('weapon'));
-        const equippedWeapons = allWeapons.filter(w => w.isEquipped());
-        const candidateWeapons = equippedWeapons.length > 0 ? equippedWeapons : allWeapons;
+    /**
+     * Vehicles have no skills of their own, so whatever neither an autosoft nor a driver knows is rolled untrained.
+     *
+     * @param actionSkill Another skill that an action needs.
+     */
+    static addUntrainedSkills(rollData: SR5Actor['system'], actionSkill: string | undefined, localize: (key: string) => string) {
+        const { active, knowledge, language } = rollData.skills;
+        const known = [active, language, ...Object.values(knowledge)].flatMap(skills => Object.entries(skills));
 
-        for (const autosoft of effectiveAutosofts) {
-            const skillKey = this.getSkillForAutosoft(autosoft, drone);
-            if (!skillKey) continue;
+        for (const key of new Set([...Object.keys(this.VehicleSkillAttributes), actionSkill])) {
+            // An action can also name its skill the way a sheet does.
+            if (!key || known.some(([id, { name, label }]) => [id, name, label].includes(key))) continue;
 
-            const autosoftType = autosoft.system.autosoftType || '';
-            let rating = 0;
-
-            if (autosoftType === 'targeting' && autosoft.system.targetWeapon) {
-                if (options?.weaponItem) {
-                    rating = this.getEffectiveAutosoft(drone, 'targeting', {
-                        weapon: options.weaponItem.name ?? '',
-                        weaponUuid: options.weaponItem.uuid ?? '',
-                        skill: skillKey,
-                    }).rating;
-                } else {
-                    for (const weapon of candidateWeapons) {
-                        const effective = this.getEffectiveAutosoft(drone, 'targeting', {
-                            weapon: weapon.name ?? '',
-                            weaponUuid: weapon.uuid ?? '',
-                            skill: skillKey,
-                        });
-                        if (effective.rating > rating) {
-                            rating = effective.rating;
-                        }
-                    }
-                }
-            } else {
-                rating = this.getEffectiveAutosoft(drone, autosoftType, { skill: skillKey }).rating;
-            }
-
-            if (rating <= 0) continue;
-
-            const existingSkill = rollData.skills.active[skillKey];
-            if (existingSkill) {
-                const currentAutoRating = new ModifiableValue(existingSkill).get('SR5.Autosoft') ?? 0;
-                ModifiableValue.addUnique(existingSkill, 'SR5.Autosoft', Math.max(currentAutoRating, rating), { type: 'upgrade' });
-                ModifiableValue.calcTotal(existingSkill);
-            } else {
-                const skillName = (SR5.activeSkills as Record<string, string>)[skillKey] || skillKey;
-                const skillField = DataDefaults.createData('skill_field', {
-                    id: autosoft.id || skillKey,
-                    key: skillKey,
-                    name: skillName,
-                    img: autosoft.img || 'icons/svg/item-bag.svg',
-                    label: options?.localize ? options.localize(skillName) : skillName,
-                    base: 0,
-                    attribute: 'pilot',
-                    canDefault: true,
-                    specs: [],
-                });
-                ModifiableValue.addUnique(skillField, 'SR5.Autosoft', rating, { type: 'upgrade' });
-                ModifiableValue.calcTotal(skillField);
-                rollData.skills.active[skillKey] = skillField;
-            }
+            active[key] = this.createVehicleSkill(key, localize, {
+                attribute: this.VehicleSkillAttributes[key] ?? '',
+                canDefault: !this.VehicleSkillsWithoutDefaulting.includes(key),
+            });
         }
+    }
+
+    /**
+     * Create a skill without a rating for a vehicle that has no such item.
+     */
+    private static createVehicleSkill(
+        key: string,
+        localize: (key: string) => string,
+        data: { attribute: SkillFieldType['attribute']; canDefault: boolean; id?: string; img?: string }
+    ) {
+        const label = (SR5.activeSkills as Record<string, string>)[key];
+
+        return DataDefaults.createData('skill_field', {
+            id: key,
+            key,
+            // Skills are found again by their name.
+            name: key,
+            img: 'icons/svg/item-bag.svg',
+            label: label ? localize(label) : key,
+            base: 0,
+            specs: [],
+            ...data,
+        });
     }
 }

@@ -2,6 +2,7 @@ import { Helpers } from "../helpers";
 import { SR5Item } from "../item/SR5Item";
 import { SR5Actor } from "../actor/SR5Actor";
 import { Migrator } from "../migrator/Migrator";
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { LinksHelpers } from '@/module/utils/links';
 import { DataDefaults } from "../data/DataDefaults";
 import { ModifiableValueType } from "../types/template/Base";
@@ -303,7 +304,10 @@ export class SR5ActiveEffect extends ActiveEffect {
         if (event === 'updateWorldTime') return !this.actor?.inCombat;
 
         const combat = context?.combat ?? game.combat;
-        const actorMatches = combat?.combatant?.actor === this.actor;
+        const acting = combat?.combatant?.actor;
+        // A vehicle acts in the turn of the rigger who is jumped into it.
+        const rigger = this.actor ? RiggerFlow.getJumpedInRigger(this.actor) : undefined;
+        const actorMatches = acting === this.actor || (!!rigger && acting?.uuid === rigger.uuid);
         if (!actorMatches) return false;
 
         if (this.duration.expiry === 'sr5MyActionStart') return event === 'sr5ActionPhaseStart';

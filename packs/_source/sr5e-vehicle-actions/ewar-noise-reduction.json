@@ -9,11 +9,11 @@
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 176"
+      "source": "SR5 268"
     },
     "action": {
       "type": "complex",
-      "test": "MatrixTest",
+      "test": "NoiseReductionTest",
       "categories": [
         "matrix",
         "rigging"
@@ -33,8 +33,8 @@
         "mod": []
       },
       "threshold": {
-        "base": 1,
-        "value": 1
+        "value": 0,
+        "base": 0
       },
       "extended": {
         "value": 0,

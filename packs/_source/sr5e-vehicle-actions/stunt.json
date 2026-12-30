@@ -1,19 +1,19 @@
 {
-  "_id": "HlUynuIeE7tZaQ6G",
-  "name": "Change Speed",
+  "_id": "vehicleStunt0n00",
+  "name": "Stunt",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/status-effects/sprint.svg",
+  "img": "systems/shadowrun5e/dist/icons/redist/redline.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "SR5 204"
     },
     "action": {
-      "type": "simple",
-      "test": "SuccessTest",
+      "type": "complex",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
@@ -123,5 +123,5 @@
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!HlUynuIeE7tZaQ6G"
+  "_key": "!items!vehicleStunt0n00"
 }

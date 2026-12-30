@@ -194,24 +194,24 @@ export const MatrixTargetingFlow = {
         }
         this._dedupeTargetsByDocumentUuid(targets);
 
+        const selfTarget: Shadowrun.MarkedDocument = {
+            name: actor.getToken()?.name ?? actor.name,
+            document: actor as Actor.Stored,
+            token: actor.getToken(),
+            runningSilent: actor.isRunningSilent(),
+            network: this._getNetworkName(actor.network),
+            type: MatrixNetworkFlow.getDocumentType(actor),
+            icons: [],
+            marks: 0,
+            markId: null,
+        };
+
         if (actor.isType('vehicle')) {
             const isControlled = actor.system.controlMode === 'remote' || actor.system.controlMode === 'rigger';
             const driver = actor.getVehicleDriver();
             const masterDevice = actor.master;
             const masterActor = masterDevice?.actorOwner;
             const riggerActor = driver || masterActor;
-
-            const droneTarget: Shadowrun.MarkedDocument = {
-                name: actor.getToken()?.name ?? actor.name,
-                document: actor as Actor.Stored,
-                token: actor.getToken(),
-                runningSilent: actor.isRunningSilent(),
-                network: this._getNetworkName(actor.network),
-                type: MatrixNetworkFlow.getDocumentType(actor),
-                icons: [],
-                marks: 0,
-                markId: null,
-            };
 
             if (isControlled && riggerActor) {
                 const riggerTarget: Shadowrun.MarkedDocument = {
@@ -221,47 +221,18 @@ export const MatrixTargetingFlow = {
                     runningSilent: riggerActor.isRunningSilent(),
                     network: this._getNetworkName(riggerActor.network),
                     type: MatrixNetworkFlow.getDocumentType(riggerActor),
-                    icons: [droneTarget],
+                    icons: [],
                     marks: 0,
                     markId: null,
                 };
-                return [riggerTarget];
+                return [riggerTarget, selfTarget];
             }
 
-            return [droneTarget];
+            return [selfTarget];
         }
 
-        // For characters/other actors, separate controlled drones (indented) from autopilot ones (top-level)
-        const controlledTargets: Shadowrun.MarkedDocument[] = [];
-        const autonomousTargets: Shadowrun.MarkedDocument[] = [];
-
-        for (const target of targets) {
-            const doc = target.document;
-            if (doc instanceof SR5Actor && doc.type === 'vehicle') {
-                const mode = (doc.system as any)?.controlMode;
-                if (mode === 'remote' || mode === 'rigger') {
-                    controlledTargets.push(target);
-                } else {
-                    autonomousTargets.push(target);
-                }
-            } else {
-                controlledTargets.push(target);
-            }
-        }
-
-        const selfTarget: Shadowrun.MarkedDocument = {
-            name: actor.getToken()?.name ?? actor.name,
-            document: actor as Actor.Stored,
-            token: actor.getToken(),
-            runningSilent: actor.isRunningSilent(),
-            network: this._getNetworkName(actor.network),
-            type: MatrixNetworkFlow.getDocumentType(actor),
-            icons: controlledTargets,
-            marks: 0,
-            markId: null,
-        };
-
-        return [selfTarget, ...autonomousTargets];
+        // The own persona sits at the top.
+        return [selfTarget, ...targets];
     },
 
     /**

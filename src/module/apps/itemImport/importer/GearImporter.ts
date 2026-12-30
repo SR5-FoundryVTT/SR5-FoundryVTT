@@ -28,7 +28,7 @@ export class GearImporter extends DataImporter {
 
         public parserFor(jsonData: Gear) {
             const category = jsonData.category._TEXT;
-            const programTypes = ['Hacking Programs', 'Common Programs'];
+            const programTypes = ['Hacking Programs', 'Common Programs', 'Autosofts'];
             const deviceTypes = ['Commlinks', 'Cyberdecks', 'Rigger Command Consoles'];
 
             return category === "Ammunition"                                          ? this.ammoParser

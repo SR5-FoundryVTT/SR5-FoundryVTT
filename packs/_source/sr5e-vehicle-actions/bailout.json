@@ -1,26 +1,26 @@
 {
-  "_id": "y2UxGiuckS7Ne7Cb",
-  "name": "Bootlegger Turn",
+  "_id": "vehicleBailout00",
+  "name": "Bailout",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/boot.svg",
+  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "R5 179"
     },
     "action": {
-      "type": "complex",
-      "test": "PilotVehicleTest",
+      "type": "simple",
+      "test": "BailoutTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "",
+      "attribute": "body",
       "attribute2": "",
       "skill": "",
-      "armor": false,
+      "armor": true,
       "spec": false,
       "mod": 0,
       "mod_description": "",
@@ -28,12 +28,12 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "handling",
+        "attribute": "",
         "mod": []
       },
       "threshold": {
-        "base": 2,
-        "value": 2
+        "value": 0,
+        "base": 0
       },
       "extended": {
         "value": 0,
@@ -123,5 +123,5 @@
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!y2UxGiuckS7Ne7Cb"
+  "_key": "!items!vehicleBailout00"
 }

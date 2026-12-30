@@ -1,6 +1,7 @@
 import {SuccessTest, TestOptions} from "./SuccessTest";
 import {ModifiableValue} from "../mods/ModifiableValue";
 import {CombatRules} from "../rules/CombatRules";
+import {RiggingRules} from "../rules/RiggingRules";
 import {Helpers} from "../helpers";
 import {PhysicalDefenseTestData} from "./PhysicalDefenseTest";
 import {SoakFlow} from "../actor/flows/SoakFlow";
@@ -77,6 +78,15 @@ export class PhysicalResistTest extends SuccessTest<PhysicalResistTestData> {
 
     override get testModifiers(): ModifierTypes[] {
         return ['soak'];
+    }
+
+    override prepareBaseValues() {
+        // The passengers of a rammed vehicle use the same card, but not the armor penetration against their vehicle.
+        if (this.actor && this.data.following?.against?.type === 'RammingTest') {
+            RiggingRules.applyRammingArmorPenetration(this.data.incomingDamage, this.actor);
+        }
+
+        super.prepareBaseValues();
     }
 
     override applyPoolModifiers() {

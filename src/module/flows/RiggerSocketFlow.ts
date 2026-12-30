@@ -1,0 +1,89 @@
+import { SR5Actor } from '@/module/actor/SR5Actor';
+import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
+import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
+import { type EjectReason, RiggerFlow } from '@/module/flows/RiggerFlow';
+import type { DamageType } from '@/module/types/item/Action';
+
+export type RiggerTargetMutationData =
+    | { action: 'applySensorLock'; targetUuid: string; attackerUuid: string; netHits: number }
+    | { action: 'removeSensorLock'; targetUuid: string; attackerUuid?: string | null }
+    | { action: 'releaseRigger'; targetUuid: string; vehicleUuid: string }
+    | { action: 'releaseVehicle'; targetUuid: string; controlMode: 'autopilot' | 'manual' | 'remote'; rollInitiative?: boolean }
+    | { action: 'ejectDriver'; targetUuid: string; reason: EjectReason }
+    | { action: 'resistBiofeedback'; targetUuid: string; damage: DamageType; deviceDestroyed: boolean };
+
+async function authorizeSourceActor(sender: User, actorUuid?: string): Promise<SR5Actor | null> {
+    if (!actorUuid) return null;
+    const sourceActor = await fromUuid(actorUuid);
+    if (!(sourceActor instanceof SR5Actor)) return null;
+    if (!sender.isGM && !sourceActor.testUserPermission(sender, 'OWNER')) return null;
+    return sourceActor;
+}
+
+/**
+ * What a GM does for riggers, who may not change the actors of others.
+ */
+export const RiggerSocketFlow = {
+    /**
+     * Change an actor for a user: sensor locks, biofeedback damage and leaving a vehicle.
+     *
+     * @param senderId The user who sent the message. Foundry adds it, so it can't be forged like the message itself.
+     */
+    async handleSocketMessage(message: Shadowrun.SocketMessageData, senderId?: string) {
+        if (!game.user?.isGM) return;
+
+        const data = message.data as RiggerTargetMutationData | undefined;
+        if (!data?.targetUuid) return;
+
+        const sender = senderId ? game.users.get(senderId) : undefined;
+        if (!sender) return;
+
+        const target = await fromUuid(data.targetUuid);
+        if (!(target instanceof SR5Actor)) return;
+
+        const isOwnedBySender = (actor?: SR5Actor) => !!actor?.testUserPermission(sender, 'OWNER');
+
+        switch (data.action) {
+            case 'releaseRigger': {
+                // The sender may have deleted the vehicle already, which leaves nothing to hold the rigger back.
+                const vehicle = RiggerFlow.getJumpedInVehicle(target);
+                if (!vehicle || isOwnedBySender(vehicle)) await RiggerFlow.releaseRigger(target, data.vehicleUuid);
+                break;
+            }
+            case 'releaseVehicle': {
+                if (!isOwnedBySender(RiggerFlow.getJumpedInRigger(target))) break;
+                await RiggerFlow.releaseVehicle(target, data.controlMode, { rollInitiative: data.rollInitiative === true });
+                break;
+            }
+            case 'ejectDriver': {
+                const isInvolved = isOwnedBySender(target) || isOwnedBySender(RiggerFlow.getJumpedInRigger(target));
+                if (isInvolved) await RiggerFlow.ejectDriver(target, data.reason);
+                break;
+            }
+            case 'resistBiofeedback': {
+                // Only somebody who can damage the vehicle can also hurt its rigger.
+                if (!isOwnedBySender(RiggerFlow.getJumpedInVehicle(target))) break;
+                await MatrixDamageFlow.resistBiofeedback(target, data.damage, data.deviceDestroyed);
+                break;
+            }
+            case 'applySensorLock': {
+                const attacker = await authorizeSourceActor(sender, data.attackerUuid);
+                if (attacker) {
+                    await ActiveSensorLockFlow.applySensorLock(attacker, target, Number(data.netHits) || 0);
+                }
+                break;
+            }
+            case 'removeSensorLock': {
+                let authorized = sender.isGM || target.testUserPermission(sender, 'OWNER');
+                if (!authorized && data.attackerUuid) {
+                    const attacker = await fromUuid(data.attackerUuid);
+                    authorized = attacker instanceof SR5Actor && attacker.testUserPermission(sender, 'OWNER');
+                }
+                if (authorized) {
+                    await ActiveSensorLockFlow.removeSensorLock(target, data.attackerUuid);
+                }
+                break;
+            }
+        }
+    },
+};

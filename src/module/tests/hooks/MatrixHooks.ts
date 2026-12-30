@@ -1,9 +1,6 @@
 import { OverwatchFlow } from '@/module/flows/OverwatchFlow';
 import { MatrixTestDataFlow } from '../flows/MatrixTestDataFlow';
 import { SuccessTest } from '../SuccessTest';
-import { SR5Actor } from '@/module/actor/SR5Actor';
-import { DamageType } from '@/module/types/item/Action';
-import { MatrixDamageFlow } from '@/module/flows/MatrixDamageFlow';
 import { MatrixAttackFlow } from '@/module/flows/MatrixAttackFlow';
 
 /**
@@ -15,7 +12,6 @@ export const MatrixHooks = {
         Hooks.on('sr5_testProcessResults', MatrixHooks.onTestProcessResults_AddMatrixDamageForTargetMarks.bind(this));
         Hooks.on('sr5_testProcessResults', MatrixHooks.onTestProcessResults_AddOverwatchScore.bind(this));
         Hooks.on('sr5_afterTestComplete', MatrixHooks.onAfterTestComplete_HandleMatrixFailedAttack.bind(this));
-        Hooks.on('sr5_afterDamageAppliedToActor', MatrixHooks.onAfterDamageAppliedToActor_HandleBiofeedbackDamage.bind(this));
     },
 
     /**
@@ -49,11 +45,5 @@ export const MatrixHooks = {
      */
     onAfterTestComplete_HandleMatrixFailedAttack: async function(test: SuccessTest) {
         await MatrixAttackFlow.determineMatrixFailedAttack(test);
-    },
-
-    /**
-     */
-    onAfterDamageAppliedToActor_HandleBiofeedbackDamage: async function(actor: SR5Actor, damage: DamageType) {
-        await MatrixDamageFlow.determineBiofeedbackDamage(actor, damage);
     },
 }

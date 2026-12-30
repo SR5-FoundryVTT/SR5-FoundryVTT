@@ -1,6 +1,7 @@
 import { SR5Actor } from "../../actor/SR5Actor";
 import { SR5ActiveEffect } from "../SR5ActiveEffect";
 import { SituationModifier } from "../../rules/modifiers/SituationModifier";
+import type { NoiseModifier } from "../../rules/modifiers/NoiseModifier";
 import {
     applyBestVisionCompensation,
     flareCompensation,
@@ -19,6 +20,11 @@ import { PerceptionResolver } from "../../vision/PerceptionResolver";
 
 /** Handlers using the value of a change. They apply once for each change. */
 const VALUE_HANDLERS = new Set(['noise_reduction']);
+
+/** Unlike the other handlers, every change counts and brings its own value. */
+const noiseReduction = (modifier: SituationModifier | NoiseModifier, _test?: SuccessTest, change?: ActiveEffect.ChangeData) => {
+    if ('addNoiseReduction' in modifier) modifier.addNoiseReduction(Number(change?.value) || 0);
+};
 
 /**
  * TODO: Documentation.
@@ -41,11 +47,7 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
             'thermographic_vision': thermographicVision,
             'flare_compensation': flareCompensation,
             'sunglasses': sunglasses,
-            'noise_reduction': (modifier, _test, change) => {
-                if (typeof modifier.addNoiseReduction === 'function') {
-                    modifier.addNoiseReduction(Number(change?.value) || 0);
-                }
-            },
+            'noise_reduction': noiseReduction,
         }
     }
 

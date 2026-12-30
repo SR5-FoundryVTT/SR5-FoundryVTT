@@ -4,6 +4,10 @@ import { MANIFEST_STATUS, MATERIALIZE_STATUS } from './vision/astralProjection/M
 
 const DEFAULT_MOVEMENT_EXPIRY = 'firstActionPhase';
 
+// Vehicles have a running rate, but the modifiers for running and sprinting are for characters. See SR5#162 and SR5#202
+const ONLY_CHARACTERS = { actorTypes: ['character', 'ic', 'spirit', 'sprite'] };
+const ONLY_VEHICLES = { actorTypes: ['vehicle'] };
+
 function getMovementExpiry() {
     const resetSetting = game.settings.get(SYSTEM_NAME, FLAGS.TokenMovementHistoryReset);
     if (resetSetting === 'firstActionPhase')
@@ -86,6 +90,7 @@ const SRStatus = [
         id: 'sr5run',
         name: 'SR5.StatusEffects.Running',
         img: 'systems/shadowrun5e/dist/icons/status-effects/run.svg',
+        hud: ONLY_CHARACTERS,
         duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
         system: {
             targets: [
@@ -94,8 +99,8 @@ const SRStatus = [
                     name: 'penalty',
                     applyTo: 'test_all',
                     conditions: [
-                        // Exclude defense and resist tests from the penalty.
-                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest'] },
+                        // Exclude defense and resist tests from the penalty, and ramming as it has one of its own.
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'RammingTest'] },
                         // Exclude the running skill test itself from the penalty.
                         { type: 'skills', mode: 'exclude', values: ['running'] },
                     ],
@@ -141,6 +146,7 @@ const SRStatus = [
         id: 'sr5sprint',
         name: 'SR5.StatusEffects.Sprinting',
         img: 'systems/shadowrun5e/dist/icons/status-effects/sprint.svg',
+        hud: ONLY_CHARACTERS,
         duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
         system: {
             targets: [
@@ -149,7 +155,7 @@ const SRStatus = [
                     name: 'penalty',
                     applyTo: 'test_all',
                     conditions: [
-                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest'] },
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'RammingTest'] },
                         { type: 'skills', mode: 'exclude', values: ['running'] },
                     ],
                 },
@@ -191,6 +197,14 @@ const SRStatus = [
         },
     },
     {
+        // Only ramming is harder at this rate, and its test takes care of that itself. See SR5#203 'Ramming'
+        id: 'sr5vehicleRun',
+        name: 'SR5.StatusEffects.VehicleRunning',
+        img: 'icons/svg/wingfoot.svg',
+        duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
+        hud: ONLY_VEHICLES,
+    },
+    {
         id: 'sr5jumpedIn',
         name: 'SR5.StatusEffects.JumpedIn',
         img: 'icons/svg/padlock.svg',
@@ -224,27 +238,6 @@ const SRStatus = [
         id: 'sr5sensorLock',
         name: 'SR5.Rigger.ActiveSensorLock',
         img: 'icons/svg/target.svg',
-        duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
-    },
-    {
-        id: 'sr5spunOut',
-        name: 'SR5.Rigger.SpunOut',
-        img: 'systems/shadowrun5e/dist/icons/anticlockwise-rotation.svg',
-        duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
-        system: {
-            targets: [
-                {
-                    id: 'handlingPenalty',
-                    applyTo: 'test_all',
-                    conditions: [
-                        { type: 'tests', mode: 'include', values: ['PilotVehicleTest'] },
-                    ],
-                },
-            ],
-            changes: [
-                { key: "data.pool", type: "add", value: "-2", target: 'handlingPenalty' },
-            ],
-        },
     },
 ];
 

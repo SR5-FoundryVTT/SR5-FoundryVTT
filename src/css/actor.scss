@@ -301,25 +301,45 @@
         }
     }
 
-    .rcc-allocation-slider {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        padding: 0.35rem 0.5rem;
-        margin: 0.25rem 0 0.35rem;
-        background: var(--sr5-theme-surface-elevated);
-        border: 1px solid var(--sr5-theme-border);
-        border-radius: 4px;
+    .program-count {
+        white-space: nowrap;
+    }
 
-        .rcc-allocation-values {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.85em;
+    .rcc-allocation {
+        gap: 0.35rem;
+
+        > label {
+            white-space: nowrap;
         }
 
-        .rcc-allocation-input {
-            width: 100%;
+        input[type='range'] {
+            flex: 1;
+            min-width: 2.5rem;
             cursor: pointer;
+
+            &:disabled {
+                cursor: default;
+            }
+        }
+    }
+
+    .vehicle-skill {
+        .vehicle-skill-detail {
+            margin-left: 0.5rem;
+            font-size: 0.85em;
+            opacity: 0.75;
+        }
+
+        .list-item-icons {
+            gap: 0.35rem;
+        }
+
+        &.vehicle-skill-off {
+            .list-item-start,
+            .vehicle-skill-rating,
+            .vehicle-skill-pool {
+                opacity: 0.55;
+            }
         }
     }
 

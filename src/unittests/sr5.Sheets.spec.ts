@@ -2,7 +2,6 @@ import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5BaseActorSheet } from '@/module/actor/sheets/SR5BaseActorSheet';
 import { SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
-import { AutosoftConfigManager } from '@/module/apps/actor/AutosoftConfigManager';
 import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
 import { KarmaManager } from '@/module/apps/actor/KarmaManager';
 import { NuyenManager } from '@/module/apps/actor/NuyenManager';
@@ -381,7 +380,6 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
                     Object.values(sheetClasses as unknown as Record<string, Record<string, { cls: AppClass }>>)
                         .flatMap(sheets => Object.values(sheets).map(({ cls }) => cls))),
                 KarmaManager, NuyenManager, ReputationManager, InventoryRenameApp, NetworkManager, TestDialog,
-                AutosoftConfigManager,
             ];
             const handled = new Set<string>();
             for (let cls of classes as (AppClass | null)[]) {

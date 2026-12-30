@@ -1,19 +1,19 @@
 {
-  "_id": "HQXJsi2HtScMiHCk",
-  "name": "Drifting",
+  "_id": "evadeDetect10n00",
+  "name": "Evade Detection",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/swirl.svg",
+  "img": "systems/shadowrun5e/dist/icons/redist/target.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 175"
+      "source": "SR5 184"
     },
     "action": {
       "type": "complex",
-      "test": "PilotVehicleTest",
+      "test": "EvadeDetectionTest",
       "categories": [
         "rigging"
       ],
@@ -28,12 +28,12 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "handling",
+        "attribute": "",
         "mod": []
       },
       "threshold": {
-        "base": 2,
-        "value": 2
+        "value": 0,
+        "base": 0
       },
       "extended": {
         "value": 0,
@@ -67,7 +67,7 @@
       },
       "opposed": {
         "type": "",
-        "test": "",
+        "test": "OpposedEvadeDetectionTest",
         "attribute": "",
         "attribute2": "",
         "skill": "",
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728575,
+    "modifiedTime": 1789061728574,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!HQXJsi2HtScMiHCk"
+  "_key": "!items!evadeDetect10n00"
 }

@@ -1,19 +1,19 @@
 {
-  "_id": "z8xXvKi6EXpzuQdi",
-  "name": "Use Item",
+  "_id": "HQXJsi2HtScMiHCk",
+  "name": "Drift",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/wrench.svg",
+  "img": "systems/shadowrun5e/dist/icons/redist/swirl.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 174"
+      "source": "R5 178"
     },
     "action": {
-      "type": "simple",
-      "test": "SuccessTest",
+      "type": "complex",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
@@ -28,12 +28,12 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "",
+        "attribute": "handling",
         "mod": []
       },
       "threshold": {
-        "value": 0,
-        "base": 0
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728573,
+    "modifiedTime": 1789061728575,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!z8xXvKi6EXpzuQdi"
+  "_key": "!items!HQXJsi2HtScMiHCk"
 }

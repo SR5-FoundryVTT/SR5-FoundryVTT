@@ -55,7 +55,18 @@ export class OpposedActiveSensorLockTest extends OpposedTest {
         const netHits = this.againstNetHits?.value ?? Math.max(1, (this.against?.hits?.value ?? 0) - this.hits.value);
 
         if (attacker && defender && netHits > 0) {
+            if (!this.beforeEdge) this.data.previousSensorLock = ActiveSensorLockFlow.getNetHits(attacker, defender);
             await ActiveSensorLockFlow.applySensorLock(attacker, defender, netHits);
+        }
+    }
+
+    override async processSuccess() {
+        await super.processSuccess();
+        if (!this.beforeEdge || this.repeatsOutcome) return;
+
+        const attacker = this.against?.actor;
+        if (attacker && this.actor) {
+            await ActiveSensorLockFlow.restoreSensorLock(attacker, this.actor, this.data.previousSensorLock ?? 0);
         }
     }
 }

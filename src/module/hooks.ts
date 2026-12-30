@@ -66,6 +66,15 @@ import { NaturalRecoveryPhysicalTest } from "./tests/NaturalRecoveryPhysicalTest
 import { FadeTest } from "./tests/FadeTest";
 import { ThrownAttackTest } from "./tests/ThrownAttackTest";
 import { PilotVehicleTest } from "./tests/PilotVehicleTest";
+import { BailoutTest } from "./tests/BailoutTest";
+import { ZenControlTest } from "./tests/ZenControlTest";
+import { CutOffTest } from "./tests/CutOffTest";
+import { EvadeDetectionTest } from "./tests/EvadeDetectionTest";
+import { NoiseReductionTest } from "./tests/NoiseReductionTest";
+import { OpposedEvadeDetectionTest } from "./tests/OpposedEvadeDetectionTest";
+import { RammingTest } from "./tests/RammingTest";
+import { RammerResistTest } from "./tests/RammerResistTest";
+import { VehicleControlTest } from "./tests/VehicleControlTest";
 import { DronePerceptionTest } from "./tests/DronePerceptionTest";
 import { DroneInfiltrationTest } from "./tests/DroneInfiltrationTest";
 import { SuppressionDefenseTest } from './tests/SuppressionDefenseTest';
@@ -81,6 +90,7 @@ import { MatrixDefenseTest } from './tests/MatrixDefenseTest';
 import { MatrixTest } from './tests/MatrixTest';
 import { BiofeedbackResistTest } from './tests/BiofeedbackResistTest';
 import { CheckOverwatchScoreTest } from '@/module/tests/CheckOverwatchScoreTest';
+import { ControlDeviceTest } from '@/module/tests/ControlDeviceTest';
 import { OpposedCheckOverwatchScoreTest } from '@/module/tests/OpposedCheckOverwatchScoreTest';
 import { OpposedActiveSensorLockTest } from '@/module/tests/OpposedActiveSensorLockTest';
 import { OpposedVehicleTest } from '@/module/tests/OpposedVehicleTest';
@@ -100,7 +110,6 @@ import { AutocompleteInlineHooksFlow } from './effect/autoinline/AutocompleteInl
 import { DocumentSituationModifiers } from './rules/DocumentSituationModifiers';
 import { RenderSettings } from './systemLinks';
 import registerSR5Tours from './tours/tours';
-import Sr5Tour from './tours/sr5Tours';
 import { SuccessTestEffectsFlow } from './effect/flows/SuccessTestEffectsFlow';
 import { JournalEnrichers } from './journal/enricher';
 import { DataStorage } from './data/DataStorage';
@@ -108,7 +117,7 @@ import { IconAssign } from './apps/iconAssigner/IconAssign';
 import { initDiceSoNice } from './rolls/DiceSoNice';
 import { SR5TokenDocument } from './token/SR5TokenDocument';
 import { SR5TokenRuler } from './token/SR5TokenRuler';
-import { SR5TokenHUD } from '@/module/token/SR5TokenHUD';
+import { RiggerHUD } from '@/module/apps/RiggerHUD';
 
 import { CombatDM } from './types/combat/Combat';
 import { CombatantDM } from './types/combat/Combatant';
@@ -153,7 +162,8 @@ import { MatrixNetworkFlow } from './item/flows/MatrixNetworkFlow';
 import { SocketMessage } from './sockets';
 import { TagifyHooks } from '@/module/tagify/TagifyHooks';
 import { RiggingHooks } from '@/module/tests/hooks/RiggingHooks';
-import { TokenLockHooks } from '@/module/token/TokenLockHooks';
+import { VehicleSkillFlow } from '@/module/actor/flows/VehicleSkillFlow';
+import { RiggerSocketFlow } from './flows/RiggerSocketFlow';
 import { SocketMessageFlow } from './flows/SocketMessageFlow';
 import { CompendiumBrowser } from './apps/compendiumBrowser/CompendiumBrowser';
 import { Skill } from './types/item/Skill';
@@ -193,6 +203,7 @@ export class HooksManager {
         Hooks.on('renderCompendiumDirectory', HooksManager.renderCompendiumDirectory.bind(HooksManager));
         Hooks.on('renderActorDirectory', HooksManager.renderActorDirectory.bind(HooksManager));
         Hooks.on('renderTokenHUD', VisionHUD.onRenderTokenHUD.bind(VisionHUD));
+        Hooks.on('renderTokenHUD', RiggerHUD.onRenderTokenHUD.bind(RiggerHUD));
         Hooks.on('moveToken', SR5TokenDocument.moveToken.bind(SR5Token));
         Hooks.on('createItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('updateItem', (item, data, options, userId) => { void HooksManager.updateIcConnectedToHostItem(item, data, options, userId); });
@@ -216,7 +227,8 @@ export class HooksManager {
 
         MatrixHooks.registerHooks();
         RiggingHooks.registerHooks();
-        TokenLockHooks.registerHooks();
+        VehicleSkillFlow.registerHooks();
+        RiggerFlow.registerHooks();
         TagifyHooks.registerHooks();
 
         RenderSettings.listen();
@@ -265,10 +277,10 @@ ___________________
             CompendiumBrowser,
 
             /**
-             * Rigger & Vehicle workflow API (jumpIn, jumpOut, ejectDriver, toggleJumpIn).
+             * You want to move riggers into and out of vehicles?
+             * Use its methods jumpIn, jumpOut and ejectDriver.
              */
             rigger: RiggerFlow,
-            RiggerFlow,
 
             /**
              * You want to create a test from whatever source?
@@ -315,6 +327,15 @@ ___________________
                 NaturalRecoveryStunTest,
                 NaturalRecoveryPhysicalTest,
                 PilotVehicleTest,
+                BailoutTest,
+                ZenControlTest,
+                CutOffTest,
+                EvadeDetectionTest,
+                NoiseReductionTest,
+                OpposedEvadeDetectionTest,
+                RammingTest,
+                RammerResistTest,
+                VehicleControlTest,
                 DronePerceptionTest,
                 DroneInfiltrationTest,
                 SummonSpiritTest,
@@ -332,6 +353,7 @@ ___________________
                 MatrixResistTest,
                 BiofeedbackResistTest,
                 CheckOverwatchScoreTest,
+                ControlDeviceTest,
                 OpposedCheckOverwatchScoreTest,
                 OpposedMatrixTest,
                 OpposedActiveSensorLockTest,
@@ -359,6 +381,12 @@ ___________________
                 DrainTest,
                 FadeTest,
                 PilotVehicleTest,
+                BailoutTest,
+                ZenControlTest,
+                CutOffTest,
+                EvadeDetectionTest,
+                NoiseReductionTest,
+                RammingTest,
                 DronePerceptionTest,
                 DroneInfiltrationTest,
                 SummonSpiritTest,
@@ -370,7 +398,8 @@ ___________________
                 HackOnTheFlyTest,
                 MatrixResistTest,
                 BiofeedbackResistTest,
-                CheckOverwatchScoreTest
+                CheckOverwatchScoreTest,
+                ControlDeviceTest
             },
             /**
              * Subset of tests meant to be used as opposed tests.
@@ -450,7 +479,6 @@ ___________________
         CONFIG.Token.objectClass = SR5Token;
         CONFIG.Token.documentClass = SR5TokenDocument;
         CONFIG.Token.rulerClass = SR5TokenRuler;
-        CONFIG.Token.hudClass = SR5TokenHUD as any;
         CONFIG.Token.movement.actions['run'] = {
             label: 'SR5.MovementTypes.Run',
             icon: 'fa-solid fa-person-running',
@@ -610,7 +638,6 @@ ___________________
         await IconAssign.refreshIconFiles();
 
         if (game.user?.isGM) {
-            void Sr5Tour.cleanupOrphanedTourDocuments();
             Migrator.BeginMigration();
 
             await WorldTimeFlow.initialize();
@@ -775,7 +802,7 @@ ___________________
             [FLAGS.UnsetDataStorage]: [DataStorage._handleUnsetDataStorageSocketMessage.bind(DataStorage)],
             [FLAGS.UpdateDocumentsAsGM]: [SocketMessageFlow.handleUpdateDocumentsAsGMMessage.bind(SocketMessage)],
             [FLAGS.ApplyExtendedTestRoll]: [ExtendedTestFlow._handleApplyRollSocketMessage.bind(ExtendedTestFlow)],
-            [FLAGS.ExecuteRiggerTargetMutation]: [SocketMessageFlow.handleRiggerTargetMutationAsGM],
+            [FLAGS.ExecuteRiggerTargetMutation]: [RiggerSocketFlow.handleSocketMessage.bind(RiggerSocketFlow)],
             [FLAGS.AstralProjectionOperation]: [AstralProjectionFlow.handleSocketMessage.bind(AstralProjectionFlow)],
         } as const;
 

@@ -4,7 +4,7 @@ import { SR5Item } from "../item/SR5Item";
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5ChatMessage } from "../chatMessage/SR5ChatMessage";
 import { SR5Combat } from "../combat/SR5Combat";
-import { SR5Combatant } from "../combat/SR5Combatant";
+import { InitiativeModeOptions, SR5Combatant } from "../combat/SR5Combatant";
 import { SR5ActiveEffect } from "../effect/SR5ActiveEffect";
 import { SR5Roll } from "../rolls/SR5Roll";
 import { SR5Token } from "../token/SR5Token";
@@ -211,30 +211,23 @@ declare module "fvtt-types/configuration" {
     }
 
     interface FlagConfig {
-        Actor: {
-            shadowrun5e: {
-                overwatchScore?: number;
-                jumpedInVehicleUuid?: string;
-                jumpedInVehicle?: string;
-                jumpedInEffectId?: string;
-                previousInitiativeMode?: string;
-                hasRiggerInterface?: boolean;
-                isTourDocument?: boolean;
-                astralProjecting?: boolean;
-                matrixSession?: string;
-                lostIcons?: Record<string, string>;
-            }
-        };
         ActiveEffect: {
             shadowrun5e: {
                 appliedByMessage?: string;
-                isJumpedInEffect?: boolean;
-                driverUuid?: string;
-                riggerInterfaceItemId?: string | null;
                 isSensorLock?: boolean;
                 attackerUuid?: string | null;
                 netHits?: number;
             };
+        };
+        Actor: {
+            shadowrun5e: {
+                overwatchScore?: number;
+                jumpedInVehicleUuid?: string;
+                previousInitiativeMode?: InitiativeModeOptions;
+                astralProjecting?: boolean;
+                matrixSession?: string;
+                lostIcons?: Record<string, string>;
+            }
         };
         ChatMessage: {
             shadowrun5e: {
@@ -259,8 +252,6 @@ declare module "fvtt-types/configuration" {
                 lastComplexFormLevel?: ComplexFormLevelType;
                 lastFireRange?: FireRangeType;
                 embeddedItems: Item.Source[];
-                isRiggerInterface?: boolean;
-                isTourDocument?: boolean;
             };
         };
         Macro: {

@@ -7,6 +7,7 @@ import { Sanitizer } from "@/module/sanitizer/Sanitizer";
 import { ExtractItemType } from "../Parser";
 import { DataDefaults } from "@/module/data/DataDefaults";
 import { ItemAvailabilityFlow } from "@/module/item/flows/ItemAvailabilityFlow";
+import { RiggerImportHelper } from "@/module/apps/itemImport/helper/RiggerImportHelper";
 
 export interface BlankVehicle extends Actor.CreateData {
     type: 'vehicle',
@@ -35,10 +36,11 @@ export class VehicleParser {
             vehicleActorData.folder = actor.folder?.id ?? null;
 
             const system = vehicleActorData.system;
-            system.driver = actor.id!;
+            system.driver = actor.uuid!;
             system.isDrone = vehicle.isdrone === "True";
             system.model = vehicle.name_english || vehicle.name || '';
             const categoryName = vehicle.category_english || vehicle.category || '';
+            system.vehicleType = RiggerImportHelper.getVehicleType(system.model, categoryName);
 
             if (system.isDrone)
                 system.category = categoryName.replace("Drones: ", "").toLowerCase() as typeof system.category;

@@ -14,6 +14,10 @@ export const ActiveDefenseRules = {
      * @param actor The actor defending against the attack.
      */
     availableActiveDefenses: (item: SR5Item, actor: SR5Actor): ActiveDefenseData => {
+        const isRamming = item.getAction()?.test === 'RammingTest';
+        // Drivers can't use evasive driving against a ramming vehicle. SR5#205 'Evasive Driving'
+        if (isRamming && actor.isType('vehicle')) return {};
+
         // General purpose active defenses. ()
         const activeDefenses: ActiveDefenseData = {
             full_defense: {
@@ -23,15 +27,20 @@ export const ActiveDefenseRules = {
             },
         };
 
-        if (!item.isMeleeWeapon()) return activeDefenses;
-
-        // Melee weapon specific active defenses. These add a skill and with it a limit, see SR5#188.
-        activeDefenses['dodge'] = {
+        const dodge: ActiveDefenseData[string] = {
             label: 'SR5.Dodge',
             value: actor.findActiveSkill('gymnastics')?.value,
             initMod: -5,
             limit: 'physical',
         };
+
+        // Nobody can block or parry a vehicle. SR5#203 'Ramming'
+        if (isRamming) return { ...activeDefenses, dodge };
+
+        if (!item.isMeleeWeapon()) return activeDefenses;
+
+        // Melee weapon specific active defenses. These add a skill and with it a limit, see SR5#188.
+        activeDefenses['dodge'] = dodge;
         activeDefenses['block'] = {
             label: 'SR5.Block',
             value: actor.findActiveSkill('unarmed_combat')?.value,

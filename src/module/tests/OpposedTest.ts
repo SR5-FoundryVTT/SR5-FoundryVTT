@@ -23,6 +23,8 @@ export interface OpposedTestData extends
     previousMessageId: string
     values: OpposedTestValues
     against: SuccessTestData
+    // The net hits of a sensor lock before this test changed it.
+    previousSensorLock?: number
 }
 
 /**
@@ -311,17 +313,12 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
      */
     override _prepareResistActionsTemplateData() {
         if (this.success) return super._prepareResistActionsTemplateData();
-        const testCls = this._resistTestClass;
-        // No opposing test configured. Nothing to build.
-        if (!testCls) return super._prepareResistActionsTemplateData();
 
-        const action = {
+        const testClasses = [this._resistTestClass, ...this.against.defeatTests.map(name => TestCreator._getTestClass(name))];
+        return testClasses
+            .filter(testCls => !!testCls)
             // Store the test implementation registration name.
-            test: testCls.name,
-            label: testCls.label
-        };
-
-        return [action]
+            .map(testCls => ({ test: testCls.name, label: testCls.label }));
     }
 
     override async afterSuccess() {

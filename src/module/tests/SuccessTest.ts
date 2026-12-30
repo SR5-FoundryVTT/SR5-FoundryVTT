@@ -392,6 +392,15 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Get the actor who rolls this test when somebody uses an action for it.
+     *
+     * @returns undefined when nobody can roll it. The user has to be told why.
+     */
+    static _getTestingActor(actor: SR5Actor): SR5Actor | undefined {
+        return actor;
+    }
+
+    /**
      * Get a possible globally defined default action set for this test class.
      */
     static _getDefaultTestAction(): DeepPartial<MinimalActionType> {
@@ -1554,6 +1563,19 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
     }
 
     /**
+     * Commlinks, RCCs and other devices without an Attack or Sleaze rating can't do the actions it limits.
+     *
+     * Nobody needs either of them to defend. See SR5#226 'Matrix Attributes'
+     */
+    actorHasMatrixRating(): boolean {
+        const rating = this.data.action?.limit?.attribute;
+        if (rating !== 'attack' && rating !== 'sleaze') return true;
+        if (this.opposing || !this.actor) return true;
+
+        return (this.actor.findAttribute(rating)?.value ?? 0) > 0;
+    }
+
+    /**
      * Prepare everything needed for test execution.
      * 
      * This is both necessary before a first execution or when re-calculation a test when execution has already
@@ -1596,6 +1618,14 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
 
         if (!this.userCanExecute()) {
             ui.notifications?.error(game.i18n.localize('SR5.Errors.CantExecuteTest'));
+            return this;
+        }
+
+        if (!this.actorHasMatrixRating()) {
+            const rating = this.data.action.limit.attribute as keyof typeof SR5.matrixAttributes;
+            ui.notifications?.error(game.i18n.format('SR5.Errors.MissingMatrixRating', {
+                actor: this.actor?.name ?? '', rating: game.i18n.localize(SR5.matrixAttributes[rating]),
+            }));
             return this;
         }
 
@@ -2038,6 +2068,13 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
         };
 
         return [action]
+    }
+
+    /**
+     * Names of the tests that follow when an opposing test fails, in addition to its resist test.
+     */
+    get defeatTests(): string[] {
+        return [];
     }
 
     /**

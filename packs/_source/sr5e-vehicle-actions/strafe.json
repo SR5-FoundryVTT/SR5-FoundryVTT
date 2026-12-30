@@ -1,15 +1,15 @@
 {
-  "_id": "wQrIDb2LScxTPERf",
-  "name": "Unobtrusive Tracking",
+  "_id": "5vY9qMQrjNXmAWKE",
+  "name": "Strafe",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/invisible.svg",
+  "img": "systems/shadowrun5e/dist/icons/importer/vehicle/vtol.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 177"
+      "source": "R5 179"
     },
     "action": {
       "type": "complex",
@@ -32,8 +32,8 @@
         "mod": []
       },
       "threshold": {
-        "value": 0,
-        "base": 0
+        "base": 0,
+        "value": 0
       },
       "extended": {
         "value": 0,
@@ -66,11 +66,11 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "OpposedVehicleTest",
-        "attribute": "intuition",
+        "type": "",
+        "test": "",
+        "attribute": "",
         "attribute2": "",
-        "skill": "perception",
+        "skill": "",
         "armor": false,
         "mod": 0,
         "description": "",
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728574,
+    "modifiedTime": 1789061728575,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!wQrIDb2LScxTPERf"
+  "_key": "!items!5vY9qMQrjNXmAWKE"
 }

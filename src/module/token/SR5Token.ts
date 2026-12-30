@@ -1,3 +1,4 @@
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { PerceptionFlow } from '@/module/vision/PerceptionFlow';
 import { ASTRAL_PERCEPTION_VISION_MODE, ASTRAL_PROJECTION_VISION_MODE } from '@/module/vision/astralPerception/astralVisionModes';
 import { FLAGS, SYSTEM_NAME } from '../constants';
@@ -17,9 +18,16 @@ export class SR5Token extends foundry.canvas.placeables.Token {
     /** Tokens that can't be moved don't start to be dragged either, the way Foundry treats locked ones. */
     override _canDragLeftStart(...args: Parameters<foundry.canvas.placeables.Token['_canDragLeftStart']>) {
         if (!super._canDragLeftStart(...args)) return false;
-        if (!AstralProjectionFlow.blocksMovement(this.document, { method: 'dragging' })) return true;
-        if (args[2]?.notify !== false) AstralProjectionFlow.notifyBlockedMovement();
-        return false;
+        const notify = args[2]?.notify !== false;
+        if (RiggerFlow.blocksMovement(this.document, { method: 'dragging' })) {
+            if (notify) RiggerFlow.notifyBlockedMovement(this.document);
+            return false;
+        }
+        if (AstralProjectionFlow.blocksMovement(this.document, { method: 'dragging' })) {
+            if (notify) AstralProjectionFlow.notifyBlockedMovement();
+            return false;
+        }
+        return true;
     }
 
     /** SR5#301: a spirit sees only astrally until materialization gives it physical senses. */

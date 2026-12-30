@@ -12,14 +12,14 @@
       "source": "R5 176"
     },
     "action": {
-      "type": "simple",
-      "test": "RangedAttackTest",
+      "type": "complex",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "agility",
+      "attribute": "",
       "attribute2": "",
-      "skill": "automatics",
+      "skill": "",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -28,7 +28,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "physical",
+        "attribute": "handling",
         "mod": []
       },
       "threshold": {
@@ -66,20 +66,20 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "PhysicalDefenseTest",
-        "attribute": "reaction",
-        "attribute2": "intuition",
+        "type": "",
+        "test": "",
+        "attribute": "",
+        "attribute2": "",
         "skill": "",
         "armor": false,
         "mod": 0,
         "description": "",
         "resist": {
-          "test": "PhysicalResistTest",
+          "test": "",
           "skill": "",
-          "attribute": "body",
+          "attribute": "",
           "attribute2": "",
-          "armor": true,
+          "armor": false,
           "mod": 0
         }
       },

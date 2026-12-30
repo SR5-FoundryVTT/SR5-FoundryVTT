@@ -12,6 +12,7 @@ import { MatrixRules } from '@/module/rules/MatrixRules';
 import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import ActorAttribute = Shadowrun.ActorAttribute;
@@ -41,7 +42,7 @@ export interface MatrixActorSheetData extends SR5ActorSheetData {
     // the master device being used to connect to the matrix
     matrixDevice: SR5Item | undefined;
     rccInfo?: {
-        rccItemId?: string;
+        canEdit: boolean;
         deviceRating: number;
         sharing: number;
         noiseReduction: number;
@@ -63,7 +64,6 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     // We accept this selection to not be persistant across Foundry sessions.
     selectedMatrixTarget: string | undefined;
     _connectedIconsOpenClose: Record<string, boolean> = {};
-    _rccAllocationDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     override async _prepareContext(options: Parameters<SR5BaseActorSheet["_prepareContext"]>[0]) {
         const data = await super._prepareContext(options);
@@ -194,6 +194,18 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         },
     };
 
+    override async _onRender(...args: Parameters<SR5BaseActorSheet<T>['_onRender']>) {
+        await super._onRender(...args);
+
+        const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+        slider?.addEventListener('input', () => { this.#previewRccAllocation(); });
+        // Nothing of the actor has changed, so its form has nothing to submit.
+        slider?.addEventListener('change', event => {
+            event.stopPropagation();
+            void this.#changeRccAllocation();
+        });
+    }
+
     protected override _prepareTabs(group: string) {
         const parts = super._prepareTabs(group);
         if (group === 'matrixLeft') {
@@ -203,7 +215,8 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
             if (parts.programs
                 && (!this.actor.isType('character', 'vehicle')
-                    || (this.isPlayMode && this.hideEmptyCategories() && !this.actor.hasItemOfType('program')))
+                    || (this.isPlayMode && this.hideEmptyCategories()
+                        && !this.actor.hasItemOfType('program') && !RiggingRules.getActiveRCC(this.actor)))
             ) {
                 parts.programs.hidden = true;
             }
@@ -280,7 +293,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             const info = RiggingRules.getRCCSharingInfo(rccItem);
             data.rccInfo = {
                 ...info,
-                rccItemId: rccItem.id || undefined,
+                canEdit: rccItem.isOwner,
                 loadedAutosofts: RiggingRules.getLoadedRCCAutosofts(rccItem)
             };
         }
@@ -345,79 +358,65 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             const uuid = SheetFlow.closestUuid(target);
             return uuid ? fromUuidSync(uuid) : null;
         };
+        const resolveVehicle = (target: HTMLElement) => {
+            const doc = resolveDoc(target);
+            return doc instanceof SR5Actor && doc.isType('vehicle') ? doc : null;
+        };
+        const changeControl = async (target: HTMLElement, change: (vehicle: SR5Actor) => Promise<unknown>) => {
+            const vehicle = resolveVehicle(target);
+            if (!vehicle) return;
+            await change(vehicle);
+            void this.render();
+        };
+        // Remote control can't overrule a rigger who is jumped in, see SR5#265 'Control Override'.
+        const canTakeControl = (vehicle: SR5Actor) => {
+            const rigger = RiggerFlow.getJumpedInRigger(vehicle);
+            return !rigger || rigger.uuid === this.actor.uuid || game.user.isGM;
+        };
+        const hasOtherControlMode = (target: HTMLElement, controlMode: 'autopilot' | 'remote') => {
+            const vehicle = resolveVehicle(target)?.asType('vehicle');
+            return this.actor.isType('character')
+                && !!vehicle
+                && vehicle.system.controlMode !== controlMode
+                && canTakeControl(vehicle);
+        };
 
         return [
             {
                 label: 'SR5.Rigger.JumpIn',
                 icon: "<i class='fas fa-steering-wheel'></i>",
                 visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode !== 'rigger';
+                    const vehicle = resolveVehicle(target);
+                    return this.actor.isType('character') && !!vehicle && !RiggerFlow.getJumpedInRigger(vehicle);
                 },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await this.actor.toggleJumpIn(doc);
-                        void this.render();
-                    }
-                }
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.jumpIn(this.actor, vehicle)),
             },
             {
                 label: 'SR5.Rigger.JumpOut',
                 icon: "<i class='fas fa-sign-out-alt'></i>",
                 visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
+                    const vehicle = resolveVehicle(target)?.asType('vehicle');
                     return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode === 'rigger';
+                        && vehicle?.system.controlMode === 'rigger'
+                        && canTakeControl(vehicle);
                 },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await this.actor.toggleJumpIn(doc);
-                        void this.render();
-                    }
-                }
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.jumpOut(vehicle)),
             },
             {
                 label: 'SR5.ControlModes.Remote',
                 icon: "<i class='fas fa-tower-broadcast'></i>",
-                visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode !== 'remote';
-                },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'remote');
-                        void this.render();
-                    }
-                }
+                visible: (target: HTMLElement) => hasOtherControlMode(target, 'remote'),
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.setDroneControlMode(this.actor, vehicle, 'remote')),
             },
             {
                 label: 'SR5.ControlModes.Autopilot',
                 icon: "<i class='fas fa-robot'></i>",
-                visible: (target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    return this.actor.isType('character')
-                        && doc instanceof SR5Actor
-                        && doc.isType('vehicle')
-                        && doc.system.controlMode !== 'autopilot';
-                },
-                onClick: async (_event: PointerEvent, target: HTMLElement) => {
-                    const doc = resolveDoc(target);
-                    if (doc instanceof SR5Actor && doc.isType('vehicle')) {
-                        await RiggerFlow.setDroneControlMode(this.actor, doc, 'autopilot');
-                        void this.render();
-                    }
-                }
+                visible: (target: HTMLElement) => hasOtherControlMode(target, 'autopilot'),
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.setDroneControlMode(this.actor, vehicle, 'autopilot')),
             },
             {
                 label: 'SR5.RepairMatrixDevice',
@@ -553,8 +552,8 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         ];
 
         actions = actions.filter(action => {
-            const actionData = action.system.action;
-            if (!actionData) return true;
+            if (!action.system.action) return true;
+            const actionData = TestCreator.getActionForActor(action, this.actor);
 
             if (MatrixRules.isSleazeAction(
                     actionData.attribute as ActorAttribute,
@@ -885,61 +884,74 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         void this.render();
     }
 
-    static async #updateRccAllocation(this: SR5MatrixActorSheet, event: Event) {
-        if (!(event.target instanceof HTMLInputElement)) return;
-        const rccItemId = event.target.dataset.rccItemId;
-        const newSharing = parseInt(event.target.value, 10);
-        if (isNaN(newSharing)) return;
+    /**
+     * Get the allocation the slider stands for, which spends the whole rating of the RCC.
+     *
+     * @returns undefined when the slider is where it was, as the user didn't ask to spend points they had left.
+     */
+    #getChangedRccAllocation(rcc: SR5Item<'device'>) {
+        const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+        if (!slider || slider.valueAsNumber === rcc.system.sharing) return undefined;
 
-        const rccItem = rccItemId
-            ? (this.actor.items.get(rccItemId)
-                ?? (this.actor.master?.id === rccItemId || this.actor.master?.uuid === rccItemId ? this.actor.master : null))
-            : this.actor.getMatrixDevice();
-        if (!rccItem || !rccItem.isType('device') || rccItem.system.category !== 'rcc') return;
-        if (!rccItem.isOwner && !game.user?.isGM) return;
+        const rating = rcc.getRating();
+        return RiggingRules.clampRCCAllocation(rating, slider.valueAsNumber, rating - slider.valueAsNumber, 'sharing');
+    }
 
-        const deviceRating = rccItem.getRating();
-        const { sharing: boundedSharing, noise_reduction: newNoiseReduction } = RiggingRules.clampRCCAllocation(
-            deviceRating,
-            newSharing,
-            deviceRating - newSharing,
-            'sharing'
-        );
+    /**
+     * Show the values the slider stands for.
+     */
+    #previewRccAllocation() {
+        const row = this.element.querySelector<HTMLElement>('.rcc-allocation');
+        const rcc = RiggingRules.getActiveRCC(this.actor);
+        if (!row || !rcc) return;
 
-        await rccItem.update({
-            system: {
-                sharing: boundedSharing,
-                noise_reduction: newNoiseReduction
-            }
+        const { sharing, noise_reduction } = this.#getChangedRccAllocation(rcc) ?? rcc.system;
+        row.querySelector('.rcc-sharing-value')!.textContent = String(sharing);
+        row.querySelector('.rcc-noise-reduction-value')!.textContent = String(noise_reduction);
+    }
+
+    /**
+     * Let the user confirm how the slider splits the Device Rating of the active RCC into Sharing and Noise Reduction,
+     * and put the slider back when they don't. See SR5#267.
+     */
+    async #changeRccAllocation() {
+        const rcc = RiggingRules.getActiveRCC(this.actor);
+        if (!rcc?.isOwner) return;
+
+        const allocation = this.#getChangedRccAllocation(rcc);
+        if (!allocation) return;
+
+        const change = (label: string, from: number | null | undefined, to: number) =>
+            `<p>${game.i18n.localize(label)}: ${from ?? 0} → <strong>${to}</strong></p>`;
+        const confirmed = await foundry.applications.api.DialogV2.confirm({
+            window: { title: 'SR5.RCC.EditAllocation' },
+            content: change('SR5.RCC.NoiseReduction', rcc.system.noise_reduction, allocation.noise_reduction)
+                + change('SR5.RCC.Sharing', rcc.system.sharing, allocation.sharing),
+            yes: { label: 'COMMON.Confirm', default: true },
+            no: { label: 'Cancel', default: false },
+            modal: true,
+            rejectClose: false,
         });
 
-        if (this.actor.isType('vehicle')) {
-            void this.render();
+        if (!confirmed) {
+            const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+            if (slider) slider.value = String(rcc.system.sharing);
+            this.#previewRccAllocation();
+            return;
         }
 
-        if (this.isPlayMode) {
-            if (this._rccAllocationDebounceTimer) {
-                clearTimeout(this._rccAllocationDebounceTimer);
-            }
-            this._rccAllocationDebounceTimer = setTimeout(() => {
-                void this._sendRccReconfigureMessage(boundedSharing, newNoiseReduction);
-                this._rccAllocationDebounceTimer = null;
-            }, 600);
-        }
+        await rcc.update({ system: allocation });
+
+        // The RCC of a drone belongs to another actor.
+        if (this.actor.isType('vehicle')) void this.render();
+        if (this.isPlayMode) await this._sendRccReconfigureMessage(allocation.sharing, allocation.noise_reduction);
     }
 
     protected async _sendRccReconfigureMessage(sharing: number, noiseReduction: number) {
         const speaker = ChatMessage.getSpeaker({ actor: this.actor as Actor.Stored });
-        const inCombat = this.actor.inCombat;
-        const actionLabel = inCombat
-            ? game.i18n.localize('SR5.RCC.SimpleActionInCombat')
-            : game.i18n.localize('SR5.RCC.SimpleAction');
-
         const content = await foundry.applications.handlebars.renderTemplate(
             'systems/shadowrun5e/dist/templates/chat/rcc-reconfigure-card.hbs',
             {
-                actorName: this.actor.name || '',
-                actionLabel,
                 noiseReduction,
                 sharing,
             }
@@ -950,37 +962,5 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
             content,
             style: CONST.CHAT_MESSAGE_STYLES.OTHER,
         });
-    }
-
-    override async _onRender(
-        ...[context, options]: Parameters<SR5BaseActorSheet<T>["_onRender"]>
-    ) {
-        await super._onRender(context, options);
-
-        const rccSliders = this.element.querySelectorAll<HTMLInputElement>('input.rcc-allocation-input');
-        for (const slider of rccSliders) {
-            slider.addEventListener('input', (event) => {
-                if (!(event.target instanceof HTMLInputElement)) return;
-                const container = event.target.closest('.rcc-allocation-slider');
-                if (!container) return;
-
-                const max = Number(event.target.max) || 0;
-                const parsedSharing = parseInt(event.target.value, 10);
-                if (isNaN(parsedSharing)) return;
-
-                const { sharing, noise_reduction: noiseReduction } = RiggingRules.clampRCCAllocation(
-                    max,
-                    parsedSharing,
-                    max - parsedSharing,
-                    'sharing'
-                );
-
-                const noiseEl = container.querySelector<HTMLElement>('.rcc-noise-reduction-value');
-                const sharingEl = container.querySelector<HTMLElement>('.rcc-sharing-value');
-                if (noiseEl) noiseEl.textContent = String(noiseReduction);
-                if (sharingEl) sharingEl.textContent = String(sharing);
-            });
-            slider.addEventListener('change', (event) => void SR5MatrixActorSheet.#updateRccAllocation.call(this, event));
-        }
     }
 }

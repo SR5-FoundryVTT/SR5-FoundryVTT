@@ -5,6 +5,7 @@ import { Migrator } from "../migrator/Migrator";
 import { CombatRules } from "../rules/CombatRules";
 import { FLAGS, SR, SYSTEM_NAME } from "../constants";
 import { SocketMessage } from "../sockets";
+import { RiggerFlow } from "../flows/RiggerFlow";
 
 const INITIATIVE_MODE_OPTIONS = ['meatspace', 'astral', 'cold_sim', 'hot_sim'] as const;
 export type InitiativeModeOptions = typeof INITIATIVE_MODE_OPTIONS[number];
@@ -71,14 +72,69 @@ export class SR5Combatant extends Combatant<"base"> {
         return super.update(...args);
     }
 
+    /**
+     * The rigger who is jumped into this vehicle, if they are part of the same combat.
+     *
+     * Such a vehicle uses the initiative of its rigger (SR5#270 'Drone Initiative'), so both share one score and one turn.
+     */
+    get riggerCombatant(): Combatant.Stored | undefined {
+        const rigger = this.actor ? RiggerFlow.getJumpedInRigger(this.actor) : undefined;
+        return rigger ? this.combat?.getCombatantsByActor(rigger as Actor.Stored)[0] : undefined;
+    }
+
+    /** The vehicles this combatant is jumped into. This should be one at most, but control modes can also be set by hand. */
+    get riggedCombatants(): Combatant.Stored[] {
+        return this.combat?.combatants.filter(combatant => combatant.riggerCombatant === this) ?? [];
+    }
+
     /** Checks if the combatant can perform an action. */
     canAct(): boolean {
+        if (this.riggerCombatant) return false;
         return this.initiative !== null && this.initiative > 0;
     }
 
     /** Checks if the combatant has already acted in the current pass. */
     acted(): boolean {
         return this.system.acted;
+    }
+
+    /**
+     * Get the initiative this combatant rolls and adds at the moment.
+     *
+     * @param options.hasBlitz A Blitz lasts for the whole combat turn, longer than its setting on the actor.
+     */
+    getCurrentInitiative({ hasBlitz = false } = {}) {
+        const { actor } = this;
+        if (!actor) return undefined;
+
+        const { current } = (actor.getRollData({ copySystem: true }) as typeof actor.system).initiative;
+        const initiative = foundry.utils.deepClone(current) as typeof current & { dice: { text?: string } };
+        if (hasBlitz) {
+            initiative.dice.value = SR.initiatives.ranges.dice.max;
+            initiative.dice.text = `${initiative.dice.value}d6`;
+        }
+        return initiative;
+    }
+
+    override getInitiativeRoll(formula?: string, { hasBlitz = false } = {}): Roll.Implementation {
+        const { actor } = this;
+        if (!actor || !hasBlitz) return super.getInitiativeRoll(formula);
+
+        const rollData = actor.getRollData({ copySystem: true });
+        foundry.utils.setProperty(rollData, 'initiative.current', this.getCurrentInitiative({ hasBlitz }));
+        return foundry.dice.Roll.create(formula ?? this._getInitiativeFormula(), rollData);
+    }
+
+    /**
+     * A score that isn't rolled, like one from physical dice, still belongs to the current initiative of the actor.
+     */
+    protected override async _preUpdate(...args: Parameters<Combatant['_preUpdate']>) {
+        const [changed] = args;
+        const isTyped = this.initiative === null && typeof changed.initiative === 'number' && !changed.system?.initiative;
+        const last = isTyped ? this.getCurrentInitiative() : undefined;
+        if (last) foundry.utils.mergeObject(changed, { system: { initiative: { last, blitz: false } } });
+
+        return super._preUpdate(...args);
     }
 
     protected override _getInitiativeFormula(): string {
@@ -191,7 +247,7 @@ export class SR5Combatant extends Combatant<"base"> {
         await combat.createHistorySnapshot();
 
         const { blitz, last: prevInit } = system.initiative;
-        const nextInit = (actor.getRollData({ copySystem: true }) as typeof actor.system).initiative.current;
+        const nextInit = this.getCurrentInitiative({ hasBlitz: blitz })!;
 
         // Reroll strategy exits early
         if (game.settings.get(SYSTEM_NAME, FLAGS.InitiativeModeUpdateStrategy) === 'reroll') {
@@ -200,7 +256,7 @@ export class SR5Combatant extends Combatant<"base"> {
         }
 
         // Calculate adjustments inline
-        const diceCountAdjust = (blitz ? SR.initiatives.ranges.dice.max : nextInit.dice.value) - prevInit.dice.value;
+        const diceCountAdjust = nextInit.dice.value - prevInit.dice.value;
         const baseAdjust = nextInit.constant.value - prevInit.constant.value;
 
         const diceRoll = await this._rollD6(Math.abs(diceCountAdjust));
@@ -423,6 +479,8 @@ export class SR5Combatant extends Combatant<"base"> {
         }
 
         await this.update({ system: { attackedLastTurn: false } });
+
+        for (const vehicle of this.riggedCombatants) await vehicle.turnUpdate(pass);
     }
 
     /** Prepares the data object for updating at the end of an initiative pass. */

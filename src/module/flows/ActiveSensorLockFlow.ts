@@ -7,20 +7,6 @@ import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { FLAGS } from '@/module/constants';
 import { SocketMessage } from '@/module/sockets';
 
-const SENSOR_TARGETING_ACTION_ID = 'uWCPJNZNvGeCJkbl';
-
-function isSensorTargetingItem(item?: any, title?: string, sourceItemUuid?: string): boolean {
-    if (
-        item?.id === SENSOR_TARGETING_ACTION_ID ||
-        item?._stats?.compendiumSource?.includes(SENSOR_TARGETING_ACTION_ID) ||
-        sourceItemUuid?.includes(SENSOR_TARGETING_ACTION_ID)
-    ) {
-        return true;
-    }
-    const name = (item?.name ?? title ?? '').toLowerCase();
-    return name.includes('active sensor') || name.includes('aktive zielerfassung');
-}
-
 export const ActiveSensorLockFlow = {
     /**
      * Apply Active Sensor Lock status effect to target actor/token with net hits defense penalty.
@@ -44,8 +30,7 @@ export const ActiveSensorLockFlow = {
                 action: 'applySensorLock',
                 targetUuid: targetActor.uuid,
                 attackerUuid: attacker.uuid,
-                netHits,
-                requestingUserId: game.user?.id
+                netHits
             });
             return;
         }
@@ -64,7 +49,6 @@ export const ActiveSensorLockFlow = {
             name: effectName,
             img: 'icons/svg/target.svg',
             origin: attacker.uuid,
-            duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
             statuses: ['sr5sensorLock'],
             flags: {
                 shadowrun5e: {
@@ -80,6 +64,26 @@ export const ActiveSensorLockFlow = {
             target: targetActor.name,
             netHits: String(netHits)
         }));
+    },
+
+    /**
+     * Get the net hits of the sensor lock an attacker has on a target, or 0 without one.
+     */
+    getNetHits(attacker: SR5Actor, target: SR5Actor): number {
+        const lock = target.effects.find(effect =>
+            effect.statuses.has('sr5sensorLock') && effect.getFlag('shadowrun5e', 'attackerUuid') === attacker.uuid
+        );
+        return Number(lock?.getFlag('shadowrun5e', 'netHits')) || 0;
+    },
+
+    /**
+     * Bring back what a test changed about a sensor lock, after Edge has turned its outcome around.
+     *
+     * @param netHits The net hits of the lock before that test, or 0 without one.
+     */
+    async restoreSensorLock(attacker: SR5Actor, target: SR5Actor, netHits: number) {
+        if (netHits > 0) await this.applySensorLock(attacker, target, netHits);
+        else await this.removeSensorLock(target, attacker.uuid);
     },
 
     /**
@@ -123,51 +127,6 @@ export const ActiveSensorLockFlow = {
     },
 
     /**
-     * Process test completion for Active Sensor Targeting action and apply Active Sensor Lock on success.
-     */
-    async processActiveSensorLock(test: SuccessTest) {
-        if (!test) return;
-
-        // OpposedActiveSensorLockTest.processFailure() already applies the sensor lock.
-        if (test.opposing && test.type === 'OpposedActiveSensorLockTest') return;
-
-        // Case 1: Opposed test where defender attempted to avoid Active Sensor Targeting
-        if (test.opposing && (test as OpposedTest).against) {
-            const opposedTest = test as OpposedTest;
-            const againstItem = opposedTest.against.item;
-            const itemName = againstItem?.name ?? opposedTest.against.data?.title ?? '';
-            const sourceItemUuid = opposedTest.against.data?.sourceItemUuid ?? opposedTest.data?.sourceItemUuid;
-            const isSensorTargeting = isSensorTargetingItem(againstItem, itemName, sourceItemUuid);
-
-            if (isSensorTargeting && !test.success) {
-                const attacker = opposedTest.against.actor;
-                const defender = test.actor;
-                const netHits = opposedTest.againstNetHits?.value ?? Math.max(1, opposedTest.against.hits.value - test.hits.value);
-                if (attacker && defender) {
-                    await this.applySensorLock(attacker, defender, netHits);
-                }
-            }
-            return;
-        }
-
-        // Case 2: Active test for Active Sensor Targeting (unopposed or before opposed roll)
-        const itemName = test.item?.name ?? test.data?.title ?? '';
-        const isSensorTargeting = isSensorTargetingItem(test.item, itemName, test.data?.sourceItemUuid);
-        if (isSensorTargeting && test.success && !test.opposing) {
-            const attacker = test.actor;
-            const netHits = test.netHits?.value ?? test.hits.value;
-            if (!attacker) return;
-
-            const targets = test.targets ?? [];
-            for (const target of targets) {
-                if (target instanceof SR5Actor || target instanceof SR5TokenDocument) {
-                    await this.applySensorLock(attacker, target, netHits);
-                }
-            }
-        }
-    },
-
-    /**
      * Remove Active Sensor Lock status effect from a target actor/token (e.g. after successful evasion).
      * If attackerUuid is provided, only removes locks originating from that attacker.
      */
@@ -185,8 +144,7 @@ export const ActiveSensorLockFlow = {
             SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, {
                 action: 'removeSensorLock',
                 targetUuid: targetActor.uuid,
-                attackerUuid: attackerUuid ?? null,
-                requestingUserId: game.user?.id
+                attackerUuid: attackerUuid ?? null
             });
             return;
         }

@@ -1,9 +1,9 @@
 {
-  "_id": "dSIIO7gyzsVCUBaR",
-  "name": "Fire Vehicle Weapon",
+  "_id": "wQrIDb2LScxTPERf",
+  "name": "Discreet Pursuit",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/redist/blast.svg",
+  "img": "systems/shadowrun5e/dist/icons/invisible.svg",
   "effects": [],
   "system": {
     "description": {
@@ -12,14 +12,14 @@
       "source": "R5 176"
     },
     "action": {
-      "type": "simple",
-      "test": "RangedAttackTest",
+      "type": "complex",
+      "test": "PilotVehicleTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "agility",
+      "attribute": "",
       "attribute2": "",
-      "skill": "gunnery",
+      "skill": "",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -28,7 +28,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "accuracy",
+        "attribute": "handling",
         "mod": []
       },
       "threshold": {
@@ -66,20 +66,20 @@
         "mod": []
       },
       "opposed": {
-        "type": "custom",
-        "test": "PhysicalDefenseTest",
-        "attribute": "reaction",
-        "attribute2": "intuition",
+        "type": "",
+        "test": "",
+        "attribute": "",
+        "attribute2": "",
         "skill": "",
         "armor": false,
         "mod": 0,
         "description": "",
         "resist": {
-          "test": "PhysicalResistTest",
+          "test": "",
           "skill": "",
-          "attribute": "body",
+          "attribute": "",
           "attribute2": "",
-          "armor": true,
+          "armor": false,
           "mod": 0
         }
       },
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728573,
+    "modifiedTime": 1789061728574,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!dSIIO7gyzsVCUBaR"
+  "_key": "!items!wQrIDb2LScxTPERf"
 }

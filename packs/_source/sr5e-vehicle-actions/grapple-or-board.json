@@ -1,25 +1,25 @@
 {
-  "_id": "SRRzFj51pyzRuOg7",
-  "name": "Zen Driving",
+  "_id": "YhYYKAlO4SWRKfJ3",
+  "name": "Grapple or Board",
   "type": "action",
   "flags": {},
-  "img": "systems/shadowrun5e/dist/icons/duality.svg",
+  "img": "systems/shadowrun5e/dist/icons/exit-door.svg",
   "effects": [],
   "system": {
     "description": {
       "value": "",
       "chat": "",
-      "source": "R5 177"
+      "source": "R5 179"
     },
     "action": {
-      "type": "free",
+      "type": "complex",
       "test": "SuccessTest",
       "categories": [
         "rigging"
       ],
-      "attribute": "edge",
+      "attribute": "strength",
       "attribute2": "",
-      "skill": "",
+      "skill": "gymnastics",
       "armor": false,
       "spec": false,
       "mod": 0,
@@ -28,7 +28,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "",
+        "attribute": "physical",
         "mod": []
       },
       "threshold": {
@@ -118,10 +118,10 @@
     "systemVersion": "0.37.0",
     "coreVersion": "12.331",
     "createdTime": null,
-    "modifiedTime": 1789061728574,
+    "modifiedTime": 1789061728575,
     "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null
   },
-  "_key": "!items!SRRzFj51pyzRuOg7"
+  "_key": "!items!YhYYKAlO4SWRKfJ3"
 }
