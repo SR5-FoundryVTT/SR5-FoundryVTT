@@ -31,6 +31,12 @@ export class ClipParser extends Parser<'ammo'> {
         }
     }
 
+    protected override parseImportFlags(item: BlankItem<'ammo'>, itemData: ClipType) {
+        super.parseImportFlags(item, itemData);
+        // Clips name their English text differently from other imported items.
+        item.system.importFlags!.name = itemData.english_name;
+    }
+
     protected override parseCategoryFlags(item: BlankItem<'ammo'>, itemData: ClipType) {
         return itemData.english_name.split(':')[0];
     }

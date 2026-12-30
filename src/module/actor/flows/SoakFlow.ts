@@ -21,18 +21,16 @@ export class SoakFlow {
     }
 
     isDamageFromGelRounds(damage: DamageType) {
-        if (damage.source?.actorId && damage.source.itemId) {
-            const attacker = game.actors?.find(actor => actor.id === damage.source?.actorId);
-            if (attacker) {
-                const item = attacker.items.find(item => item.id === damage.source?.itemId) as SR5Item;
-                if (item) {
-                    return item.items
-                        .filter(mod => mod.getTechnologyData()?.equipped)
-                        .filter(tech => tech.name === game.i18n.localize("SR5.AmmoGelRounds")).length > 0;
-                }
-            }
-        }
-        return false;
+        const uuid = damage.source?.ammoUuid;
+        const ammo = uuid ? fromUuidSync(uuid) as SR5Item | null : null;
+
+        return !!ammo && this.isGelRounds(ammo);
+    }
+
+    /** Imported ammo is known by its Chummer name, hand made ammo by the item name. */
+    private isGelRounds(ammo: SR5Item) {
+        return !!ammo.system.importFlags?.name?.startsWith('Ammo: Gel Rounds')
+            || ammo.name === game.i18n.localize("SR5.AmmoGelRounds");
     }
 
     isDamageFromImpactDispersion(_damage: DamageType) {

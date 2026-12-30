@@ -40,10 +40,9 @@ export const ActionPrep = {
         if (!item.actor?.system) return;
 
         action.damage.source = {
-            actorId: item.actor.id as string,
-            itemId: item.id as string,
-            itemName: item.name,
-            itemType: item.type
+            itemUuid: item.uuid ?? '',
+            // Only known once the damage is dealt.
+            ammoUuid: undefined
         };
     },
 

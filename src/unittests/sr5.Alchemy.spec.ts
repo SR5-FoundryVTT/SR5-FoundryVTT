@@ -711,7 +711,7 @@ export const shadowrunAlchemy = (context: QuenchBatchContext) => {
                 const damage = DataDefaults.createData('damage', {
                     base: 5, value: 5,
                     type: { base: 'physical', value: 'physical' },
-                    source: { actorId: alchemist.id, itemId: preparation.id!, itemName: preparation.name, itemType: 'preparation' }
+                    source: { itemUuid: preparation.uuid! }
                 });
                 return CombatRules.modifyDamageTypeAfterHit(damage, target).type.value;
             };
