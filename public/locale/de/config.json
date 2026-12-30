@@ -3235,11 +3235,11 @@
             "Type": "Typ"
         },
         "StatusEffects": {
-            "JumpedIn": "Hineingesprungen (Bewegung gesperrt)",
-            "RiggedVehicle": "Geriggtes Fahrzeug (Rigger aktiv)",
             "AstralPerception": "Astrale Wahrnehmung",
+            "JumpedIn": "Hineingesprungen (Bewegung gesperrt)",
             "Manifesting": "Manifestiert",
             "Materialized": "Materialisiert",
+            "RiggedVehicle": "Geriggtes Fahrzeug (Rigger aktiv)",
             "Running": "Laufen",
             "Sprinting": "Sprint"
         },
@@ -3379,8 +3379,8 @@
             "OpposedRitualTest": "Besiegel das Ritual",
             "OpposedSummonSpiritTest": "Widerstehe Herbeirufung",
             "OpposedTest": "Vergleichende Probe",
-            "OpposedVehicleTest": "Vergleichende Fahrzeugprobe",
             "OpposedTraceIconTest": "Widerstehe Icon Aufspüren",
+            "OpposedVehicleTest": "Vergleichende Fahrzeugprobe",
             "PhysicalDefenseTest": "Physische Verteidigung",
             "PhysicalResistTest": "Physischer Schadenswiderstand",
             "PilotVehicleTest": "Manövrieren",

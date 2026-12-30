@@ -3235,11 +3235,11 @@
             "Type": "유형"
         },
         "StatusEffects": {
-            "JumpedIn": "점프인 완료 (이동 잠금)",
-            "RiggedVehicle": "리거 조종 차량",
             "AstralPerception": "아스트랄 지각",
+            "JumpedIn": "점프인 완료 (이동 잠금)",
             "Manifesting": "현현 중",
             "Materialized": "물질화됨",
+            "RiggedVehicle": "리거 조종 차량",
             "Running": "달리기",
             "Sprinting": "전력 질주"
         },
@@ -3379,8 +3379,8 @@
             "OpposedRitualTest": "의식 봉인",
             "OpposedSummonSpiritTest": "소환 경쟁",
             "OpposedTest": "경쟁 판정",
-            "OpposedVehicleTest": "Opposed Vehicle Test",
             "OpposedTraceIconTest": "아이콘 추적 대항",
+            "OpposedVehicleTest": "Opposed Vehicle Test",
             "PhysicalDefenseTest": "물리 방어",
             "PhysicalResistTest": "물리 피해 저항",
             "PilotVehicleTest": "탑승물 조종 판정",

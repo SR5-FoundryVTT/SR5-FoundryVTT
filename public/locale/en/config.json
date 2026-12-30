@@ -3235,11 +3235,11 @@
             "Type": "Type"
         },
         "StatusEffects": {
-            "JumpedIn": "Jumped-In (Movement Locked)",
-            "RiggedVehicle": "Rigged Vehicle (Rigger Active)",
             "AstralPerception": "Astral Perception",
+            "JumpedIn": "Jumped-In (Movement Locked)",
             "Manifesting": "Manifesting",
             "Materialized": "Materialized",
+            "RiggedVehicle": "Rigged Vehicle (Rigger Active)",
             "Running": "Running",
             "Sprinting": "Sprinting"
         },
@@ -3379,8 +3379,8 @@
             "OpposedRitualTest": "Seal the Ritual",
             "OpposedSummonSpiritTest": "Oppose Summoning",
             "OpposedTest": "Opposed Test",
-            "OpposedVehicleTest": "Opposed Vehicle Test",
             "OpposedTraceIconTest": "Oppose Trace Icon",
+            "OpposedVehicleTest": "Opposed Vehicle Test",
             "PhysicalDefenseTest": "Physical Defense",
             "PhysicalResistTest": "Physical Damage Resist",
             "PilotVehicleTest": "Pilot Vehicle Test",
