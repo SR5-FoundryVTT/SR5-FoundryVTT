@@ -3254,7 +3254,8 @@
             "JumpedIn": "Imerso no Veículo (Movimento Bloqueado)",
             "RiggedVehicle": "Veículo sob Controle Rigger",
             "Running": "Correndo",
-            "Sprinting": "Em Arrancada"
+            "Sprinting": "Em Arrancada",
+            "VehicleRunning": "Velocidade de Correr"
         },
         "Stock": "Estoque",
         "StreetCred": "Crédito de Rua",

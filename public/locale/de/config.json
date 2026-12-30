@@ -3252,7 +3252,8 @@
             "JumpedIn": "Hineingesprungen (Bewegung gesperrt)",
             "RiggedVehicle": "Geriggtes Fahrzeug (Rigger aktiv)",
             "Running": "Laufen",
-            "Sprinting": "Sprint"
+            "Sprinting": "Sprint",
+            "VehicleRunning": "Laufgeschwindigkeit"
         },
         "Stock": "Schulterstütze",
         "StreetCred": "Straßenruf",

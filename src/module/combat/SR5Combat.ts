@@ -5,6 +5,7 @@ import { Migrator } from "../migrator/Migrator";
 import { CombatRules } from "../rules/CombatRules";
 import { FLAGS, SR, SYSTEM_NAME } from "../constants";
 import { SR5Die } from "../rolls/SR5Die";
+import { SR5TokenDocument } from "../token/SR5TokenDocument";
 import SocketMessageData = Shadowrun.SocketMessageData;
 import BaseCombat = foundry.documents.BaseCombat;
 
@@ -191,11 +192,7 @@ export class SR5Combat extends Combat<"base"> {
         const combatants = args[0] ?? this.combatants;
         if (game.settings.get(SYSTEM_NAME, FLAGS.TokenAutoRunning)) {
             for (const combatant of combatants) {
-                // Concurrently remove running/sprinting status effects.
-                await Promise.all([
-                    combatant.actor?.toggleStatusEffect("sr5run", { active: false }),
-                    combatant.actor?.toggleStatusEffect("sr5sprint", { active: false }),
-                ]);
+                if (combatant.actor) await SR5TokenDocument.setMovementStatus(combatant.actor, 'walk');
             }
         }
     }

@@ -60,8 +60,7 @@ export class RammingTest extends PilotVehicleTest<RammingTestData> {
     override async prepareDocumentData() {
         await super.prepareDocumentData();
 
-        // These effects only change tests, so the actor itself doesn't list their status.
-        this.data.running ??= this.actor?.effects.some(effect => effect.active && ['sr5run', 'sr5sprint'].some(status => effect.statuses.has(status))) ?? false;
+        this.data.running ??= this.actor?.statuses.has('sr5vehicleRun') ?? false;
     }
 
     override applyPoolModifiers() {

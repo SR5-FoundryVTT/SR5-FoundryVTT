@@ -2,6 +2,10 @@ import { FLAGS, SYSTEM_NAME } from './constants';
 
 const DEFAULT_MOVEMENT_EXPIRY = 'firstActionPhase';
 
+// Vehicles have a running rate, but the modifiers for running and sprinting are for characters. See SR5#162 and SR5#202
+const ONLY_CHARACTERS = { actorTypes: ['character', 'ic', 'spirit', 'sprite'] };
+const ONLY_VEHICLES = { actorTypes: ['vehicle'] };
+
 function getMovementExpiry() {
     const resetSetting = game.settings.get(SYSTEM_NAME, FLAGS.TokenMovementHistoryReset);
     if (resetSetting === 'firstActionPhase')
@@ -15,6 +19,7 @@ const SRStatus = [
         id: 'sr5run',
         name: 'SR5.StatusEffects.Running',
         img: 'systems/shadowrun5e/dist/icons/status-effects/run.svg',
+        hud: ONLY_CHARACTERS,
         duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
         system: {
             targets: [
@@ -70,6 +75,7 @@ const SRStatus = [
         id: 'sr5sprint',
         name: 'SR5.StatusEffects.Sprinting',
         img: 'systems/shadowrun5e/dist/icons/status-effects/sprint.svg',
+        hud: ONLY_CHARACTERS,
         duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
         system: {
             targets: [
@@ -118,6 +124,14 @@ const SRStatus = [
                 { key: "data.pool", type: "add", value: "-4", target: 'targetRanged' },
             ],
         },
+    },
+    {
+        // Only ramming is harder at this rate, and its test takes care of that itself. See SR5#203 'Ramming'
+        id: 'sr5vehicleRun',
+        name: 'SR5.StatusEffects.VehicleRunning',
+        img: 'icons/svg/wingfoot.svg',
+        duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
+        hud: ONLY_VEHICLES,
     },
     {
         id: 'sr5jumpedIn',

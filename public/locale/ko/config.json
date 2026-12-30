@@ -3252,7 +3252,8 @@
             "JumpedIn": "점프인 완료 (이동 잠금)",
             "RiggedVehicle": "리거 조종 차량",
             "Running": "달리기",
-            "Sprinting": "전력 질주"
+            "Sprinting": "전력 질주",
+            "VehicleRunning": "달리기 속도"
         },
         "Stock": "개머리판",
         "StreetCred": "길거리 명성",

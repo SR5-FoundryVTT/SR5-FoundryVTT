@@ -398,9 +398,31 @@ export const shadowrunVehicleActions = (context: QuenchBatchContext) => {
             };
             assert.isFalse(await isRunning());
 
-            await rammer.toggleStatusEffect('sr5run', { active: true });
+            await rammer.toggleStatusEffect('sr5vehicleRun', { active: true });
 
             assert.isTrue(await isRunning());
+        });
+
+        it('changes no other test of a vehicle at its running rate', async () => {
+            const drone = await factory.createDrone();
+            const attacker = await factory.createRigger({ skills: { automatics: 4 } });
+            const weapon = await factory.createWeapon(attacker);
+
+            const pools = async () => {
+                const drive = (await TestCreator.fromItem(await vehicleAction('make_vehicle_test'), drone, testOptions))!;
+                await drive.execute();
+                const attack = (await TestCreator.fromItem(weapon, attacker, testOptions))!;
+                attack.data.targetUuids = [drone.uuid];
+                await attack.execute();
+                const defense = await opposingTest(attack, drone);
+                await defense.execute();
+                return [drive, attack, defense].map(test => test.pool.value);
+            };
+            const before = await pools();
+
+            await drone.toggleStatusEffect('sr5vehicleRun', { active: true });
+
+            assert.deepEqual(await pools(), before);
         });
 
         it('does the damage of the speed that was picked, until the vehicle starts running', async () => {

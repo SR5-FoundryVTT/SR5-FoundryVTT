@@ -3252,7 +3252,8 @@
             "JumpedIn": "Jumped-In (Movement Locked)",
             "RiggedVehicle": "Rigged Vehicle (Rigger Active)",
             "Running": "Running",
-            "Sprinting": "Sprinting"
+            "Sprinting": "Sprinting",
+            "VehicleRunning": "Running Rate"
         },
         "Stock": "Stock",
         "StreetCred": "Street Cred",

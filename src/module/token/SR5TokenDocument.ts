@@ -2,6 +2,7 @@ import { DeepReadonly } from "fvtt-types/utils";
 import { SYSTEM_NAME, FLAGS } from "../constants";
 import { StorageFlow } from "@/module/flows/StorageFlow";
 import { RiggerFlow } from "@/module/flows/RiggerFlow";
+import type { SR5Actor } from "@/module/actor/SR5Actor";
 
 /**
  * A completed action phase's endpoint in a token's recorded movement history.
@@ -138,16 +139,23 @@ export class SR5TokenDocument extends TokenDocument {
         }
 
         if (this.actor && game.settings.get(SYSTEM_NAME, FLAGS.TokenAutoRunning)) {
-            // Concurrently remove running/sprinting status effects.
-            await Promise.all([
-                this.actor.toggleStatusEffect("sr5run", { active: false }),
-                this.actor.toggleStatusEffect("sr5sprint", { active: false }),
-            ]);
+            await SR5TokenDocument.setMovementStatus(this.actor, 'walk');
         }
     }
 
     /**
-     * A hook handler that automatically applies 'running' or 'sprinting' status effects based on movement distance.
+     * Show how fast an actor has moved. Vehicles have a running rate, but can't sprint (SR5#202 'Movement Rates').
+     */
+    static async setMovementStatus(actor: SR5Actor, pace: 'walk' | 'run' | 'sprint') {
+        const statuses = actor.isType('vehicle')
+            ? { sr5vehicleRun: pace !== 'walk' }
+            : { sr5run: pace === 'run', sr5sprint: pace === 'sprint' };
+
+        await Promise.all(Object.entries(statuses).map(async ([id, active]) => actor.toggleStatusEffect(id, { active })));
+    }
+
+    /**
+     * A hook handler that automatically applies the status effects for running and sprinting based on movement distance.
      */
     static async moveToken(
         token: TokenDocument.Implementation,
@@ -166,15 +174,8 @@ export class SR5TokenDocument extends TokenDocument {
         const { walk, run } = token.actor.system.movement;
         const cost = token.measureMovementPath(token.movementHistory).cost;
 
-        // Determine the required movement state.
-        const shouldSprint = cost > run.value;
-        const shouldRun = !shouldSprint && cost > walk.value;
-
-        // Concurrently apply the correct status effects.
-        await Promise.all([
-            token.actor.toggleStatusEffect("sr5run", { active: shouldRun }),
-            token.actor.toggleStatusEffect("sr5sprint", { active: shouldSprint }),
-        ]);
+        const pace = cost > run.value ? 'sprint' : cost > walk.value ? 'run' : 'walk';
+        await SR5TokenDocument.setMovementStatus(token.actor, pace);
     }
 
     /**
