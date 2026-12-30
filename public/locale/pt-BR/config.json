@@ -15,6 +15,8 @@
         "AutomateMultiDefenseModifierDescription": "Aplicará automaticamente o modificador de defesa para múltiplos ataques",
         "AutomateProgressiveRecoil": "Automatizar recuo progressivo",
         "AutomateProgressiveRecoilDescription": "Personagens acumulam recuo progressivo até serem reiniciados",
+        "AutomaticTokenSenses": "Gerenciar sentidos dos tokens automaticamente",
+        "AutomaticTokenSensesDescription": "Atualiza os modos de detecção gerenciados pelo sistema quando dados de ator, item, efeito ou token mudam. Tokens individuais podem ser excluídos com a flag shadowrun5e.AutomaticTokenSenses.",
         "CompendiumBrowserBlacklist": "Lista Negra do Navegador de Compêndio",
         "CompendiumBrowserBlacklistDescription": "Lista de compêndios a serem ocultados no navegador de compêndios",
         "DefaultOpposedTestActorSelection": "Sobrescrever seleções de token de testes de oposição",
@@ -81,6 +83,7 @@
     },
     "SR5": {
         "AP": "PA",
+        "AbandonedBody": "Projetando",
         "Accessory": "Acessório",
         "Accuracy": "Precisão",
         "Action": "Ação",
@@ -1213,22 +1216,23 @@
         "EnvModifiersApplication": {
             "ClearModifiers": "Limpar modificadores pessoais",
             "Extreme": "Combinação de duas ou mais condições no nível pesado",
+            "Glare": {
+                "Heavy": "Clarão Cegante",
+                "Light": "Clarão Fraco",
+                "Moderate": "Clarão Moderado"
+            },
+            "Light": {
+                "Heavy": "Escuridão Total",
+                "Light": "Luz Parcial",
+                "Moderate": "Luz Fraca"
+            },
             "LightGlare": {
                 "Good": "Luz Total/Sem Clarão",
-                "Heavy": "Escuridão Total/Clarão Cegante",
-                "Light": "Luz Parcial/Clarão Fraco",
-                "Moderate": "Luz Fraca/Clarão Moderado",
+                "Hint": "Escolha a metade de luz ou de clarão: ela decide qual equipamento compensa.",
                 "Title": "Luz/Clarão"
             },
             "Modifier": {
                 "Title": "Modificador"
-            },
-            "Range": {
-                "Good": "Curto",
-                "Heavy": "Extremo",
-                "Light": "Médio",
-                "Moderate": "Longo",
-                "Title": "Alcance"
             },
             "Title": "Modificadores Ambientais",
             "Total": "Resultado",
@@ -2085,7 +2089,6 @@
         "Load": "Carregar",
         "Loaded": "Carregado",
         "Loyalty": "Lealdade",
-        "MatrixAttrDataProcShort": "Datagrama",
         "MIGRATION": {
             "BeginMigration": "Iniciar Migração",
             "BeginNotification": "Iniciando migração do sistema Shadowrun da versão",
@@ -2124,6 +2127,7 @@
         "Marks": "Marcas",
         "MatrixAttrAttack": "Ataque",
         "MatrixAttrDataProc": "Datagrama",
+        "MatrixAttrDataProcShort": "Datagrama",
         "MatrixAttrFirewall": "Firewall",
         "MatrixAttrSleaze": "Subversão",
         "MatrixDefense": "Defesa da Matriz",
@@ -2239,6 +2243,7 @@
             "DifferentGrid": "Grade Diferente",
             "Drain": "Dreno",
             "Environmental": "Ambiental",
+            "EnvironmentalGlare": "Ambiental (Clarão)",
             "EnvironmentalLight": "Ambiental (Luz)",
             "EnvironmentalRange": "Ambiental (Alcance)",
             "EnvironmentalVisibility": "Ambiental (Visibilidade)",
@@ -3112,6 +3117,9 @@
             "Type": "Tipo"
         },
         "StatusEffects": {
+            "AstralPerception": "Percepção Astral",
+            "Manifesting": "Manifestando",
+            "Materialized": "Materializado",
             "Running": "Correndo",
             "Sprinting": "Em Arrancada"
         },
@@ -3238,11 +3246,15 @@
             "OpposedCheckOverwatchScoreTest": "Opor-se à Verificação de Valor de Vigilância",
             "OpposedCompileSpriteTest": "Opor-se à Compilação",
             "OpposedHackOnTheFlyTest": "Opor-se a Hackear de Improviso",
+            "OpposedHideTest": "Opor-se a Ocultar",
+            "OpposedJackOutTest": "Opor-se a Desplugar",
+            "OpposedMatrixPerceptionTest": "Opor-se à Percepção da Matriz",
             "OpposedMatrixTest": "Teste de Oposição da Matriz",
             "OpposedPreparationForceTest": "Resistir com Força",
             "OpposedRitualTest": "Selar o Ritual",
             "OpposedSummonSpiritTest": "Opor-se à Invocação",
             "OpposedTest": "Teste de Oposição",
+            "OpposedTraceIconTest": "Opor-se a Rastrear Ícone",
             "PhysicalDefenseTest": "Defesa Física",
             "PhysicalResistTest": "Resistência a Dano Físico",
             "PilotVehicleTest": "Teste de Pilotagem de Veículo",
@@ -3517,10 +3529,112 @@
         },
         "VehicleStunImmunity": "Imunidade de veículos a dano de atordoamento",
         "Vision": {
+            "AlreadyProjectingAstrally": "Este ator já está em projeção astral.",
+            "AstralFormName": "{name} — Forma Astral",
             "AstralPerception": "Percepção Astral",
+            "AstralPerceptionOverride": "Substituição de percepção astral",
+            "AstralPerceptionOverrideHint": "Substituição do MJ para permitir ou impedir que este ator use percepção astral.",
+            "AstralProjection": "Projeção Astral",
+            "AstralProjectionOverride": "Substituição de projeção astral",
+            "AstralProjectionOverrideHint": "Substituição do MJ para permitir ou impedir que este ator use projeção astral.",
+            "AstralRegions": {
+                "AllowedActors": "Atores permitidos",
+                "AllowedActorsHint": "O criador da barreira e quem ele deixar passar. Esses atores ignoram a barreira tanto para visão quanto para movimento.",
+                "Barrier": {
+                    "Label": "Barreira astral"
+                },
+                "BlockMovement": "Bloquear movimento astral",
+                "BlockMovementHint": "Impede que formas astrais atravessem o limite desta Região.",
+                "BlockSight": "Bloquear visão astral",
+                "BlockSightHint": "Impede que a visão astral atravesse o limite desta Região.",
+                "Force": "Força",
+                "ForceHint": "A Força da barreira de mana. Testes de Percepção Astral através dela sofrem uma penalidade na parada de dados igual a este valor.",
+                "ForcePenalty": "Força da barreira astral",
+                "MovementBlocked": "Uma barreira astral bloqueia este movimento.",
+                "Ward": {
+                    "Label": "Proteção astral"
+                }
+            },
+            "AstralToggleFailed": "Não foi possível alternar a visão astral. Veja o console para detalhes.",
             "AugmentedReality": "Realidade Aumentada",
+            "BeginAstralProjection": "Iniciar Projeção Astral",
+            "BodyCannotMove": "Seu corpo não pode se mover enquanto você está em projeção astral.",
+            "BodyCannotMoveGM": "Este mago está em projeção astral. Ative o Movimento Irrestrito para mover o corpo.",
+            "CannotControlAstralProjection": "Você não possui a projeção astral deste ator.",
+            "CannotControlAstralState": "Você não é dono deste ator.",
+            "CannotManifest": "Apenas espíritos e formas astrais podem se manifestar.",
+            "CannotMaterialize": "Apenas espíritos podem se materializar.",
+            "CannotPerceiveAstrally": "Este ator não pode usar percepção astral.",
+            "CannotProjectAstrally": "Este ator não pode usar projeção astral.",
+            "EnvironmentalRegions": {
+                "BackgroundCount": {
+                    "Contribution": "Contagem de fundo regional",
+                    "Hint": "O maior índice entre Regiões sobrepostas se aplica a ações mágicas.",
+                    "Label": "Contagem de fundo"
+                },
+                "Environment": {
+                    "Label": "Ambiente SR5"
+                },
+                "Glare": {
+                    "Contribution": "Ofuscamento regional"
+                },
+                "Level": {
+                    "Heavy": "Pesado",
+                    "Light": "Leve",
+                    "Moderate": "Moderado",
+                    "None": "Nenhum"
+                },
+                "Light": {
+                    "Contribution": "Luz regional",
+                    "Hint": "Condição de luz ou ofuscamento dentro desta Região.",
+                    "Label": "Luz / Ofuscamento"
+                },
+                "MatrixNoise": {
+                    "Contribution": "Ruído da Matrix regional",
+                    "Hint": "Os índices de Regiões sobrepostas são somados.",
+                    "Label": "Ruído da Matrix"
+                },
+                "ThermalSmoke": "Fumaça térmica",
+                "Visibility": {
+                    "Contribution": "Visibilidade regional",
+                    "Hint": "Condição de visibilidade dentro desta Região.",
+                    "Label": "Visibilidade"
+                },
+                "Wind": {
+                    "Contribution": "Vento regional",
+                    "Hint": "Condição de vento dentro desta Região.",
+                    "Label": "Vento"
+                }
+            },
             "LowLight": "Visão de Pouca Luz",
-            "ThermographicVision": "Visão Termográfica"
+            "MagicalType": "Tipo mágico",
+            "MagicalTypeHint": "Determina a elegibilidade padrão do ator para percepção e projeção astral.",
+            "MagicalTypes": {
+                "Adept": "Adepto",
+                "AspectedMagician": "Mago aspectado",
+                "Magician": "Mago",
+                "Mundane": "Mundano",
+                "MysticAdept": "Adepto místico"
+            },
+            "OverrideModes": {
+                "Allow": "Permitir",
+                "Default": "Usar tipo mágico",
+                "Deny": "Negar"
+            },
+            "ReturnFromAstralProjection": "Retornar ao Corpo",
+            "ThermographicSignature": "Assinatura termográfica",
+            "ThermographicSignatureHint": "Define como este ator aparece quando detectado por visão termográfica.",
+            "ThermographicSignatures": {
+                "Cold": "Fria",
+                "Hot": "Quente",
+                "None": "Nenhuma",
+                "Warm": "Morna"
+            },
+            "ThermographicVision": "Visão Termográfica",
+            "ToggleAstralPerception": "Alternar Percepção Astral",
+            "ToggleManifestation": "Alternar Manifestação",
+            "ToggleMaterialization": "Alternar Materialização",
+            "Ultrasound": "Ultrassom"
         },
         "Walk": "Caminhar",
         "WalkingSpeed": "Caminhando",

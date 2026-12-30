@@ -79,7 +79,7 @@
       },
       "opposed": {
         "type": "custom",
-        "test": "OpposedMatrixTest",
+        "test": "OpposedJackOutTest",
         "attribute": "logic",
         "attribute2": "attack",
         "skill": "",

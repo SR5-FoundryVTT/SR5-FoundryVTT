@@ -10,6 +10,7 @@ import { Version0_37_0 } from 'src/module/migrator/versions/Version0_37_0';
 import { Version0_37_9 } from 'src/module/migrator/versions/Version0_37_9';
 import { Version0_38_0 } from 'src/module/migrator/versions/Version0_38_0';
 import { Version0_38_2 } from 'src/module/migrator/versions/Version0_38_2';
+import { Version0_39_0 } from 'src/module/migrator/versions/Version0_39_0';
 import { ModifiableValue } from '@/module/mods/ModifiableValue';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5Item } from '@/module/item/SR5Item';
@@ -591,6 +592,77 @@ export const Migrators = (context: QuenchBatchContext) => {
             assert.strictEqual(savedKnife.system.description.source, 'converted');
             for (const document of [savedItem, savedActor, savedKnife])
                 assert.strictEqual(document._source._stats.systemVersion, game.system.version);
+        });
+
+        describe('on unlinked tokens', () => {
+            /** An unlinked token whose base actor and items are converted but not saved yet. */
+            const createToken = async () => {
+                const base = await factory.createActor({
+                    type: 'character',
+                    items: [{ name: 'Knife', type: 'weapon' }, { name: 'Sword', type: 'weapon' }] as any,
+                }, { skipDefaultSkills: true });
+                const mark = Migrator['_migrationMark'];
+                for (const document of [base, ...base.items]) {
+                    foundry.utils.setProperty(document, '_stats.systemVersion', mark);
+                    foundry.utils.setProperty(document, '_source._stats.systemVersion', mark);
+                    foundry.utils.setProperty(document, '_source.system.description.source', 'converted');
+                }
+                const scene = await factory.createScene({});
+                const [token] = await scene.createEmbeddedDocuments('Token', [{ actorId: base.id, actorLink: false }]);
+                assert.strictEqual(token.actor!._stats.systemVersion, mark, 'the token actor inherits the mark');
+                const loadDelta = async () => {
+                    const [saved] = await (Scene.implementation as any).database.get(Scene.implementation, { query: { _id: scene.id } });
+                    return saved._source.tokens[0].delta;
+                };
+                return { base, token, actor: token.actor as SR5Actor, loadDelta };
+            };
+
+            it('saves only the edit of the actor, which keeps inheriting from its base', async () => {
+                const { base, actor, loadDelta } = await createToken();
+
+                await actor.update({ system: { attributes: { body: { base: 4 } } } } as any);
+
+                assert.strictEqual(actor.system.attributes.body.base, 4);
+                const delta = await loadDelta();
+                assert.deepEqual(delta.system, { attributes: { body: { base: 4 } } });
+                assert.lengthOf(delta.items, 0);
+                await base.update({ system: { attributes: { agility: { base: 5 } } } } as any);
+                assert.strictEqual(actor.system.attributes.agility.base, 5);
+            });
+
+            it('saves an edited item as it was converted', async () => {
+                const { actor, loadDelta } = await createToken();
+
+                await actor.items.getName('Knife')!.update({ system: { technology: { equipped: true } } } as any);
+
+                assert.isTrue(actor.items.getName('Knife')!.system.technology!.equipped);
+                const delta = await loadDelta();
+                assert.lengthOf(delta.items, 1, 'other items stay inherited');
+                assert.strictEqual(delta.items[0].system.description.source, 'converted');
+                assert.isTrue(delta.items[0].system.technology.equipped);
+                assert.isEmpty(delta.system);
+            });
+        });
+
+        it('keeps a document marked when saving its converted data fails', async () => {
+            const item = await factory.createItem({ type: 'weapon' });
+            const mark = Migrator['_migrationMark'];
+            foundry.utils.setProperty(item, '_stats.systemVersion', mark);
+            foundry.utils.setProperty(item, '_source._stats.systemVersion', mark);
+            item.update = async () => { throw new Error('Not saved'); };
+
+            let failed = false;
+            try {
+                await Migrator.updateMigratedDocument(item);
+            } catch {
+                failed = true;
+            } finally {
+                delete (item as any).update;
+            }
+
+            assert.isTrue(failed);
+            assert.strictEqual(item._stats.systemVersion, mark);
+            assert.strictEqual(item._source._stats.systemVersion, mark);
         });
     });
 
@@ -1643,6 +1715,151 @@ export const Migrators = (context: QuenchBatchContext) => {
 
             assert.strictEqual(item.effects.length, 1);
             assert.strictEqual(item.effects[0].flags.shadowrun5e.ratingMultiplier, 'cost');
+        });
+    });
+
+    describe('Version0_39_0 magical type migration', () => {
+        const awakened = (items: { type: string; name: string }[] = [], magic: Record<string, unknown> = {}) => ({
+            type: 'character',
+            system: { special: 'magic', magic: { ...magic } },
+            items,
+        }) as any;
+
+        it('uses a magic type quality, preferring the more specific one', () => {
+            const migrator = new Version0_39_0();
+            const mystic = awakened([{ type: 'quality', name: 'Adept' }, { type: 'quality', name: 'Mystic Adept' }]);
+            const aspected = awakened([{ type: 'quality', name: 'Aspected Magician' }]);
+
+            migrator.migrateActor(mystic);
+            migrator.migrateActor(aspected);
+
+            assert.strictEqual(mystic.system.magic.type, 'mystic_adept');
+            assert.strictEqual(aspected.system.magic.type, 'aspected_magician');
+        });
+
+        it('tells adepts, mystic adepts and magicians apart by powers and spells', () => {
+            const migrator = new Version0_39_0();
+            const adept = awakened([{ type: 'adept_power', name: 'Killing Hands' }]);
+            const mystic = awakened([{ type: 'adept_power', name: 'Killing Hands' }, { type: 'spell', name: 'Stunbolt' }]);
+            const magician = awakened([{ type: 'spell', name: 'Stunbolt' }]);
+
+            for (const actor of [adept, mystic, magician]) migrator.migrateActor(actor);
+
+            assert.strictEqual(adept.system.magic.type, 'adept');
+            assert.strictEqual(mystic.system.magic.type, 'mystic_adept');
+            assert.strictEqual(magician.system.magic.type, 'magician');
+        });
+
+        it('leaves mundane characters and chosen types alone', () => {
+            const migrator = new Version0_39_0();
+            const mundane: any = { type: 'character', system: { special: 'mundane', magic: {} }, items: [] };
+            const chosen = awakened([{ type: 'spell', name: 'Stunbolt' }], { type: 'adept' });
+
+            migrator.migrateActor(mundane);
+            migrator.migrateActor(chosen);
+
+            assert.notProperty(mundane.system.magic, 'type');
+            assert.strictEqual(chosen.system.magic.type, 'adept');
+        });
+    });
+
+    describe('Version0_39_0 sense migration', () => {
+        const goggles = 'f7f74a85-bd3b-4a46-9c3b-80688c72ef51';
+
+        it('gives known sense items their effect once', () => {
+            const migrator = new Version0_39_0();
+            const item: any = { type: 'equipment', name: 'Thermo', system: { technology: {}, importFlags: { sourceid: goggles } } };
+            migrator.migrateItem(item);
+            migrator.migrateItem(item);
+
+            assert.lengthOf(item.effects, 1);
+            assert.isTrue(item.effects[0].system.onlyForEquipped);
+            assert.strictEqual(item.effects[0].system.changes[0].key, 'system.visibilityChecks.capabilities.physical.thermographic');
+        });
+
+        it('keeps prototype senses no item grants, from both storage shapes', () => {
+            const migrator = new Version0_39_0();
+            const listed: any = {
+                type: 'character', system: {},
+                items: [{ type: 'equipment', system: { importFlags: { sourceid: goggles } } }],
+                prototypeToken: { detectionModes: [{ id: 'thermographic', enabled: true }, { id: 'lowlight', enabled: true }] },
+            };
+            const keyed: any = { type: 'character', system: {}, prototypeToken: { detectionModes: { thermographic: { enabled: true }, lowlight: { enabled: false } } } };
+            migrator.migrateActor(listed);
+            migrator.migrateActor(keyed);
+
+            assert.deepEqual(listed.prototypeToken.flags.shadowrun5e.manualSenses, ['lowlight']);
+            assert.deepEqual(keyed.prototypeToken.flags.shadowrun5e.manualSenses, ['thermographic']);
+        });
+
+        it('does not turn critters into magicians', () => {
+            const critter: any = { type: 'character', system: { is_critter: true, special: 'magic', magic: {} }, items: [] };
+            new Version0_39_0().migrateActor(critter);
+            assert.notProperty(critter.system.magic, 'type');
+        });
+    });
+
+    describe('Version0_39_0 perception target migration', () => {
+        it('runs for actors last migrated to 0.38.2, but not for up-to-date ones', () => {
+            const createSource = (systemVersion: string): any => ({
+                name: 'Vision Migration',
+                type: 'character',
+                system: { visibilityChecks: { meat: { hasHeat: true } } },
+                _stats: { systemVersion },
+            });
+            const outdated = createSource('0.38.2');
+            const current = createSource(Migrator.migrationVersion);
+
+            assert.isTrue(Migrator.migrate('Actor', outdated));
+            assert.strictEqual(outdated.system.visibilityChecks.targets.physical.heatSignature, 'warm');
+            assert.notProperty(outdated.system.visibilityChecks, 'meat');
+
+            assert.isFalse(Migrator.migrate('Actor', current));
+            assert.deepEqual(current.system.visibilityChecks, { meat: { hasHeat: true } });
+        });
+
+        it('moves legacy actor targets and preserves their values', () => {
+            const migrator = new Version0_39_0();
+            const actor: any = {
+                type: 'character',
+                system: {
+                    visibilityChecks: {
+                        meat: { hasHeat: true },
+                        astral: { hasAura: true, astralActive: false, affectedBySpell: true },
+                        matrix: { hasIcon: true, runningSilent: true },
+                    },
+                },
+            };
+
+            migrator.migrateActor(actor);
+
+            assert.deepEqual(actor.system.visibilityChecks.targets, {
+                physical: { hasBody: true, heatSignature: 'warm' },
+                astral: { hasAura: true, astralActive: false, affectedBySpell: true },
+                matrix: { hasIcon: true, runningSilent: true },
+            });
+            assert.notProperty(actor.system.visibilityChecks, 'meat');
+            assert.notProperty(actor.system.visibilityChecks, 'astral');
+            assert.notProperty(actor.system.visibilityChecks, 'matrix');
+        });
+
+        it('rewrites legacy Active Effect paths and heat values', () => {
+            const migrator = new Version0_39_0();
+            const effect: any = {
+                system: {
+                    changes: [
+                        { key: 'system.visibilityChecks.meat.hasHeat', value: true },
+                        { key: 'system.visibilityChecks.matrix.runningSilent', value: false },
+                    ],
+                },
+            };
+
+            migrator.migrateActiveEffect(effect);
+
+            assert.deepEqual(effect.system.changes, [
+                { key: 'system.visibilityChecks.targets.physical.heatSignature', value: 'warm' },
+                { key: 'system.visibilityChecks.targets.matrix.runningSilent', value: false },
+            ]);
         });
     });
 

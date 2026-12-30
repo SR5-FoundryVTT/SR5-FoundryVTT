@@ -19,7 +19,11 @@ export const shadowrunSR5ActiveEffect = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
-    after(async () => { await factory.destroy(); });
+    after(async function () {
+        // Deleting the actors and items of this batch takes longer than a single test.
+        this.timeout(30000);
+        await factory.destroy();
+    });
 
     /**
      * Helper to create a standardized change object for testing.

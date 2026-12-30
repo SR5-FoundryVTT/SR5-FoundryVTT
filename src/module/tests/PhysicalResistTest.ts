@@ -30,6 +30,13 @@ export type PhysicalResistSuccessCondition = {
  * Physical resist specifically handles physical damage dealt by ranged, melee and physical spell attacks.
  */
 export class PhysicalResistTest extends SuccessTest<PhysicalResistTestData> {
+    /**
+     * The physical body retains its own attributes during projection. See SR5#313,315.
+     */
+    static override usesPhysicalBody(): boolean {
+        return true;
+    }
+
 
     override _prepareData(data: PhysicalResistTestData, options: Partial<TestOptions>): PhysicalResistTestData {
         let prepared = super._prepareData(data, options);

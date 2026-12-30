@@ -4,6 +4,11 @@
         {{#if @root.isEditMode}}
             <div>
                 <section class="scrollable standard-form">
+                    <div class="list-item list-item-header">
+                        <div class="list-item-start">
+                            <label>{{localize "SR5.General"}}</label>
+                        </div>
+                    </div>
                     {{#if canAlterSpecial }}
                         <div class="list-item">
                             <div class="list-item-start">
@@ -14,60 +19,6 @@
                             <div class="list-item-col">
                                 {{formInput systemFields.special value=source.system.special classes="short"
                                             rootId=rootId localize=true }}
-                            </div>
-                        </div>
-                    {{/if}}
-                    {{#if awakened}}
-                        <div class="list-item">
-                            <div class="list-item-start">
-                                <label data-tooltip="{{systemFields.magic.fields.attribute.hint}}">
-                                    {{systemFields.magic.fields.attribute.label}}
-                                </label>
-                            </div>
-                            <div class="list-item-col">
-                                {{formInput systemFields.magic.fields.attribute value=source.system.magic.attribute
-                                                classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
-                            </div>
-                        </div>
-                    {{/if}}
-                    {{#if (and emerged systemFields.technomancer)}}
-                        <div class="list-item">
-                            <div class="list-item-start">
-                                <label data-tooltip="{{systemFields.technomancer.fields.attribute.hint}}">
-                                    {{systemFields.technomancer.fields.attribute.label}}
-                                </label>
-                            </div>
-                            <div class="list-item-col">
-                                {{formInput systemFields.technomancer.fields.attribute
-                                            value=source.system.technomancer.attribute
-                                            rootId=rootId disabled=@root.isPlayMode localize=true }}
-                            </div>
-                        </div>
-                    {{/if}}
-                    <!--Defense Selector -->
-                    {{#if hasFullDefense }}
-                        <div class="list-item">
-                            <div class="list-item-start">
-                                <label data-tooltip="{{systemFields.full_defense_attribute.hint}}">
-                                    {{systemFields.full_defense_attribute.label}}
-                                </label>
-                            </div>
-                            <div class="list-item-col">
-                                {{formInput systemFields.full_defense_attribute value=source.system.full_defense_attribute
-                                            classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
-                            </div>
-                        </div>
-                    {{/if}}
-                    {{#if isCharacter }}
-                        <div class="list-item">
-                            <div class="list-item-start">
-                                <label data-tooltip="{{systemFields.matrix_full_defense_attribute.hint}}">
-                                    {{systemFields.matrix_full_defense_attribute.label}}
-                                </label>
-                            </div>
-                            <div class="list-item-col">
-                                {{formInput systemFields.matrix_full_defense_attribute value=source.system.matrix_full_defense_attribute
-                                            classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
                             </div>
                         </div>
                     {{/if}}
@@ -108,6 +59,20 @@
                             </div>
                         </div>
                     {{/if}}
+                    {{#if systemFields.visibilityChecks.fields.targets.fields.physical.fields.heatSignature}}
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{localize systemFields.visibilityChecks.fields.targets.fields.physical.fields.heatSignature.hint}}">
+                                    {{localize systemFields.visibilityChecks.fields.targets.fields.physical.fields.heatSignature.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.visibilityChecks.fields.targets.fields.physical.fields.heatSignature
+                                            value=source.system.visibilityChecks.targets.physical.heatSignature
+                                            classes="short" rootId=rootId localize=true }}
+                            </div>
+                        </div>
+                    {{/if}}
                     <div class="list-item">
                         <div class="list-item-start">
                             <label data-tooltip="{{systemFields.category_visibility.fields.default.hint}}">
@@ -129,6 +94,126 @@
                             <div class="list-item-col">
                                 {{formInput systemFields.half_value_skill value=source.system.half_value_skill
                                             classes="short" rootId=rootId disabled=@root.isPlayMode }}
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if (or awakened (and isCharacter isGM))}}
+                        <div class="list-item list-item-header">
+                            <div class="list-item-start">
+                                <label>{{localize "SR5.Magic"}}</label>
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if awakened}}
+                        {{#if systemFields.magic.fields.type}}
+                            <div class="list-item">
+                                <div class="list-item-start">
+                                    <label data-tooltip="{{localize systemFields.magic.fields.type.hint}}">
+                                        {{localize systemFields.magic.fields.type.label}}
+                                    </label>
+                                </div>
+                                <div class="list-item-col">
+                                    {{formInput systemFields.magic.fields.type value=source.system.magic.type
+                                                classes="short" rootId=rootId localize=true }}
+                                </div>
+                            </div>
+                        {{/if}}
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{systemFields.magic.fields.attribute.hint}}">
+                                    {{systemFields.magic.fields.attribute.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.magic.fields.attribute value=source.system.magic.attribute
+                                                classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if (and isCharacter isGM)}}
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{localize systemFields.magic.fields.astralPerceptionOverride.hint}}">
+                                    {{localize systemFields.magic.fields.astralPerceptionOverride.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.magic.fields.astralPerceptionOverride
+                                            value=source.system.magic.astralPerceptionOverride
+                                            classes="short" rootId=rootId localize=true }}
+                            </div>
+                        </div>
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{localize systemFields.magic.fields.astralProjectionOverride.hint}}">
+                                    {{localize systemFields.magic.fields.astralProjectionOverride.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.magic.fields.astralProjectionOverride
+                                            value=source.system.magic.astralProjectionOverride
+                                            classes="short" rootId=rootId localize=true }}
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if (and emerged systemFields.technomancer)}}
+                        <div class="list-item list-item-header">
+                            <div class="list-item-start">
+                                <label>{{localize "SR5.AttrResonance"}}</label>
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if (and emerged systemFields.technomancer)}}
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{systemFields.technomancer.fields.attribute.hint}}">
+                                    {{systemFields.technomancer.fields.attribute.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.technomancer.fields.attribute
+                                            value=source.system.technomancer.attribute
+                                            classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if (or hasFullDefense isCharacter)}}
+                        <div class="list-item list-item-header">
+                            <div class="list-item-start">
+                                <label>{{localize "SR5.Defense"}}</label>
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if hasFullDefense }}
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{systemFields.full_defense_attribute.hint}}">
+                                    {{systemFields.full_defense_attribute.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.full_defense_attribute value=source.system.full_defense_attribute
+                                            classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if isCharacter }}
+                        <div class="list-item">
+                            <div class="list-item-start">
+                                <label data-tooltip="{{systemFields.matrix_full_defense_attribute.hint}}">
+                                    {{systemFields.matrix_full_defense_attribute.label}}
+                                </label>
+                            </div>
+                            <div class="list-item-col">
+                                {{formInput systemFields.matrix_full_defense_attribute value=source.system.matrix_full_defense_attribute
+                                            classes="short" rootId=rootId disabled=@root.isPlayMode localize=true }}
+                            </div>
+                        </div>
+                    {{/if}}
+                    {{#if @root.initiativeFormulaModes.length}}
+                        <div class="list-item list-item-header">
+                            <div class="list-item-start">
+                                <label>{{localize "SR5.Initiative"}}</label>
                             </div>
                         </div>
                     {{/if}}

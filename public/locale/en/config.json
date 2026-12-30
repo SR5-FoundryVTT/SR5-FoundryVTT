@@ -15,6 +15,8 @@
         "AutomateMultiDefenseModifierDescription": "Will automatically apply defense mod for multiple attacks",
         "AutomateProgressiveRecoil": "Automate progressive recoil",
         "AutomateProgressiveRecoilDescription": "Characters accrue progressive recoil until reset",
+        "AutomaticTokenSenses": "Automatically manage token senses",
+        "AutomaticTokenSensesDescription": "Refresh system-managed token detection modes when actor, item, effect, or token data changes. Individual tokens can opt out with the shadowrun5e.AutomaticTokenSenses flag.",
         "CompendiumBrowserBlacklist": "Compendium Browser Blacklist",
         "CompendiumBrowserBlacklistDescription": "List of compendiums to hide from the compendium browser",
         "DefaultOpposedTestActorSelection": "Overwrite opposed test token selections",
@@ -81,6 +83,7 @@
     },
     "SR5": {
         "AP": "AP",
+        "AbandonedBody": "Projecting",
         "Accessory": "Accessory",
         "Accuracy": "Accuracy",
         "Action": "Action",
@@ -1213,22 +1216,23 @@
         "EnvModifiersApplication": {
             "ClearModifiers": "Clear personal modifiers",
             "Extreme": "Combination of two or more conditions at the heavy level",
+            "Glare": {
+                "Heavy": "Blinding Glare",
+                "Light": "Weak Glare",
+                "Moderate": "Moderate Glare"
+            },
+            "Light": {
+                "Heavy": "Total Darkness",
+                "Light": "Partial Light",
+                "Moderate": "Dim Light"
+            },
             "LightGlare": {
                 "Good": "Full Light/No Glare",
-                "Heavy": "Total Darkness/Blinding Glare",
-                "Light": "Partial Light/Weak Glare",
-                "Moderate": "Dim Light/Moderate Glare",
+                "Hint": "Pick the light or the glare half: it decides which gear compensates.",
                 "Title": "Light/Glare"
             },
             "Modifier": {
                 "Title": "Modifier"
-            },
-            "Range": {
-                "Good": "Short",
-                "Heavy": "Extreme",
-                "Light": "Medium",
-                "Moderate": "Long",
-                "Title": "Range"
             },
             "Title": "Environmental Modifiers",
             "Total": "Result",
@@ -2239,6 +2243,7 @@
             "DifferentGrid": "Different Grid",
             "Drain": "Drain",
             "Environmental": "Environmental",
+            "EnvironmentalGlare": "Environmental (Glare)",
             "EnvironmentalLight": "Environmental (Light)",
             "EnvironmentalRange": "Environmental (Range)",
             "EnvironmentalVisibility": "Environmental (Visibility)",
@@ -3112,6 +3117,9 @@
             "Type": "Type"
         },
         "StatusEffects": {
+            "AstralPerception": "Astral Perception",
+            "Manifesting": "Manifesting",
+            "Materialized": "Materialized",
             "Running": "Running",
             "Sprinting": "Sprinting"
         },
@@ -3238,11 +3246,15 @@
             "OpposedCheckOverwatchScoreTest": "Oppose Check Overwatch Score",
             "OpposedCompileSpriteTest": "Oppose Compilation",
             "OpposedHackOnTheFlyTest": "Oppose Hack On The Fly",
+            "OpposedHideTest": "Oppose Hide",
+            "OpposedJackOutTest": "Oppose Jack Out",
+            "OpposedMatrixPerceptionTest": "Oppose Matrix Perception",
             "OpposedMatrixTest": "Opposed Matrix Test",
             "OpposedPreparationForceTest": "Resist with Force",
             "OpposedRitualTest": "Seal the Ritual",
             "OpposedSummonSpiritTest": "Oppose Summoning",
             "OpposedTest": "Opposed Test",
+            "OpposedTraceIconTest": "Oppose Trace Icon",
             "PhysicalDefenseTest": "Physical Defense",
             "PhysicalResistTest": "Physical Damage Resist",
             "PilotVehicleTest": "Pilot Vehicle Test",
@@ -3516,10 +3528,112 @@
         },
         "VehicleStunImmunity": "Vehicle Immunity to Stun Damage",
         "Vision": {
+            "AlreadyProjectingAstrally": "This actor is already astrally projecting.",
+            "AstralFormName": "{name} — Astral Form",
             "AstralPerception": "Astral Perception",
+            "AstralPerceptionOverride": "Astral perception override",
+            "AstralPerceptionOverrideHint": "GM override for whether this actor may use astral perception.",
+            "AstralProjection": "Astral Projection",
+            "AstralProjectionOverride": "Astral projection override",
+            "AstralProjectionOverrideHint": "GM override for whether this actor may use astral projection.",
+            "AstralRegions": {
+                "AllowedActors": "Allowed actors",
+                "AllowedActorsHint": "The barrier's creator and anyone they let through. These actors ignore this barrier for both sight and movement.",
+                "Barrier": {
+                    "Label": "Astral Barrier"
+                },
+                "BlockMovement": "Block astral movement",
+                "BlockMovementHint": "Prevent astral forms from crossing this Region's boundary.",
+                "BlockSight": "Block astral sight",
+                "BlockSightHint": "Prevent astral sight from crossing this Region's boundary.",
+                "Force": "Force",
+                "ForceHint": "The mana barrier's Force. Assensing tests through it receive a dice-pool penalty equal to this value.",
+                "ForcePenalty": "Astral barrier Force",
+                "MovementBlocked": "An astral barrier blocks this movement.",
+                "Ward": {
+                    "Label": "Astral Ward"
+                }
+            },
+            "AstralToggleFailed": "Astral vision could not be toggled. See the console for details.",
             "AugmentedReality": "Augmented Reality",
+            "BeginAstralProjection": "Begin Astral Projection",
+            "BodyCannotMove": "Your body can't move while you're astrally projecting.",
+            "BodyCannotMoveGM": "This magician is astrally projecting. Turn on Unconstrained Movement to move their body.",
+            "CannotControlAstralProjection": "You do not own this actor's astral projection.",
+            "CannotControlAstralState": "You do not own this actor.",
+            "CannotManifest": "Only spirits and astral forms can manifest.",
+            "CannotMaterialize": "Only spirits can materialize.",
+            "CannotPerceiveAstrally": "This actor cannot use astral perception.",
+            "CannotProjectAstrally": "This actor cannot use astral projection.",
+            "EnvironmentalRegions": {
+                "BackgroundCount": {
+                    "Contribution": "Regional background count",
+                    "Hint": "Highest overlapping rating applies to magical actions.",
+                    "Label": "Background Count"
+                },
+                "Environment": {
+                    "Label": "SR5 Environment"
+                },
+                "Glare": {
+                    "Contribution": "Regional glare"
+                },
+                "Level": {
+                    "Heavy": "Heavy",
+                    "Light": "Light",
+                    "Moderate": "Moderate",
+                    "None": "None"
+                },
+                "Light": {
+                    "Contribution": "Regional light",
+                    "Hint": "Light or glare condition inside this Region.",
+                    "Label": "Light / Glare"
+                },
+                "MatrixNoise": {
+                    "Contribution": "Regional Matrix noise",
+                    "Hint": "Ratings from overlapping Regions add together.",
+                    "Label": "Matrix Noise"
+                },
+                "ThermalSmoke": "Thermal smoke",
+                "Visibility": {
+                    "Contribution": "Regional visibility",
+                    "Hint": "Visibility condition inside this Region.",
+                    "Label": "Visibility"
+                },
+                "Wind": {
+                    "Contribution": "Regional wind",
+                    "Hint": "Wind condition inside this Region.",
+                    "Label": "Wind"
+                }
+            },
             "LowLight": "Low-Light Vision",
-            "ThermographicVision": "Thermographic Vision"
+            "MagicalType": "Magical type",
+            "MagicalTypeHint": "Determines the actor's default astral perception and projection eligibility.",
+            "MagicalTypes": {
+                "Adept": "Adept",
+                "AspectedMagician": "Aspected magician",
+                "Magician": "Magician",
+                "Mundane": "Mundane",
+                "MysticAdept": "Mystic adept"
+            },
+            "OverrideModes": {
+                "Allow": "Allow",
+                "Default": "Use magical type",
+                "Deny": "Deny"
+            },
+            "ReturnFromAstralProjection": "Return to Body",
+            "ThermographicSignature": "Thermographic signature",
+            "ThermographicSignatureHint": "How this actor appears when detected by thermographic vision.",
+            "ThermographicSignatures": {
+                "Cold": "Cold",
+                "Hot": "Hot",
+                "None": "None",
+                "Warm": "Warm"
+            },
+            "ThermographicVision": "Thermographic Vision",
+            "ToggleAstralPerception": "Toggle Astral Perception",
+            "ToggleManifestation": "Toggle Manifestation",
+            "ToggleMaterialization": "Toggle Materialization",
+            "Ultrasound": "Ultrasound"
         },
         "Walk": "Walk",
         "WalkingSpeed": "Walking",

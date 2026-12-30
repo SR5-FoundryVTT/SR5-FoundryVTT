@@ -76,7 +76,7 @@
       },
       "opposed": {
         "type": "custom",
-        "test": "OpposedMatrixTest",
+        "test": "OpposedMatrixPerceptionTest",
         "attribute": "logic",
         "attribute2": "sleaze",
         "skill": "",
