@@ -16,7 +16,11 @@ export const shadowrunSR5RangedWeaponRules = (context: QuenchBatchContext) => {
     const { describe, it, after } = context;
     const assert: Chai.AssertStatic = context.assert;
 
-    after(async () => { await factory.destroy(); });
+    after(async function () {
+        // Deleting the actors and items of this batch takes longer than a single test.
+        this.timeout(30000);
+        await factory.destroy();
+    });
 
 
     const getWeaponWithEquippedAmmo = async (weaponAmmo: number, weaponAmmoMax: number, ammoQuantity: number) => {
