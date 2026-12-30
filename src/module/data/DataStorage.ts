@@ -23,6 +23,14 @@ export interface DataStorageUnsetMessageData {
 }
 
 /**
+ * Several changes to apply with a single write of the storage.
+ */
+export interface DataStorageChanges {
+    set?: Record<string, unknown>;
+    unset?: string[];
+}
+
+/**
  * Serialized top level sections of the last seen storage, to tell which ones an update
  * touched. The setting onChange only ever hands over the complete storage.
  */
@@ -114,6 +122,7 @@ export const DataStorage = {
      * Store a value in the global data storage.
      *
      * Players lack the permission to write world settings and hand it to an active GM.
+     * Write the most specific key possible: the GM replaces whatever is stored below it.
      *
      * @param key A object property string 'key1.key2'
      * @param value Any value to store. Take care to not overwrite complete objects, if unwanted.
@@ -121,7 +130,12 @@ export const DataStorage = {
     set: async function (key: string, value: unknown): Promise<void> {
         if (!game.user?.isGM) {
             console.debug('Shadowrun 5e | Requesting GM to set a value in global data storage.', key, value);
-            return SocketMessage.emitForGM(FLAGS.SetDataStorage, { key, value });
+            SocketMessage.emitForGM(FLAGS.SetDataStorage, { key, value });
+            // Alter the local copy to avoid this user reading the old value until the GM has saved:
+            // a following read and write of the same list would drop this change. The GM's save
+            // replaces the local copy again, so the order of these two statements doesn't matter.
+            foundry.utils.setProperty(this.storage(), key, value);
+            return;
         }
 
         const storage = this.storage();
@@ -141,21 +155,64 @@ export const DataStorage = {
     unset: async function (key: string): Promise<void> {
         if (!game.user?.isGM) {
             console.debug('Shadowrun 5e | Requesting GM to unset a value in global data storage.', key);
-            return SocketMessage.emitForGM(FLAGS.UnsetDataStorage, { key });
+            // Sent even if the local copy lacks the key, as that copy can lag behind the GM's.
+            SocketMessage.emitForGM(FLAGS.UnsetDataStorage, { key });
+            // Alter the local copy to avoid this user still reading the removed key until the GM has saved.
+            DataStorage._removeKey(this.storage(), key);
+            return;
         }
 
         const storage = this.storage();
 
+        console.debug('Shadowrun 5e | Unsetting a value in global data storage.', key, storage);
+        if (DataStorage._removeKey(storage, key)) await DataStorage.save(storage);
+    },
+
+    /**
+     * Set and remove several keys with one socket message and one write of the storage.
+     *
+     * Use this instead of set / unset in loops. Every write sends the complete storage to all
+     * users, and a GM save arriving between two player writes would revert the player's local
+     * copy of the later ones for a moment.
+     *
+     * @param changes Keys as taken by set and unset.
+     */
+    update: async function (changes: DataStorageChanges): Promise<void> {
+        const set = Object.entries(changes.set ?? {});
+        const unset = changes.unset ?? [];
+        if (!set.length && !unset.length) return;
+
+        const storage = this.storage();
+
+        if (!game.user?.isGM) {
+            console.debug('Shadowrun 5e | Requesting GM to update global data storage.', changes);
+            SocketMessage.emitForGM(FLAGS.UpdateDataStorage, changes);
+        } else {
+            console.debug('Shadowrun 5e | Updating global data storage.', changes, storage);
+        }
+
+        // For players this alters the local copy only, to avoid reading old values until the GM has saved.
+        for (const [key, value] of set) foundry.utils.setProperty(storage, key, value);
+        for (const key of unset) DataStorage._removeKey(storage, key);
+
+        if (game.user?.isGM) await DataStorage.save(storage);
+    },
+
+    /**
+     * Delete a key from the given storage object.
+     *
+     * @returns false, when the key doesn't lead into an object.
+     */
+    _removeKey: function (storage: DataStorageContent, key: string): boolean {
         const path = key.split('.');
         const property = path.pop();
-        if (!property) return;
+        if (!property) return false;
 
         const parent = path.length ? foundry.utils.getProperty(storage, path.join('.')) : storage;
-        if (!parent || typeof parent !== 'object') return;
+        if (!parent || typeof parent !== 'object') return false;
 
-        console.debug('Shadowrun 5e | Unsetting a value in global data storage.', key, storage);
         delete (parent as Record<string, unknown>)[property];
-        await DataStorage.save(storage);
+        return true;
     },
 
     /**
@@ -179,5 +236,15 @@ export const DataStorage = {
 
         const { key } = message.data as DataStorageUnsetMessageData;
         await DataStorage.unset(key);
+    },
+
+    /**
+     * Handle socket messages around updating data storage as GM only.
+     * @param message.data The update method changes param
+     */
+    _handleUpdateDataStorageSocketMessage: async function (message: Shadowrun.SocketMessageData) {
+        if (!game.user?.isGM) return;
+
+        await DataStorage.update(message.data as DataStorageChanges);
     }
 }
