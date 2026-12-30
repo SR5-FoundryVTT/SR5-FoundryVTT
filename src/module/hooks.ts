@@ -87,6 +87,7 @@ import { MatrixDefenseTest } from './tests/MatrixDefenseTest';
 import { MatrixTest } from './tests/MatrixTest';
 import { BiofeedbackResistTest } from './tests/BiofeedbackResistTest';
 import { CheckOverwatchScoreTest } from '@/module/tests/CheckOverwatchScoreTest';
+import { ControlDeviceTest } from '@/module/tests/ControlDeviceTest';
 import { OpposedCheckOverwatchScoreTest } from '@/module/tests/OpposedCheckOverwatchScoreTest';
 import { OpposedActiveSensorLockTest } from '@/module/tests/OpposedActiveSensorLockTest';
 import { OpposedVehicleTest } from '@/module/tests/OpposedVehicleTest';
@@ -334,6 +335,7 @@ ___________________
                 MatrixResistTest,
                 BiofeedbackResistTest,
                 CheckOverwatchScoreTest,
+                ControlDeviceTest,
                 OpposedCheckOverwatchScoreTest,
                 OpposedMatrixTest,
                 OpposedActiveSensorLockTest,
@@ -378,7 +380,8 @@ ___________________
                 HackOnTheFlyTest,
                 MatrixResistTest,
                 BiofeedbackResistTest,
-                CheckOverwatchScoreTest
+                CheckOverwatchScoreTest,
+                ControlDeviceTest
             },
             /**
              * Subset of tests meant to be used as opposed tests.

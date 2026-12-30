@@ -12,6 +12,7 @@ import { MatrixRules } from '@/module/rules/MatrixRules';
 import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
 import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { RiggingRules } from '@/module/rules/RiggingRules';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import ActorAttribute = Shadowrun.ActorAttribute;
@@ -551,8 +552,8 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         ];
 
         actions = actions.filter(action => {
-            const actionData = action.system.action;
-            if (!actionData) return true;
+            if (!action.system.action) return true;
+            const actionData = TestCreator.getActionForActor(action, this.actor);
 
             if (MatrixRules.isSleazeAction(
                     actionData.attribute as ActorAttribute,

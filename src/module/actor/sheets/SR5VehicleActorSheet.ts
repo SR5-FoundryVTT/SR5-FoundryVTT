@@ -4,6 +4,7 @@ import { MatrixNetworkFlow } from "@/module/item/flows/MatrixNetworkFlow";
 import { MatrixActorSheetData, SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
 import { Helpers } from '@/module/helpers';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { RiggingRules } from '@/module/rules/RiggingRules';
 import { PackItemFlow } from "@/module/item/flows/PackItemFlow";
 import { VehicleSkillFlow, type VehicleSkills } from '@/module/actor/flows/VehicleSkillFlow';
@@ -105,10 +106,12 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
     protected override async _getMatrixPackActions() {
         // filter out illegal actions from the matrix actions
         return (await PackItemFlow.getMatrixPackActions()).filter((action) => {
+            const { attribute, attribute2, limit } = TestCreator.getActionForActor(action, this.actor);
             return !MatrixRules.isIllegalAction(
-                        action.getAction()?.attribute as Shadowrun.ActorAttribute,
-                        action.getAction()?.attribute2 as Shadowrun.ActorAttribute,
-                        action.getAction()?.limit?.attribute as Shadowrun.ActorAttribute);
+                attribute as Shadowrun.ActorAttribute,
+                attribute2 as Shadowrun.ActorAttribute,
+                limit.attribute as Shadowrun.ActorAttribute,
+            );
         });
     }
 

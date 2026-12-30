@@ -1,10 +1,12 @@
 import { TestCreator } from "@/module/tests/TestCreator";
 import { SR5TestFactory } from "./utils";
+import { setHits } from "./RiggerTestFactory";
 import { QuenchBatchContext } from "@ethaks/fvtt-quench";
 import { BruteForceTest } from "@/module/tests/BruteForceTest";
 import { OpposedBruteForceTest } from "@/module/tests/OpposedBruteForceTest";
 import { SR5 } from '@/module/config';
 import { SR5Actor } from "@/module/actor/SR5Actor";
+import type { SR5MatrixActorSheet } from "@/module/actor/sheets/SR5MatrixActorSheet";
 import { SR5Item } from "@/module/item/SR5Item";
 import { MatrixAttackFlow } from "@/module/flows/MatrixAttackFlow";
 import { MatrixTargetingFlow } from "@/module/flows/MatrixTargetingFlow";
@@ -32,6 +34,16 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
     const testOptions = { showDialog: false, showMessage: false };
 
+    const cyberdeck = ({ silent = false } = {}) => ({
+        name: '#QUENCH Deck',
+        type: 'device' as const,
+        system: {
+            category: 'cyberdeck' as const,
+            atts: { att1: { value: 5 }, att2: { value: 4 } },
+            technology: { rating: 4, equipped: true, wireless: silent ? 'silent' as const : 'online' as const },
+        },
+    });
+
     describe('Networks of a character', () => {
         it('list a network once and name every SIN that gives access', async () => {
             const grid = await factory.createItem({ type: 'grid', system: { category: 'local' } });
@@ -54,16 +66,19 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
                 system: {
                     attributes: { logic: { base: 10 } },
                     skills: { active: { cybercombat: { base: 10 } } }
-                }
+                },
+                items: [cyberdeck()],
             });
 
             const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, 'brute_force', decker, testOptions) as BruteForceTest;
             test.data.iconUuid = host.uuid;
+            setHits(test, 1);
             await test.execute();
 
             const data = await OpposedBruteForceTest._getOpposedActionTestData(test.data, host, 'testMessageId');
             const documents = { item: host };
             const opposedTest = new OpposedBruteForceTest(data!, documents, testOptions);
+            setHits(opposedTest, 0);
             await opposedTest.execute();
 
             // TODO: In this case, does placing a mark on the host place marks on all it's devices?! or all icons?! What about personas?
@@ -82,16 +97,19 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
                 system: {
                     attributes: { logic: { base: 10 } },
                     skills: { active: { cybercombat: { base: 10 } } }
-                }
+                },
+                items: [cyberdeck()],
             });
 
             const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, 'brute_force', decker, testOptions) as BruteForceTest;
             test.data.iconUuid = ic.uuid;
+            setHits(test, 1);
             await test.execute();
 
             const data = await OpposedBruteForceTest._getOpposedActionTestData(test.data, ic, 'testMessageId');
             const documents = { actor: ic };
             const opposedTest = new OpposedBruteForceTest(data!, documents, testOptions);
+            setHits(opposedTest, 0);
             await opposedTest.execute();
 
             const marksData = decker.marksData ?? [];
@@ -151,11 +169,17 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
     const createDecker = async ({ hotSim = false, silent = false } = {}) => factory.createActor({
         type: 'character',
         system: { matrix: { hot_sim: hotSim } },
+        items: [cyberdeck({ silent })],
+    });
+
+    /** A character whose persona runs on a device without Attack and Sleaze. */
+    const createRccUser = async () => factory.createActor({
+        type: 'character',
         items: [{
-            name: '#QUENCH Deck',
+            name: '#QUENCH RCC',
             type: 'device',
-            system: { category: 'cyberdeck', technology: { rating: 4, equipped: true, wireless: silent ? 'silent' : 'online' } }
-        }]
+            system: { category: 'rcc', technology: { rating: 4, equipped: true } },
+        }],
     });
 
     const createToken = async (actor: SR5Actor, data: Record<string, unknown> = {}) => {
@@ -215,6 +239,75 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             await ChatMessage.deleteDocuments(created);
         }
     };
+
+    describe('Devices without Attack or Sleaze', () => {
+        /** Roll an action, and tell if it was rolled and which errors the user got. */
+        const attempt = async (action: string, actor: SR5Actor) => {
+            const notifications = ui.notifications as { error: (message: string) => unknown };
+            const errors: string[] = [];
+            Object.defineProperty(notifications, 'error', { value: (message: string) => errors.push(message), configurable: true });
+            try {
+                const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, action, actor, testOptions) as MatrixTest;
+                await test.execute();
+                return { test, errors, rolled: test.rolls.length > 0 };
+            } finally {
+                delete (notifications as { error?: unknown }).error;
+            }
+        };
+
+        const sheetActions = async (actor: SR5Actor) => {
+            const actions = await (actor.sheet as unknown as SR5MatrixActorSheet)._prepareMatrixActions();
+            return actions.map(({ action }) => action.name);
+        };
+
+        it("can't do what is limited by these ratings", async () => {
+            const actor = await createRccUser();
+
+            for (const action of ['brute_force', 'hack_on_the_fly', 'set_data_bomb']) {
+                const { rolled, errors } = await attempt(action, actor);
+                assert.isFalse(rolled, action);
+                assert.lengthOf(errors, 1, action);
+            }
+        });
+
+        it('can do everything else', async () => {
+            const { rolled, errors } = await attempt('matrix_perception', await createRccUser());
+
+            assert.isTrue(rolled);
+            assert.isEmpty(errors);
+        });
+
+        it('still defend against actions that ask for them', async () => {
+            const actor = await createRccUser();
+            const attack = await runAction('data_spike', await createDecker(), actor);
+            const defense = await opposeWithHits(MatrixDefenseTest, attack, actor, 2, 0);
+            defense.data.action.limit.attribute = 'sleaze';
+            await withoutNewMessages(async () => { await defense.execute(); });
+
+            assert.isNotEmpty(defense.rolls);
+        });
+
+        it('control other devices with their Data Processing, and a deck with its Sleaze', async () => {
+            const withRcc = await attempt('control_device', await createRccUser());
+            assert.isTrue(withRcc.rolled);
+            assert.equal(withRcc.test.data.action.limit.attribute, 'data_processing');
+            assert.equal(withRcc.test.limit.value, 4);
+
+            const withDeck = await attempt('control_device', await createDecker());
+            assert.isTrue(withDeck.rolled);
+            assert.equal(withDeck.test.data.action.limit.attribute, 'sleaze');
+            assert.equal(withDeck.test.limit.value, 4);
+        });
+
+        it('are only offered the actions they can do', async () => {
+            const withRcc = await sheetActions(await createRccUser());
+            assert.include(withRcc, 'Control Device');
+            assert.notInclude(withRcc, 'Brute Force');
+            assert.notInclude(withRcc, 'Hack on the Fly');
+
+            assert.includeMembers(await sheetActions(await createDecker()), ['Control Device', 'Brute Force', 'Hack on the Fly']);
+        });
+    });
 
     describe('Matrix icon targeting', () => {
         it('keeps a picked host when a token is targeted', async () => {

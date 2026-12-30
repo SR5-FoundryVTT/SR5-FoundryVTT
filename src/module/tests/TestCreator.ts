@@ -381,22 +381,30 @@ export const TestCreator = {
         const data = TestCreator._minimalTestData();
         data.sourceItemUuid = item.uuid ?? undefined;
 
-        // Get user defined action configuration.
-        let action = item.getAction() as ActionRollType;
-        if (!action || !actor) {
+        if (!item.getAction() || !actor) {
             return data;
         }
 
-        action = TestCreator._mergeMinimalActionDataInOrder(
-            action,
-            testCls._getDocumentTestAction(item, actor),
-            testCls._getDefaultTestAction()
-        );
+        const action = TestCreator.getActionForActor(item, actor, testCls);
 
         const testData = TestCreator._prepareTestDataWithAction(action, actor, data);
         TestCreator._mapItemSpecificLimitBase(item, action, testData);
 
         return testData;
+    },
+
+    /**
+     * Get the user defined action of an item, with everything its test adds for this actor.
+     */
+    getActionForActor: function(item: SR5Item, actor: SR5Actor, testCls?: typeof SuccessTest): ActionRollType {
+        const action = item.getAction() as ActionRollType;
+        const cls = testCls ?? TestCreator._getTestClass(action.test) ?? SuccessTest;
+
+        return TestCreator._mergeMinimalActionDataInOrder(
+            action,
+            cls._getDocumentTestAction(item, actor),
+            cls._getDefaultTestAction()
+        );
     },
 
     /**
