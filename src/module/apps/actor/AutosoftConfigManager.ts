@@ -34,7 +34,7 @@ export class AutosoftConfigManager extends SR5ApplicationMixin(ApplicationV2)<Au
 
     constructor(
         private readonly sourceActor: SR5Actor,
-        private readonly autosoftItem: SR5Item<'program'>,
+        autosoftItem: SR5Item<'program'>,
         options = {}
     ) {
         super(options);
@@ -132,7 +132,7 @@ export class AutosoftConfigManager extends SR5ApplicationMixin(ApplicationV2)<Au
     static async #saveConfig(this: AutosoftConfigManager, event: Event) {
         event.preventDefault();
         event.stopPropagation();
-        if (!this.autosoftItem.isOwner) return;
+        if (!this.document.isOwner) return;
 
         const rccMatch = this._getEligibleRccDevices().find(r => r.uuid === this.selectedTargetActorUuid);
         const vehicleMatch = this._getTargetVehicles().find(a => a.uuid === this.selectedTargetActorUuid);
@@ -140,7 +140,7 @@ export class AutosoftConfigManager extends SR5ApplicationMixin(ApplicationV2)<Au
             ? (rccMatch.uuid ?? '')
             : (vehicleMatch?.master?.uuid ?? '');
 
-        await this.autosoftItem.update({
+        await this.document.update({
             system: {
                 autosoftType: this.selectedAutosoftType,
                 skill: this.selectedSkill,
@@ -151,7 +151,7 @@ export class AutosoftConfigManager extends SR5ApplicationMixin(ApplicationV2)<Au
         });
 
         ui.notifications?.info(
-            game.i18n.format("SR5.AutosoftConfigManager.Configured", { name: this.autosoftItem.name })
+            game.i18n.format("SR5.AutosoftConfigManager.Configured", { name: this.document.name })
         );
 
         await this.close();
