@@ -17,6 +17,7 @@ import { HackOnTheFlyTest } from "@/module/tests/HackOnTheFlyTest";
 import { MatrixDefenseTest } from "@/module/tests/MatrixDefenseTest";
 import { MatrixResistTest } from "@/module/tests/MatrixResistTest";
 import { MatrixTest } from "@/module/tests/MatrixTest";
+import { SuccessTest } from "@/module/tests/SuccessTest";
 import { OpposedHackOnTheFlyTest } from "@/module/tests/OpposedHackOnTheFlyTest";
 
 export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
@@ -31,6 +32,15 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
     });
 
     const testOptions = { showDialog: false, showMessage: false };
+
+    /** Let a test score exactly this many hits, whatever its dice pool and limit are. */
+    const setHits = (test: SuccessTest, hits: number) => {
+        const override = { type: 'override', priority: ModifiableValue.Priority.TOP } as const;
+        test.data.buyHits = true;
+        // Four dice buy one hit, and a limit of zero is no limit.
+        ModifiableValue.addUnique(test.data.pool, 'Test', hits * 4, override);
+        ModifiableValue.addUnique(test.data.limit, 'Test', 0, override);
+    };
 
     describe('Networks of a character', () => {
         it('list a network once and name every SIN that gives access', async () => {
@@ -59,11 +69,13 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, 'brute_force', decker, testOptions) as BruteForceTest;
             test.data.iconUuid = host.uuid;
+            setHits(test, 1);
             await test.execute();
 
             const data = await OpposedBruteForceTest._getOpposedActionTestData(test.data, host, 'testMessageId');
             const documents = { item: host };
             const opposedTest = new OpposedBruteForceTest(data!, documents, testOptions);
+            setHits(opposedTest, 0);
             await opposedTest.execute();
 
             // TODO: In this case, does placing a mark on the host place marks on all it's devices?! or all icons?! What about personas?
@@ -87,11 +99,13 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
 
             const test = await TestCreator.fromPackAction(SR5.packNames.MatrixActionsPack, 'brute_force', decker, testOptions) as BruteForceTest;
             test.data.iconUuid = ic.uuid;
+            setHits(test, 1);
             await test.execute();
 
             const data = await OpposedBruteForceTest._getOpposedActionTestData(test.data, ic, 'testMessageId');
             const documents = { actor: ic };
             const opposedTest = new OpposedBruteForceTest(data!, documents, testOptions);
+            setHits(opposedTest, 0);
             await opposedTest.execute();
 
             const marksData = decker.marksData ?? [];
