@@ -162,6 +162,15 @@ export const registerSystemSettings = () => {
         default: false,
     });
 
+    game.settings.register(SYSTEM_NAME, FLAGS.AutomaticTokenSenses, {
+        name: 'SETTINGS.AutomaticTokenSenses',
+        hint: 'SETTINGS.AutomaticTokenSensesDescription',
+        scope: 'world',
+        config: true,
+        type: Boolean,
+        default: true,
+    });
+
     /**
      * Control Test behaviour and consumption of necessary ressources for it.
      *

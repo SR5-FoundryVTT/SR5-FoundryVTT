@@ -290,26 +290,39 @@ export class Migrator {
      * 
      * An update makes Foundry store the current version, so a document whose migration failed is saved
      * as converted too. Otherwise the update would mix with the unconverted data and never be migrated.
+     *
+     * The actor of an unlinked token only inherits the mark of its base actor. Saving it as a whole would copy
+     * the base actor into the token, so it's skipped. Its items are saved, as the token stores edited ones itself.
      * 
      * @param doc Updated document.
      */
     static async updateMigratedDocument(doc: MigratableDocument) {
         // No need to migrate if the document is not a migratable document.
         if (doc._stats.systemVersion !== this._migrationMark && doc._stats.systemVersion !== this._failureMark) return;
+        if (doc instanceof Actor && doc.isToken) return;
 
         if (this.hasFailedMigration(doc._source))
             ui.notifications.warn('SR5.MIGRATION.IncompleteEdited', { format: { name: doc.name ?? doc.id ?? '' }, permanent: true });
 
-        // Mark document as up-to-date
-        doc._stats.systemVersion = this.migrationVersion;
-        doc._source._stats.systemVersion = this.migrationVersion;
+        // Mark document as up-to-date first, as saving it below ends up here again.
+        const mark = doc._stats.systemVersion;
+        const setVersion = (version: string) => {
+            doc._stats.systemVersion = version;
+            doc._source._stats.systemVersion = version;
+        };
+        setVersion(this.migrationVersion);
 
-        // Update Parent First
-        if (doc.parent instanceof Actor || doc.parent instanceof Item || doc.parent instanceof Combat)
-            await this.updateMigratedDocument(doc.parent);
+        try {
+            // Update Parent First
+            if (doc.parent instanceof Actor || doc.parent instanceof Item || doc.parent instanceof Combat)
+                await this.updateMigratedDocument(doc.parent);
 
-        // Save migrated data silently (no hooks/renders) to avoid intermediate state issues.
-        return doc.update(doc.toObject() as any, { diff: false, recursive: false, noHook: true, render: false });
+            // Save migrated data silently (no hooks/renders) to avoid intermediate state issues.
+            return await doc.update(doc.toObject() as any, { diff: false, recursive: false, noHook: true, render: false });
+        } catch (error) {
+            setVersion(mark);
+            throw error;
+        }
     }
 
     /**

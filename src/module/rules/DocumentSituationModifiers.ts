@@ -9,6 +9,10 @@ import {FLAGS, SYSTEM_NAME} from "../constants";
 import SituationModifiersSourceData = Shadowrun.SituationModifiersSourceData;
 import SituationModifiersData = Shadowrun.SituationModifiersData;
 import { DefenseModifier } from './modifiers/DefenseModifier';
+import {
+    EnvironmentalRegionFlow,
+    type EnvironmentalRegionRatings,
+} from '../vision/environmentalRegions/EnvironmentalRegionFlow';
 
 
 interface DocumentSituationModifiersTotalForOptions {
@@ -79,6 +83,10 @@ export type ModifiableDocumentTypes = SR5Actor | Scene;
 export class DocumentSituationModifiers {
     // A reference to the original document holding modifier source data.
     document: ModifiableDocumentTypes | undefined;
+    /** Placed token given to measure Region ratings at. Without one, an actor's current token is used. */
+    sourceToken: TokenDocument | null;
+    /** Region ratings, kept separate from persisted scene and actor selections. */
+    regional: EnvironmentalRegionRatings;
     // The source data stored on the document.
     source: SituationModifiersSourceData;
     // The applied data from the document and it's apply chain.
@@ -97,8 +105,14 @@ export class DocumentSituationModifiers {
      * 
      * @param data situational modifiers taken from a Document.
      * @param document The source document used to retrieve data.
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      */
-    constructor(data?: SituationModifiersSourceData, document?: ModifiableDocumentTypes) {
+    constructor(
+        data?: SituationModifiersSourceData,
+        document?: ModifiableDocumentTypes,
+        sourceToken?: TokenDocument | null,
+    ) {
         // Fail gracefully for no modifiers given.
         // This can happen as Foundry returns empty objects for no flags set.
         if (!data || foundry.utils.getType(data) !== 'Object') {
@@ -107,6 +121,8 @@ export class DocumentSituationModifiers {
 
         this.source = this. _completeSourceData(data);
         this.document = document;
+        this.sourceToken = sourceToken ?? null;
+        this.regional = EnvironmentalRegionFlow.ratingsAtToken(this.regionalToken);
 
         // Map all modifier types to their respectiv implementation.
         this._prepareModifiers();
@@ -196,8 +212,9 @@ export class DocumentSituationModifiers {
     getTotalFor(category: keyof SituationModifiersSourceData | (string & {}), options:DocumentSituationModifiersTotalForOptions={}): number {
         const modifier = this._modifiers[category] as SituationModifier;
 
-        if (options.reapply || options.applicable) {
-            modifier.apply({applicable: options.applicable, test: options.test})
+        if (this.refreshRegional()) this.applyAll();
+        if (options.reapply || options.applicable || options.test) {
+            modifier.apply({reapply: true, applicable: options.applicable, test: options.test});
         }
 
         return modifier.total;
@@ -212,10 +229,15 @@ export class DocumentSituationModifiers {
      * The result will be stored in the applied modifiers, where a total and the applied
      * selections can be found.
      * 
-     * @params options What options to pass onto the SituationModifier.apply method.
+     * @param options What options to pass onto the SituationModifier.apply method.
      *                 The source property will be overriden.
+     * @param categoryOptions Options overriding the shared options for individual categories.
      */
-    applyAll(options: SituationalModifierApplyOptions={}) {
+    applyAll(
+        options: SituationalModifierApplyOptions = {},
+        categoryOptions: Partial<Record<keyof SituationModifiersSourceData, SituationalModifierApplyOptions>> = {},
+    ) {
+        this.refreshRegional();
         //@ts-expect-error // Rebuild applied data fully for all modifiers.
         this.applied = {};
 
@@ -235,9 +257,8 @@ export class DocumentSituationModifiers {
             }
 
             // Update category modifier source data and reapply.
-            options.reapply = options.reapply ?? true;
-            options.source = this.source[category];
-            handler.apply(options);
+            const appliedOptions = { ...options, ...categoryOptions[category] };
+            handler.apply({ ...appliedOptions, reapply: appliedOptions.reapply ?? true, source: this.source[category] });
 
             // Move the applied modifier data to the document space.
             this.applied[category] = handler.applied;
@@ -266,10 +287,16 @@ export class DocumentSituationModifiers {
      * 
      * @param document The document to clear.
      * @param category Modifiers category to clear
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      * @returns A new instance with the resulting modifiers structure
      */
-    static async clearTypeOn(document: ModifiableDocumentTypes, category: keyof SituationModifiersSourceData): Promise<DocumentSituationModifiers> {
-        const modifiers = DocumentSituationModifiers.getDocumentModifiers(document);
+    static async clearTypeOn(
+        document: ModifiableDocumentTypes,
+        category: keyof SituationModifiersSourceData,
+        sourceToken?: TokenDocument | null,
+    ): Promise<DocumentSituationModifiers> {
+        const modifiers = DocumentSituationModifiers.getDocumentModifiers(document, sourceToken);
 
         if (!Object.hasOwn(modifiers.source, category)) return modifiers;
         modifiers.source[category] = DocumentSituationModifiers._defaultModifier;
@@ -330,26 +357,68 @@ export class DocumentSituationModifiers {
      * For a modifiable document return all situational modifiers.
      * 
      * @param document The document containing modifiers or implementing a custom modifier retrieval system.
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      */
-    static fromDocument(document: ModifiableDocumentTypes): DocumentSituationModifiers {
+    static fromDocument(document: ModifiableDocumentTypes, sourceToken?: TokenDocument | null): DocumentSituationModifiers {
         // Actor targets might have no personal modifiers, but still see the scene modifiers then, and use those
         // as a template for their local modifiers.
         if (document instanceof SR5Actor) {
-            return document.getSituationModifiers();
+            return document.getSituationModifiers(sourceToken);
         }
         // All other types are handled without special cases.
-        return DocumentSituationModifiers.getDocumentModifiers(document);
+        return DocumentSituationModifiers.getDocumentModifiers(document, sourceToken);
     }
 
     /**
      * Build a full set of situational modifiers for a document.
      * 
      * @param document Any document that may contain situational modifiers.
+     * @param sourceToken Token for transient Region sampling, separate from saved selections.
+     * If omitted or null, actor documents use their current token; other documents have no token.
      * @returns A full set of situational modifiers.
      */
-    static getDocumentModifiers(document: ModifiableDocumentTypes): DocumentSituationModifiers {
+    static getDocumentModifiers(
+        document: ModifiableDocumentTypes,
+        sourceToken?: TokenDocument | null,
+    ): DocumentSituationModifiers {
         const data = DocumentSituationModifiers.getDocumentModifiersData(document);
-        return new DocumentSituationModifiers(data, document);
+        return new DocumentSituationModifiers(data, document, sourceToken);
+    }
+
+    /**
+     * The token Region ratings are measured at.
+     *
+     * A token given on creation always wins, so a HUD or dialog opened for one token keeps showing
+     * that token even when the actor has others. If omitted or null, actor documents use
+     * actor.getToken(); other documents have no token-specific Region contributions.
+     */
+    get regionalToken(): TokenDocument | null {
+        if (this.sourceToken) return this.sourceToken;
+        return this.document instanceof SR5Actor ? this.document.getToken() : null;
+    }
+
+    /**
+     * Measure Region ratings again, as the token or the Regions might have changed since.
+     *
+     * @returns true, when ratings changed.
+     */
+    refreshRegional(): boolean {
+        const regional = EnvironmentalRegionFlow.ratingsAtToken(this.regionalToken);
+        const changed = !foundry.utils.objectsEqual(regional, this.regional);
+        this.regional = regional;
+        return changed;
+    }
+
+    /**
+     * Dice pool modifier of Region ratings for a modifier category.
+     *
+     * Region ratings are stored as positive magnitudes and applied as penalties.
+     */
+    regionalModifierFor(category: string): number {
+        if (category === 'background_count') return -this.regional.backgroundCount;
+        if (category === 'noise') return -this.regional.matrixNoise;
+        return 0;
     }
 
     /**

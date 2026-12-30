@@ -1,3 +1,4 @@
+import { MatrixSpottingFlow } from '../vision/augmentedReality/MatrixSpottingFlow';
 import { Helpers } from '../helpers';
 import { SR5Item } from '../item/SR5Item';
 import { FLAGS, SR, SYSTEM_NAME } from '../constants';
@@ -45,6 +46,7 @@ import { RiggerFlow } from '../flows/RiggerFlow';
 import { MatrixRebootFlow } from '../flows/MatrixRebootFlow';
 import { PackItemFlow } from '../item/flows/PackItemFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { MatrixTargetingFlow } from '@/module/flows/MatrixTargetingFlow';
 import { StorageFlow } from '@/module/flows/StorageFlow';
 import { ActorOwnershipFlow } from '@/module/actor/flows/ActorOwnershipFlow';
 import { LinksHelpers } from '@/module/utils/links';
@@ -156,6 +158,14 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     override async _preCreate(...args: Parameters<Actor<SubType>['_preCreate']>) {
         const [data, options] = args;
         await super._preCreate(...args);
+
+        // A copy of a projecting actor has no astral form of its own.
+        if (this.getFlag(SYSTEM_NAME, FLAGS.AstralProjecting)) {
+            this.updateSource({
+                system: { initiative: { perception: 'meatspace' } },
+                [`flags.${SYSTEM_NAME}.-=${FLAGS.AstralProjecting}`]: null,
+            } as any);
+        }
 
         // Abort skill creation data injection when duplicating
         if (foundry.utils.getProperty(data, '_stats.duplicateSource')) return;
@@ -477,6 +487,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         const deckerToken = this.getToken();
         const targetToken = persona.getToken();
         // No decker token, means sidebar actor is looking. Should see all token targets...
+        if (!MatrixTargetingFlow.canSeeIcon(this, persona)) return false;
         if (!deckerToken) return true;
         // No target token, means something is broken, as we expect token personas here.
         if (!targetToken) {
@@ -484,14 +495,11 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
             return false;
         }
 
-        // Compare host networks.
-        if (persona.network?.isType('host') && persona.network.id !== this.network?.id) return false;
-
-        // TODO: Compare distance with tokens that have been percieved through a matrix perception.
-        const distance = Helpers.measureTokenDistance(deckerToken, targetToken);
-        if (distance > 100) return false;
-
-        return !persona.isRunningSilent();
+        if (MatrixSpottingFlow.knows(this, persona)) return true;
+        if (persona.isRunningSilent() || MatrixSpottingFlow.isLost(this, persona)) return false;
+        if (!MatrixTargetingFlow.sharesHost(this, persona) && Helpers.measureTokenDistance(deckerToken, targetToken) > 100) return false;
+        MatrixSpottingFlow.spot(this, persona);
+        return true;
     }
     getFullDefenseAttribute(this: SR5Actor): AttributeFieldType | undefined {
         if (this.isType('vehicle')) {
@@ -1883,9 +1891,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * Get all situational modifiers from this actor.
      * NOTE: These will return selections only without higher level selections applied.
      *       You'll have to manually trigger .applyAll or apply what's needed.
+     *
+     * @param sourceToken Token at which to sample transient Region modifiers. Pass the originating
+     * token when this actor has several placed tokens. If omitted or null, uses this.getToken().
      */
-    getSituationModifiers(): DocumentSituationModifiers {
-        return DocumentSituationModifiers.getDocumentModifiers(this);
+    getSituationModifiers(sourceToken?: TokenDocument | null): DocumentSituationModifiers {
+        return DocumentSituationModifiers.getDocumentModifiers(this, sourceToken);
     }
 
     /**

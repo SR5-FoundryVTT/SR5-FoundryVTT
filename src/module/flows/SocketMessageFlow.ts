@@ -1,3 +1,6 @@
+import { FLAGS } from '../constants';
+import { SocketMessage } from '../sockets';
+
 /**
  * Handle different socket related flows that are not specifically connected to single functions but overall socket behavior or helpers.
  */
@@ -18,6 +21,22 @@ export const SocketMessageFlow = {
             if (!documentData.updateData) return;
             await document.update(documentData.updateData);
         }
-    }
-    
+    },
+
+    /**
+     * Update an actor, using a GM user when the current user isn't allowed to.
+     *
+     * Without an active GM the user is notified and the update is dropped, so the test causing it can finish.
+     */
+    async updateActor(actor: Pick<Actor.Implementation, 'uuid' | 'isOwner' | 'update'>, updateData: Record<string, unknown>) {
+        if (actor.isOwner) {
+            await actor.update(updateData as Actor.UpdateData);
+            return;
+        }
+        try {
+            SocketMessage.emitForGM(FLAGS.UpdateDocumentsAsGM, [{ uuid: actor.uuid, updateData }]);
+        } catch (error) {
+            console.error(`Shadowrun 5e | Could not update ${actor.uuid} as GM.`, error);
+        }
+    },
 }

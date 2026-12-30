@@ -6,7 +6,7 @@ import { SR5Item } from "../item/SR5Item";
 import { ModifiableValue } from "../mods/ModifiableValue";
 import { ValueFieldType } from "../types/template/Base";
 import { SR5Actor } from "../actor/SR5Actor";
-import { MinimalActionType, OpposedTestType } from "../types/item/Action";
+import { ActionRollType, MinimalActionType, OpposedTestType } from "../types/item/Action";
 
 export interface OpposedTestValues extends SuccessTestValues {
     // The calculated overall netHits of the active vs opposed test pair.
@@ -93,6 +93,13 @@ export class OpposedTest<T extends OpposedTestData = OpposedTestData> extends Su
      */
     static _getConfiguredOpposedAction(opposed: OpposedTestType, _item?: SR5Item): DeepPartial<MinimalActionType> {
         return opposed;
+    }
+
+    /**
+     * The action of an opposed test doesn't name its test. Name it, as roll data depends on usesPhysicalBody.
+     */
+    static override _prepareActionTestData(action: ActionRollType, document: SR5Actor | SR5Item, data: SuccessTestData, againstData?: SuccessTestData) {
+        return super._prepareActionTestData({ ...action, test: this.name }, document, data, againstData);
     }
 
     /**

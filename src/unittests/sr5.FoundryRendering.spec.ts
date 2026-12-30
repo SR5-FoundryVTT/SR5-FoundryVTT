@@ -151,7 +151,7 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
     });
 
     describe('token movement', () => {
-        const move = async (started: boolean | undefined, cost: number, type = 'character') => {
+        const move = async (started: boolean | undefined, cost: number, type = 'character', flags: Record<string, unknown> = {}) => {
             const toggled: Record<string, boolean> = {};
             const token = {
                 actor: {
@@ -161,6 +161,7 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
                 },
                 combatant: started === undefined ? null : { combat: { started } },
                 movementHistory: [],
+                getFlag: (_scope: string, key: string) => flags[key],
                 measureMovementPath: () => ({ cost }),
             };
             const get = game.settings.get.bind(game.settings);
@@ -195,6 +196,11 @@ export const shadowrunFoundryRendering = (context: QuenchBatchContext) => {
 
             assert.deepEqual(offered('vehicle'), ['sr5vehicleRun']);
             for (const type of ['character', 'ic', 'spirit', 'sprite']) assert.deepEqual(offered(type), ['sr5run', 'sr5sprint'], type);
+        });
+
+        it('sets no status for an astral form', async () => {
+            const flags = { [FLAGS.AstralProjection]: { role: 'form', bodyTokenId: 'body', previousInitiativeMode: 'meatspace' } };
+            assert.deepEqual(await move(true, 25, 'character', flags), {});
         });
     });
 };
