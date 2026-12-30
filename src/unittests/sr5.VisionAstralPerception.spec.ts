@@ -21,7 +21,7 @@ import {
     AstralBackgroundVisionShader,
     AstralPerceptionBackgroundVisionShader,
 } from '@/module/vision/astralPerception/astralShaders';
-import { getAstralSignature, getAstralTier } from '@/module/vision/astralPerception/astralSignature';
+import { getAstralTier } from '@/module/vision/astralPerception/astralSignature';
 import { SR5TestFactory } from './utils';
 
 /** A detection target whose actor has the given type, visibility targets, statuses and Essence. */
@@ -264,7 +264,6 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             assert.strictEqual(getAstralTier(astralTarget({ type: 'vehicle', hasAura: false })), 'shadow');
             assert.strictEqual(getAstralTier(astralTarget({ actor: false })), 'shadow', 'a token without an actor');
             assert.isNull(getAstralTier(astralTarget({ type: 'sprite', physical: false, hasAura: false })));
-            assert.deepEqual(getAstralSignature(astralTarget({ special: 'magic', essence: 1 })), getAstralSignature(astralTarget()));
         });
 
         it('sees non-living things as shadows and auras through invisibility', () => {
@@ -282,28 +281,24 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             assert.isFalse((mode as any)._canDetect(physical, astralTarget()));
         });
 
-        it('draws each astral tier with its own shared aura, dimmed by Essence', () => {
+        it('draws each astral tier with its own shared aura', () => {
             const classic = { accessible: false };
-            const shadow = AstralAuraFilter.forSignature('shadow', 6, classic) as any;
-            const full = AstralAuraFilter.forSignature('aura', 6, classic) as any;
-            const chromed = AstralAuraFilter.forSignature('aura', 1, classic) as any;
-            const awakened = AstralAuraFilter.forSignature('awakened', 6, classic) as any;
-            const form = AstralAuraFilter.forSignature('form', 1, classic) as any;
+            const shadow = AstralAuraFilter.forTier('shadow', classic) as any;
+            const full = AstralAuraFilter.forTier('aura', classic) as any;
+            const awakened = AstralAuraFilter.forTier('awakened', classic) as any;
+            const form = AstralAuraFilter.forTier('form', classic) as any;
 
             assert.notInstanceOf(full, AccessibleAstralAuraFilter);
-            assert.strictEqual(AstralAuraFilter.forSignature('aura', 6, classic), full, 'filters are shared');
-            assert.strictEqual(form, AstralAuraFilter.forSignature('form', 6, classic), 'astral forms have no Essence to lose');
+            assert.strictEqual(AstralAuraFilter.forTier('aura', classic), full, 'filters are shared');
             assert.strictEqual(shadow.outerStrength, 0, 'shadows have no aura');
             assert.isBelow(shadow.uniforms.spriteAlpha, 1, 'shadows are faded');
-            assert.isBelow(chromed.outerStrength, full.outerStrength, 'cyberware thins an aura');
-            assert.isAbove(chromed.outerStrength, 0, 'even a thin aura shows');
             assert.isAbove(form.outerStrength, full.outerStrength, 'astral forms outshine auras');
             assert.isAtLeast(form.padding, form.uniforms.distance, 'the halo fits its padding');
             assert.strictEqual(full.uniforms.rimStrength, 0, 'a living aura has no rim');
             assert.isAbove(awakened.uniforms.rimStrength, 0, 'Awakened auras carry a rim');
             assert.isAbove(form.uniforms.rimStrength, 0, 'astral forms carry a rim');
 
-            const overlay = AstralAuraFilter.forSignature('aura', 6, { ...classic, overlay: true }) as any;
+            const overlay = AstralAuraFilter.forTier('aura', { ...classic, overlay: true }) as any;
             assert.notStrictEqual(overlay, full, 'the overlay has its own filter');
             assert.isTrue(overlay.overlay);
             assert.strictEqual(overlay.uniforms.spriteAlpha, 0, 'the overlay leaves the physical sprite alone');
@@ -312,30 +307,28 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
             const marker = AstralPerceptionDetectionMode.getDetectionFilter()!;
             assert.strictEqual(
                 SenseFilterResolver.resolve(astralTarget({ essence: 1 }) as Token, marker),
-                AstralAuraFilter.forSignature('aura', 6),
+                AstralAuraFilter.forTier('aura'),
+                'Essence takes an Assensing Test to see',
             );
             assert.strictEqual(
                 SenseFilterResolver.resolve(astralTarget({ type: 'vehicle', hasAura: false }) as Token, marker),
-                AstralAuraFilter.forSignature('shadow'),
+                AstralAuraFilter.forTier('shadow'),
             );
         });
 
         it('tells astral tiers apart without color in photosensitive mode', () => {
             const accessible = { accessible: true };
-            const full = AstralAuraFilter.forSignature('aura', 6, accessible) as any;
-            const chromed = AstralAuraFilter.forSignature('aura', 1, accessible) as any;
-            const awakened = AstralAuraFilter.forSignature('awakened', 6, accessible) as any;
-            const form = AstralAuraFilter.forSignature('form', 6, accessible) as any;
+            const full = AstralAuraFilter.forTier('aura', accessible) as any;
+            const awakened = AstralAuraFilter.forTier('awakened', accessible) as any;
+            const form = AstralAuraFilter.forTier('form', accessible) as any;
 
             assert.instanceOf(full, AccessibleAstralAuraFilter);
-            assert.notStrictEqual(full, AstralAuraFilter.forSignature('aura', 6, { accessible: false }), 'each look has its own filter');
+            assert.notStrictEqual(full, AstralAuraFilter.forTier('aura', { accessible: false }), 'each look has its own filter');
             // Each tier above a plain aura adds a ring.
             assert.deepEqual([full, awakened, form].map(filter => filter.uniforms.rings), [0, 1, 2]);
-            assert.isBelow(chromed.uniforms.distance, full.uniforms.distance, 'cyberware narrows the halo too');
-            assert.isBelow(chromed.outerStrength, full.outerStrength, 'and dims it');
             assert.isAtLeast(form.padding, form.uniforms.distance, 'the halo fits its padding');
 
-            const overlay = AstralAuraFilter.forSignature('aura', 6, { ...accessible, overlay: true }) as any;
+            const overlay = AstralAuraFilter.forTier('aura', { ...accessible, overlay: true }) as any;
             assert.instanceOf(overlay, AccessibleAstralAuraFilter);
             assert.strictEqual(overlay.uniforms.spriteAlpha, 0, 'the overlay leaves the physical sprite alone');
         });
@@ -363,14 +356,14 @@ export const shadowrunVisionAstralPerception = (context: QuenchBatchContext) => 
 
             try {
                 effects.visionSources = [perceiving()];
-                assert.deepEqual(overlays(token()), [AstralAuraFilter.forSignature('aura', 6, { overlay: true })]);
+                assert.deepEqual(overlays(token()), [AstralAuraFilter.forTier('aura', { overlay: true })]);
                 assert.deepEqual(
                     overlays(token({ special: 'magic' })),
-                    [AstralAuraFilter.forSignature('aura', 6, { overlay: true })],
+                    [AstralAuraFilter.forTier('aura', { overlay: true })],
                 );
                 assert.isEmpty(overlays(token({ type: 'vehicle', hasAura: false })), 'no shadow over physical things');
 
-                const aura = AstralAuraFilter.forSignature('aura');
+                const aura = AstralAuraFilter.forTier('aura');
                 assert.isEmpty(overlays(token(), aura), 'a token seen only astrally already shows its aura');
 
                 astrallyVisible = false;

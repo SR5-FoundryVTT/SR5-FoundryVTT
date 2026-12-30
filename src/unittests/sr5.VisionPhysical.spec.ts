@@ -396,7 +396,7 @@ export const shadowrunVisionPhysical = (context: QuenchBatchContext) => {
                 sources('ultrasound');
                 assert.strictEqual(resolve(), UltrasoundDetectionMode.getDetectionFilter());
                 sources('astralProjection', 'astralProjection');
-                assert.strictEqual(resolve(), AstralAuraFilter.forSignature('shadow'), 'unlit things are grey shadows');
+                assert.strictEqual(resolve(), AstralAuraFilter.forTier('shadow'), 'unlit things are grey shadows');
                 sources('astralPerception');
                 assert.isNull(resolve(), 'a perceiving body still sees the lit physical world');
                 sources('basic');

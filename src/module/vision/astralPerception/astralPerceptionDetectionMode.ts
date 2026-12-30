@@ -12,7 +12,7 @@ export default class AstralPerceptionDetectionMode extends foundry.canvas.percep
      * SenseFilterResolver.
      */
     static override getDetectionFilter() {
-        return AstralAuraFilter.forSignature('aura');
+        return AstralAuraFilter.forTier('aura');
     }
 
     override _canDetect(

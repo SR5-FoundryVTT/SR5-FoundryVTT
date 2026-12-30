@@ -2,8 +2,7 @@ import { type GlowPulse, PulsingGlowOverlayFilter } from '@/module/vision/filter
 import {
     ASTRAL_TIERS,
     type AstralTier,
-    getAstralSignature,
-    MAX_ESSENCE_BUCKET,
+    getAstralTier,
 } from './astralSignature';
 
 type Color = [number, number, number];
@@ -11,7 +10,7 @@ type Color = [number, number, number];
 interface BaseAuraLook {
     /** Aura color. */
     glow: Color;
-    /** Halo width in pixels of a full aura. */
+    /** Halo width in pixels. */
     distance: number;
     innerStrength: number;
     outerStrength: number;
@@ -21,8 +20,6 @@ interface BaseAuraLook {
     tint: Color;
     alpha: number;
     pulse: GlowPulse | null;
-    /** Whether a lower Essence dims the aura. Astral forms have no Essence to lose. */
-    followsEssence: boolean;
 }
 
 interface AuraLook extends BaseAuraLook {
@@ -50,12 +47,6 @@ export interface AuraOptions {
 
 const WHITE: Color = [1, 1, 1];
 
-/** The least an aura dims to at Essence 1, so heavily augmented beings stay visible. */
-const MIN_ESSENCE_FACTOR = 0.35;
-
-/** The narrowest halo, in pixels, so a thin aura still reads as a halo. */
-const MIN_HALO_DISTANCE = 5;
-
 /** Brightness of the rings on top of the aura color, towards white. */
 const RING_WHITENESS = 0.45;
 
@@ -75,7 +66,6 @@ export const AURA_LOOKS: Readonly<Record<AstralTier, AuraLook>> = {
         tint: [0.8, 0.85, 0.95],
         alpha: 0.45,
         pulse: null,
-        followsEssence: false,
     },
     aura: {
         glow: [1.0, 0.8, 0.45],
@@ -88,7 +78,6 @@ export const AURA_LOOKS: Readonly<Record<AstralTier, AuraLook>> = {
         tint: WHITE,
         alpha: 1,
         pulse: { min: 0.85, max: 1.15, period: 5000 },
-        followsEssence: true,
     },
     awakened: {
         glow: [0.7, 0.45, 1.0],
@@ -101,7 +90,6 @@ export const AURA_LOOKS: Readonly<Record<AstralTier, AuraLook>> = {
         tint: WHITE,
         alpha: 1,
         pulse: { min: 0.8, max: 1.25, period: 3500 },
-        followsEssence: true,
     },
     form: {
         glow: [0.55, 0.95, 1.0],
@@ -114,7 +102,6 @@ export const AURA_LOOKS: Readonly<Record<AstralTier, AuraLook>> = {
         tint: WHITE,
         alpha: 1,
         pulse: { min: 0.9, max: 1.3, period: 3000 },
-        followsEssence: false,
     },
 };
 
@@ -137,7 +124,6 @@ export const ACCESSIBLE_AURA_LOOKS: Readonly<Record<AstralTier, AccessibleAuraLo
         tint: [0.8, 0.85, 0.95],
         alpha: 0.45,
         pulse: null,
-        followsEssence: false,
     },
     aura: {
         glow: [1.0, 0.8, 0.45],
@@ -150,7 +136,6 @@ export const ACCESSIBLE_AURA_LOOKS: Readonly<Record<AstralTier, AccessibleAuraLo
         tint: [1.0, 0.88, 0.7],
         alpha: 1,
         pulse: { min: 0.85, max: 1.15, period: 5000 },
-        followsEssence: true,
     },
     awakened: {
         glow: [0.7, 0.45, 1.0],
@@ -163,7 +148,6 @@ export const ACCESSIBLE_AURA_LOOKS: Readonly<Record<AstralTier, AccessibleAuraLo
         tint: [0.88, 0.78, 1.0],
         alpha: 1,
         pulse: { min: 0.8, max: 1.25, period: 3500 },
-        followsEssence: true,
     },
     form: {
         glow: [0.55, 0.95, 1.0],
@@ -176,12 +160,8 @@ export const ACCESSIBLE_AURA_LOOKS: Readonly<Record<AstralTier, AccessibleAuraLo
         tint: [0.8, 1.0, 1.0],
         alpha: 1,
         pulse: { min: 0.9, max: 1.3, period: 3000 },
-        followsEssence: false,
     },
 };
-
-const essenceFactor = (look: BaseAuraLook, bucket: number) =>
-    look.followsEssence ? Math.max(MIN_ESSENCE_FACTOR, bucket / MAX_ESSENCE_BUCKET) : 1;
 
 /** How the sprite is drawn: recolored for its tier, or left out for an overlay on a token seen physically. */
 const spriteUniforms = (look: BaseAuraLook, overlay: boolean) => overlay
@@ -215,62 +195,56 @@ export class AstralAuraFilter extends PulsingGlowOverlayFilter {
         };
     }
 
-    /** The shared filter of a tier at an Essence bucket. */
-    static forSignature(
+    /** The shared filter of a tier. */
+    static forTier(
         tier: AstralTier,
-        bucket = MAX_ESSENCE_BUCKET,
         { overlay = false, accessible = !!canvas?.photosensitiveMode }: AuraOptions = {},
     ) {
-        const effectiveBucket = AURA_LOOKS[tier].followsEssence
-            ? Math.min(MAX_ESSENCE_BUCKET, Math.max(1, Math.round(bucket)))
-            : MAX_ESSENCE_BUCKET;
-        const signatureKey = ASTRAL_TIERS.indexOf(tier) * (MAX_ESSENCE_BUCKET + 1) + effectiveBucket;
-        const key = signatureKey * 4 + Number(overlay) + 2 * Number(accessible);
+        const key = ASTRAL_TIERS.indexOf(tier) * 4 + Number(overlay) + 2 * Number(accessible);
         let filter = AstralAuraFilter.cache.get(key);
         if (!filter) {
             filter = accessible
-                ? AccessibleAstralAuraFilter.createForSignature(tier, effectiveBucket, overlay)
-                : AstralAuraFilter.createForSignature(tier, effectiveBucket, overlay);
+                ? AccessibleAstralAuraFilter.createForTier(tier, overlay)
+                : AstralAuraFilter.createForTier(tier, overlay);
             AstralAuraFilter.cache.set(key, filter);
         }
         return filter;
     }
 
     /**
-     * The filter showing a target's astral signature.
+     * The filter showing a target's astral tier.
      *
      * @param fallback Tier of a target that has none, like a sprite showing because its token is controlled.
      */
     static forTarget(
-        target: Parameters<typeof getAstralSignature>[0],
+        target: Parameters<typeof getAstralTier>[0],
         fallback: AstralTier | null = null,
         options: AuraOptions = {},
     ) {
-        const signature = getAstralSignature(target, fallback);
-        return signature ? this.forSignature(signature.tier, signature.bucket, options) : null;
+        const tier = getAstralTier(target) ?? fallback;
+        return tier ? this.forTier(tier, options) : null;
     }
 
-    /** A new filter of a tier; forSignature shares them. */
-    static createForSignature(tier: AstralTier, bucket: number, overlay: boolean): AstralAuraFilter {
+    /** A new filter of a tier; forTier shares them. */
+    static createForTier(tier: AstralTier, overlay: boolean): AstralAuraFilter {
         const look = AURA_LOOKS[tier];
-        const essence = essenceFactor(look, bucket);
         const filter = this.create({
             distance: look.distance,
             quality: this.qualityForPerformance(),
-            glowColor: [...look.glow, 0.5 + 0.5 * essence],
+            glowColor: [...look.glow, 1],
             ...spriteUniforms(look, overlay),
-            rimStrength: look.rim * essence,
+            rimStrength: look.rim,
         }) as AstralAuraFilter;
-        return filter.configure(tier, overlay, look, essence, look.distance);
+        return filter.configure(tier, overlay, look);
     }
 
-    protected configure(tier: AstralTier, overlay: boolean, look: BaseAuraLook, essence: number, distance: number) {
+    protected configure(tier: AstralTier, overlay: boolean, look: BaseAuraLook) {
         this.tier = tier;
         this.overlay = overlay;
         return this.configureGlow({
-            distance,
-            innerStrength: look.innerStrength * essence,
-            outerStrength: look.outerStrength * essence,
+            distance: look.distance,
+            innerStrength: look.innerStrength,
+            outerStrength: look.outerStrength,
             pulse: look.pulse,
         });
     }
@@ -325,8 +299,7 @@ export class AstralAuraFilter extends PulsingGlowOverlayFilter {
 }
 
 /**
- * The aura of photosensitive mode: a halo that fades out across its width, with the tier's rings, and an aura that
- * narrows as well as dims with Essence loss.
+ * The aura of photosensitive mode: a halo that fades out across its width, with the tier's rings.
  */
 export class AccessibleAstralAuraFilter extends AstralAuraFilter {
     static override get defaultUniforms() {
@@ -337,22 +310,17 @@ export class AccessibleAstralAuraFilter extends AstralAuraFilter {
         };
     }
 
-    static override createForSignature(tier: AstralTier, bucket: number, overlay: boolean) {
+    static override createForTier(tier: AstralTier, overlay: boolean) {
         const look = ACCESSIBLE_AURA_LOOKS[tier];
-        const essence = essenceFactor(look, bucket);
-        // Cyberware narrows the halo as well as dimming it, so Essence doesn't rest on brightness alone.
-        const distance = look.outerStrength
-            ? Math.max(MIN_HALO_DISTANCE, Math.round(look.distance * (0.5 + 0.5 * essence)))
-            : look.distance;
         const filter = this.create({
-            distance,
+            distance: look.distance,
             quality: this.qualityForPerformance(),
-            glowColor: [...look.glow, 0.5 + 0.5 * essence],
+            glowColor: [...look.glow, 1],
             ...spriteUniforms(look, overlay),
             rings: look.rings,
             ringColor: look.glow.map(channel => channel + (1 - channel) * RING_WHITENESS),
         }) as AccessibleAstralAuraFilter;
-        return filter.configure(tier, overlay, look, essence, distance);
+        return filter.configure(tier, overlay, look);
     }
 
     static override _createFragmentShader(quality: number, distance: number) {
