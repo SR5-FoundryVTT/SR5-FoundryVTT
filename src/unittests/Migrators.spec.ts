@@ -1800,9 +1800,22 @@ export const Migrators = (context: QuenchBatchContext) => {
     });
 
     describe('Version0_39_0 perception target migration', () => {
-        it('selects vision migration after the 0.38.2 watermark', () => {
-            const migrations = Migrator['getMigrators']('0.38.2', 'Actor', { type: 'character' });
-            assert.isTrue(migrations.some(step => step instanceof Version0_39_0));
+        it('runs for actors last migrated to 0.38.2, but not for up-to-date ones', () => {
+            const createSource = (systemVersion: string): any => ({
+                name: 'Vision Migration',
+                type: 'character',
+                system: { visibilityChecks: { meat: { hasHeat: true } } },
+                _stats: { systemVersion },
+            });
+            const outdated = createSource('0.38.2');
+            const current = createSource(Migrator.migrationVersion);
+
+            assert.isTrue(Migrator.migrate('Actor', outdated));
+            assert.strictEqual(outdated.system.visibilityChecks.targets.physical.heatSignature, 'warm');
+            assert.notProperty(outdated.system.visibilityChecks, 'meat');
+
+            assert.isFalse(Migrator.migrate('Actor', current));
+            assert.deepEqual(current.system.visibilityChecks, { meat: { hasHeat: true } });
         });
 
         it('moves legacy actor targets and preserves their values', () => {
