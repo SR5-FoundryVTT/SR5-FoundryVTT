@@ -101,5 +101,24 @@ export const shadowrunMatrix = (context: QuenchBatchContext) => {
         it('resist biofeedback with willpower only when the device is destroyed', () => {
             assert.deepEqual(MatrixRules.biofeedbackResistAction(true), { attribute: 'willpower', attribute2: '' });
         });
+
+        it('show icons in a host only to icons of the same host', () => {
+            assert.isTrue(MatrixRules.iconIsVisibleOnNetwork('host-a', 'host-a'));
+            assert.isFalse(MatrixRules.iconIsVisibleOnNetwork('host-a', 'host-b'), 'another host');
+            assert.isFalse(MatrixRules.iconIsVisibleOnNetwork(null, 'host-a'), 'grid or no network viewer');
+            assert.isFalse(MatrixRules.iconIsVisibleOnNetwork('host-a', null), 'host viewer, outside icon');
+        });
+
+        it('show icons on a grid and without a network to each other', () => {
+            // A grid and no network both count as outside any host.
+            assert.isTrue(MatrixRules.iconIsVisibleOnNetwork(null, null));
+        });
+
+        it('show IC only inside its own host', () => {
+            assert.isTrue(MatrixRules.iconIsVisibleOnNetwork('host-a', 'host-a', true));
+            assert.isFalse(MatrixRules.iconIsVisibleOnNetwork('host-a', 'host-b', true));
+            assert.isFalse(MatrixRules.iconIsVisibleOnNetwork(null, null, true), 'IC without a host');
+            assert.isFalse(MatrixRules.iconIsVisibleOnNetwork(null, 'host-a', true));
+        });
     })
 };

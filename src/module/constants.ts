@@ -81,6 +81,13 @@ export const FLAGS = {
     EnforceExtendedTestInterval: 'EnforceExtendedTestInterval',
     ExtendedTestDueMessage: 'ExtendedTestDueMessage',
     WorldTimeInitialized: 'WorldTimeInitialized',
+    AutomaticTokenSenses: 'AutomaticTokenSenses',
+    AstralPerceptionVision: 'astralPerceptionVision',
+    AstralProjection: 'astralProjection',
+    AstralProjecting: 'astralProjecting',
+    ManualSenses: 'manualSenses',
+    AstralProjectionOperation: 'AstralProjectionOperation',
+    TracedIcons: 'tracedIcons',
     RequireRiggerInterface: 'requireRiggerInterface',
     ExecuteRiggerTargetMutation: 'executeRiggerTargetMutation',
 } as const;

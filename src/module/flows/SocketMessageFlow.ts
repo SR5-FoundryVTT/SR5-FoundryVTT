@@ -2,6 +2,8 @@ import { SR5Actor } from '@/module/actor/SR5Actor';
 import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
 import { DataDefaults } from '@/module/data/DataDefaults';
 import { ActiveSensorLockFlow } from '@/module/flows/ActiveSensorLockFlow';
+import { FLAGS } from '../constants';
+import { SocketMessage } from '../sockets';
 
 const ALLOWED_RIGGER_STATUS_IDS = new Set(['sr5spunOut']);
 
@@ -99,5 +101,23 @@ export const SocketMessageFlow = {
                 break;
             }
         }
-    }
+    },
+
+    /**
+     * Update an actor, using a GM user when the current user isn't allowed to.
+     *
+     * Without an active GM the user is notified and the update is dropped, so the test causing it can finish.
+     */
+    async updateActor(actor: Pick<Actor.Implementation, 'uuid' | 'isOwner' | 'update'>, updateData: Record<string, unknown>) {
+        if (actor.isOwner) {
+            await actor.update(updateData as Actor.UpdateData);
+            return;
+        }
+        try {
+            SocketMessage.emitForGM(FLAGS.UpdateDocumentsAsGM, [{ uuid: actor.uuid, updateData }]);
+        } catch (error) {
+            console.error(`Shadowrun 5e | Could not update ${actor.uuid} as GM.`, error);
+        }
+    },
+    
 }

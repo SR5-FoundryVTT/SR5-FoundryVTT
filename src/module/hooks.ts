@@ -1,3 +1,5 @@
+import { OpposedHideTest, OpposedJackOutTest, OpposedMatrixPerceptionTest } from './tests/OpposedSpottingTests';
+import { AstralPerceptionFlow } from './vision/astralPerception/AstralPerceptionFlow';
 import { CompileSpriteTest } from './tests/CompileSpriteTest';
 import { OpposedSummonSpiritTest } from './tests/OpposedSummonSpiritTest';
 import { OpposedRitualTest } from './tests/OpposedRitualTest';
@@ -74,6 +76,7 @@ import { MatrixHooks } from './tests/hooks/MatrixHooks';
 import { MatrixResistTest } from './tests/MatrixResistTest';
 import { OpposedBruteForceTest } from './tests/OpposedBruteForceTest';
 import { OpposedHackOnTheFlyTest } from './tests/OpposedHackOnTheFlyTest';
+import { OpposedTraceIconTest } from './tests/OpposedTraceIconTest';
 import { MatrixDefenseTest } from './tests/MatrixDefenseTest';
 import { MatrixTest } from './tests/MatrixTest';
 import { BiofeedbackResistTest } from './tests/BiofeedbackResistTest';
@@ -159,6 +162,11 @@ import { SkillGroupFlow } from './actor/flows/SkillGroupFlow';
 import { GmOnlyMessageContentFlow } from './actor/flows/GmOnlyMessageContentFlow';
 import { OpposedMatrixTest } from './tests/OpposedMatrixTest';
 import { BlastScatterFlow } from './tests/flows/BlastScatterFlow';
+import { PerceptionFlow } from './vision/PerceptionFlow';
+import { VisionHUD } from './apps/VisionHUD';
+import { AstralProjectionFlow } from './vision/astralProjection/AstralProjectionFlow';
+import { AstralRegionFlow } from './vision/astralRegions/AstralRegionFlow';
+import { EnvironmentalRegionFlow } from './vision/environmentalRegions/EnvironmentalRegionFlow';
 
 // Redeclare SR5config as a global as foundry-vtt-types CONFIG with SR5 property causes issues.
 export const SR5CONFIG = SR5;
@@ -184,7 +192,7 @@ export class HooksManager {
         Hooks.on('getSceneControlButtons', HooksManager.getSceneControlButtons.bind(HooksManager));
         Hooks.on('renderCompendiumDirectory', HooksManager.renderCompendiumDirectory.bind(HooksManager));
         Hooks.on('renderActorDirectory', HooksManager.renderActorDirectory.bind(HooksManager));
-        Hooks.on('renderTokenHUD', SituationModifiersApplication.onRenderTokenHUD.bind(SituationModifiersApplication));
+        Hooks.on('renderTokenHUD', VisionHUD.onRenderTokenHUD.bind(VisionHUD));
         Hooks.on('moveToken', SR5TokenDocument.moveToken.bind(SR5Token));
         Hooks.on('createItem', (item) => { void HooksManager.syncSkillGroupMembership(item); });
         Hooks.on('updateItem', (item, data, options, userId) => { void HooksManager.updateIcConnectedToHostItem(item, data, options, userId); });
@@ -199,6 +207,12 @@ export class HooksManager {
         // time preset would otherwise scan every record per tick.
         Hooks.on('updateWorldTime', foundry.utils.debounce(() => { void ExtendedTestDueFlow.announceDue(); }, 250));
         Hooks.on('updateWorldTime', foundry.utils.debounce(() => { void PreparationDecayFlow.onWorldTimeChange(); }, 250));
+
+        PerceptionFlow.registerHooks();
+        AstralPerceptionFlow.registerHooks();
+        AstralProjectionFlow.registerHooks();
+        AstralRegionFlow.registerHooks();
+        EnvironmentalRegionFlow.registerHooks();
 
         MatrixHooks.registerHooks();
         RiggingHooks.registerHooks();
@@ -311,6 +325,10 @@ ___________________
                 OpposedBruteForceTest,
                 HackOnTheFlyTest,
                 OpposedHackOnTheFlyTest,
+                OpposedTraceIconTest,
+                OpposedHideTest,
+                OpposedJackOutTest,
+                OpposedMatrixPerceptionTest,
                 MatrixResistTest,
                 BiofeedbackResistTest,
                 CheckOverwatchScoreTest,
@@ -372,6 +390,10 @@ ___________________
                 OpposedPreparationForceTest,
                 OpposedBruteForceTest,
                 OpposedHackOnTheFlyTest,
+                OpposedTraceIconTest,
+                OpposedHideTest,
+                OpposedJackOutTest,
+                OpposedMatrixPerceptionTest,
                 OpposedCheckOverwatchScoreTest,
                 OpposedMatrixTest,
                 OpposedActiveSensorLockTest,
@@ -584,6 +606,7 @@ ___________________
     }
 
     static async ready() {
+        VisionConfigurator.revalidateRegionBehaviors();
         await IconAssign.refreshIconFiles();
 
         if (game.user?.isGM) {
@@ -753,6 +776,7 @@ ___________________
             [FLAGS.UpdateDocumentsAsGM]: [SocketMessageFlow.handleUpdateDocumentsAsGMMessage.bind(SocketMessage)],
             [FLAGS.ApplyExtendedTestRoll]: [ExtendedTestFlow._handleApplyRollSocketMessage.bind(ExtendedTestFlow)],
             [FLAGS.ExecuteRiggerTargetMutation]: [SocketMessageFlow.handleRiggerTargetMutationAsGM],
+            [FLAGS.AstralProjectionOperation]: [AstralProjectionFlow.handleSocketMessage.bind(AstralProjectionFlow)],
         } as const;
 
         game.socket.on(SYSTEM_SOCKET, async (message: Shadowrun.SocketMessageData, senderId?: string) => {
@@ -791,10 +815,14 @@ ___________________
 
     static configureVision() {
         //register detection modes
+        VisionConfigurator.configurePhysicalSight()
+        VisionConfigurator.configureStatuses()
         VisionConfigurator.configureAstralPerception()
         VisionConfigurator.configureThermographicVision()
         VisionConfigurator.configureLowlight()
+        VisionConfigurator.configureUltrasound()
         VisionConfigurator.configureAR()
+        VisionConfigurator.configureRegionBehaviors()
     }
 
     static configureTextEnrichers() {

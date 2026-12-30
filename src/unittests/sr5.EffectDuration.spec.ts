@@ -51,7 +51,7 @@ export const shadowrunEffectDuration = (context: QuenchBatchContext) => {
     }) as unknown as ActiveEffect.IsExpiryEventContext;
 
     const durationStatus = (
-        rawDuration: Partial<ActiveEffect.DurationData>,
+        rawDuration: Partial<ActiveEffect.Source['duration']>,
         preparedDuration: Partial<ActiveEffect.Duration>,
         restartPending = false,
     ) => prepareEffectDurationStatus({
