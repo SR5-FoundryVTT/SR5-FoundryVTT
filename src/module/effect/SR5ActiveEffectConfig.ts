@@ -395,7 +395,7 @@ export class SR5ActiveEffectConfig extends foundry.applications.sheets.ActiveEff
             ?.replace('autocomplete-value-', '');
         if (!applyTo) return;
 
-        this._openValueEditor(control, input, applyTo);
+        this.#openValueEditor(control, input, applyTo);
     }
 
     /**
@@ -480,7 +480,7 @@ export class SR5ActiveEffectConfig extends foundry.applications.sheets.ActiveEff
         };
     }
 
-    private _openValueEditor(anchor: HTMLElement, source: HTMLInputElement | HTMLTextAreaElement, applyTo: string) {
+    #openValueEditor(anchor: HTMLElement, source: HTMLInputElement | HTMLTextAreaElement, applyTo: string) {
         if (this._valueEditor?.sourceInput === source) {
             this._valueEditor.bringToFront();
             this._valueEditor.focusTextarea();

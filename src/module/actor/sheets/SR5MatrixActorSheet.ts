@@ -36,6 +36,7 @@ export interface MatrixActorSheetData extends SR5ActorSheetData {
     matrixTargets: Shadowrun.MatrixTargetDocument[];
     // the master device being used to connect to the matrix
     matrixDevice: SR5Item | undefined;
+    hasLivingPersona: boolean;
     // Matrix ICONs that are owned by this actor
     ownedIcons: MatrixTargetDocument[];
 
@@ -256,6 +257,7 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
      */
     _prepareMatrixDevice(data: MatrixActorSheetData) {
         data.matrixDevice = this.actor?.getMatrixDevice();
+        data.hasLivingPersona = this.actor.hasLivingPersona();
     }
 
     _prepareOwnedIcons(data: MatrixActorSheetData) {

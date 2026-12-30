@@ -1091,7 +1091,7 @@
             "Range": "사거리",
             "Ranges": {
                 "LineOfSight": "시야 범위 내",
-                "LineOfSightArea": "시야 범위 내 (A)",
+                "LineOfSightArea": "시야 범위 내 (광역)",
                 "Self": "시전자 적용",
                 "Special": "특수",
                 "Touch": "접촉"
@@ -1945,6 +1945,7 @@
                 "MatrixActions": "매트릭스 행동",
                 "Network": "네트워크 마크",
                 "Networks": "네트워크",
+                "NoActiveDevice": "활성 장치 없음",
                 "NoNetwork": "네트워크 없음",
                 "NotorietyShort": "N",
                 "Offline": "오프라인",
@@ -1970,7 +1971,8 @@
                 "StreetCredShort": "SC",
                 "StunTrack": "기절 추적기",
                 "TestKBoardModifiers": "{skip}: 결과창 생략. {descr}: 설명만 표시.",
-                "VehicleConfiguration": "탑승물 설정"
+                "VehicleConfiguration": "탑승물 설정",
+                "VisibleIcons": "보이는 아이콘"
             },
             "Inventory": {
                 "All": "전체",
@@ -2125,6 +2127,7 @@
         "Marks": "마커",
         "MatrixAttrAttack": "공격",
         "MatrixAttrDataProc": "데이터 처리",
+        "MatrixAttrDataProcShort": "데이터 처리",
         "MatrixAttrFirewall": "방화벽",
         "MatrixAttrSleaze": "슬리즈",
         "MatrixDefense": "매트릭스 방어",
@@ -2303,6 +2306,8 @@
             "InviteMark": "마크 초대 요청",
             "NetworkType": "유형",
             "NoNetwork": "연결되지 않음",
+            "SinCount": "SIN {count}개",
+            "SinName": "SIN: {name}",
             "Title": "네트워크 관리자"
         },
         "Networks": "네트워크",
@@ -2487,6 +2492,12 @@
         "Range": "사거리",
         "RangeWeaponAttack": "원거리 무기 공격",
         "Rating": "등급",
+        "RatingAsAttribute": {
+            "Charisma": "등급 (매력)",
+            "Intuition": "등급 (직관력)",
+            "Logic": "등급 (논리력)",
+            "Willpower": "등급 (의지력)"
+        },
         "Reach": "길이",
         "Reagent": "시약",
         "RebootConfirmationDialog": {
@@ -2506,6 +2517,7 @@
             "Submit": "적용",
             "Title": "명성 관리"
         },
+        "ResetRunDataConfirmation": "{name}을(를) 신규 런을 위해 초기화할까요? 피해와 반동이 제거되고 엣지가 회복됩니다.",
         "Resist": "저항",
         "RestoreDefaultSkills": "기본 기술 복구",
         "ResultOverride": "결과 오버라이드",
@@ -2926,8 +2938,8 @@
             "ManipulationMental": "정신",
             "ManipulationPhysical": "물리",
             "Range": "사거리",
-            "RangeLos": "시선 방향",
-            "RangeLosA": "시선 방향 (A)",
+            "RangeLos": "시야 범위 내",
+            "RangeLosA": "시야 범위 내 (광역)",
             "RangeTouch": "접촉",
             "Spell": "주문",
             "Spells": "주문",
@@ -3147,10 +3159,10 @@
                 "Magic": "마법",
                 "MarkedIcons": "마크",
                 "Matrix": "매트릭스",
-                "MatrixActions": "행동",
+                "MatrixActions": "매트릭스 행동",
                 "Mods": "부착물",
                 "Network": "네트워크",
-                "NetworkIcons": "아이콘",
+                "NetworkIcons": "보임",
                 "Networks": "테트워크",
                 "OwnedIcons": "소유함",
                 "Social": "사교",

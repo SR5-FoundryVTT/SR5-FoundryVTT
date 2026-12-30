@@ -171,7 +171,8 @@ export class SR5Token extends foundry.canvas.placeables.Token {
         // Shadowrun condition trackers count up from 0 to the maximum.
         // We flip the values from Shadowrun format to FoundryVTT format here
         // for drawing.
-        if (tokenHealthBars && data.type === 'bar' && data.attribute.startsWith('track')) {
+        const isConditionMonitor = data.attribute.startsWith('track') || data.attribute === 'matrix.condition_monitor';
+        if (tokenHealthBars && data.type === 'bar' && isConditionMonitor) {
             data.value = data.max - data.value;
         }
         return super._drawBar(number, bar, data);

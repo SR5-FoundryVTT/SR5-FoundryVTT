@@ -1,4 +1,5 @@
 import { getProjectionForm } from '@/module/vision/astralProjection/AstralProjectionState';
+import { toMessageMode } from '@/module/utils/rollModes';
 import { SR5 } from "../config";
 import { Helpers } from "../helpers";
 import { SR5Die } from "../rolls/SR5Die";
@@ -321,8 +322,8 @@ export class SuccessTest<T extends SuccessTestData = SuccessTestData> {
      * @param options The test options for the whole test
      */
     _prepareRollMode(data: DeepPartial<SuccessTestData>, options: Partial<TestOptions>): ChatMessage.Mode {
-        if (options.rollMode != null) return options.rollMode;
-        if (data?.action?.roll_mode) return data.action.roll_mode as ChatMessage.Mode;
+        if (options.rollMode != null) return toMessageMode(options.rollMode);
+        if (data?.action?.roll_mode) return toMessageMode(data.action.roll_mode);
         else return game.settings.get(CORE_NAME, 'messageMode') as ChatMessage.Mode;
     }
 

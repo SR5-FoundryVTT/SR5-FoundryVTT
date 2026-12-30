@@ -43,6 +43,15 @@ export const shadowrunOpposedCompileSpriteTesting = (context: QuenchBatchContext
     });
 
     describe('OpposedCompileSprite Flow', () => {
+        it('locks the level only for a prepared sprite the user cannot edit', async () => {
+            const technomancer = await factory.createActor({ type: 'character' });
+            const isLocked = (uuid: string) => createOpposedCompileSpriteTest(technomancer, uuid).against.preparedSpriteLevelLocked;
+
+            assert.isFalse(isLocked(''));
+            assert.isFalse(isLocked('Compendium.world.sr5e-sprites.fake'));
+            assert.isTrue(isLocked('Actor.doesnotexist0000'));
+        });
+
         it('populateDocuments does not create a sprite actor', async () => {
             const technomancer = await factory.createActor({ type: 'character' });
             const opposed = createOpposedCompileSpriteTest(technomancer, '');

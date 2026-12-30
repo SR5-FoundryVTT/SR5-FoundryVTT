@@ -919,7 +919,7 @@
         },
         "ComplexForms": "Formas Complexas",
         "Conceal": "Ocultar",
-        "ConditionMonitor": "Mon. de Con.",
+        "ConditionMonitor": "Monitor de Condição",
         "ConnectToNetwork": "Conectar à Rede",
         "Connection": "Conexão",
         "Contact": {
@@ -1091,7 +1091,7 @@
             "Range": "Alcance",
             "Ranges": {
                 "LineOfSight": "Linha de Visão",
-                "LineOfSightArea": "Linha de Visão (A)",
+                "LineOfSightArea": "Linha de Visão (Área)",
                 "Self": "Próprio",
                 "Special": "Especial",
                 "Touch": "Toque"
@@ -1945,6 +1945,7 @@
                 "MatrixActions": "Ações da Matriz",
                 "Network": "Rede",
                 "Networks": "Redes",
+                "NoActiveDevice": "Nenhum Dispositivo Ativo",
                 "NoNetwork": "Sem Rede",
                 "NotorietyShort": "N",
                 "Offline": "Offline",
@@ -1970,7 +1971,8 @@
                 "StreetCredShort": "CR",
                 "StunTrack": "Monitor de Atordoamento",
                 "TestKBoardModifiers": "{skip}: pular diálogo. {descr}: mostrar apenas descrição.",
-                "VehicleConfiguration": "Configuração de Veículo"
+                "VehicleConfiguration": "Configuração de Veículo",
+                "VisibleIcons": "Ícones Visíveis"
             },
             "Inventory": {
                 "All": "Todos",
@@ -2087,6 +2089,7 @@
         "Load": "Carregar",
         "Loaded": "Carregado",
         "Loyalty": "Lealdade",
+        "MatrixAttrDataProcShort": "Datagrama",
         "MIGRATION": {
             "BeginMigration": "Iniciar Migração",
             "BeginNotification": "Iniciando migração do sistema Shadowrun da versão",
@@ -2303,6 +2306,8 @@
             "InviteMark": "Pedir para Convidar uma Marca",
             "NetworkType": "Tipo",
             "NoNetwork": "Não Conectado",
+            "SinCount": "{count} SINs",
+            "SinName": "SIN: {name}",
             "Title": "Gerenciador de Rede"
         },
         "Networks": "Redes",
@@ -2487,6 +2492,12 @@
         "Range": "Alcance",
         "RangeWeaponAttack": "Ataque à Distância",
         "Rating": "Nível",
+        "RatingAsAttribute": {
+            "Charisma": "Nível (Carisma)",
+            "Intuition": "Nível (Intuição)",
+            "Logic": "Nível (Lógica)",
+            "Willpower": "Nível (Vontade)"
+        },
         "Reach": "Alcance",
         "Reagent": "Reagentes",
         "RebootConfirmationDialog": {
@@ -2506,6 +2517,7 @@
             "Submit": "Confirmar",
             "Title": "Gerenciador de Reputação"
         },
+        "ResetRunDataConfirmation": "Resetar {name} para uma nova corrida? Isso remove o dano e o recuo e restaura o Trunfo.",
         "Resist": "Resistir",
         "RestoreDefaultSkills": "Restaurar Perícias Padrão",
         "ResultOverride": "Substituição de Resultado",
@@ -2926,8 +2938,8 @@
             "ManipulationMental": "Mental",
             "ManipulationPhysical": "Físico",
             "Range": "Alcance",
-            "RangeLos": "LDV",
-            "RangeLosA": "LDV (A)",
+            "RangeLos": "Linha de Visão",
+            "RangeLosA": "Linha de Visão (Área)",
             "RangeTouch": "Toque",
             "Spell": "Feitiço",
             "Spells": "Feitiços",
@@ -3144,10 +3156,10 @@
                 "Magic": "Magia",
                 "MarkedIcons": "Marcados",
                 "Matrix": "Matriz",
-                "MatrixActions": "Ações",
+                "MatrixActions": "Ações da Matriz",
                 "Mods": "Mods",
                 "Network": "Rede",
-                "NetworkIcons": "Ícones",
+                "NetworkIcons": "Visíveis",
                 "Networks": "Redes",
                 "OwnedIcons": "Próprios",
                 "Social": "Social",
