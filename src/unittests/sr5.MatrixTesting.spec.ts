@@ -299,6 +299,29 @@ export const shadowrunMatrixTesting = (context: QuenchBatchContext) => {
             assert.equal(withDeck.test.limit.value, 4);
         });
 
+        it('control no other devices without any device', async () => {
+            const actor = await factory.createActor({ type: 'character' });
+
+            const { rolled, errors } = await attempt('control_device', actor);
+            assert.isFalse(rolled);
+            assert.lengthOf(errors, 1);
+            assert.notInclude(await sheetActions(actor), 'Control Device');
+        });
+
+        it('do not stop technomancers, who have these ratings themselves', async () => {
+            const actor = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', attributes: { charisma: { base: 3 }, intuition: { base: 3 }, resonance: { base: 3 } } },
+            });
+
+            for (const action of ['brute_force', 'hack_on_the_fly', 'control_device']) {
+                const { test, rolled, errors } = await attempt(action, actor);
+                assert.isTrue(rolled, action);
+                assert.isEmpty(errors, action);
+                assert.equal(test.limit.value, 3, action);
+            }
+        });
+
         it('are only offered the actions they can do', async () => {
             const withRcc = await sheetActions(await createRccUser());
             assert.include(withRcc, 'Control Device');
