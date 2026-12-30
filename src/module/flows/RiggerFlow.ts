@@ -150,6 +150,19 @@ export const RiggerFlow = {
         await rigger.setInitiativeMode(simMode);
 
         ui.notifications.info(game.i18n.format('SR5.Rigger.JumpedInSuccess', { rigger: rigger.name, vehicle: vehicle.name }));
+        this._showVehicle(vehicle);
+    },
+
+    /**
+     * Select the token of a vehicle on the current scene and move the view there.
+     */
+    _showVehicle(vehicle: SR5Actor) {
+        const tokens = vehicle.getActiveTokens(true);
+        const token = tokens.find(token => token.controlled) ?? tokens[0];
+        if (!token) return;
+
+        token.control();
+        void canvas.animatePan(token.center);
     },
 
     /**

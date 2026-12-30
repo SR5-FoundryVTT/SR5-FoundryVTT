@@ -113,6 +113,40 @@ export const shadowrunJumpIn = (context: QuenchBatchContext) => {
             assert.isTrue(isJumpedIn(rigger));
         });
 
+        for (const [description, actorLink] of [['the token', true], ['the unlinked token', false]] as const) {
+            it(`selects ${description} of the vehicle and moves the view there`, async function () {
+                const scene = canvas.scene;
+                if (!canvas.ready || !scene) return this.skip();
+
+                const rigger = await factory.createRigger({ controlRig: 2 });
+                const drone = await factory.createDrone();
+                const { sceneX, sceneY, sceneWidth, sceneHeight, size } = canvas.dimensions!;
+                const x = sceneX + Math.floor(sceneWidth / size / 2) * size;
+                const y = sceneY + Math.floor(sceneHeight / size / 2) * size;
+                const tokens = await scene.createEmbeddedDocuments('Token', [
+                    { name: '#QUENCH Rigger', actorId: rigger.id, actorLink: true, x: sceneX, y: sceneY },
+                    { name: '#QUENCH Drone', actorId: drone.id, actorLink, x, y },
+                ]);
+                const placeable = (actor: SR5Actor) => tokens.find(token => token.actorId === actor.id)!.object!;
+                const vehicle = placeable(drone).actor!;
+                try {
+                    canvas.tokens!.activate();
+                    placeable(rigger).control();
+                    await canvas.animatePan({ x: sceneX, y: sceneY, duration: 0 });
+
+                    await RiggerFlow.jumpIn(rigger, vehicle, { simMode: 'hot_sim' });
+
+                    assert.deepEqual(canvas.tokens!.controlled.map(token => token.id), [placeable(drone).id]);
+                    const { center } = placeable(drone);
+                    const distance = () => Math.hypot(canvas.stage!.pivot.x - center.x, canvas.stage!.pivot.y - center.y);
+                    for (let tries = 0; tries < 100 && distance() > 1; tries++) await new Promise(resolve => { setTimeout(resolve, 20); });
+                    assert.isAtMost(distance(), 1);
+                } finally {
+                    await scene.deleteEmbeddedDocuments('Token', tokens.map(token => token.id!));
+                }
+            });
+        }
+
         it('does not push out another rigger', async () => {
             const { rigger, drone } = await createJumpedInRigger();
             const other = await factory.createRigger({ controlRig: 2 });
