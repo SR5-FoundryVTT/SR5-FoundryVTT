@@ -2,7 +2,6 @@ import Sr5Tour from "./sr5Tours";
 
 export default async function registerSR5Tours() {
     try {
-
         game.tours.register(
             'shadowrun5e',
             'ConditionMonitor',

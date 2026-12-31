@@ -48,7 +48,8 @@ export class SR5TestFactory {
     ) {
         const folder = await this.getOrCreateFolderId('Item');
         const item = await SR5Item.create({ name: `#QUENCH`, folder: folder, ...data }, context) as Item.Stored<T>;
-        this.items.push(item);
+        // Embedded items are deleted together with their parent.
+        if (!item.parent) this.items.push(item);
         return item;
     }
 
@@ -78,8 +79,9 @@ export class SR5TestFactory {
         // Captured before deletion, the records only keep the uuid string.
         const actorUuids = new Set(this.actors.map(actor => actor.uuid));
 
-        await Actor.deleteDocuments(this.actors.map(actor => actor.id));
-        await Item.deleteDocuments(this.items.map(item => item.id));
+        // Tests may have deleted some of them already.
+        await Actor.deleteDocuments(this.actors.map(actor => actor.id).filter(id => game.actors.has(id)));
+        await Item.deleteDocuments(this.items.map(item => item.id).filter(id => game.items.has(id)));
         await Scene.deleteDocuments(this.scenes.map(scene => scene.id));
         await Folder.deleteDocuments(Array.from(this.createdFolder.values()));
 

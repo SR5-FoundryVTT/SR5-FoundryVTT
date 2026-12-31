@@ -13,6 +13,7 @@ import { SuccessTestData, TestOptions } from "./SuccessTest";
 import { SR5Item } from "../item/SR5Item";
 import { MinimalActionType, OpposedTestType } from "../types/item/Action";
 import { CombatSpellRules } from "../rules/CombatSpellRules";
+import { RiggingRules } from "../rules/RiggingRules";
 import { SpellCastingTestData } from "./SpellCastingTest";
 import { AlchemyRules } from "../rules/AlchemyRules";
 import { ActorRollDataFlow } from "../actor/flows/ActorRollDataFlow";
@@ -140,6 +141,10 @@ export class PhysicalDefenseTest<T extends PhysicalDefenseTestData = PhysicalDef
         if (spell?.category === 'combat' && spell.combat.type === 'indirect') {
             const casting = this.data.against as SpellCastingTestData;
             this.data.incomingDamage = CombatSpellRules.calculateIndirectDamage(this.data.incomingDamage, casting.force);
+        }
+
+        if (this.actor && this.data.against.type === 'RammingTest') {
+            RiggingRules.applyRammingArmorPenetration(this.data.incomingDamage, this.actor);
         }
     }
 

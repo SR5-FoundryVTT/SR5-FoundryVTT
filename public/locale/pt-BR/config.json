@@ -52,6 +52,8 @@
         "OnlyAllowRollOnDefaultableSkillsDescription": "Quando desmarcado, perícias desconhecidas podem ser roladas mesmo que não permitam Teste-Padrão.",
         "OnlyAutoRollNPCInCombat": "Rolar automaticamente apenas a iniciativa de PdMs",
         "OnlyAutoRollNPCInCombatDescription": "Quando desmarcado, os jogadores devem rolar manualmente sua iniciativa a cada novo passo / turno",
+        "RequireRiggerInterfaceDescription": "Quando ativado, apenas um personagem com um Fuso de Controle pode entrar em imersão, e somente em um veículo com uma Interface Rigger. Quando desativado (padrão), apenas um aviso é exibido.",
+        "RequireRiggerInterfaceName": "Exigir Requisitos para Imersão",
         "ShowGlitchAnimationDescription": "Deve exibir a animação como parte do texto de falha no cartão de rolagem",
         "ShowGlitchAnimationName": "Exibir Animação de Falha",
         "ShowSkillsWithDetails": "Mostrar listas de perícias mais detalhadas",
@@ -657,6 +659,16 @@
         "AttrWillpower": "Vontade",
         "Attribute": "Atributo",
         "Attributes": "Atributos",
+        "Autosoft": "Autosoft",
+        "AutosoftLabel": "Autosoft de {type}",
+        "AutosoftTypes": {
+            "Clearsight": "Clearsight",
+            "ElectronicWarfare": "Guerra Eletrônica",
+            "Evasion": "Evasão",
+            "Maneuvering": "Manobra",
+            "Stealth": "Furtividade",
+            "Targeting": "Mira"
+        },
         "Availability": "Disponibilidade",
         "AvailabilityRestriction": "Restrição de disponibilidade",
         "AvailabilityRestrictionSuffixes": {
@@ -691,6 +703,7 @@
             "InitiativeChangedLabel": "Iniciativa Atualizada",
             "InitiativeDecreased": "Iniciativa diminuída",
             "InitiativeIncreased": "Iniciativa aumentada",
+            "JumpedInto": "em {vehicle}",
             "ModeAstral": "Astral",
             "ModeChangeNewInitiative": "Nova iniciativa",
             "ModeChangePreviousInitiative": "Iniciativa anterior",
@@ -714,7 +727,10 @@
             "ToggleDead": "Alternar Combatente Derrotado",
             "ToggleVis": "Alternar Visibilidade do Combatente",
             "TrackerTitle": "Turno {round} (Passo {pass})",
-            "TrackerTitleReview": "Turno {round} (Revisão)"
+            "TrackerTitleReview": "Turno {round} (Revisão)",
+            "VehiclePing": "Veículo: Sinalizar",
+            "VehicleToggleDead": "Veículo: Alternar Derrotado",
+            "VehicleToggleVis": "Veículo: Alternar Visibilidade"
         },
         "CallInAction": {
             "ActorType": "Tipo de Ator",
@@ -861,7 +877,11 @@
                 "label": "Perícias"
             },
             "SkillsPacksSection": "Compêndios de Perícias",
-            "Title": "Compêndios do sistema"
+            "Title": "Compêndios do sistema",
+            "VehicleActionsPack": {
+                "hint": "Este compêndio será usado para todas as ações de veículo.",
+                "label": "Ações de Veículo"
+            }
         },
         "CompendiumBrowser": {
             "Filters": {
@@ -968,29 +988,45 @@
         "Contacts": "Contatos",
         "Content": {
             "Actions": {
+                "ActiveSensorTargeting": "Mira Ativa com Sensores",
                 "Armor": "Armadura",
+                "Bailout": "Saltar Fora do Veículo",
                 "BiofeedbackResist": "Resistir a Biorretroalimentação",
+                "BootlegTurn": "Cavalo de Pau",
                 "BruteForce": "Força Bruta",
+                "Capsize": "Emborcar",
+                "CatchUpOrBreakAway": "Alcançar ou Fugir",
                 "ChangeConfiguration": "Alterar Configuração",
                 "ChangeIcon": "Trocar Ícone",
                 "CheckOverwatchScore": "Verificar Valor de Vigilância",
+                "ClearExit": "Saída Limpa",
                 "Composure": "Compostura",
                 "ControlDevice": "Controlar Dispositivo",
+                "ControlVehicle": "Controlar Veículo",
                 "CrackFile": "Romper Arquivo",
                 "CrashProgram": "Travar Programa",
+                "CrazyIvan": "Ivan Louco",
+                "CutOff": "Cortar",
                 "DataSpike": "Ferrão de Dados",
                 "DisarmDataBomb": "Desarmar Bomba de Dados",
+                "DiscreetPursuit": "Perseguição Discreta",
                 "Drain": "Dreno",
+                "Drift": "Derrapagem",
+                "DriveByShooting": "Tiroteio em Movimento",
                 "DroneInfiltration": "Infiltração do Drone",
                 "DronePerception": "Percepção do Drone",
                 "DronePilotVehicle": "Pilotar Veículo (Drone)",
+                "EWarNoiseReduction": "Redução de Ruído por Guerra Eletrônica",
                 "EditFile": "Editar Arquivo",
                 "EnterexitHost": "Entrar/Sair da Central",
                 "EraseMark": "Apagar Marca",
                 "EraseMatrixSignature": "Apagar Assinatura da Matriz",
+                "EvadeDetection": "Evitar Detecção",
                 "Fade": "Enfraquecimento",
+                "FallingLeaf": "Folha Caindo",
                 "FormatDevice": "Formatar Dispositivo",
                 "FullMatrixDefense": "Defesa Total da Matriz",
+                "GrappleOrBoard": "Agarrar ou Abordar",
                 "GridHop": "Saltar na Grade",
                 "HackOnTheFly": "Hackear de Improviso",
                 "Hide": "Ocultar",
@@ -999,7 +1035,11 @@
                 "JamSignals": "Embaralhar Sinais",
                 "JudgeIntentions": "Julgar Intenções",
                 "JumpIntoRiggedDevice": "Saltar em Dispositivo Fuseado",
+                "LeafOnTheWind": "Folha ao Vento",
                 "LiftCarry": "Erguer/Carregar",
+                "LikeAGlove": "Como uma Luva",
+                "MakeAHole": "Abrir Passagem",
+                "MakeVehicleTest": "Fazer Teste de Veículo",
                 "MatrixDamageResist": "Resistir a Dano da Matriz",
                 "MatrixDefenseTest": "Teste de Defesa da Matriz",
                 "MatrixPerception": "Percepção da Matriz",
@@ -1009,13 +1049,21 @@
                 "NaturalRecoveryStun": "Recuperação Natural de Atordoamento",
                 "PhysicalDamageResist": "Resistir a Dano Físico",
                 "PhysicalDefense": "Defesa Física",
+                "Pickup": "Resgate em Movimento",
+                "PitManeuver": "Manobra PIT",
+                "Ramming": "Bater com o Veículo",
                 "RebootDevice": "Reinicializar Dispositivo",
                 "SendMessage": "Enviar Mensagem",
                 "SetDataBomb": "Colocar Bomba de Dados",
+                "ShakeThingsUpABit": "Sacudir as Coisas",
                 "Snoop": "Bisbilhotar",
                 "SpoofCommand": "Comando Falso",
+                "Strafe": "Metralhar",
+                "Stunt": "Manobra",
                 "SwitchInterfaceMode": "Mudar Modo de Interface",
-                "TraceIcon": "Rastrear Ícone"
+                "SwitchTheSix": "Inverter as Posições",
+                "TraceIcon": "Rastrear Ícone",
+                "ZenControl": "Controle Zen"
             }
         },
         "ContextOptions": {
@@ -1033,6 +1081,12 @@
             "ViewItem": "Visualizar Item"
         },
         "Continue": "Continuar",
+        "ControlModes": {
+            "Autopilot": "Piloto Automático",
+            "Manual": "Manual",
+            "Remote": "Controle Remoto",
+            "Rigger": "Imerso (Rigger)"
+        },
         "ControlRig": "Fuso de Controle",
         "Cost": "Custo",
         "Cover": "Cobertura",
@@ -1120,11 +1174,13 @@
         "DamageApplication": {
             "ApplyDamage": "Aplicar Dano",
             "ApplyUnmodifiedDamage": "Aplicar Dano Não Mod.",
+            "Failed": "Não foi possível aplicar o dano a {target}.",
             "Title": "Aplicação de Dano"
         },
         "DamageReplace": "Substituir Dano",
         "DamageType": "Tipo",
         "DamageValue": "Valor do Dano",
+        "Default": "Padrão",
         "DefaultCategoryVisibility": "Mostrar categorias vazias",
         "Defaulting": "Teste-Padrão",
         "Defender": "Defensor",
@@ -1154,6 +1210,14 @@
                 "category": {
                     "hint": "O tipo de Dispositivo",
                     "label": "Tipo de Dispositivo"
+                },
+                "noise_reduction": {
+                    "hint": "Redução de Ruído fornecida por este RCC",
+                    "label": "Redução de Ruído"
+                },
+                "sharing": {
+                    "hint": "Número de autosofts que podem ser compartilhados com drones escravos",
+                    "label": "Compartilhamento"
                 }
             },
             "label": "Dispositivo"
@@ -1275,8 +1339,12 @@
             "MarksCantBePlacedOn": "O tipo de ator escolhido não pode receber marcas.",
             "MarksCantBePlacedWithoutPersona": "O ator escolhido não possui uma persona ativa.",
             "MasterDeviceIsMissing": "O dispositivo mestre está ausente. Usando os valores do dispositivo local.",
+            "MissingMatrixRating": "{actor} não tem nível de {rating}, então esta ação não é possível.",
             "MissingSkill": "O ator não possui a perícia solicitada.",
             "NoAvailableActorFound": "Nenhum ator disponível foi encontrado para esta ação",
+            "NoDriverSelectedForJumpIn": "Nenhum piloto selecionado ou atribuído para saltar.",
+            "NoRiggerOwnership": "Você não é proprietário de {rigger}.",
+            "NoVehicleOwnership": "Você não é proprietário deste veículo.",
             "SkillWithoutAttribute": "A perícia não tem um atributo configurado.",
             "TestExpectsVehicleOnly": "Este teste só pode ser feito com um ator do tipo veículo",
             "TooManyActionsWithCategory": "Você deve ter exatamente uma ação com a categoria {category} no seu ator"
@@ -1541,6 +1609,8 @@
         "Infos": {
             "CantModifyHostContent": "Não é possível alterar os dados da central a partir de um ator GELO.",
             "ConsumedEquippedAmmo": "Munição equipada consumida",
+            "MatrixDamageRepaired": "{device} reparou {hits} de dano na Matriz.",
+            "NoMatrixDamageToRepair": "O dispositivo não possui dano na Matriz para reparar.",
             "ResetProgressiveRecoil": "Recuo progressivo reiniciado para zero disparos"
         },
         "InitCatAstral": "Astral",
@@ -2191,6 +2261,12 @@
                     "hint": "Modificador de Pilha de Dados a aplicar",
                     "label": "Pilha de Dados"
                 },
+                "mod_vehicle": {
+                    "is_rigger_interface": {
+                        "hint": "Se esta modificação de veículo atua como uma Interface Rigger (Adaptação Rigger)",
+                        "label": "Interface Rigger"
+                    }
+                },
                 "modification_category": {
                     "hint": "Categoria à qual esta Modificação pertence",
                     "label": "Categoria de Modificação"
@@ -2233,6 +2309,7 @@
             "BackgroundCount": "Contagem de Fundo",
             "Composure": "Compostura",
             "ControlRigRating": "Nível do Fuso de Controle",
+            "Damage": "Dano",
             "Defense": "Defesa",
             "DefenseBlock": "Defesa (Bloqueio)",
             "DefenseDodge": "Defesa (Esquiva)",
@@ -2450,8 +2527,24 @@
         },
         "Program": {
             "FIELDS": {
+                "autosoftType": {
+                    "hint": "O tipo de programa Autosoft",
+                    "label": "Tipo de Autosoft"
+                },
+                "skill": {
+                    "hint": "A perícia ativa que este Autosoft substitui. Deixe vazio para usar a perícia normal do tipo.",
+                    "label": "Perícia"
+                },
+                "targetModel": {
+                    "hint": "O modelo de drone para o qual este Autosoft foi feito. O nome do drone também serve. Deixe vazio para todos os drones.",
+                    "label": "Modelo Alvo"
+                },
+                "targetWeapon": {
+                    "hint": "O nome da arma para a qual este Autosoft de Mira foi feito. Deixe vazio para todas as armas.",
+                    "label": "Arma Alvo"
+                },
                 "type": {
-                    "hint": "Tipo de Programa, apenas para organização visual",
+                    "hint": "Tipo de programa. Autosofts funcionam em drones, os outros tipos servem apenas para organizar.",
                     "label": "Tipo de Programa"
                 }
             },
@@ -2488,6 +2581,16 @@
         "QuickInfo": {
             "DrainForce": "Dreno F{sign}{drain}"
         },
+        "RCC": {
+            "EditAllocation": "Alterar Redução de Ruído e Compartilhamento",
+            "LoadedOnRCC": "Carregado no RCC",
+            "NoiseReduction": "Redução de Ruído",
+            "ReconfigureTitle": "RCC Reconfigurado",
+            "SharedAutosofts": "Autosofts Compartilhados do RCC",
+            "SharedFromRCC": "Compartilhado do RCC",
+            "Sharing": "Compartilhamento",
+            "SimpleAction": "Ação Simples"
+        },
         "Radius": "Raio",
         "Range": "Alcance",
         "RangeWeaponAttack": "Ataque à Distância",
@@ -2512,6 +2615,7 @@
         "Refresh": "Atualizar",
         "RemoveBonus": "Remover Bônus",
         "RemoveSpecialization": "Remover Especialização",
+        "RepairMatrixDevice": "Reparar Dispositivo da Matriz",
         "ReputationManager": {
             "Cancel": "Cancelar",
             "Submit": "Confirmar",
@@ -2523,6 +2627,39 @@
         "ResultOverride": "Substituição de Resultado",
         "ResultOverrideGlitches": "Falhas",
         "ResultOverrideHits": "Sucessos",
+        "Rigger": {
+            "ActiveSensorLock": "Trava de Sensor Ativo",
+            "ActiveSensorLockSuccess": "{attacker} travou sensores em {target} (+{netHits} penalidade de defesa do alvo)",
+            "AlreadyRigged": "{rigger} já está em imersão em {vehicle}.",
+            "AugmentedReality": "Realidade Aumentada",
+            "ChooseSimMode": "Como {rigger} vai entrar em imersão em {vehicle}?",
+            "ColdSimHint": "A biorretroalimentação causa dano de Atordoamento.",
+            "Disoriented": "Desorientado",
+            "DrivesNoVehicle": "{actor} não controla nenhum veículo.",
+            "DrivesSeveralVehicles": "{actor} controla mais de um veículo. Use a ação na ficha de um deles.",
+            "DumpShockConnectionSevered": "Conexão Cortada",
+            "DumpShockDeviceDestroyed": "Dispositivo Destruído",
+            "DumpShockSuffered": "{driver} sofreu ejeção forçada de {vehicle} ({reason}).",
+            "DumpShockVehicleDestroyed": "Veículo Destruído",
+            "EWarNoiseReductionEffect": "Redução de Ruído por Guerra Eletrônica",
+            "EWarNoiseReductionSuccess": "{actor} ganhou +{hits} de Redução de Ruído por 1 rodada.",
+            "HotSimHint": "Concede dados extras, mas a biorretroalimentação causa dano Físico.",
+            "JumpIn": "Saltar para Veículo",
+            "JumpOut": "Sair do Veículo",
+            "JumpedIn": "Imerso",
+            "JumpedInSuccess": "{rigger} saltou para {vehicle}",
+            "JumpedOutSuccess": "Saiu de {vehicle}",
+            "MissingControlRig": "{rigger} não possui um Fuso de Controle, necessário para a imersão em um veículo.",
+            "MissingRiggerInterface": "O veículo {vehicle} não possui uma Interface Rigger instalada!",
+            "PassiveTargeting": "Mira Passiva",
+            "ResistDumpShock": "Resistir ao Choque de Desconexão",
+            "Signature": "Assinatura",
+            "VehicleUncontrolled": "Ninguém controla {vehicle} até o piloto automático assumir no início do próximo Turno de Combate.",
+            "VirtualReality": "Realidade Virtual",
+            "ZenControlNeedsEdge": "{rigger} não tem mais Trunfo para o Controle Zen.",
+            "ZenControlNeedsRigger": "O Controle Zen exige um rigger seu em imersão no veículo.",
+            "ZenControlUsed": "{rigger} gasta um ponto de Trunfo para manter {vehicle} sob controle."
+        },
         "RightClickToClear": "Botão Direito para Limpar",
         "Ritual": {
             "Anchored": "Ancorado",
@@ -2751,6 +2888,7 @@
             "Flight": "Voo",
             "Forgery": "Falsificação",
             "FreeFall": "Queda Livre",
+            "Groups": {},
             "Gunnery": "Artilharia",
             "Gymnastics": "Ginástica",
             "Hacking": "Hackear",
@@ -2791,6 +2929,7 @@
                 "DifferencesLoggedInConsole": "Abra o console do navegador para ver as diferenças",
                 "LogActorDifferences": "Registrar Diferenças do Ator"
             },
+            "Sets": {},
             "Skill": "Perícia",
             "SkillGroup": "Grupo de Perícias",
             "Skills": "Perícias",
@@ -3118,10 +3257,13 @@
         },
         "StatusEffects": {
             "AstralPerception": "Percepção Astral",
+            "JumpedIn": "Imerso no Veículo (Movimento Bloqueado)",
             "Manifesting": "Manifestando",
             "Materialized": "Materializado",
+            "RiggedVehicle": "Veículo sob Controle Rigger",
             "Running": "Correndo",
-            "Sprinting": "Em Arrancada"
+            "Sprinting": "Em Arrancada",
+            "VehicleRunning": "Velocidade de Correr"
         },
         "Stock": "Estoque",
         "StreetCred": "Crédito de Rua",
@@ -3194,6 +3336,8 @@
         "TemporaryModifiers": "Modificadores Temporários",
         "Test": "Teste",
         "TestResults": {
+            "ActiveSensorLockFailure": "Falha no travamento de sensor ativo!",
+            "ActiveSensorLockSuccess": "Travamento de sensor ativo bem-sucedido!",
             "AttackBlockedByHardenedArmor": "Ataque Acerta Mas É Bloqueado Por Armadura Endurecida",
             "AttackBlockedByVehicleArmor": "Ataque Acerta Mas É Bloqueado Por Armadura de Veículo",
             "AttackDodged": "Ataque Esquivado",
@@ -3204,6 +3348,8 @@
             "BruteForceSuccess": "Força Bruta bem-sucedida!",
             "CheckOverwatchScoreFailure": "Verificação de Valor de Vigilância falhou!",
             "CheckOverwatchScoreSuccess": "Verificação de Valor de Vigilância bem-sucedida!",
+            "EvadeDetectionFailure": "Trava de sensor mantida",
+            "EvadeDetectionSuccess": "Trava de sensor quebrada",
             "Failure": "Falha!",
             "HackOnTheFlyFailure": "Hackear de Improviso falhou!",
             "HackOnTheFlySuccess": "Hackear de Improviso bem-sucedido!",
@@ -3220,19 +3366,25 @@
             "SpiritSummonSuccess": "Espírito invocado!",
             "SpriteCompilationFailure": "Sprite fugiu!",
             "SpriteCompilationSuccess": "Sprite compilado!",
-            "Success": "Sucesso!"
+            "Success": "Sucesso!",
+            "VehicleControlFailure": "Veículo descontrolado",
+            "VehicleControlSuccess": "Veículo sob controle"
         },
         "Tests": {
             "AttributeOnlyTest": "Teste Apenas de Atributo",
+            "BailoutTest": "Saltar Fora do Veículo",
             "BiofeedbackResistTest": "Resistir a Biorretroalimentação",
             "BruteForceTest": "Força Bruta",
             "CheckOverwatchScoreTest": "Verificar Valor de Vigilância",
             "CombatSpellDefenseTest": "Defesa de Feitiço de Combate",
             "CompileSpriteTest": "Compilar Sprite",
             "ComplexFormTest": "Engendrar Forma Complexa",
+            "ControlDeviceTest": "Controlar Dispositivo",
+            "CutOffTest": "Cortar",
             "DrainTest": "Teste de Dreno",
             "DroneInfiltrationTest": "Teste de Infiltração do Drone",
             "DronePerceptionTest": "Teste de Percepção do Drone",
+            "EvadeDetectionTest": "Evitar Detecção",
             "ExtendedTest": "Teste Prolongado",
             "FadeTest": "Teste de Enfraquecimento",
             "HackOnTheFlyTest": "Hackear de Improviso",
@@ -3242,9 +3394,12 @@
             "MeleeAttackTest": "Ataque de Arma Corpo a Corpo",
             "NaturalRecoveryPhysicalTest": "Recuperação Natural Física",
             "NaturalRecoveryStunTest": "Recuperação Natural de Atordoamento",
+            "NoiseReductionTest": "Redução de Ruído",
+            "OpposedActiveSensorLockTest": "Travamento de Sensor Ativo Oposto",
             "OpposedBruteForceTest": "Opor-se à Força Bruta",
             "OpposedCheckOverwatchScoreTest": "Opor-se à Verificação de Valor de Vigilância",
             "OpposedCompileSpriteTest": "Opor-se à Compilação",
+            "OpposedEvadeDetectionTest": "Manter Trava de Sensor",
             "OpposedHackOnTheFlyTest": "Opor-se a Hackear de Improviso",
             "OpposedHideTest": "Opor-se a Ocultar",
             "OpposedJackOutTest": "Opor-se a Desplugar",
@@ -3255,11 +3410,14 @@
             "OpposedSummonSpiritTest": "Opor-se à Invocação",
             "OpposedTest": "Teste de Oposição",
             "OpposedTraceIconTest": "Opor-se a Rastrear Ícone",
+            "OpposedVehicleTest": "Teste de Oposição de Veículo",
             "PhysicalDefenseTest": "Defesa Física",
             "PhysicalResistTest": "Resistência a Dano Físico",
             "PilotVehicleTest": "Teste de Pilotagem de Veículo",
             "PreparationCreationTest": "Criar Preparação",
             "PreparationTriggerTest": "Ativar Preparação",
+            "RammerResistTest": "Resistência a Dano do Veículo que Bateu",
+            "RammingTest": "Bater com o Veículo",
             "RangedAttackTest": "Ataque de Arma à Distância",
             "RitualSpellcastingTest": "Conjuração Ritual",
             "SkillTest": "Teste de Perícia",
@@ -3268,7 +3426,9 @@
             "SuccessTest": "Teste de Sucesso",
             "SummonSpiritTest": "Invocar Espírito",
             "SuppressionDefenseTest": "Defesa de Supressão",
-            "ThrownAttackTest": "Ataque com Arma de Arremesso"
+            "ThrownAttackTest": "Ataque com Arma de Arremesso",
+            "VehicleControlTest": "Manter o Controle do Veículo",
+            "ZenControlTest": "Controle Zen"
         },
         "Threshold": "Limiar",
         "TimeControl": {
@@ -3486,6 +3646,12 @@
                 "Handling": "Manuseio",
                 "Speed": "Velocidade"
             },
+            "FIELDS": {
+                "model": {
+                    "hint": "Nome específico de fabricante ou modelo usado para correspondência de Autosoft",
+                    "label": "Modelo"
+                }
+            },
             "IsDrone": "É Drone",
             "IsOffRoad": "Está Fora de Estrada",
             "Maneuvering": "Manobrando",
@@ -3500,6 +3666,27 @@
             },
             "OffRoad": "Fora de Estrada",
             "OnRoad": "Na Estrada",
+            "Ramming": {
+                "Running": "Precisa correr ({modifier} dados, até {distance} m)",
+                "Speed": "Velocidade (m/turno)",
+                "SpeedOption": "{speed} (VD {damage})"
+            },
+            "Skills": {
+                "Autosofts": "Autosofts",
+                "BetterOne": "Um autosoft melhor deste tipo é usado no lugar dele.",
+                "NoAutosofts": "Nenhum autosoft em execução. Tudo é rolado sem treinamento.",
+                "NoDriver": "Ninguém dirige este veículo",
+                "NoWeapon": "Este veículo não tem uma arma para este autosoft.",
+                "NotShared": "O Compartilhamento do RCC é baixo demais para este autosoft.",
+                "OfDriver": "Perícias de {driver}",
+                "Others": "Outras perícias",
+                "Pool": "Parada",
+                "PoolHint": "A parada de dados antes de qualquer modificador",
+                "RCCNotEquipped": "O RCC que compartilha este autosoft não está equipado.",
+                "RunsItsOwn": "Um drone que executa seus próprios autosofts não recebe nenhum do RCC.",
+                "SharedBy": "Compartilhado por {rcc}",
+                "WrongModel": "Este autosoft é feito para outro modelo."
+            },
             "Stats": {
                 "Acceleration": "Aceleração",
                 "Body": "Corpo",
@@ -3655,7 +3842,9 @@
             "CantSecondChanceWithoutNoneHits": "Não é possível usar Segunda Chance neste teste: só restam dados com sucesso.",
             "CantSpendMulitplePointsOfEdge": "Não é possível gastar vários pontos de Trunfo em um teste ou ação",
             "CompilationNotConcluded": "Compilação incompleta. Aguarde o sprite se opor à compilação para determinar o enfraquecimento.",
+            "DroneNeedsTargetingAutosoft": "Este drone não tem um Autosoft de Mira para esta arma. Pelas regras, ele não pode atacar com ela sozinho.",
             "EdgeRulesCantBeAppliedOnTestsWithoutAnActor": "Pontos de trunfo não podem ser gastos em testes sem atores",
+            "HardwareSkillRequired": "Perícia Hardware > 0 é necessária para reparos na Matriz.",
             "HostItemOnlyAcceptIC": "Apenas atores GELO podem ser adicionados às centrais",
             "InvalidCompilationLevel": "Atributo de ressonância muito baixo para este nível de sprite",
             "InvalidMarksCount": "Você está tentando colocar um número estranho de marcas",
@@ -3665,10 +3854,14 @@
             "NoActorCreatePermission": "Você não tem permissão para criar atores.",
             "NoFireModeConfigured": "A arma à distância não tem modo de disparo configurado. Usará Tiro Simples.",
             "OnlyGMCanDoThis": "Somente um Mestre pode fazer isso",
+            "OverAutosoftSlots": "Este drone executa mais programas do que os slots que tem",
+            "OverSharingLimit": "Autosofts carregados excedem a capacidade do RCC",
             "PreparationDepleted": "Esta preparação não tem mais potência. Seu feitiço foi perdido.",
             "PreparationForceTooHigh": "A Força da preparação é inválida ou maior que o dobro do seu atributo Magia.",
             "PreparationNotConcluded": "A preparação ainda não está pronta. Deixe a Força dela resistir primeiro.",
             "PreparationTriggerTimeTooLong": "O gatilho de tempo está além da potência da preparação em horas. Ela será ativada antes do previsto.",
+            "RCCHasNoRoom": "{rcc} suporta no máximo {max} dispositivos, por isso {vehicle} ficou sem conexão.",
+            "RCCOverAllocated": "Compartilhamento RCC + Redução de Ruído excede o Nível do Dispositivo",
             "RitualInvalidForce": "A Força do ritual é inválida ou maior do que o nível da sua estância mágica.",
             "RitualNotConcluded": "Ritual incompleto. Aguarde o ritual se opor à conjuração para determinar o dreno.",
             "RitualNotEnoughReagents": "Não foram oferecidos reagentes suficientes.",
@@ -3676,6 +3869,8 @@
             "SkillCantBeDefault": "Esta perícia não pode ser lançada, pois não pode ser feita sem treinamento",
             "SkillSetDefaultTypeOutsideCompendium": "Somente conjuntos de perícias no compêndio de conjuntos de perícias configurado afetarão a criação de atores",
             "SummoningNotConcluded": "Invocação incompleta. Aguarde o espírito se opor à invocação para determinar o dreno.",
+            "TokenMovementLockedJumpedIn": "{vehicle} está sob controle rigger! Movimento do personagem bloqueado.",
+            "TokenMovementLockedJumpedInGM": "{vehicle} está sob controle rigger. Ative o Movimento Irrestrito para mover o token de quem está em imersão.",
             "TokenSelectionNeeded": "Um ou mais tokens precisam ser selecionados"
         },
         "Weapon": {

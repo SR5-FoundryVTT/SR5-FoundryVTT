@@ -13,3 +13,80 @@
                     classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
     </div>
 </div>
+
+{{#if (eq system.type 'autosoft')}}
+    <div class="list-item">
+        <div class="list-item-start skinny">
+            <label data-tooltip="{{systemFields.autosoftType.hint}}">{{systemFields.autosoftType.label}}</label>
+        </div>
+        <div class="list-item-col">
+            {{formInput systemFields.autosoftType value=source.system.autosoftType localize=true
+                        classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
+        </div>
+    </div>
+
+    <div class="list-item">
+        <div class="list-item-start skinny">
+            <label data-tooltip="{{systemFields.skill.hint}}">{{systemFields.skill.label}}</label>
+        </div>
+        <div class="list-item-col">
+            {{formInput systemFields.skill value=source.system.skill localize=true
+                        classes="short" rootId=@root.rootId disabled=@root.isPlayMode}}
+        </div>
+    </div>
+
+    {{#if (or (eq system.autosoftType 'maneuvering') (eq system.autosoftType 'stealth') (eq system.autosoftType 'evasion'))}}
+        <div class="list-item">
+            <div class="list-item-start skinny">
+                <label data-tooltip="{{systemFields.targetModel.hint}}">{{systemFields.targetModel.label}}</label>
+            </div>
+            <div class="list-item-col">
+                {{#if @root.actorModels}}
+                    <select name="system.targetModel" {{#if @root.isPlayMode}}disabled{{/if}}>
+                        {{#each @root.actorModels}}
+                            <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+                        {{/each}}
+                    </select>
+                {{else}}
+                    {{formInput systemFields.targetModel value=source.system.targetModel
+                                rootId=@root.rootId disabled=@root.isPlayMode}}
+                {{/if}}
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if (eq system.autosoftType 'targeting')}}
+        <div class="list-item">
+            <div class="list-item-start skinny">
+                <label data-tooltip="{{systemFields.targetWeapon.hint}}">{{systemFields.targetWeapon.label}}</label>
+            </div>
+            <div class="list-item-col">
+                {{#if @root.actorWeapons}}
+                    <select name="system.targetWeapon" {{#if @root.isPlayMode}}disabled{{/if}}>
+                        {{#each @root.actorWeapons}}
+                            <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+                        {{/each}}
+                    </select>
+                {{else}}
+                    {{formInput systemFields.targetWeapon value=source.system.targetWeapon
+                                rootId=@root.rootId disabled=@root.isPlayMode}}
+                {{/if}}
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if @root.actorRccs}}
+        <div class="list-item">
+            <div class="list-item-start skinny">
+                <label>{{localize "SR5.RCC.LoadedOnRCC"}}</label>
+            </div>
+            <div class="list-item-col">
+                <select name="system.technology.master" {{#if @root.isPlayMode}}disabled{{/if}}>
+                    {{#each @root.actorRccs}}
+                        <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+                    {{/each}}
+                </select>
+            </div>
+        </div>
+    {{/if}}
+{{/if}}

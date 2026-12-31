@@ -13,6 +13,7 @@ import { prepareSortedEffects, prepareSortedItemEffects } from '../effects';
 
 import { SINFlow } from './flows/SINFlow';
 import { ActorMarksFlow } from '../actor/flows/ActorMarksFlow';
+import { ActorOwnershipFlow } from '../actor/flows/ActorOwnershipFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { parseDropData } from '../utils/sheets';
 
@@ -432,7 +433,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
                 : `(${data.slaves.length}/${MatrixRules.maxPANSlaves(this.item.getRating())})`;
         }
 
-        if (this.item.canBeSlave) {
+        if (this.item.canBeMatrixIcon) {
             data['master'] = this.item.master;
         }
 
@@ -468,6 +469,8 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             data.preparationCreationTime = WorldTimeFlow.format(this.item.system.created.worldTime);
         }
 
+        Object.assign(data, this._prepareAutosoftChoices());
+
         data.rollModes = CONFIG.ChatMessage.modes;
 
         data.item = this.item;
@@ -476,6 +479,52 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
         data.bindings = this._prepareKeybindings();
 
         return data;
+    }
+
+    /**
+     * Prepare what the owner of an autosoft can choose from: models of their drones, the weapons of these, and RCCs.
+     *
+     * Without anything to choose from, the sheet shows a text input instead.
+     */
+    _prepareAutosoftChoices() {
+        const program = this.item.asType('program');
+        const owner = program?.actorOwner;
+        if (!program || !owner) return {};
+
+        const vehicle = owner.asType('vehicle');
+        const vehicles = vehicle ? [vehicle] : ActorOwnershipFlow.getOwnedVehicles(owner);
+        const models = vehicles.map(({ name, system }) => system.model || name);
+        const weapons = vehicles.flatMap(({ itemsForType }) => itemsForType.get('weapon') ?? []).map(({ name }) => name);
+        const { targetModel, targetWeapon } = program._source.system;
+
+        // A drone runs its own autosofts, only others can load them on an RCC.
+        const rccs = vehicle ? [] : (owner.itemsForType.get('device') ?? []).filter(({ system }) => system.category === 'rcc');
+        // Copies of an actor have the same item ids, but other uuids.
+        const loadedOn = program._source.system.technology.master.split('.').at(-1);
+
+        return {
+            actorModels: this._getAutosoftTargets(models, targetModel),
+            actorWeapons: this._getAutosoftTargets(weapons, targetWeapon),
+            actorRccs: rccs.length === 0 ? undefined : [
+                { value: '', label: `-- ${game.i18n.localize('SR5.None')} --`, selected: false },
+                ...rccs.map(({ id, name, uuid }) => ({ value: uuid, label: name, selected: id === loadedOn })),
+            ],
+        };
+    }
+
+    /**
+     * Prepare the names an autosoft can be made for. This always includes the current one, even if its owner has none.
+     */
+    _getAutosoftTargets(names: string[], current: string | undefined) {
+        if (names.length === 0) return;
+
+        const targets = new Set(names.map(name => name.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b)));
+        if (current) targets.add(current);
+
+        return [
+            { value: '', label: `-- ${game.i18n.localize('SR5.Default')} --`, selected: !current },
+            ...[...targets].map(name => ({ value: name, label: name, selected: name === current })),
+        ];
     }
 
     /**
@@ -1268,7 +1317,7 @@ export class SR5ItemSheet<T extends SR5BaseItemSheetData = SR5ItemSheetData> ext
             return this.item.addNewNetwork(item);
         }
         // dropped Network on any other type should result in connecting to that network
-        if (this.item.isNetwork() && item.canBeSlave) {
+        if (this.item.isNetwork() && item.canBeMatrixIcon) {
             return this.item.addSlave(item);
         }
         if (this.item.canBeMaster && item.canBeSlave) {

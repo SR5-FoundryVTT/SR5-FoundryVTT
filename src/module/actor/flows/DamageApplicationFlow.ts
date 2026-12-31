@@ -9,6 +9,8 @@ import { ConditionType } from "@/module/types/template/Condition";
 import { CombatRules } from "@/module/rules/CombatRules";
 import { DataDefaults } from "@/module/data/DataDefaults";
 import { ResonsanceRules } from "@/module/rules/ResonanceRules";
+import { RiggerFlow } from "@/module/flows/RiggerFlow";
+import { MatrixDamageFlow } from "@/module/flows/MatrixDamageFlow";
 
 type DamageElement = Item.SystemOfType<'weapon'>['action']['damage']['element']['base'];
 
@@ -21,6 +23,9 @@ export class DamageApplicationFlow {
      * @param damage The damage the actors will receive
      */
     async runApplyDamage(targets: (SR5Actor | SR5Item)[], damage: DamageType) {
+        // Several tokens can share an actor, who is only damaged once.
+        targets = this._uniqueTargets(targets);
+
         // Show user the affected actors and the damage values
         const damageApplicationDialog = new DamageApplicationDialog(targets, damage);
         await damageApplicationDialog.select();
@@ -28,44 +33,39 @@ export class DamageApplicationFlow {
         if (damageApplicationDialog.canceled)
             return;
 
-        for (const target of targets)
-            void this.applyDamageToActor(target, damage);
+        await this.applyDamageToTargets(targets, damage);
+    }
+
+    /**
+     * Apply damage to all targets at once, as some have to answer a dialog first.
+     *
+     * A target that can't be damaged doesn't keep the others from it.
+     */
+    async applyDamageToTargets(targets: (SR5Actor | SR5Item)[], damage: DamageType) {
+        targets = this._uniqueTargets(targets);
+        const results = await Promise.allSettled(targets.map(async target => this.applyDamageToActor(target, damage)));
+
+        for (const [index, result] of results.entries()) {
+            if (result.status === 'fulfilled') continue;
+            console.error('Shadowrun 5e | Applying damage failed', targets[index], result.reason);
+            ui.notifications.error(game.i18n.format('SR5.DamageApplication.Failed', { target: targets[index].name }));
+        }
+    }
+
+    _uniqueTargets(targets: (SR5Actor | SR5Item)[]) {
+        return [...new Map(targets.map(target => [target.uuid, target])).values()];
     }
 
     /** Apply all types of damage to the actor.
      *
-     * @param damage The damage to apply. Stun damage will be turned to physical for grunts.
+     * @param damage The damage to apply.
      */
     async applyDamageToActor(target: SR5Actor | SR5Item, damage: DamageType) {
         if (damage.value <= 0) {
             return;
         }
 
-        if (target instanceof SR5Actor) {
-            // We change the damage type from stun to physical for grunts (they do not have a stun track)
-            // We are not doing this earlier in the soak flow to avoid confusing the user
-            damage = this.changeStunToPhysicalForGrunts(target, damage);
-        }
-
-        await target.addDamage(damage);
-    }
-
-    private changeStunToPhysicalForGrunts(actor: SR5Actor, damage: DamageType): DamageType {
-        const updatedDamage = foundry.utils.duplicate(damage) as DamageType;
-        if (!actor.isGrunt()) {
-            return updatedDamage;
-        }
-
-        // Grunts do not have a stun track and will always receive physical damage.
-        // Stun only fills the monitor, it never overflows into the lethal boxes (SR5 p. 379).
-        if (damage.type.value === 'stun') {
-            updatedDamage.type.value = 'physical';
-
-            const track = actor.getPhysicalTrack();
-            if (track) updatedDamage.value = Math.min(updatedDamage.value, track.max - track.value);
-        }
-
-        return updatedDamage;
+        await target.addDamage(foundry.utils.duplicate(damage) as DamageType);
     }
 
     static handleRenderChatMessage(app: ChatMessage, html) {
@@ -85,13 +85,26 @@ export class DamageApplicationFlow {
 
         const value = Number(applyDamage.data('damageValue'));
         const type = String(applyDamage.data('damageType')) as DamageType['type']['value'];
-        const ap = Number(applyDamage.data('damageAp'));
-        const element = String(applyDamage.data('damageElement')) as DamageElement;
-        const biofeedback = String(applyDamage.data('damageBiofeedback')) as BiofeedbackDamageType;
+        const apRaw = applyDamage.data('damageAp');
+        const ap = apRaw !== undefined && !Number.isNaN(Number(apRaw)) ? Number(apRaw) : 0;
+        const elementRaw = applyDamage.data('damageElement');
+        const element = (elementRaw && elementRaw !== 'undefined' ? String(elementRaw) : '') as DamageElement;
+        const bioRaw = applyDamage.data('damageBiofeedback');
+        const biofeedback = (bioRaw && bioRaw !== 'undefined' && bioRaw !== 'false' ? String(bioRaw) : '') as BiofeedbackDamageType;
         const normalWeapon = String(applyDamage.data('damageNormalWeapon')) === 'true';
         const damage = Helpers.createDamageData(value, type, ap, element, biofeedback, normalWeapon);
 
-        const targets: (SR5Item | SR5Actor)[] = Helpers.getSelectedActorsOrCharacter();
+        const targets: (SR5Item | SR5Actor)[] = [];
+        const targetUuid = applyDamage.data('targetUuid');
+        if (targetUuid) {
+            const targetDoc = fromUuidSync(String(targetUuid));
+            if (targetDoc && (targetDoc instanceof SR5Actor || targetDoc instanceof SR5Item)) {
+                targets.push(targetDoc);
+            }
+        }
+        if (targets.length === 0) {
+            targets.push(...Helpers.getSelectedActorsOrCharacter());
+        }
 
         // Should no selection be available try guessing.
         if (targets.length === 0) {
@@ -156,6 +169,27 @@ export class DamageApplicationFlow {
                 break;
         }
         Hooks.call("sr5_afterDamageAppliedToActor", actor, damage);
+
+        // Both ask the user to roll. Wait for the first before asking for the second.
+        await MatrixDamageFlow.determineBiofeedbackDamage(actor, damage);
+        await RiggerFlow.ejectWhenDestroyed(actor);
+    }
+
+    /**
+     * Let a rigger feel a change someone made directly on a condition monitor.
+     *
+     * @param actor The vehicle or rigger whose condition monitor has changed.
+     * @param physicalDamage Added boxes of physical damage, not positive when it has been healed.
+     */
+    static async handleManualConditionMonitorChange(actor: SR5Actor, physicalDamage: number) {
+        if (physicalDamage > 0 && RiggerFlow.getJumpedInRigger(actor)) {
+            await MatrixDamageFlow.determineBiofeedbackDamage(actor, DataDefaults.createData('damage', {
+                type: { base: 'physical', value: 'physical' },
+                base: physicalDamage,
+                value: physicalDamage
+            }));
+        }
+        await RiggerFlow.ejectWhenDestroyed(actor);
     }
 
     /**
@@ -166,6 +200,15 @@ export class DamageApplicationFlow {
     */
     static async addStunDamage(actor: SR5Actor, damage: DamageType) {
         if (damage.type.value !== 'stun') return damage;
+
+        // Grunts track Stun and Physical damage on a single condition monitor, see SR5#379.
+        // Stun only fills the monitor, it never overflows into the lethal boxes.
+        if (actor.isGrunt()) {
+            damage.type.value = 'physical';
+            const monitor = actor.getPhysicalTrack();
+            if (monitor) damage.value = Math.min(damage.value, monitor.max - monitor.value);
+            return DamageApplicationFlow.addPhysicalDamage(actor, damage);
+        }
 
         const track = actor.getStunTrack();
         if (!track)
@@ -195,7 +238,6 @@ export class DamageApplicationFlow {
             return damage;
         }
 
-
         const track = actor.getPhysicalTrack();
         if (!track) {
             return damage;
@@ -205,6 +247,7 @@ export class DamageApplicationFlow {
 
         await DamageApplicationFlow._addDamageToTrack(actor, rest, track);
         await DamageApplicationFlow._addDamageToOverflow(actor, overflow, track);
+
         return undefined;
     }
 
@@ -216,8 +259,8 @@ export class DamageApplicationFlow {
     static async addMatrixDamage(actor: SR5Actor, damage: DamageType) {
         if (damage.type.value !== 'matrix') return;
 
-        // CASE - Technomancer with Living Persona.
-        if (actor.hasLivingPersona()) {
+        // CASE - Technomancer with Living Persona. Sprites have one as well, but no Stun track to take the damage.
+        if (actor.hasLivingPersona() && !actor.isType('sprite')) {
             damage = ResonsanceRules.convertMatrixDamage(damage);
             await DamageApplicationFlow.addStunDamage(actor, damage);
             return;
@@ -232,8 +275,10 @@ export class DamageApplicationFlow {
 
         if (device)
             await DamageApplicationFlow._addDamageToDeviceTrack(rest, device);
-        if (actor.isType('ic', 'sprite'))
+
+        if (actor.isType('ic', 'sprite', 'vehicle'))
             await DamageApplicationFlow._addDamageToTrack(actor, rest, track);
+
         return undefined;
     }
 
@@ -272,8 +317,8 @@ export class DamageApplicationFlow {
         if (device)
             return device.update({ system: { technology: { condition_monitor: track } } });
 
-        // IC actors use a matrix track.
-        if (actor.isType('ic', 'sprite'))
+        // Some actors use a matrix track.
+        if (actor.isType('ic', 'sprite', 'vehicle'))
             return actor.update({ system: { track: { matrix: track } } });
 
         // Emerged actors use a personal device like condition monitor.
@@ -358,8 +403,7 @@ export class DamageApplicationFlow {
 
         track.value += damage.value;
         if (track.value > track.max) {
-            // dev error, not really meant to be ever seen by users. Therefore no localization.
-            console.error("Damage did overflow the track, which shouldn't happen at this stage. Damage has been set to max. Please use applyDamage.")
+            console.error("Damage did overflow the track, which shouldn't happen at this stage. Damage has been set to max. Please use applyDamage.");
             track.value = track.max;
         }
 
@@ -367,7 +411,7 @@ export class DamageApplicationFlow {
     }
 
     /**
-     * Add damage to a device's condition monitor.
+     * Add damage to a device's condition monitor. Support negative damage for matrix repair/healing.
      * 
      * @param damage 
      * @param device 
@@ -380,9 +424,11 @@ export class DamageApplicationFlow {
         if (!condition) return damage;
 
         if (damage.value === 0) return;
-        if (condition.value === condition.max) return;
+        if (damage.value > 0 && condition.value === condition.max) return;
+        if (damage.value < 0 && condition.value === 0) return;
 
-        condition = DamageApplicationFlow._addDamageToTrackValue(damage, condition);
+        condition = foundry.utils.duplicate(condition) as ConditionType;
+        condition.value = Math.max(0, Math.min(condition.max, condition.value + damage.value));
 
         await device.update({ system: { technology: { condition_monitor: condition } } });
         return undefined;

@@ -21,6 +21,8 @@ type SR5TurnContext = CombatTracker.TurnContext & {
     zeroInitiative?: boolean;
     canChangeMode?: boolean;
     modeOptions?: InitiativeModeOption[];
+    /** The vehicles this combatant is jumped into. They have no entry of their own. */
+    vehicles?: { id: string; name: string; img: string; hidden: boolean; isDefeated: boolean }[];
 };
 
 /**
@@ -30,6 +32,7 @@ type SR5TurnContext = CombatTracker.TurnContext & {
  * - Initiative mode icon (meatspace/astral/matrix)
  * - Seize indicator icon
  * - GM-only "acted" toggle
+ * - One entry for a rigger and the vehicle they are jumped into
  */
 export class SR5CombatTracker extends CombatTracker {
 
@@ -85,7 +88,41 @@ export class SR5CombatTracker extends CombatTracker {
             }
         } as unknown as ContextMenu.Entry<HTMLElement>);
 
+        // The vehicle of a rigger has no row, so its controls are here.
+        const isGM = () => game.user.isGM;
+        const canPing = ({ sceneId }: Combatant.Stored) => sceneId === canvas.scene?.id && game.user.hasPermission('PING_CANVAS');
+        const vehicleOption = (
+            label: string, icon: string, isVisible: (vehicle: Combatant.Stored) => boolean, run: (vehicle: Combatant.Stored) => unknown
+        ) => ({
+            label,
+            icon: `fa-solid ${icon}`,
+            visible: (li: HTMLElement) => this._getShownVehicles(this._getCombatant(li)).some(isVisible),
+            onClick: (event: PointerEvent, li: HTMLElement) => {
+                for (const vehicle of this._getShownVehicles(this._getCombatant(li))) void run(vehicle);
+            },
+        }) as unknown as ContextMenu.Entry<HTMLElement>;
+        options.push(
+            vehicleOption('SR5.COMBAT.VehiclePing', 'fa-bullseye-arrow', canPing, vehicle => this._onPingCombatant(vehicle)),
+            vehicleOption('SR5.COMBAT.VehicleToggleVis', 'fa-eye-slash', isGM, vehicle => this._onToggleHidden(vehicle)),
+            vehicleOption('SR5.COMBAT.VehicleToggleDead', 'fa-skull', isGM, async vehicle => this._onToggleDefeatedStatus(vehicle)),
+        );
+
         return options;
+    }
+
+    /** List a vehicle only when its rigger isn't listed, and then in the place of its rigger. */
+    protected override async _prepareTrackerContext(...args: Parameters<CombatTracker['_prepareTrackerContext']>) {
+        await super._prepareTrackerContext(...args);
+
+        const [context] = args;
+        const combat = this.viewed;
+        if (!combat || !context.turns) return;
+
+        const riggerOf = (id: string) => combat.combatants.get(id)?.riggerCombatant;
+        const placeOf = ({ id }: { id: string }) => combat.turns.findIndex(turn => turn.id === (riggerOf(id)?.id ?? id));
+        context.turns = context.turns
+            .filter(({ id }) => !riggerOf(id)?.visible)
+            .sort((a, b) => placeOf(a) - placeOf(b));
     }
 
     protected override async _prepareTurnContext(
@@ -107,6 +144,27 @@ export class SR5CombatTracker extends CombatTracker {
         turn.zeroInitiative = combatant.initiative !== null && combatant.initiative <= 0;
         turn.canChangeMode = modeOptions.length > 0;
         turn.modeOptions = modeOptions;
+        turn.vehicles = await Promise.all(this._getShownVehicles(combatant).map(async vehicle => ({
+            id: vehicle.id,
+            name: vehicle.name ?? '',
+            img: await this._getCombatantThumbnail(vehicle),
+            hidden: vehicle.hidden,
+            isDefeated: vehicle.isDefeated,
+        })));
+
+        // A vehicle is only listed when its rigger isn't, but still acts with their score.
+        const rigger = combatant.riggerCombatant;
+        if (rigger) {
+            turn.initiative = rigger.initiative;
+            turn.acted = rigger.system.acted && combat.combatant?.id !== rigger.id;
+            turn.zeroInitiative = rigger.initiative !== null && rigger.initiative <= 0;
+            turn.isOwner = false;
+        }
+        const sharing = [rigger, ...combatant.riggedCombatants];
+        if (!turn.active && sharing.some(other => other && other.id === combat.combatant?.id)) {
+            turn.active = true;
+            turn.css = `${turn.css} active`;
+        }
 
         return turn;
     }
@@ -256,6 +314,11 @@ export class SR5CombatTracker extends CombatTracker {
         if (!combatantId) return null;
 
         return this.viewed?.combatants.get(combatantId) ?? null;
+    }
+
+    /** The vehicles a combatant is jumped into, as far as the user can see them. */
+    private _getShownVehicles(combatant: SR5Combatant | null): Combatant.Stored[] {
+        return combatant?.riggedCombatants.filter(({ visible }) => visible) ?? [];
     }
 
     private _toggleCombatantModeMenu(trigger: HTMLElement): void {

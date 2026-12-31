@@ -93,6 +93,14 @@ export const PackItemFlow = {
     },
 
     /**
+     * Return the vehicle action pack name to use, when the vehicle actions pack is referenced.
+     */
+    getVehicleActionsPackName(): Shadowrun.PackName {
+        const overrideVehiclePackName = game.settings.get(SYSTEM_NAME, FLAGS.VehicleActionsPack) as Shadowrun.PackName;
+        return overrideVehiclePackName || SR5.packNames.VehicleActionsPack as Shadowrun.PackName;
+    },
+
+    /**
      * Returns the general actions pack name to use, when the general actions pack is referenced.
      */
     getGeneralActionsPackName(): Shadowrun.PackName {
@@ -229,7 +237,23 @@ export const PackItemFlow = {
             return true;
         })
         const actorActions = actor.itemsForType.get('action') ?? [];
-        return [...filteredPackActions, ...actorActions];
+        return [...filteredPackActions, ...await this._getVehiclePackActions(actor), ...actorActions];
+    },
+
+    /**
+     * Collect the vehicle actions an actor can use themself. People and vehicles never share one.
+     */
+    async _getVehiclePackActions(actor: SR5Actor) {
+        const isVehicle = actor.isType('vehicle');
+        if (!isVehicle && !actor.isType('character')) return [];
+
+        const packActions = await this.getPackActions(this.getVehicleActionsPackName());
+        return packActions.filter(item => {
+            const action = item.getAction();
+            const isForPeople = ['BailoutTest', 'NoiseReductionTest'].includes(action?.test ?? '')
+                || action?.limit.attribute === 'physical';
+            return isForPeople !== isVehicle;
+        });
     },
 
     /**

@@ -4,7 +4,7 @@ import { SR5Item } from "../item/SR5Item";
 import { SR5Actor } from "../actor/SR5Actor";
 import { SR5ChatMessage } from "../chatMessage/SR5ChatMessage";
 import { SR5Combat } from "../combat/SR5Combat";
-import { SR5Combatant } from "../combat/SR5Combatant";
+import { InitiativeModeOptions, SR5Combatant } from "../combat/SR5Combatant";
 import { SR5ActiveEffect } from "../effect/SR5ActiveEffect";
 import { SR5Roll } from "../rolls/SR5Roll";
 import { SR5Token } from "../token/SR5Token";
@@ -214,11 +214,16 @@ declare module "fvtt-types/configuration" {
         ActiveEffect: {
             shadowrun5e: {
                 appliedByMessage?: string;
-            }
+                isSensorLock?: boolean;
+                attackerUuid?: string | null;
+                netHits?: number;
+            };
         };
         Actor: {
             shadowrun5e: {
                 overwatchScore?: number;
+                jumpedInVehicleUuid?: string;
+                previousInitiativeMode?: InitiativeModeOptions;
                 astralProjecting?: boolean;
                 matrixSession?: string;
                 lostIcons?: Record<string, string>;
@@ -333,6 +338,7 @@ declare module "fvtt-types/configuration" {
         "shadowrun5e.CompendiaSettingsMenu": typeof SR5CompendiaSettings;
         "shadowrun5e.GeneralActionsPack": string;
         "shadowrun5e.MatrixActionsPack": string;
+        "shadowrun5e.VehicleActionsPack": string;
         "shadowrun5e.ICActionsPack": string;
         "shadowrun5e.SkillsPack": string;
         "shadowrun5e.SkillGroupsPack": string;
@@ -345,6 +351,7 @@ declare module "fvtt-types/configuration" {
         "shadowrun5e.WorldTimeInitialized": boolean;
         "shadowrun5e.AutomaticTokenSenses": boolean;
         "shadowrun5e.TokenMovementHistoryReset": 'firstActionPhase' | 'turnStart';
+        "shadowrun5e.requireRiggerInterface": boolean;
     }
 }
 

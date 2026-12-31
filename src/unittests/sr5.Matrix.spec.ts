@@ -94,6 +94,14 @@ export const shadowrunMatrix = (context: QuenchBatchContext) => {
             assert.isFalse(MatrixRules.validPANSlaveCount(2, 7));
         });
 
+        it('resist biofeedback with willpower and firewall', () => {
+            assert.deepEqual(MatrixRules.biofeedbackResistAction(), { attribute: 'willpower', attribute2: 'firewall' });
+        });
+
+        it('resist biofeedback with willpower only when the device is destroyed', () => {
+            assert.deepEqual(MatrixRules.biofeedbackResistAction(true), { attribute: 'willpower', attribute2: '' });
+        });
+
         it('show icons in a host only to icons of the same host', () => {
             assert.isTrue(MatrixRules.iconIsVisibleOnNetwork('host-a', 'host-a'));
             assert.isFalse(MatrixRules.iconIsVisibleOnNetwork('host-a', 'host-b'), 'another host');

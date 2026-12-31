@@ -1282,6 +1282,36 @@
             }
         }
 
+        &.rcc-reconfigure-card {
+            .card-main-content {
+                padding: 0.25rem 0.5rem;
+            }
+
+            .rcc-reconfigure-title,
+            .rcc-reconfigure-stats {
+                display: flex;
+                flex-flow: row wrap;
+                justify-content: space-between;
+                column-gap: 0.75rem;
+            }
+
+            .rcc-reconfigure-action {
+                opacity: 0.75;
+            }
+
+            .rcc-stat {
+                white-space: nowrap;
+            }
+
+            .rcc-stat--noise i {
+                color: var(--sr5-card-success);
+            }
+
+            .rcc-stat--sharing i {
+                color: var(--sr5-card-accent);
+            }
+        }
+
     }
 
     &.item-card {

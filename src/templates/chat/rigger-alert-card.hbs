@@ -1,0 +1,32 @@
+{{!-- Tell everyone that a rigger has been thrown out of their vehicle --}}
+<div class="sr5 chat-card roll-card sr5-roll-card-v2">
+    <div class="card-title card-header card-header--title">
+        <span class="test-name">{{localize title}}</span>
+    </div>
+    <div class="card-title card-header card-header--entities">
+        <div class="container container--fluid">
+            <div class="container__row">
+                <div class="container__col">
+                    <div class="document">
+                        <img src="{{rigger.img}}" data-tooltip="{{rigger.name}}" />
+                        <h3 class="header-name"><a class="chat-document-link" data-uuid="{{rigger.uuid}}">{{rigger.name}}</a></h3>
+                    </div>
+                </div>
+                <div class="container__col container__col--item">
+                    <div class="document">
+                        <img src="{{vehicle.img}}" data-tooltip="{{vehicle.name}}" />
+                        <h3 class="header-name"><a class="chat-document-link" data-uuid="{{vehicle.uuid}}">{{vehicle.name}}</a></h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-main-content">
+        <div class="card-content">
+            <div>
+                <p>{{message}}</p>
+                {{#if note}}<p>{{note}}</p>{{/if}}
+            </div>
+        </div>
+    </div>
+</div>

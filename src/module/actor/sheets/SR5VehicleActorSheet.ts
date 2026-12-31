@@ -1,20 +1,31 @@
-import {SR5Actor} from "../SR5Actor";
+import { SR5Actor } from "../SR5Actor";
 import { SR5Item } from '../../item/SR5Item';
 import { MatrixNetworkFlow } from "@/module/item/flows/MatrixNetworkFlow";
 import { MatrixActorSheetData, SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
 import { Helpers } from '@/module/helpers';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { TestCreator } from '@/module/tests/TestCreator';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 import { PackItemFlow } from "@/module/item/flows/PackItemFlow";
+import { VehicleSkillFlow, type VehicleSkills } from '@/module/actor/flows/VehicleSkillFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { isElementInstance } from '@/module/utils/dom';
+import { matchesFuzzyQuery } from '@/module/utils/fuzzySearch';
 
 interface VehicleSheetDataFields extends MatrixActorSheetData {
     isVehicle: boolean;
     vehicle: {
         driver: SR5Actor|undefined,
         master: SR5Item | undefined
-    }
+    };
     modifications: SR5Item<'modification'>[];
+    vehicleSkills: VehicleSkills;
+    autosoftInfo: {
+        maxSlots: number;
+        runningCount: number;
+        isOverSlots: boolean;
+    };
 }
 
 export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFields> {
@@ -37,6 +48,8 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
     static override DEFAULT_OPTIONS = {
         actions: {
             rollAttribute: SR5VehicleActorSheet.#rollVehicleAttribute,
+            rollSkill: SR5VehicleActorSheet.#rollOtherSkill,
+            rollVehicleSkill: SR5VehicleActorSheet.#rollVehicleSkill,
             pickDriver: SR5VehicleActorSheet.#pickDriver,
             connectToDriver: SR5VehicleActorSheet.#connectToDriver,
             removeMaster: SR5VehicleActorSheet.#removeMaster,
@@ -65,7 +78,7 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
             'cyberware',
             'device',
             'equipment',
-            'modification'
+            'modification',
         ];
     }
 
@@ -76,6 +89,16 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         data.vehicle = this._prepareVehicleFields();
         data.modifications = this._prepareEquippedModifications();
         data.isVehicle = true;
+        data.vehicleSkills = VehicleSkillFlow.prepareSkills(this.actor.asType('vehicle')!);
+
+        const maxSlots = RiggingRules.getMaxAutosoftSlots(this.actor);
+        const runningCount = RiggingRules.getRunningPrograms(this.actor).length;
+
+        data.autosoftInfo = {
+            maxSlots,
+            runningCount,
+            isOverSlots: runningCount > maxSlots
+        };
 
         return data;
     }
@@ -83,11 +106,42 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
     protected override async _getMatrixPackActions() {
         // filter out illegal actions from the matrix actions
         return (await PackItemFlow.getMatrixPackActions()).filter((action) => {
+            const { attribute, attribute2, limit } = TestCreator.getActionForActor(action, this.actor);
             return !MatrixRules.isIllegalAction(
-                        action.getAction()?.attribute as Shadowrun.ActorAttribute,
-                        action.getAction()?.attribute2 as Shadowrun.ActorAttribute,
-                        action.getAction()?.limit?.attribute as Shadowrun.ActorAttribute);
+                attribute as Shadowrun.ActorAttribute,
+                attribute2 as Shadowrun.ActorAttribute,
+                limit.attribute as Shadowrun.ActorAttribute,
+            );
         });
+    }
+
+    override async _processSubmitData(
+        ...[event, form, submitData, options]: Parameters<SR5MatrixActorSheet['_processSubmitData']>
+    ) {
+        const systemData = submitData.system as Record<string, unknown> | undefined;
+        const nextMode = (submitData['system.controlMode'] ?? systemData?.controlMode) as
+            Actor.SystemOfType<'vehicle'>['controlMode'] | undefined;
+        const prevMode = this.actor.system.controlMode;
+
+        if (nextMode && nextMode !== prevMode && (nextMode === 'rigger' || prevMode === 'rigger')) {
+            delete submitData['system.controlMode'];
+            if (systemData) delete systemData.controlMode;
+
+            const result = await super._processSubmitData(event, form, submitData, options);
+
+            if (nextMode === 'rigger') {
+                const driver = this.actor.getVehicleDriver();
+                if (driver) await RiggerFlow.jumpIn(driver, this.actor);
+                else ui.notifications.error('SR5.Errors.NoDriverSelectedForJumpIn', { localize: true });
+            } else {
+                await RiggerFlow.jumpOut(this.actor, { targetMode: nextMode });
+            }
+            // Neither has to work out, so show the mode the vehicle really is in.
+            void this.render();
+            return result;
+        }
+
+        return await super._processSubmitData(event, form, submitData, options);
     }
 
     override async _onDropActor(event: DragEvent, actor: SR5Actor) {
@@ -155,9 +209,9 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
         skills: {
             template: SheetFlow.templateBase('actor/tabs/vehicle-skills'),
             templates: [...SheetFlow.templateActorSystemParts(
-                'active-skills', 'vehicle-attributes', 'vehicle-paired-attribute'
+                'active-skills', 'vehicle-skills-list', 'vehicle-attributes', 'vehicle-paired-attribute'
             ), ...SheetFlow.templateListItem('skill')],
-            scrollable: ['#active-skills-scroll']
+            scrollable: ['#active-skills-scroll', '#vehicle-skills-scroll']
         },
         inventory: {
             template: SheetFlow.templateBase('actor/tabs/inventory'),
@@ -230,10 +284,39 @@ export class SR5VehicleActorSheet extends SR5MatrixActorSheet<VehicleSheetDataFi
 
         if (limit) {
             await this.actor.rollVehiclePilotByLimit(limit, { event });
+        } else if (attribute === 'rating') {
+            await this.actor.rollDeviceRating({ event });
         } else {
             // fallback to normal attribute roll if no limit could be found
             await this.actor.rollAttribute(attribute, { event });
         }
+    }
+
+    /** The autosofts and the skills of the driver are searched along with the skills of the vehicle. */
+    override _filterActiveSkillsElements() {
+        super._filterActiveSkillsElements();
+
+        for (const row of this.element?.querySelectorAll<HTMLElement>('.vehicle-skill') ?? []) {
+            const isMatch = matchesFuzzyQuery(this._filters.skills, row.dataset.search ?? '');
+            row.parentElement?.classList.toggle('hidden', !isMatch);
+        }
+    }
+
+    static async #rollVehicleSkill(this: SR5VehicleActorSheet, event: PointerEvent, target: HTMLElement) {
+        event.preventDefault();
+
+        const { skill, weapon } = target.dataset;
+        const item = weapon ? fromUuidSync(weapon) : undefined;
+        if (item instanceof SR5Item) await this._handleRollItem(item, event);
+        else if (skill) await VehicleSkillFlow.rollSkill(this.actor.asType('vehicle')!, skill, { event });
+        else await this.actor.rollVehicleAction('Evade Detection' as Shadowrun.PackActionName, { event });
+    }
+
+    static async #rollOtherSkill(this: SR5VehicleActorSheet, event: PointerEvent, target: HTMLElement) {
+        event.preventDefault();
+
+        const skill = target.closest<HTMLElement>('[data-skill-name]')?.dataset.skillName;
+        if (skill) await VehicleSkillFlow.rollSkill(this.actor.asType('vehicle')!, skill, { event });
     }
 
     static async #removeMaster(this: SR5VehicleActorSheet, event: Event) {

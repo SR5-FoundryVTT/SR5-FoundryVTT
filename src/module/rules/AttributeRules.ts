@@ -61,6 +61,7 @@ export class AttributeRules {
      * these are defined on SR5 pg #314 -- it is the Astral Attributes Table but I think it is shared across all things
      *
      * Reaction stays, as Vehicle Tests (SR5#199) and the driver's defense (SR5#205) use it.
+     * Body and Strength stay, as a vehicle resists damage (SR5#205) and uses its arms (R5#125) with its own.
      * @param action
      */
     static replacePhysicalAttributesWithMentalAttributes(action: MinimalActionType) {
@@ -73,9 +74,12 @@ export class AttributeRules {
         }
     }
 
+    /** The attribute that is used in place of this one while controlling a vehicle over the Matrix. */
+    static getMentalAttribute(attribute: string): string {
+        return (this.PhysicalToMentalAttributeMap as Record<string, string>)[attribute] ?? attribute;
+    }
+
     static PhysicalToMentalAttributeMap = {
         'agility': 'logic',
-        'body': 'willpower',
-        'strength': 'charisma',
     } as const;
 }

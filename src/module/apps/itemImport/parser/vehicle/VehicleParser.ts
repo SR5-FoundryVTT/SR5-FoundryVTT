@@ -3,11 +3,12 @@ import { ItemAvailabilityFlow } from '@/module/item/flows/ItemAvailabilityFlow';
 import { Vehicle } from '../../schema/VehiclesSchema';
 import { CompendiumKey } from '../../importer/Constants';
 import { ImportHelper as IH, NotEmpty, RetrievedItem } from '../../helper/ImportHelper';
+import { RiggerImportHelper } from '../../helper/RiggerImportHelper';
 
 export class VehicleParser extends Parser<'vehicle'> {
     protected readonly parseType = 'vehicle';
 
-    private getVehicleItems(
+    protected getVehicleItems(
         vehicleName: string,
         items: RetrievedItem[],
         itemsData: NotEmpty<Vehicle['mods']>['mod' | 'name'] | NotEmpty<Vehicle['gears']>['gear'] | NotEmpty<Vehicle['weapons']>['weapon'],
@@ -27,13 +28,17 @@ export class VehicleParser extends Parser<'vehicle'> {
             }
 
             item._id = foundry.utils.randomID();
-            const system = item.system as Item.SystemOfType<'modification' | 'equipment' | 'weapon'>;
+            const system = item.system as Item.SystemOfType<'modification' | 'equipment' | 'weapon' | 'program'>;
 
             if ('technology' in system)
                 system.technology.equipped = true;
 
-            if ('$' in itemData && itemData.$?.select)
+            if ('$' in itemData && itemData.$?.select) {
                 item.name += ` (${itemData.$.select})`;
+
+                if ('autosoftType' in system && system.type === 'autosoft')
+                    RiggerImportHelper.setAutosoft(system, name, itemData.$.select);
+            }
 
             if ('$' in itemData && itemData.$?.rating) {
                 const rating = Number(itemData.$.rating) || 0;
@@ -84,16 +89,13 @@ export class VehicleParser extends Parser<'vehicle'> {
         system.armor.rating.base = Number(jsonData.armor._TEXT) || 0;
         Object.assign(system.availability, ItemAvailabilityFlow.parseAvailabilityString(jsonData.avail?._TEXT || ''));
         system.cost = Number(jsonData.cost?._TEXT) || 0;
+        system.model = jsonData.name?._TEXT || '';
         system.isDrone = jsonData.category._TEXT.includes("Drone") || false;
 
         if (system.isDrone)
             system.category = jsonData.category._TEXT.replace("Drones: ", "").toLowerCase() as typeof system.category;
 
-        const category = jsonData.category._TEXT.toLowerCase();
-        system.vehicleType = /drone|hovercraft/.test(category) ? "exotic"    :
-                             /boats|submarines/.test(category) ? "water"     :
-                             category.includes('craft')        ? "air"       :
-                             category.includes('vtol')         ? "aerospace" : "ground";
+        system.vehicleType = RiggerImportHelper.getVehicleType(jsonData.name._TEXT, jsonData.category._TEXT);
 
         return system;
     }

@@ -1,10 +1,12 @@
 import { SR5Actor } from "../actor/SR5Actor";
+import { FLAGS } from "../constants";
 import { DataDefaults } from "../data/DataDefaults";
 import { MatrixRules } from "../rules/MatrixRules";
-import { BiofeedbackResistTest } from "../tests/BiofeedbackResistTest";
+import { SocketMessage } from "../sockets";
 import { ResistTestData } from "../tests/flows/ResistTestDataFlow";
 import { TestCreator } from "../tests/TestCreator";
 import { DamageType } from "../types/item/Action";
+import type { RiggerTargetMutationData } from "./RiggerSocketFlow";
 
 /**
  * Handles damage application and related effects in the matrix.
@@ -12,27 +14,49 @@ import { DamageType } from "../types/item/Action";
 export const MatrixDamageFlow = {
     /**
      * Determine if the actor should take biofeedback damage from the damage taken
+     * - physical damage to a vehicle becomes biofeedback for the rigger who is jumped into it
      * @param actor
      * @param damage
      */
     async determineBiofeedbackDamage(actor: SR5Actor, damage: DamageType) {
-        if (actor.takesBiofeedbackDamageFrom(damage)) {
-            const biofeedbackDamage = this.getBiofeedbackResistDamage(actor, damage);
-            const action = DataDefaults.createData('action_roll', {
-                    ...BiofeedbackResistTest._getDefaultTestAction(),
-                    test: 'BiofeedbackResistTest',
-                });
-            const data = TestCreator._prepareTestDataWithAction(action, actor, {
-                ...TestCreator._minimalTestData(),
-                action,
-                type: 'BiofeedbackResistTest',
-            }) as ResistTestData;
-            data.incomingDamage = biofeedbackDamage;
-            data.modifiedDamage = data.incomingDamage;
-
-            const test = TestCreator.fromTestData(data, {source: actor});
-            await test.execute();
+        if (actor.isType('vehicle') && actor.system.controlMode === 'rigger') {
+            const rigger = actor.getVehicleDriver();
+            if (rigger && damage.type.value === 'physical' && damage.value > 0)
+                await this.resistBiofeedback(rigger, this.getBiofeedbackResistDamage(rigger, damage));
+            return;
         }
+
+        if (actor.takesBiofeedbackDamageFrom(damage))
+            await this.resistBiofeedback(actor, this.getBiofeedbackResistDamage(actor, damage));
+    },
+
+    /**
+     * Let an actor resist biofeedback damage, which includes dumpshock.
+     *
+     * @param actor The actor taking the damage. A GM rolls for them, if the user can't.
+     * @param damage The biofeedback damage to resist.
+     * @param deviceDestroyed A destroyed device has no Firewall left to resist with.
+     */
+    async resistBiofeedback(actor: SR5Actor, damage: DamageType, deviceDestroyed = false) {
+        if (!actor.isOwner) {
+            const message: RiggerTargetMutationData = { action: 'resistBiofeedback', targetUuid: actor.uuid!, damage, deviceDestroyed };
+            return SocketMessage.emitForGM(FLAGS.ExecuteRiggerTargetMutation, message);
+        }
+
+        const action = DataDefaults.createData('action_roll', {
+            ...MatrixRules.biofeedbackResistAction(deviceDestroyed),
+            test: 'BiofeedbackResistTest',
+        });
+        const data = TestCreator._prepareTestDataWithAction(action, actor, {
+            ...TestCreator._minimalTestData(),
+            action,
+            type: 'BiofeedbackResistTest',
+        }) as ResistTestData;
+        data.incomingDamage = damage;
+        data.modifiedDamage = damage;
+
+        const test = TestCreator.fromTestData(data, { source: actor });
+        await test.execute();
     },
 
     /**

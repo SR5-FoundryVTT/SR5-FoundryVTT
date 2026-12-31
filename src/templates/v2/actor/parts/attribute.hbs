@@ -27,7 +27,7 @@
                         classes="short skinny center" rootId=rootId }}
         {{else}}
             <button class="icon sr5-icon" type="button"
-                    data-action="rollAttribute"
+                    {{#unless cannotRoll}}data-action="rollAttribute"{{/unless}}
                     data-attribute-modifier-tooltip="{{attributeField.name}}"
                     data-modifier-tooltip-path="{{modifierTooltipPath}}">{{attribute.value}}</button>
         {{/if}}

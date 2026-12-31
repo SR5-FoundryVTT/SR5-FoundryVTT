@@ -4,6 +4,10 @@ import { MANIFEST_STATUS, MATERIALIZE_STATUS } from './vision/astralProjection/M
 
 const DEFAULT_MOVEMENT_EXPIRY = 'firstActionPhase';
 
+// Vehicles have a running rate, but the modifiers for running and sprinting are for characters. See SR5#162 and SR5#202
+const ONLY_CHARACTERS = { actorTypes: ['character', 'ic', 'spirit', 'sprite'] };
+const ONLY_VEHICLES = { actorTypes: ['vehicle'] };
+
 function getMovementExpiry() {
     const resetSetting = game.settings.get(SYSTEM_NAME, FLAGS.TokenMovementHistoryReset);
     if (resetSetting === 'firstActionPhase')
@@ -86,15 +90,17 @@ const SRStatus = [
         id: 'sr5run',
         name: 'SR5.StatusEffects.Running',
         img: 'systems/shadowrun5e/dist/icons/status-effects/run.svg',
+        hud: ONLY_CHARACTERS,
         duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
         system: {
             targets: [
                 {
                     id: 'penalty',
+                    name: 'penalty',
                     applyTo: 'test_all',
                     conditions: [
-                        // Exclude defense and resist tests from the penalty.
-                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest'] },
+                        // Exclude defense and resist tests from the penalty, and ramming as it has one of its own.
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'RammingTest'] },
                         // Exclude the running skill test itself from the penalty.
                         { type: 'skills', mode: 'exclude', values: ['running'] },
                     ],
@@ -111,6 +117,7 @@ const SRStatus = [
                 {
                     // +4 raw on melee attacks = net +2 after the general -2 penalty.
                     id: 'melee',
+                    name: 'melee',
                     applyTo: 'test_all',
                     conditions: [
                         { type: 'tests', mode: 'include', values: ['MeleeAttackTest'] },
@@ -119,6 +126,7 @@ const SRStatus = [
                 {
                     // -2 to a ranged/thrown attack made against this running actor (applies to the attacker's test).
                     id: 'targetRanged',
+                    name: 'targetRanged',
                     applyTo: 'test_target',
                     conditions: [
                         { type: 'tests', mode: 'include', values: ['RangedAttackTest', 'ThrownAttackTest', 'SpellCastingTest', 'PreparationTriggerTest'] },
@@ -138,14 +146,16 @@ const SRStatus = [
         id: 'sr5sprint',
         name: 'SR5.StatusEffects.Sprinting',
         img: 'systems/shadowrun5e/dist/icons/status-effects/sprint.svg',
+        hud: ONLY_CHARACTERS,
         duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
         system: {
             targets: [
                 {
                     id: 'penalty',
+                    name: 'penalty',
                     applyTo: 'test_all',
                     conditions: [
-                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest'] },
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'RammingTest'] },
                         { type: 'skills', mode: 'exclude', values: ['running'] },
                     ],
                 },
@@ -161,6 +171,7 @@ const SRStatus = [
                 {
                     // +4 raw on melee attacks = net +2 after the general -2 penalty.
                     id: 'melee',
+                    name: 'melee',
                     applyTo: 'test_all',
                     conditions: [
                         { type: 'tests', mode: 'include', values: ['MeleeAttackTest'] },
@@ -169,6 +180,7 @@ const SRStatus = [
                 {
                     // -4 to a ranged/thrown attack made against this sprinting actor (applies to the attacker's test).
                     id: 'targetRanged',
+                    name: 'targetRanged',
                     applyTo: 'test_target',
                     conditions: [
                         { type: 'tests', mode: 'include', values: ['RangedAttackTest', 'ThrownAttackTest', 'SpellCastingTest', 'PreparationTriggerTest'] },
@@ -184,12 +196,63 @@ const SRStatus = [
             ],
         },
     },
-] as const satisfies CONFIG.StatusEffect[];
+    {
+        // Only ramming is harder at this rate, and its test takes care of that itself. See SR5#203 'Ramming'
+        id: 'sr5vehicleRun',
+        name: 'SR5.StatusEffects.VehicleRunning',
+        img: 'icons/svg/wingfoot.svg',
+        duration: { value: 1, units: 'rounds', expiry: DEFAULT_MOVEMENT_EXPIRY },
+        hud: ONLY_VEHICLES,
+    },
+    {
+        id: 'sr5jumpedIn',
+        name: 'SR5.StatusEffects.JumpedIn',
+        img: 'icons/svg/padlock.svg',
+    },
+    {
+        id: 'sr5riggedVehicle',
+        name: 'SR5.StatusEffects.RiggedVehicle',
+        img: 'systems/shadowrun5e/dist/icons/status-effects/steering-wheel.svg',
+    },
+    {
+        id: 'sr5disoriented',
+        name: 'SR5.Rigger.Disoriented',
+        img: 'icons/svg/daze.svg',
+        duration: { value: 1, units: 'rounds', expiry: 'roundStart' },
+        system: {
+            targets: [
+                {
+                    id: 'penalty',
+                    applyTo: 'test_all',
+                    conditions: [
+                        { type: 'tests', mode: 'exclude', values: ['PhysicalDefenseTest', 'SuppressionDefenseTest', 'PhysicalResistTest', 'BiofeedbackResistTest'] },
+                    ],
+                },
+            ],
+            changes: [
+                { key: "data.pool", type: "add", value: "-2", target: 'penalty' },
+            ],
+        },
+    },
+    {
+        id: 'sr5sensorLock',
+        name: 'SR5.Rigger.ActiveSensorLock',
+        img: 'icons/svg/target.svg',
+    },
+];
 
 export function getSRStatus(): CONFIG.StatusEffect[] {
-    const expiry = getMovementExpiry();
+    const movementExpiry = getMovementExpiry();
 
-    return SRStatus.map(status => 'duration' in status
-        ? { ...status, duration: { ...status.duration, expiry } }
-        : status);
+    return SRStatus.map(status => {
+        if (!('duration' in status) || !status.duration) return { ...status };
+        const expiry = (status.duration as any).expiry === DEFAULT_MOVEMENT_EXPIRY ? movementExpiry : (status.duration as any).expiry;
+        return {
+            ...status,
+            duration: {
+                ...(status.duration as any),
+                expiry,
+            },
+        };
+    }) as CONFIG.StatusEffect[];
 }

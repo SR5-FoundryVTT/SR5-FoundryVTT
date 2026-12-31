@@ -419,6 +419,48 @@ export const shadowrunRulesModifiers = (context: QuenchBatchContext) => {
                 assert.strictEqual(unmatchedTotal, modifiers.environmental.levels.light);
                 assert.strictEqual(matchedTotal, modifiers.environmental.levels.good);
             });
+
+            it('applies noise.noise_reduction modifier effects to reduce negative noise penalties without exceeding zero', async () => {
+                const actor = await factory.createActor({ type: 'character' });
+                const modifiers = actor.getSituationModifiers();
+                modifiers.source.noise.active.value = -5;
+                await modifiers.updateDocument();
+
+                await actor.createEmbeddedDocuments('ActiveEffect', [{
+                    name: 'E-War Noise Reduction',
+                    system: {
+                        targets: [{ id: 'm', applyTo: 'modifier' }],
+                        changes: [{ key: 'noise.noise_reduction', value: '3', type: 'custom', target: 'm' }]
+                    },
+                }]);
+
+                assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), -2);
+
+                modifiers.source.noise.active.value = -2;
+                await modifiers.updateDocument();
+                assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), 0);
+
+                modifiers.source.noise.active.value = 0;
+                await modifiers.updateDocument();
+                assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), 0);
+            });
+
+            it('adds up the noise reduction of several modifier effects', async () => {
+                const actor = await factory.createActor({ type: 'character' });
+                const modifiers = actor.getSituationModifiers();
+                modifiers.source.noise.active.value = -5;
+                await modifiers.updateDocument();
+
+                await actor.createEmbeddedDocuments('ActiveEffect', ['1', '3'].map(value => ({
+                    name: `Noise Reduction ${value}`,
+                    system: {
+                        targets: [{ id: 'm', applyTo: 'modifier' }],
+                        changes: [{ key: 'noise.noise_reduction', value, type: 'custom', target: 'm' }]
+                    },
+                })));
+
+                assert.strictEqual(actor.getSituationModifiers().getTotalFor('noise', { reapply: true }), -1);
+            });
         })
     })
 }

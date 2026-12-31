@@ -39,5 +39,4 @@ export const SocketMessageFlow = {
             console.error(`Shadowrun 5e | Could not update ${actor.uuid} as GM.`, error);
         }
     },
-    
 }

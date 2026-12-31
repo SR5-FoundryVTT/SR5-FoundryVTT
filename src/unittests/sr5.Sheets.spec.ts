@@ -1,6 +1,7 @@
 import { QuenchBatchContext } from '@ethaks/fvtt-quench';
 import { SR5Actor } from '@/module/actor/SR5Actor';
 import { SR5BaseActorSheet } from '@/module/actor/sheets/SR5BaseActorSheet';
+import { SR5MatrixActorSheet } from '@/module/actor/sheets/SR5MatrixActorSheet';
 import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
 import { KarmaManager } from '@/module/apps/actor/KarmaManager';
 import { NuyenManager } from '@/module/apps/actor/NuyenManager';
@@ -473,6 +474,7 @@ export const shadowrunSheets = (context: QuenchBatchContext) => {
             assertSupported('effects', actorSheet._getEffectListContextOptions());
             assertSupported('skills', actorSheet._getSkillListContextOptions());
             assertSupported('attributes', actorSheet._getAttributeContextOptions());
+            assertSupported('owned icons', (actorSheet as unknown as SR5MatrixActorSheet)._getOwnedIconContextOptions());
 
             const itemSheet = new SR5Item<'weapon'>({ type: 'weapon', name: '#QUENCH' }).sheet as SR5ItemSheet;
             assertSupported('nested items', itemSheet._getNestedItemContextOptions());

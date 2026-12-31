@@ -1,5 +1,6 @@
 import { DeepPartial } from 'fvtt-types/utils';
 
+import { FLAGS, SYSTEM_NAME } from '@/module/constants';
 import { SR5 } from '../../config';
 import { Helpers } from '../../helpers';
 import { MonitorRules } from '@/module/rules/MonitorRules';
@@ -10,6 +11,7 @@ import { SR5ActiveEffect } from '../../effect/SR5ActiveEffect';
 import { SituationModifiersApplication } from '../../apps/SituationModifiersApplication';
 import { MoveInventoryDialog } from '../../apps/dialogs/MoveInventoryDialog';
 import { InventoryRenameApp } from '@/module/apps/actor/InventoryRenameApp';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 
 import { SituationModifier } from '../../rules/modifiers/SituationModifier';
 import { prepareSortedEffects, prepareSortedItemEffects } from '../../effects';
@@ -37,6 +39,8 @@ import { CreateItemFlow } from '@/module/item/flows/CreateItemFlow';
 import { ActorSkillFlow } from '../flows/ActorSkillFlow';
 import { ModifiableValueType } from '@/module/types/template/Base';
 import { isElementInstance } from '@/module/utils/dom';
+import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
+import { DamageApplicationFlow } from '@/module/actor/flows/DamageApplicationFlow';
 
 const { TextEditor } = foundry.applications.ux;
 const { fromUuid, fromUuidSync } = foundry.utils;
@@ -570,7 +574,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await super._onRender(context, options);
         this.activateListeners_LEGACY($(this.element));
         await this.prepareModifierTooltips();
-        this.#filterActiveSkillsElements();
+        this._filterActiveSkillsElements();
 
         // drag and drop handling to change the positions of favorited items
         const dragDropFavorites = new foundry.applications.ux.DragDrop({
@@ -718,7 +722,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         await Promise.all([
             this._applyModifierTooltip("[data-attribute-modifier-tooltip]", (id) => this.actor.getAttribute(id)),
             this._applyModifierTooltip("[data-limit-modifier-tooltip]", (id) => this.actor.getLimit(id)),
-            this._applyModifierTooltip("[data-skill-modifier-tooltip]", (id) => this.actor.getSkillById(id)),
+            this._applyModifierTooltip("[data-skill-modifier-tooltip]", (id) => this.actor.getSkillById(id) ?? this.actor.getSkill(id, { byId: true })),
             this._applyModifierTooltip("[data-modifier-tooltip-path]", (path) =>
                 foundry.utils.getProperty(this.actor.system, path) as ModifiableValueType | undefined
             ),
@@ -830,6 +834,10 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         // Show all item types but remove empty unexpected item types.
         const inventoryTypes = this.getInventoryItemTypes();
         for (const type of Object.keys(inventory.types)) {
+            if (!Object.hasOwn(SR5.itemTypes, type)) {
+                delete inventory.types[type];
+                continue;
+            }
             if (inventoryTypes.includes(type as Item.ConfiguredSubType)) continue;
             if (inventory.types[type].items.length === 0) delete inventory.types[type];
         }
@@ -874,6 +882,13 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         if (targetElement?.dataset && 'link' in targetElement.dataset) return;
 
         let dragData;
+
+        if (target?.dataset.actorUuid) {
+            const actor = fromUuidSync(target.dataset.actorUuid);
+            if (actor instanceof SR5Actor) {
+                dragData = actor.toDragData();
+            }
+        }
 
         if (target?.dataset.itemId) {
             const item = this.actor.items.get(target.dataset.itemId);
@@ -1239,6 +1254,8 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             value = 0;
         }
 
+        const physicalBefore = this.actor.getPhysicalTrack()?.value ?? 0;
+
         if (track === 'stun' || track === 'physical') {
             const property = `system.track.${track}.value`;
             data[property] = value;
@@ -1252,9 +1269,12 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             await this.actor.setMatrixDamage(value);
         }
 
-        if (data) await this.actor.update(data);
+        if (!foundry.utils.isEmpty(data)) await this.actor.update(data);
 
         await this.document.applyDefeatedStatus();
+
+        const physicalAfter = this.actor.getPhysicalTrack()?.value ?? 0;
+        await DamageApplicationFlow.handleManualConditionMonitorChange(this.actor, physicalAfter - physicalBefore);
     }
 
     /**
@@ -1414,6 +1434,9 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
 
             // Handled types are on the sheet outside the inventory.
             if (handledTypes.includes(item.type)) continue;
+
+            // Skip items with invalid types that have no template definition
+            if (!Object.hasOwn(SR5.itemTypes, item.type)) continue;
 
             // Determine what inventory the item sits in.
             const inventory = itemIdInventory[item.id] || this.actor.defaultInventory;
@@ -1601,10 +1624,25 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      */
     _prepareProgramCount(itemTypes: Record<string, SR5Item[]>): string {
         if (!itemTypes.program) return '';
+
+        if (this.actor.isType('vehicle')) {
+            const maxSlots = RiggingRules.getMaxAutosoftSlots(this.actor);
+            const runningCount = RiggingRules.getRunningPrograms(this.actor).length;
+            return `(${runningCount}/${maxSlots})`;
+        }
+
         if (!this.actor.hasDevicePersona()) return '';
 
-        const active = itemTypes.program.filter(program => program.system.technology?.equipped).length;
         const activeDevice = this.actor.getMatrixDevice();
+        if (!activeDevice) return '';
+
+        if (activeDevice.isType('device') && activeDevice.system.category === 'rcc') {
+            const sharing = Number(activeDevice.system.sharing || 0);
+            const loaded = RiggingRules.getLoadedRCCAutosofts(activeDevice).length;
+            return `${game.i18n.localize('SR5.Vehicle.Skills.Autosofts')} (${loaded}/${sharing})`;
+        }
+
+        const active = itemTypes.program.filter(program => program.system.technology?.equipped).length;
         const max = activeDevice?.system.programs ?? 0;
 
         return `(${active}/${max})`;
@@ -1632,7 +1670,10 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      * @param sheetData What is to be displayed on sheet.
      */
     _prepareSkills(sheetData: SR5ActorSheetData) {
-        sheetData.system.skills = this._sortSkills(sheetData, this.document.system.skills);
+        const skills = this.actor.isType('vehicle') && !this.isEditMode
+            ? this.actor.getRollData({ copySystem: true }).skills
+            : this.document.system.skills;
+        sheetData.system.skills = this._sortSkills(sheetData, skills);
     }
 
     _sortSkills(sheetData: SR5ActorSheetData, skills: SR5Actor['system']['skills']) {
@@ -1679,17 +1720,17 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
         event.target.closest<HTMLElement>('.active-skills-header')!
             .querySelector<HTMLElement>('.skill-rtg-label')!
             .innerText = game.i18n.localize(this._filters.showUntrainedSkills ? 'SR5.Rtg' : 'SR5.RtgAboveZero');
-        this.#filterActiveSkillsElements();
+        this._filterActiveSkillsElements();
     }
 
     static #handleFilterActiveSkills(
         this: SR5BaseActorSheet, event: KeyboardEvent | null, query: string, _rgx: RegExp, _content: HTMLElement | null
     ) {
         this._filters.skills = query;
-        this.#filterActiveSkillsElements();
+        this._filterActiveSkillsElements();
     }
 
-    #filterActiveSkillsElements() {
+    _filterActiveSkillsElements() {
         // The search is delayed and can run after the sheet was closed.
         if (this.state < foundry.applications.api.ApplicationV2.RENDER_STATES.RENDERING) return;
 
@@ -1705,7 +1746,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             const skillId = listItemElem.dataset.skillId;
             if (!skillId) return null;
 
-            const skill = this.actor.getSkillById(skillId);
+            const skill = this.actor.getSkillById(skillId) ?? this.actor.getSkill(skillId, { byId: true });
             if (!skill) return null;
 
             return { container, skillId, skill };
@@ -1941,6 +1982,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
      */
     static async #onToggleEquippedItem(this: SR5BaseActorSheet, event: PointerEvent) {
         event.preventDefault();
+        event.stopPropagation();
         if (!isElementInstance(event.target, HTMLElement)) return;
         const id = SheetFlow.closestItemId(event.target);
         const item = this.actor.items.get(id);
@@ -1962,7 +2004,7 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
             if (item.isType('device')) {
                 await this.document.equipOnlyOneItemOfType(item);
             } else {
-                await item.update({ system: { technology: { equipped: !item.isEquipped() } } })
+                await item.update({ system: { technology: { equipped: !item.isEquipped() } } });
             }
             this.actor.render(false);
         }
@@ -2351,6 +2393,22 @@ export class SR5BaseActorSheet<T extends SR5ActorSheetData = SR5ActorSheetData> 
                 },
                 onClick: async (_event: PointerEvent, target: HTMLElement) => {
                     await this._moveItemToInventory(target);
+                }
+            },
+            {
+                label: "SR5.RepairMatrixDevice",
+                icon: "<i class='fas fa-wrench'></i>",
+                visible: (target: HTMLElement) => {
+                    const id = SheetFlow.closestItemId(target);
+                    const item = this.actor.items.get(id);
+                    return Boolean(item?.canBeMatrixIcon && (item.getConditionMonitor()?.value ?? 0) > 0);
+                },
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
+                    const id = SheetFlow.closestItemId(target);
+                    const item = this.actor.items.get(id);
+                    if (item) {
+                        await MatrixRepairFlow.runRepair(this.actor, item);
+                    }
                 }
             },
             {

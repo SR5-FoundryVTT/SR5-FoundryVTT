@@ -50,6 +50,11 @@ const VehicleData = () => ({
         initial: "medium",
         choices: SR5.vehicle.categories,
     }),
+    model: new StringField({
+        required: false,
+        blank: true,
+        initial: "",
+    }),
     availability: AvailabilityField(),
     cost: new NumberField({ required: true, nullable: false, initial: 0 }),
     isDrone: new BooleanField(),
@@ -126,6 +131,5 @@ export class Vehicle extends ActorBase<ReturnType<typeof VehicleData>> {
     }
     static override LOCALIZATION_PREFIXES = ["SR5.Vehicle", "SR5.Actor"];
 }
-
 
 export type VehicleStatsType = foundry.data.fields.SchemaField.InitializedData<ReturnType<typeof VehicleStats>>;

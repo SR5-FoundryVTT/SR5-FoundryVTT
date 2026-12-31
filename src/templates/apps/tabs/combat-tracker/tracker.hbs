@@ -6,6 +6,14 @@
         {{!-- Image --}}
         <img class="token-image" src="{{ img }}" alt="{{ name }}" loading="lazy">
 
+        {{!-- Vehicle a rigger is jumped into --}}
+        {{#each vehicles}}
+        <div class="combatant-vehicle-badge {{#if hidden}}is-hidden{{/if}} {{#if isDefeated}}is-defeated{{/if}}"
+             data-action="activateCombatant" data-combatant-id="{{ id }}" data-tooltip aria-label="{{ name }}" role="button" tabindex="0">
+            <img src="{{ img }}" alt="" loading="lazy">
+        </div>
+        {{/each}}
+
         {{!-- Initiative Mode Icon --}}
         <div class="combatant-init-mode-icon {{ modeClass }} {{#if canChangeMode}}mode-actionable{{/if}}" title="{{ modeTitle }}" {{#if canChangeMode}}data-action="toggleInitiativeModeMenu"{{/if}} role="button" tabindex="0">
             <i class="{{ modeIcon }}"></i>
@@ -24,6 +32,11 @@
         {{!-- Name & Controls --}}
         <div class="token-name">
             <strong class="name">{{ name }}</strong>
+            {{#each vehicles}}
+            <span class="combatant-vehicle-name {{#if isDefeated}}is-defeated{{/if}}">
+                <i class="fa-solid fa-link"></i> {{ localize "SR5.COMBAT.JumpedInto" vehicle=name }}
+            </span>
+            {{/each}}
             <div class="combatant-controls">
                 {{#if @root.user.isGM}}
                 <button type="button" class="inline-control combatant-control icon fa-solid fa-eye-slash {{#if hidden}}active{{/if}}"

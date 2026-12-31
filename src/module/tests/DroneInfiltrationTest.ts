@@ -32,8 +32,9 @@ export class DroneInfiltrationTest extends SuccessTest {
                 return {attribute, skill, limit};
             }
 
+            // See SR5#184 'Sensor Defense Table'
             default:
-                return actor.skillActionData('sneaking')!;
+                return { attribute: 'reaction', skill: 'sneaking', limit: { attribute: 'handling' } };
         }
     }
 

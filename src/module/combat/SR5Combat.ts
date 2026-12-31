@@ -5,6 +5,7 @@ import { Migrator } from "../migrator/Migrator";
 import { CombatRules } from "../rules/CombatRules";
 import { FLAGS, SR, SYSTEM_NAME } from "../constants";
 import { SR5Die } from "../rolls/SR5Die";
+import { SR5TokenDocument } from "../token/SR5TokenDocument";
 import SocketMessageData = Shadowrun.SocketMessageData;
 import BaseCombat = foundry.documents.BaseCombat;
 
@@ -191,11 +192,7 @@ export class SR5Combat extends Combat<"base"> {
         const combatants = args[0] ?? this.combatants;
         if (game.settings.get(SYSTEM_NAME, FLAGS.TokenAutoRunning)) {
             for (const combatant of combatants) {
-                // Concurrently remove running/sprinting status effects.
-                await Promise.all([
-                    combatant.actor?.toggleStatusEffect("sr5run", { active: false }),
-                    combatant.actor?.toggleStatusEffect("sr5sprint", { active: false }),
-                ]);
+                if (combatant.actor) await SR5TokenDocument.setMovementStatus(combatant.actor, 'walk');
             }
         }
     }
@@ -206,6 +203,7 @@ export class SR5Combat extends Combat<"base"> {
 
     override async startCombat() {
         await this.rollForActors({ updateTurn: false });
+        await this.clearRiggedInitiative();
         return super.startCombat();
     }
 
@@ -270,6 +268,7 @@ export class SR5Combat extends Combat<"base"> {
         // Determine if any combatant has enough initiative for another pass
         const nextTurn = this.turns.findIndex((c) => {
             if (this.settings.skipDefeated && c.isDefeated) return false;
+            if (c.riggerCombatant) return false;
             return c.initiative != null && CombatRules.initAfterPass(c.initiative) > 0;
         });
 
@@ -348,7 +347,10 @@ export class SR5Combat extends Combat<"base"> {
     /** Record the active combatant's endpoint before advancing out of an action phase. */
     private async _recordCurrentMovementPhase(): Promise<void> {
         if (!this.combatant?.token || this.combatant.system.pad || !this.id) return;
-        await this.combatant.token.recordMovementPhaseMarker(this.id, this.round, this.pass);
+        const { id, round, pass } = this;
+        for (const { token } of [this.combatant, ...this.combatant.riggedCombatants]) {
+            await token?.recordMovementPhaseMarker(id, round, pass);
+        }
     }
 
     /** Expire effects that last until the end of the current action phase. */
@@ -440,14 +442,15 @@ export class SR5Combat extends Combat<"base"> {
 
         for (const id of combatantIds) {
             const combatant = this.combatants.get(id) as SR5Combatant | undefined;
-            if (!combatant || !combatant.isOwner || combatant.system.pad) continue;
+            if (!combatant || !combatant.isOwner || combatant.system.pad || combatant.riggerCombatant) continue;
 
-            const roll = combatant.getInitiativeRoll(formula ?? undefined);
+            const actor = combatant.actor;
+            const blitz = actor?.system.initiative.blitz || hasBlitz;
+            const roll = combatant.getInitiativeRoll(formula ?? undefined, { hasBlitz: blitz });
             await roll.evaluate();
 
             const initiative = roll.total ?? 0;
-            const blitz = combatant.actor?.system.initiative.blitz ?? hasBlitz;
-            const lastInitiative = foundry.utils.deepClone(combatant.actor?.system.initiative.current);
+            const lastInitiative = combatant.getCurrentInitiative({ hasBlitz: blitz });
 
             updates.push({ _id: id, initiative, system: { initiative: { blitz, last: lastInitiative } } });
 
@@ -465,13 +468,14 @@ export class SR5Combat extends Combat<"base"> {
 
         // SR5-specific blitz cleanup: consume and reset blitz flag after Foundry resolves initiative rolls.
         for (const id of combatantIds) {
+            if (!updates.some(({ _id }) => _id === id)) continue;
             const actor = this.combatants.get(id)?.actor;
             if (actor?.system.initiative.blitz) {
                 const edge = actor.system.attributes.edge;
                 await actor.update({
                     system: {
                         initiative: { blitz: false },
-                        attributes: { edge: { uses: Math.min(edge.uses + 1, edge.value) } }
+                        attributes: { edge: { uses: Math.max(edge.uses - 1, 0) } }
                     }
                 });
             }
@@ -489,6 +493,32 @@ export class SR5Combat extends Combat<"base"> {
     }
 
     /**
+     * Take the initiative score from vehicles that share the one of their rigger.
+     */
+    async clearRiggedInitiative() {
+        const updates = this.combatants
+            .filter(combatant => combatant.isOwner && combatant.initiative !== null && !!combatant.riggerCombatant)
+            .map(({ id }) => ({ _id: id, initiative: null }));
+        if (updates.length) await this.updateEmbeddedDocuments('Combatant', updates);
+    }
+
+    /**
+     * Give vehicles a score of their own after their rigger jumped out.
+     *
+     * @param vehicles The vehicles, along with the combatant of the rigger they shared a turn with.
+     */
+    async rollAfterJumpOut(vehicles: { vehicle: Combatant.Stored; rigger: Combatant.Stored }[]) {
+        for (const { vehicle, rigger } of vehicles) {
+            if (rigger.initiative === null || vehicle.isDefeated) continue;
+
+            // Both had only one turn in this pass.
+            const acted = rigger.acted() || this.combatant?.id === rigger.id;
+            await vehicle.update({ system: { acted } });
+            await this.rollInitiative(vehicle.id);
+        }
+    }
+
+    /**
      * Helper method to adjust an actor's combatant's initiative.
      * @param actor      The actor that should have their initiative score adjusted.
      * @param adjustment The delta to adjust the initiative score with.
@@ -501,13 +531,15 @@ export class SR5Combat extends Combat<"base"> {
     /**
      * Helper method to get a combatant for a specific actor.
      * If multiple combatants exist, tries to resolve by controlled tokens.
+     *
+     * For a vehicle this is the combatant of a rigger who is jumped in, as both share one initiative score.
      */
     getActorCombatant(actor: SR5Actor): SR5Combatant | null {
         const combatants = this.getCombatantsByActor(actor as Actor.Stored);
 
         // If only one combatant, return it directly
         if (combatants.length === 1) {
-            return combatants[0];
+            return combatants[0].riggerCombatant ?? combatants[0];
         }
 
         // If multiple combatants, try to resolve by controlled tokens
@@ -519,7 +551,7 @@ export class SR5Combat extends Combat<"base"> {
                 .filter(c => c?.combat?.id === this.id);
 
             if (matchingCombatants.length === 1)
-                return matchingCombatants[0];
+                return matchingCombatants[0]?.riggerCombatant ?? matchingCombatants[0];
 
             ui.notifications.warn(
                 `SR5 | Actor '${actor.name}' has multiple combatants in Combat '${this.id}'. Please select one token.`
@@ -709,7 +741,9 @@ export class SR5Combat extends Combat<"base"> {
         roll: Roll.Implementation,
     ): InitiativeSummaryRow {
         const { actor, token, name } = combatant;
-        const initiativeData = actor?.system?.initiative;
+        const initiativeData = actor
+            ? (actor.getRollData({ copySystem: true }) as typeof actor.system).initiative
+            : undefined;
 
         const base = Number(initiativeData?.current?.constant?.value ?? 0);
 

@@ -42,6 +42,7 @@ import { ActorRollDataFlow } from './flows/ActorRollDataFlow';
 import { MatrixICFlow } from './flows/MatrixICFlow';
 import { ActorArmorFlow } from './flows/ActorArmorFlow';
 import { RollDataOptions } from '../item/Types';
+import { RiggerFlow } from '../flows/RiggerFlow';
 import { MatrixRebootFlow } from '../flows/MatrixRebootFlow';
 import { PackItemFlow } from '../item/flows/PackItemFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
@@ -103,11 +104,13 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     modifiers: ModifierFlow;
 
     // Quick access for all items of a type.
-    itemsForType = new Map<Item.ConfiguredSubType, SR5Item[]>() as TypedItemMap;
+    // Foundry prepares new actors within the parent constructor. An initializer would throw the result away.
+    declare itemsForType: TypedItemMap;
 
     constructor(data: Actor.CreateData<SubType>, context?: Actor.ConstructionContext) {
         super(data, context);
 
+        this.itemsForType ??= new Map<Item.ConfiguredSubType, SR5Item[]>() as TypedItemMap;
         this.inventory = new InventoryFlow(this);
         this.modifiers = new ModifierFlow(this);
     }
@@ -183,6 +186,32 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     ) {
         await Migrator.updateMigratedDocument(this);
         return super.update(data, operation);
+    }
+
+    override async _preUpdate(...args: Parameters<Actor['_preUpdate']>) {
+        if (this.isType('vehicle')) {
+            (args[1] as unknown as Record<string, unknown>)._sr5PrevDriverUuid = this.system.driver;
+        }
+        return super._preUpdate(...args);
+    }
+
+    override _onUpdate(...args: Parameters<Actor['_onUpdate']>) {
+        super._onUpdate(...args);
+
+        if (this.isType('vehicle')) {
+            const [changed, options] = args;
+            const changedSystem = (changed as { system?: { controlMode?: unknown; driver?: unknown } }).system;
+            if (changedSystem?.controlMode !== undefined || changedSystem?.driver !== undefined) {
+                const driver = this.getVehicleDriver();
+                if (driver?.sheet?.rendered) void driver.sheet.render();
+
+                const prevUuid = (options as unknown as Record<string, unknown>)?._sr5PrevDriverUuid as string | undefined;
+                if (prevUuid && prevUuid !== this.system.driver) {
+                    const prevDriver = fromUuidSync(prevUuid);
+                    if (prevDriver instanceof SR5Actor && prevDriver.sheet?.rendered) void prevDriver.sheet.render();
+                }
+            }
+        }
     }
 
     override async updateEmbeddedDocuments<EmbeddedName extends Actor.Embedded.Name>(
@@ -994,6 +1023,16 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     }
 
     /**
+     * Create an action test for an action defined within the systems vehicle action pack.
+     *
+     * @param actionName The action within the vehicle pack.
+     * @param options Success Test options
+     */
+    async vehicleActionTest(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
+        return this.packActionTest(PackItemFlow.getVehicleActionsPackName(), actionName, options);
+    }
+
+    /**
      * Roll an action as defined within the systems general action pack.
      *
      * @param actionName The action with in the general pack.
@@ -1012,6 +1051,16 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      */
     async rollMatrixAction(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
         return this.rollPackAction(SR5.packNames.MatrixActionsPack as Shadowrun.PackName, actionName, options);
+    }
+
+    /**
+     * Roll an action as defined within the systems vehicle action pack.
+     *
+     * @param actionName The action within the vehicle pack.
+     * @param options Success Test options
+     */
+    async rollVehicleAction(actionName: Shadowrun.PackActionName, options?: Shadowrun.ActorRollOptions) {
+        return this.rollPackAction(PackItemFlow.getVehicleActionsPackName(), actionName, options);
     }
 
     /**
@@ -1597,13 +1646,21 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         await combatant.adjustInitiative(modifier);
     }
 
+    /**
+     * The mode this actor currently acts in. Use setInitiativeMode to change it.
+     */
+    get initiativeMode(): InitiativeModeOptions {
+        if (!this.isType('character', 'spirit')) return 'meatspace';
+
+        const { perception } = this.system.initiative;
+        if (perception !== 'matrix') return perception;
+        return this.isUsingHotSim ? 'hot_sim' : 'cold_sim';
+    }
+
     async setInitiativeMode(mode: InitiativeModeOptions): Promise<void> {
         if (!this.isType('character', 'spirit')) return;
 
-        const currentPerception = this.system.initiative.perception;
-        const fromMode = currentPerception !== 'matrix' ? currentPerception
-            : (this.isUsingHotSim ? 'hot_sim' : 'cold_sim');
-
+        const fromMode = this.initiativeMode;
         if (fromMode === mode) return;
 
         const isMatrixMode = mode === 'cold_sim' || mode === 'hot_sim';
@@ -1633,12 +1690,12 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
     /**
      * Determine if this actor is an active combatant in the current combat.
      *
-     * @returns true if the actor is a combatant with an initiative score, false otherwise.
+     * @returns true if the actor is a combatant with an initiative score of their own or of their rigger, false otherwise.
      */
     get combatActive(): boolean {
         if (!game.combat) return false;
         const combatants = game.combat.getCombatantsByActor(this as Actor.Stored);
-        return combatants.length > 0 && combatants.some(c => c.initiative != null);
+        return combatants.length > 0 && combatants.some(c => (c.riggerCombatant ?? c).initiative != null);
     }
 
     get combatants() {
@@ -1693,6 +1750,10 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
         const driver = await fromUuid(uuid) as SR5Actor;
         if (!driver) return;
 
+        // Nobody can take the place of a rigger who is still jumped in.
+        const rigger = RiggerFlow.getJumpedInRigger(this);
+        if (rigger && rigger.uuid !== driver.uuid && !await RiggerFlow.jumpOut(this)) return;
+
         // NOTE: In THEORY almost all actor types can drive a vehicle.
         // ... drek, in theory a drone could drive another vehicle even...
 
@@ -1701,6 +1762,7 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
 
     async removeVehicleDriver() {
         if (!this.isType('vehicle') || !this.hasDriver()) return;
+        if (!await RiggerFlow.jumpOut(this)) return;
         await this.update({ system: { driver: '' } });
     }
 
@@ -2202,8 +2264,11 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param options System specific options influencing roll data.
      */
     override getRollData(options: RollDataOptions = {}) {
-        // Create a system data copy to avoid cross-contamination
-        const rollData = options.copySystem ? this.system.toObject(false) : super.getRollData();
+        // Create a system data copy to avoid cross-contamination.
+        // Vehicles always need one, since values of their driver and autosofts are injected. Foundry calls this
+        // without options, even during data preparation, and would otherwise store those values on the vehicle.
+        const copySystem = options.copySystem || this.isType('vehicle');
+        const rollData = copySystem ? this.system.toObject(false) : super.getRollData();
         return ActorRollDataFlow.getRollData(this, rollData, options);
     }
 
@@ -2219,6 +2284,10 @@ export class SR5Actor<SubType extends Actor.ConfiguredSubType = Actor.Configured
      * @param args
      */
     override async _preDelete(...args: Parameters<Actor["_preDelete"]>) {
+        // Nobody stays jumped in when the vehicle or its rigger is gone.
+        const vehicle = this.isType('vehicle') ? this : RiggerFlow.getJumpedInVehicle(this);
+        if (vehicle) await RiggerFlow.vacate(vehicle);
+
         await StorageFlow.deleteStorageReferences(this);
         return super._preDelete(...args);
     }

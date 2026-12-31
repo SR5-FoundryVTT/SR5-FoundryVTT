@@ -6,6 +6,7 @@ import { SR5Item } from "@/module/item/SR5Item";
 import { ConditionRules } from "@/module/rules/ConditionRules";
 import type { SR5BaseActorSheet } from "@/module/actor/sheets/SR5BaseActorSheet";
 import { SR5Actor } from "@/module/actor/SR5Actor";
+import { DamageApplicationFlow } from "@/module/actor/flows/DamageApplicationFlow";
 import { FLAGS, SYSTEM_NAME } from "@/module/constants";
 import { NaturalRecoveryPhysicalTest } from "@/module/tests/NaturalRecoveryPhysicalTest";
 import { TestCreator } from "@/module/tests/TestCreator";
@@ -22,6 +23,45 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
     const createDamage = (type: DamageTypeType, value: number) => {
         return DataDefaults.createData('damage', {type: {base: type, value: type}, base: value, value});
     }
+
+    describe('Damage to several targets', () => {
+        const createCharacter = async () => await factory.createActor({ type: 'character' }) as unknown as SR5Actor<'character'>;
+
+        it('is over when everybody has taken it', async () => {
+            const targets = [await createCharacter(), await createCharacter()];
+
+            await new DamageApplicationFlow().applyDamageToTargets(targets, createDamage('stun', 2));
+
+            assert.deepEqual(targets.map(target => target.system.track.stun.value), [2, 2]);
+        });
+
+        it('is done once to somebody with two tokens', async () => {
+            const target = await createCharacter();
+
+            await new DamageApplicationFlow().applyDamageToTargets([target, target], createDamage('stun', 2));
+
+            assert.equal(target.system.track.stun.value, 2);
+        });
+
+        it('names a target that can not take it, and is still done to the others', async () => {
+            const [broken, other] = [await createCharacter(), await createCharacter()];
+            await broken.update({ name: '#QUENCH Broken' });
+            // eslint-disable-next-line @typescript-eslint/require-await
+            broken.addDamage = async () => { throw new Error('#QUENCH no damage for this one'); };
+            const errors: string[] = [];
+            Object.defineProperty(ui.notifications, 'error', { value: (text: string) => errors.push(text), configurable: true });
+
+            try {
+                await new DamageApplicationFlow().applyDamageToTargets([broken, other], createDamage('stun', 2));
+            } finally {
+                delete (ui.notifications as { error?: unknown }).error;
+            }
+
+            assert.lengthOf(errors, 1);
+            assert.include(errors[0], '#QUENCH Broken');
+            assert.equal(other.system.track.stun.value, 2);
+        });
+    });
 
     describe('Meat Damage', () => {
         it('apply stun damage', async () => {
@@ -117,11 +157,11 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             assert.deepEqual(tooltips('.overflow .clear-container a'), [`${overflow}:\u00a00/3`]);
         });
 
-        it('has no death box without an overflow, as on vehicles', async () => {
+        it('has no overflow row or death box without an overflow, as on vehicles', async () => {
             const monitor = await renderMonitor(0);
-            const clear = monitor.querySelector<HTMLElement>('.overflow .clear-container a');
 
-            assert.strictEqual(clear?.dataset.tooltip, `${game.i18n.localize('SR5.Overflow')}:\u00a00/0`);
+            assert.isNotNull(monitor.querySelector('.clear-container'));
+            assert.isNull(monitor.querySelector('.overflow'));
             assert.isNull(monitor.querySelector('.fa-skull'));
         });
     });
@@ -352,6 +392,35 @@ export const shadowrunDamage = (context: QuenchBatchContext) => {
             await character.addDamage(damageData);
             assert.equal(character.system.track.stun.value, 1);
             assert.equal(character.system.matrix.condition_monitor.value, 0);
+        });
+
+        it('Should apply to the single condition monitor of technomancer grunts', async () => {
+            const grunt = await factory.createActor({
+                type: 'character',
+                system: { special: 'resonance', is_npc: true, npc: { is_grunt: true } }
+            });
+
+            await grunt.addDamage(createDamage('matrix', 2));
+
+            assert.equal(grunt.system.track.physical.value, 2);
+        });
+
+        it('Should apply damage to the matrix track of sprites', async () => {
+            const sprite = await factory.createActor({ type: 'sprite' });
+
+            await sprite.addDamage(createDamage('matrix', 3));
+
+            assert.equal(sprite.system.track.matrix.value, 3);
+        });
+
+        it('Should apply and set damage on the matrix track of vehicles', async () => {
+            const vehicle = await factory.createActor({ type: 'vehicle' });
+
+            await vehicle.addDamage(createDamage('matrix', 3));
+            assert.equal(vehicle.system.track.matrix.value, 3);
+
+            await vehicle.setMatrixDamage(5);
+            assert.equal(vehicle.system.track.matrix.value, 5);
         });
     });
 

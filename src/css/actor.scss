@@ -275,6 +275,95 @@
         min-width: 5rem;
     }
 
+    .warning-banner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        padding: 0.35rem 0.6rem;
+        margin-bottom: 0.35rem;
+        border: 1px solid var(--sr5-theme-failure);
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--sr5-theme-failure) 14%, transparent);
+
+        .warning-banner-item {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+
+            &--error {
+                color: var(--sr5-theme-failure);
+            }
+
+            &--warning {
+                color: var(--sr5-theme-label);
+            }
+        }
+    }
+
+    .program-count {
+        white-space: nowrap;
+    }
+
+    .rcc-allocation {
+        gap: 0.35rem;
+
+        > label {
+            white-space: nowrap;
+        }
+
+        input[type='range'] {
+            flex: 1;
+            min-width: 2.5rem;
+            cursor: pointer;
+
+            &:disabled {
+                cursor: default;
+            }
+        }
+    }
+
+    .vehicle-skill {
+        .vehicle-skill-detail {
+            margin-left: 0.5rem;
+            font-size: 0.85em;
+            opacity: 0.75;
+        }
+
+        .list-item-icons {
+            gap: 0.35rem;
+        }
+
+        &.vehicle-skill-off {
+            .list-item-start,
+            .vehicle-skill-rating,
+            .vehicle-skill-pool {
+                opacity: 0.55;
+            }
+        }
+    }
+
+    .rcc-shared-autosofts-header {
+        margin-top: 0.5rem;
+
+        label {
+            font-weight: bold;
+        }
+    }
+
+    .badge.rcc-shared-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 0.85em;
+        font-weight: normal;
+        background: color-mix(in srgb, var(--sr5-theme-glitch-b) 20%, transparent);
+        border: 1px solid color-mix(in srgb, var(--sr5-theme-glitch-b) 40%, transparent);
+        color: var(--sr5-theme-text-primary);
+    }
+
 }
 
 body.theme-light .sr5v2.actor:not(.theme-dark),

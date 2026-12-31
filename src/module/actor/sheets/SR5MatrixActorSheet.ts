@@ -9,6 +9,10 @@ import { PackItemFlow } from '@/module/item/flows/PackItemFlow';
 import { MatrixSheetFlow } from '@/module/flows/MatrixSheetFlow';
 import { SheetFlow } from '@/module/flows/SheetFlow';
 import { MatrixRules } from '@/module/rules/MatrixRules';
+import { MatrixRepairFlow } from '@/module/flows/MatrixRepairFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
+import { RiggingRules } from '@/module/rules/RiggingRules';
+import { TestCreator } from '@/module/tests/TestCreator';
 import { NetworkManager } from '@/module/apps/NetworkManager';
 import MatrixTargetDocument = Shadowrun.MatrixTargetDocument;
 import ActorAttribute = Shadowrun.ActorAttribute;
@@ -17,6 +21,7 @@ import { SR5Tab } from '@/module/handlebars/Appv2Helpers';
 import { isElementInstance } from '@/module/utils/dom';
 
 const { fromUuid, fromUuidSync } = foundry.utils;
+const { TextEditor } = foundry.applications.ux;
 
 // Meant for sheet display only. Doesn't use the SR5Item.getChatData approach to avoid changing system data.
 type sheetAction = {
@@ -36,6 +41,16 @@ export interface MatrixActorSheetData extends SR5ActorSheetData {
     matrixTargets: Shadowrun.MatrixTargetDocument[];
     // the master device being used to connect to the matrix
     matrixDevice: SR5Item | undefined;
+    rccInfo?: {
+        canEdit: boolean;
+        deviceRating: number;
+        sharing: number;
+        noiseReduction: number;
+        isOverAllocated: boolean;
+        loadedAutosoftsCount: number;
+        isOverSharingLimit: boolean;
+        loadedAutosofts: SR5Item[];
+    };
     hasLivingPersona: boolean;
     // Matrix ICONs that are owned by this actor
     ownedIcons: MatrixTargetDocument[];
@@ -179,6 +194,18 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         },
     };
 
+    override async _onRender(...args: Parameters<SR5BaseActorSheet<T>['_onRender']>) {
+        await super._onRender(...args);
+
+        const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+        slider?.addEventListener('input', () => { this.#previewRccAllocation(); });
+        // Nothing of the actor has changed, so its form has nothing to submit.
+        slider?.addEventListener('change', event => {
+            event.stopPropagation();
+            void this.#changeRccAllocation();
+        });
+    }
+
     protected override _prepareTabs(group: string) {
         const parts = super._prepareTabs(group);
         if (group === 'matrixLeft') {
@@ -188,7 +215,8 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
             if (parts.programs
                 && (!this.actor.isType('character', 'vehicle')
-                    || (this.isPlayMode && this.hideEmptyCategories() && !this.actor.hasItemOfType('program')))
+                    || (this.isPlayMode && this.hideEmptyCategories()
+                        && !this.actor.hasItemOfType('program') && !RiggingRules.getActiveRCC(this.actor)))
             ) {
                 parts.programs.hidden = true;
             }
@@ -256,8 +284,19 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
      * @param data
      */
     _prepareMatrixDevice(data: MatrixActorSheetData) {
-        data.matrixDevice = this.actor?.getMatrixDevice();
+        const device = this.actor?.getMatrixDevice();
+        data.matrixDevice = device;
         data.hasLivingPersona = this.actor.hasLivingPersona();
+
+        const rccItem = this.actor ? RiggingRules.getActiveRCC(this.actor) : undefined;
+        if (rccItem) {
+            const info = RiggingRules.getRCCSharingInfo(rccItem);
+            data.rccInfo = {
+                ...info,
+                canEdit: rccItem.isOwner,
+                loadedAutosofts: RiggingRules.getLoadedRCCAutosofts(rccItem)
+            };
+        }
     }
 
     _prepareOwnedIcons(data: MatrixActorSheetData) {
@@ -283,14 +322,14 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
     _prepareSelectedMatrixTargets(targets: MatrixTargetDocument[]) {
         for (const target of targets) {
             const targetUuid = target.document.uuid;
-            // Collect connected icons, if user wants to see them.
+            // Collect connected wireless icons, if user wants to see them.
             if (targetUuid && this._connectedIconsOpenClose[targetUuid]) {
-                target.icons = MatrixTargetingFlow.getWirelessMatrixIconTargets(target.document as SR5Actor);
+                const wirelessIcons = MatrixTargetingFlow.getWirelessMatrixIconTargets(target.document as SR5Actor);
+                target.icons = [...(target.icons || []), ...wirelessIcons];
+            }
 
-                for (const icon of target.icons) {
-                    // Mark icon as selected.
-                    icon.selected = this.selectedMatrixTarget === icon.document.uuid;
-                }
+            for (const icon of (target.icons || [])) {
+                icon.selected = this.selectedMatrixTarget === icon.document.uuid;
             }
 
             // Mark target as selected.
@@ -302,6 +341,99 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         // When marked documents overview is shown, collect all marked documents.
         const markedDocuments = this.actor.getAllMarkedDocuments();
         data.markedDocuments = this._prepareMarkedDocumentTargets(markedDocuments);
+    }
+
+    override async _onFirstRender(...[context, options]: Parameters<SR5BaseActorSheet['_onFirstRender']>) {
+        await super._onFirstRender(context, options);
+
+        this._createContextMenu(this._getOwnedIconContextOptions.bind(this), "[data-uuid][data-context-menu='owned-icon']", {
+            hookName: 'getOwnedIconContextOptions',
+            jQuery: false,
+            fixed: true,
+        });
+    }
+
+    _getOwnedIconContextOptions() {
+        const resolveDoc = (target: HTMLElement) => {
+            const uuid = SheetFlow.closestUuid(target);
+            return uuid ? fromUuidSync(uuid) : null;
+        };
+        const resolveVehicle = (target: HTMLElement) => {
+            const doc = resolveDoc(target);
+            return doc instanceof SR5Actor && doc.isType('vehicle') ? doc : null;
+        };
+        const changeControl = async (target: HTMLElement, change: (vehicle: SR5Actor) => Promise<unknown>) => {
+            const vehicle = resolveVehicle(target);
+            if (!vehicle) return;
+            await change(vehicle);
+            void this.render();
+        };
+        // Remote control can't overrule a rigger who is jumped in, see SR5#265 'Control Override'.
+        const canTakeControl = (vehicle: SR5Actor) => {
+            const rigger = RiggerFlow.getJumpedInRigger(vehicle);
+            return !rigger || rigger.uuid === this.actor.uuid || game.user.isGM;
+        };
+        const hasOtherControlMode = (target: HTMLElement, controlMode: 'autopilot' | 'remote') => {
+            const vehicle = resolveVehicle(target)?.asType('vehicle');
+            return this.actor.isType('character')
+                && !!vehicle
+                && vehicle.system.controlMode !== controlMode
+                && canTakeControl(vehicle);
+        };
+
+        return [
+            {
+                label: 'SR5.Rigger.JumpIn',
+                icon: "<i class='fas fa-steering-wheel'></i>",
+                visible: (target: HTMLElement) => {
+                    const vehicle = resolveVehicle(target);
+                    return this.actor.isType('character') && !!vehicle && !RiggerFlow.getJumpedInRigger(vehicle);
+                },
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.jumpIn(this.actor, vehicle)),
+            },
+            {
+                label: 'SR5.Rigger.JumpOut',
+                icon: "<i class='fas fa-sign-out-alt'></i>",
+                visible: (target: HTMLElement) => {
+                    const vehicle = resolveVehicle(target)?.asType('vehicle');
+                    return this.actor.isType('character')
+                        && vehicle?.system.controlMode === 'rigger'
+                        && canTakeControl(vehicle);
+                },
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.jumpOut(vehicle)),
+            },
+            {
+                label: 'SR5.ControlModes.Remote',
+                icon: "<i class='fas fa-tower-broadcast'></i>",
+                visible: (target: HTMLElement) => hasOtherControlMode(target, 'remote'),
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.setDroneControlMode(this.actor, vehicle, 'remote')),
+            },
+            {
+                label: 'SR5.ControlModes.Autopilot',
+                icon: "<i class='fas fa-robot'></i>",
+                visible: (target: HTMLElement) => hasOtherControlMode(target, 'autopilot'),
+                onClick: async (_event: PointerEvent, target: HTMLElement) => changeControl(target,
+                    async vehicle => RiggerFlow.setDroneControlMode(this.actor, vehicle, 'autopilot')),
+            },
+            {
+                label: 'SR5.RepairMatrixDevice',
+                icon: "<i class='fas fa-wrench'></i>",
+                visible: (target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    return (doc instanceof SR5Item && doc.canBeMatrixIcon && (doc.getConditionMonitor()?.value ?? 0) > 0)
+                        || (doc instanceof SR5Actor && doc.isType('vehicle') && (doc.getMatrixTrack()?.value ?? 0) > 0);
+                },
+                onClick: async (_event: PointerEvent, target: HTMLElement) => {
+                    const doc = resolveDoc(target);
+                    if (doc instanceof SR5Item || doc instanceof SR5Actor) {
+                        await MatrixRepairFlow.runRepair(this.actor, doc);
+                    }
+                }
+            }
+        ];
     }
 
     /**
@@ -420,18 +552,21 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         ];
 
         actions = actions.filter(action => {
+            if (!action.system.action) return true;
+            const actionData = TestCreator.getActionForActor(action, this.actor);
+
             if (MatrixRules.isSleazeAction(
-                    action.system.action.attribute as ActorAttribute,
-                    action.system.action.attribute2 as ActorAttribute,
-                    action.system.action.limit.attribute as ActorAttribute)
+                    actionData.attribute as ActorAttribute,
+                    actionData.attribute2 as ActorAttribute,
+                    actionData.limit?.attribute as ActorAttribute)
                 && (this.actor.findAttribute('sleaze')?.value ?? 0) <= 0
             ) {
                 return false;
             }
             if (MatrixRules.isAttackAction(
-                    action.system.action.attribute as ActorAttribute,
-                    action.system.action.attribute2 as ActorAttribute,
-                    action.system.action.limit.attribute as ActorAttribute)
+                    actionData.attribute as ActorAttribute,
+                    actionData.attribute2 as ActorAttribute,
+                    actionData.limit?.attribute as ActorAttribute)
                 && (this.actor.findAttribute('attack')?.value ?? 0) <= 0
             ) {
                 return false;
@@ -444,9 +579,10 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         // Prepare sorting and display of a possibly translated document name.
         const sheetActions: sheetAction[] = [];
         for (const action of actions) {
+            const descValue = action.system.description?.value ?? '';
             sheetActions.push({
                 name: PackItemFlow.localizePackAction(action.name),
-                description: await foundry.applications.ux.TextEditor.implementation.enrichHTML(action.system.description.value),
+                description: await TextEditor.enrichHTML(descValue),
                 action,
             });
         }
@@ -473,7 +609,9 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
         const marksPlaced = this.actor.getMarksPlaced(target.uuid!);
 
         return actions.filter(action => {
-            const { marks, owner } = action.system.action.category.matrix;
+            const matrixCat = action.system.action?.category?.matrix;
+            if (!matrixCat) return true;
+            const { marks, owner } = matrixCat;
             if (owner) return ownedItem;
             // you can do actions that require marks on your own devices
             return ownedItem || marks <= marksPlaced;
@@ -744,5 +882,85 @@ export class SR5MatrixActorSheet<T extends MatrixActorSheetData = MatrixActorShe
 
         await this.actor.disconnectNetwork();
         void this.render();
+    }
+
+    /**
+     * Get the allocation the slider stands for, which spends the whole rating of the RCC.
+     *
+     * @returns undefined when the slider is where it was, as the user didn't ask to spend points they had left.
+     */
+    #getChangedRccAllocation(rcc: SR5Item<'device'>) {
+        const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+        if (!slider || slider.valueAsNumber === rcc.system.sharing) return undefined;
+
+        const rating = rcc.getRating();
+        return RiggingRules.clampRCCAllocation(rating, slider.valueAsNumber, rating - slider.valueAsNumber, 'sharing');
+    }
+
+    /**
+     * Show the values the slider stands for.
+     */
+    #previewRccAllocation() {
+        const row = this.element.querySelector<HTMLElement>('.rcc-allocation');
+        const rcc = RiggingRules.getActiveRCC(this.actor);
+        if (!row || !rcc) return;
+
+        const { sharing, noise_reduction } = this.#getChangedRccAllocation(rcc) ?? rcc.system;
+        row.querySelector('.rcc-sharing-value')!.textContent = String(sharing);
+        row.querySelector('.rcc-noise-reduction-value')!.textContent = String(noise_reduction);
+    }
+
+    /**
+     * Let the user confirm how the slider splits the Device Rating of the active RCC into Sharing and Noise Reduction,
+     * and put the slider back when they don't. See SR5#267.
+     */
+    async #changeRccAllocation() {
+        const rcc = RiggingRules.getActiveRCC(this.actor);
+        if (!rcc?.isOwner) return;
+
+        const allocation = this.#getChangedRccAllocation(rcc);
+        if (!allocation) return;
+
+        const change = (label: string, from: number | null | undefined, to: number) =>
+            `<p>${game.i18n.localize(label)}: ${from ?? 0} → <strong>${to}</strong></p>`;
+        const confirmed = await foundry.applications.api.DialogV2.confirm({
+            window: { title: 'SR5.RCC.EditAllocation' },
+            content: change('SR5.RCC.NoiseReduction', rcc.system.noise_reduction, allocation.noise_reduction)
+                + change('SR5.RCC.Sharing', rcc.system.sharing, allocation.sharing),
+            yes: { label: 'COMMON.Confirm', default: true },
+            no: { label: 'Cancel', default: false },
+            modal: true,
+            rejectClose: false,
+        });
+
+        if (!confirmed) {
+            const slider = this.element.querySelector<HTMLInputElement>('.rcc-allocation input');
+            if (slider) slider.value = String(rcc.system.sharing);
+            this.#previewRccAllocation();
+            return;
+        }
+
+        await rcc.update({ system: allocation });
+
+        // The RCC of a drone belongs to another actor.
+        if (this.actor.isType('vehicle')) void this.render();
+        if (this.isPlayMode) await this._sendRccReconfigureMessage(allocation.sharing, allocation.noise_reduction);
+    }
+
+    protected async _sendRccReconfigureMessage(sharing: number, noiseReduction: number) {
+        const speaker = ChatMessage.getSpeaker({ actor: this.actor as Actor.Stored });
+        const content = await foundry.applications.handlebars.renderTemplate(
+            'systems/shadowrun5e/dist/templates/chat/rcc-reconfigure-card.hbs',
+            {
+                noiseReduction,
+                sharing,
+            }
+        );
+
+        await ChatMessage.create({
+            speaker,
+            content,
+            style: CONST.CHAT_MESSAGE_STYLES.OTHER,
+        });
     }
 }

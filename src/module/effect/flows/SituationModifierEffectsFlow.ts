@@ -1,6 +1,7 @@
 import { SR5Actor } from "../../actor/SR5Actor";
 import { SR5ActiveEffect } from "../SR5ActiveEffect";
 import { SituationModifier } from "../../rules/modifiers/SituationModifier";
+import type { NoiseModifier } from "../../rules/modifiers/NoiseModifier";
 import {
     applyBestVisionCompensation,
     flareCompensation,
@@ -17,13 +18,21 @@ import { SuccessTest } from "../../tests/SuccessTest";
 import { allApplicableDocumentEffects, allApplicableItemsEffects } from "../../effects";
 import { PerceptionResolver } from "../../vision/PerceptionResolver";
 
+/** Handlers using the value of a change. They apply once for each change. */
+const VALUE_HANDLERS = new Set(['noise_reduction']);
+
+/** Unlike the other handlers, every change counts and brings its own value. */
+const noiseReduction = (modifier: SituationModifier | NoiseModifier, _test?: SuccessTest, change?: ActiveEffect.ChangeData) => {
+    if ('addNoiseReduction' in modifier) modifier.addNoiseReduction(Number(change?.value) || 0);
+};
+
 /**
  * TODO: Documentation.
  * 
  */
 export class SituationModifierEffectsFlow<T extends SituationModifier> {
     modifier: T;
-    applyHandlers: Record<string, (modifier: any, test?: SuccessTest) => void> = {};
+    applyHandlers: Record<string, (modifier: any, test?: SuccessTest, change?: ActiveEffect.ChangeData) => void> = {};
 
     constructor(modifier: T) {
         this.modifier = modifier;
@@ -38,6 +47,7 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
             'thermographic_vision': thermographicVision,
             'flare_compensation': flareCompensation,
             'sunglasses': sunglasses,
+            'noise_reduction': noiseReduction,
         }
     }
 
@@ -70,7 +80,7 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
         changes.sort((a, b) => a.priority - b.priority);
 
         console.debug('Shadowrun 5e | Applying Situation Modifier Effect changes', changes);
-        // A handler granted by several effects or senses only applies once.
+        // A handler granted by several effects or senses only applies once, unless it uses the value of its change.
         const handlerNames = new Set<string>(this.senseHandlerNames());
         for (const change of changes) {
             if (!change.key) continue;
@@ -81,7 +91,8 @@ export class SituationModifierEffectsFlow<T extends SituationModifier> {
             const [modifierType, modifierHandler] = changeKeySplit;
 
             if (modifierType !== this.modifier.type) continue;
-            if (this.applyHandlers[modifierHandler]) handlerNames.add(modifierHandler);
+            if (VALUE_HANDLERS.has(modifierHandler)) this.applyHandlers[modifierHandler](this.modifier, test, change);
+            else if (this.applyHandlers[modifierHandler]) handlerNames.add(modifierHandler);
         }
 
         const visionHandlers: ((modifier: any, test?: SuccessTest) => void)[] = [];

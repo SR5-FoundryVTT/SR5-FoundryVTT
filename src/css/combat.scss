@@ -81,6 +81,50 @@
     pointer-events: none;
 }
 
+/* The vehicle a rigger is jumped into, at the corner of their image */
+.combat-tracker .combatant-vehicle-badge {
+    position: absolute;
+    z-index: 4;
+    top: calc(50% + 2px);
+    left: 36px;
+    width: 24px;
+    height: 24px;
+    background: #111;
+    border: 1px solid #8aff96;
+    border-radius: 50%;
+    overflow: hidden;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border: none;
+    }
+
+    &.is-hidden img,
+    &.is-defeated img {
+        opacity: 0.3;
+    }
+
+    &.is-defeated {
+        border-color: #ce0707;
+    }
+}
+
+.combat-tracker .combatant-vehicle-name {
+    display: block;
+    overflow: hidden;
+    color: #8aff96;
+    font-size: 0.85em;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.is-defeated {
+        text-decoration: line-through;
+    }
+}
+
 .combat-tracker .combatant-mode-menu {
     position: absolute;
     top: 4px;

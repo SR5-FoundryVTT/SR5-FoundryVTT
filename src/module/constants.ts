@@ -66,6 +66,7 @@ export const FLAGS = {
     TokenMovementPhaseMarkers: 'TokenMovementPhaseMarkers',
     GeneralActionsPack: 'GeneralActionsPack',
     MatrixActionsPack: 'MatrixActionsPack',
+    VehicleActionsPack: 'VehicleActionsPack',
     ICActionsPack: 'ICActionsPack',
     SkillsPack: 'SkillsPack',
     SkillGroupsPack: 'SkillGroupsPack',
@@ -87,6 +88,8 @@ export const FLAGS = {
     ManualSenses: 'manualSenses',
     AstralProjectionOperation: 'AstralProjectionOperation',
     TracedIcons: 'tracedIcons',
+    RequireRiggerInterface: 'requireRiggerInterface',
+    ExecuteRiggerTargetMutation: 'executeRiggerTargetMutation',
 } as const;
 export const CORE_NAME = 'core';
 export const METATYPEMODIFIER = 'SR5.Character.Modifiers.NPCMetatypeAttribute';

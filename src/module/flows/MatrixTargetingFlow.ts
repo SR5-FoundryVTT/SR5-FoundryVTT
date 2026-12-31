@@ -136,41 +136,23 @@ export const MatrixTargetingFlow = {
      * This is unrelated to the PAN -- this is based on whether the actor "owns" the item in terms of Shadowrun ownership
      * @param actor
      */
-    prepareOwnIcons(actor: SR5Actor): MatrixTargetDocument[] {
-        const targets: MatrixTargetDocument[] = [];
+    prepareOwnIcons(actor: SR5Actor): Shadowrun.MarkedDocument[] {
+        const targets: Shadowrun.MarkedDocument[] = [];
 
         if (!actor.uuid) return [];
 
-        // gather all actors and find the actors that we have ownership of (shadowrun character ownership, not Foundry Player ownership)
-        const actors = game.actors.filter((a) => {
-            // we don't want to include our own persona in this list
-            if (a === actor) return false;
-            return a instanceof SR5Actor && ActorOwnershipFlow._isOwnerOfActor(actor, a) && !a.getToken();
-        });
+        const seenActorIds = new Set<string>();
 
-        for (const slave of actors) {
-            // Filter out the actor itself.
-            if (slave.uuid === actor.uuid) continue;
-
-            const type = MatrixNetworkFlow.getDocumentType(slave);
-            const name = slave.getToken()?.name ?? slave.name;
-            targets.push({
-                name,
-                document: slave,
-                token: null,
-                runningSilent: slave.isRunningSilent(),
-                network: this._getNetworkName(slave.network),
-                type,
-                icons: []
-            })
-        }
         if (canvas.scene?.tokens) {
-            // go through the canvas tokens and see if we own any of them
             for (const token of canvas.scene.tokens) {
                 if (!token.actor?.uuid) continue;
-                // again don't add ourselves, we do that later
-                if (token.actor.uuid === actor.uuid) continue;
+                if (token.actor.uuid === actor.uuid || token.actor.id === actor.id) continue;
+
                 if (token.actor instanceof SR5Actor && ActorOwnershipFlow._isOwnerOfActor(actor, token.actor)) {
+                    if (token.actor.id) seenActorIds.add(token.actor.id);
+                    if (token.actorId) seenActorIds.add(token.actorId);
+                    seenActorIds.add(token.actor.uuid);
+
                     const type = MatrixNetworkFlow.getDocumentType(token.actor);
                     targets.push({
                         name: token.name,
@@ -179,24 +161,78 @@ export const MatrixTargetingFlow = {
                         runningSilent: token.actor.isRunningSilent(),
                         network: this._getNetworkName(token.actor.network),
                         type,
-                        icons: []
-                    })
+                        icons: [],
+                        marks: 0,
+                        markId: null,
+                    });
                 }
             }
         }
-        // add ourselves to the front so that our own Persona sits at the top
-        const type = MatrixNetworkFlow.getDocumentType(actor);
-        targets.unshift({
+
+        if (game.actors) {
+            const actors = (game.actors.contents ?? game.actors).filter((a) => {
+                if (a === actor || a.id === actor.id || a.uuid === actor.uuid) return false;
+                if ((a.id && seenActorIds.has(a.id)) || (a.uuid && seenActorIds.has(a.uuid))) return false;
+                return a instanceof SR5Actor && ActorOwnershipFlow._isOwnerOfActor(actor, a);
+            });
+
+            for (const slave of actors) {
+                const type = MatrixNetworkFlow.getDocumentType(slave);
+                const name = slave.getToken()?.name ?? slave.name;
+                targets.push({
+                    name,
+                    document: slave,
+                    token: null,
+                    runningSilent: slave.isRunningSilent(),
+                    network: this._getNetworkName(slave.network),
+                    type,
+                    icons: [],
+                    marks: 0,
+                    markId: null,
+                });
+            }
+        }
+        this._dedupeTargetsByDocumentUuid(targets);
+
+        const selfTarget: Shadowrun.MarkedDocument = {
             name: actor.getToken()?.name ?? actor.name,
             document: actor as Actor.Stored,
             token: actor.getToken(),
             runningSilent: actor.isRunningSilent(),
             network: this._getNetworkName(actor.network),
-            type,
-            icons: []
-        });
+            type: MatrixNetworkFlow.getDocumentType(actor),
+            icons: [],
+            marks: 0,
+            markId: null,
+        };
 
-        return targets;
+        if (actor.isType('vehicle')) {
+            const isControlled = actor.system.controlMode === 'remote' || actor.system.controlMode === 'rigger';
+            const driver = actor.getVehicleDriver();
+            const masterDevice = actor.master;
+            const masterActor = masterDevice?.actorOwner;
+            const riggerActor = driver || masterActor;
+
+            if (isControlled && riggerActor) {
+                const riggerTarget: Shadowrun.MarkedDocument = {
+                    name: riggerActor.getToken()?.name ?? riggerActor.name,
+                    document: riggerActor as Actor.Stored,
+                    token: riggerActor.getToken(),
+                    runningSilent: riggerActor.isRunningSilent(),
+                    network: this._getNetworkName(riggerActor.network),
+                    type: MatrixNetworkFlow.getDocumentType(riggerActor),
+                    icons: [],
+                    marks: 0,
+                    markId: null,
+                };
+                return [riggerTarget, selfTarget];
+            }
+
+            return [selfTarget];
+        }
+
+        // The own persona sits at the top.
+        return [selfTarget, ...targets];
     },
 
     /**

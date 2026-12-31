@@ -17,7 +17,7 @@
     },
     "action": {
       "type": "varies",
-      "test": "MatrixTest",
+      "test": "ControlDeviceTest",
       "categories": [
         "matrix"
       ],
@@ -32,7 +32,7 @@
       "limit": {
         "value": 0,
         "base": 0,
-        "attribute": "sleaze",
+        "attribute": "",
         "base_formula_operator": "add",
         "changes": []
       },

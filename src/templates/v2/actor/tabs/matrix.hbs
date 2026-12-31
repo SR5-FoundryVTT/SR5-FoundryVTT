@@ -1,5 +1,27 @@
 <section class="tab hide-overflow{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
     <div class="fill-container">
+        {{#if (or rccInfo.isOverAllocated rccInfo.isOverSharingLimit autosoftInfo.isOverSlots)}}
+            <div class="list-item warning-banner matrix-warning-badges">
+                {{#if rccInfo.isOverAllocated}}
+                    <div class="warning-banner-item warning-banner-item--error">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <span><strong>{{localize "SR5.Warnings.RCCOverAllocated"}}</strong> ({{rccInfo.sharing}} {{localize "SR5.RCC.Sharing"}} + {{rccInfo.noiseReduction}} {{localize "SR5.RCC.NoiseReduction"}} &gt; {{rccInfo.deviceRating}} {{localize "SR5.Labels.ActorSheet.DeviceRating"}})</span>
+                    </div>
+                {{/if}}
+                {{#if rccInfo.isOverSharingLimit}}
+                    <div class="warning-banner-item warning-banner-item--warning">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <span><strong>{{localize "SR5.Warnings.OverSharingLimit"}}</strong> ({{rccInfo.loadedAutosoftsCount}} / {{rccInfo.sharing}})</span>
+                    </div>
+                {{/if}}
+                {{#if autosoftInfo.isOverSlots}}
+                    <div class="warning-banner-item warning-banner-item--warning">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <span><strong>{{localize "SR5.Warnings.OverAutosoftSlots"}}</strong> ({{autosoftInfo.runningCount}} / {{autosoftInfo.maxSlots}})</span>
+                    </div>
+                {{/if}}
+            </div>
+        {{/if}}
         <div class="list-item list-item-header">
             {{#if matrixDevice}}
                 <div class="basic-row" data-item-id="{{matrixDevice.id}}" data-context-menu="item" data-uuid="{{matrixDevice.uuid}}">

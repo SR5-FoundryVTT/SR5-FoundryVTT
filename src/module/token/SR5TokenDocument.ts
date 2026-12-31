@@ -1,6 +1,8 @@
 import { DeepReadonly } from "fvtt-types/utils";
 import { SYSTEM_NAME, FLAGS } from "../constants";
 import { StorageFlow } from "@/module/flows/StorageFlow";
+import { RiggerFlow } from "@/module/flows/RiggerFlow";
+import type { SR5Actor } from "@/module/actor/SR5Actor";
 import { AstralProjectionFlow } from '@/module/vision/astralProjection/AstralProjectionFlow';
 import { getProjectionBody, isAstralForm } from '@/module/vision/astralProjection/AstralProjectionState';
 import { AstralRegionFlow } from '@/module/vision/astralRegions/AstralRegionFlow';
@@ -54,6 +56,10 @@ export class SR5TokenDocument extends TokenDocument {
     ) {
         const allowed = await super._preUpdateMovement(...args);
         if (allowed === false) return false;
+        if (RiggerFlow.blocksMovement(this, args[0])) {
+            RiggerFlow.notifyBlockedMovement(this);
+            return false;
+        }
         if (AstralProjectionFlow.blocksMovement(this, args[0])) {
             AstralProjectionFlow.notifyBlockedMovement();
             return false;
@@ -75,6 +81,25 @@ export class SR5TokenDocument extends TokenDocument {
         }
 
         return super._preDelete(...args);
+    }
+
+    /**
+     * Free the rigger of every vehicle that loses its last token, and the vehicle of every rigger who is gone with theirs.
+     */
+    protected static override async _preDeleteOperation(...args: Parameters<typeof TokenDocument['_preDeleteOperation']>) {
+        if (await super._preDeleteOperation(...args) === false) return false;
+
+        const [tokens] = args;
+        for (const actor of new Set(tokens.filter(token => !isAstralForm(token)).map(token => token.actor))) {
+            if (actor?.isType('vehicle')) {
+                const vehicleTokens = actor.getDependentTokens({ linked: true, concreteOnly: true });
+                if (vehicleTokens.every(token => tokens.includes(token))) await RiggerFlow.vacate(actor);
+            } else if (actor?.isToken) {
+                const vehicle = RiggerFlow.getJumpedInVehicle(actor);
+                if (vehicle) await RiggerFlow.vacate(vehicle);
+            }
+        }
+        return undefined;
     }
 
     /**
@@ -137,16 +162,23 @@ export class SR5TokenDocument extends TokenDocument {
         }
 
         if (this.actor && game.settings.get(SYSTEM_NAME, FLAGS.TokenAutoRunning)) {
-            // Concurrently remove running/sprinting status effects.
-            await Promise.all([
-                this.actor.toggleStatusEffect("sr5run", { active: false }),
-                this.actor.toggleStatusEffect("sr5sprint", { active: false }),
-            ]);
+            await SR5TokenDocument.setMovementStatus(this.actor, 'walk');
         }
     }
 
     /**
-     * A hook handler that automatically applies 'running' or 'sprinting' status effects based on movement distance.
+     * Show how fast an actor has moved. Vehicles have a running rate, but can't sprint (SR5#202 'Movement Rates').
+     */
+    static async setMovementStatus(actor: SR5Actor, pace: 'walk' | 'run' | 'sprint') {
+        const statuses = actor.isType('vehicle')
+            ? { sr5vehicleRun: pace !== 'walk' }
+            : { sr5run: pace === 'run', sr5sprint: pace === 'sprint' };
+
+        await Promise.all(Object.entries(statuses).map(async ([id, active]) => actor.toggleStatusEffect(id, { active })));
+    }
+
+    /**
+     * A hook handler that automatically applies the status effects for running and sprinting based on movement distance.
      */
     static async moveToken(
         token: TokenDocument.Implementation,
@@ -166,15 +198,8 @@ export class SR5TokenDocument extends TokenDocument {
         const { walk, run } = token.actor.system.movement;
         const cost = token.measureMovementPath(token.movementHistory).cost;
 
-        // Determine the required movement state.
-        const shouldSprint = cost > run.value;
-        const shouldRun = !shouldSprint && cost > walk.value;
-
-        // Concurrently apply the correct status effects.
-        await Promise.all([
-            token.actor.toggleStatusEffect("sr5run", { active: shouldRun }),
-            token.actor.toggleStatusEffect("sr5sprint", { active: shouldSprint }),
-        ]);
+        const pace = cost > run.value ? 'sprint' : cost > walk.value ? 'run' : 'walk';
+        await SR5TokenDocument.setMovementStatus(token.actor, pace);
     }
 
     /**

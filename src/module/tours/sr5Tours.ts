@@ -25,18 +25,10 @@ export default class Sr5Tour extends foundry.nue.Tour {
         await this.actor.sheet?.render(true, {editable: false} as any);
 
         // TODO: fvtt-types v14 - The tour config type does not declare the custom tab property.
-        const { tab } = this.config as { tab?: string };
-        if (tab) {
-            (this.actor?.sheet as { changeTab: (tab: string, group: string) => void } | null | undefined)?.changeTab(tab, 'primary');
+        if((this.config as { tab?: string }).tab) {
+            // TODO: fvtt-types v14 - The tour config type does not declare the custom tab property and sheet activateTab is not typed.
+            (this.actor?.sheet as { activateTab: (tab: string | undefined) => void } | null | undefined)?.activateTab((this.config as { tab?: string }).tab)
         }
-    }
-
-    /**
-     * Steps point into the tour's own sheet, other open sheets have the same elements.
-     */
-    override _getTargetElement(selector: string) {
-        const sheet = this.actor?.sheet?.element as HTMLElement | undefined;
-        return sheet?.querySelector<HTMLElement>(selector) ?? super._getTargetElement(selector);
     }
 
     override async complete() {

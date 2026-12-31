@@ -94,9 +94,11 @@ export const TestCreator = {
 
         // Any action item will return a list of values to create the test pool from.
         const cls = TestCreator._getTestClass(action.test) || SuccessTest;
-        const data = await TestCreator._getTestDataFromItemAction(cls, item, document);
-        const documents = {item, actor: document};
-        return new cls(data, documents, options);
+        const actor = cls._getTestingActor(document);
+        if (!actor) return;
+
+        const data = await TestCreator._getTestDataFromItemAction(cls, item, actor);
+        return new cls(data, { item, actor }, options);
     },
 
     /**
@@ -377,23 +379,32 @@ export const TestCreator = {
     _getTestDataFromItemAction: async function(testCls: typeof SuccessTest, item: SR5Item, actor: SR5Actor): Promise<TestData> {
         // Prepare general data structure with labeling.
         const data = TestCreator._minimalTestData();
+        data.sourceItemUuid = item.uuid ?? undefined;
 
-        // Get user defined action configuration.
-        let action = item.getAction() as ActionRollType;
-        if (!action || !actor) {
+        if (!item.getAction() || !actor) {
             return data;
         }
 
-        action = TestCreator._mergeMinimalActionDataInOrder(
-            action,
-            testCls._getDocumentTestAction(item, actor),
-            testCls._getDefaultTestAction()
-        );
+        const action = TestCreator.getActionForActor(item, actor, testCls);
 
         const testData = TestCreator._prepareTestDataWithAction(action, actor, data);
         TestCreator._mapItemSpecificLimitBase(item, action, testData);
 
         return testData;
+    },
+
+    /**
+     * Get the user defined action of an item, with everything its test adds for this actor.
+     */
+    getActionForActor: function(item: SR5Item, actor: SR5Actor, testCls?: typeof SuccessTest): ActionRollType {
+        const action = item.getAction() as ActionRollType;
+        const cls = testCls ?? TestCreator._getTestClass(action.test) ?? SuccessTest;
+
+        return TestCreator._mergeMinimalActionDataInOrder(
+            action,
+            cls._getDocumentTestAction(item, actor),
+            cls._getDefaultTestAction()
+        );
     },
 
     /**
@@ -509,7 +520,7 @@ export const TestCreator = {
      */
     _prepareTestDataWithActionForActor: function(action: ActionRollType, actor: SR5Actor, data: SuccessTestData, againstData?: SuccessTestData) {
         // @ts-expect-error Both Success and Opposed Test data is used, though not typed here.
-        const rollData = actor.getRollData({action, againstData: againstData ?? data.following?.against, copySystem: true});
+        const rollData = actor.getRollData({action, testData: data, againstData: againstData ?? data.following?.against, copySystem: true});
 
         const pool = new ModifiableValue(data.pool);
 

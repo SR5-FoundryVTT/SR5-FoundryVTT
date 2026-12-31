@@ -1,5 +1,6 @@
 import { BlankItem, ExtractItemType, Parser, Unwrap } from "../Parser";
 import { Parser as ItemParser } from "@/module/apps/itemImport/parser/Parser";
+import { RiggingRules } from "@/module/rules/RiggingRules";
 
 export default class VehicleModsParser extends Parser<'modification'> {
     protected readonly parseType = 'modification';
@@ -10,6 +11,13 @@ export default class VehicleModsParser extends Parser<'modification'> {
     ) {
         const system = item.system;
         system.type = 'vehicle';
+
+        if (RiggingRules.isRiggerInterfaceImport({
+            sourceId: itemData.sourceid,
+            englishName: itemData.name_english,
+            fallbackName: itemData.name,
+        }))
+            system.mod_vehicle.is_rigger_interface = true;
 
         // The vehicle's exported stats already include its mods' bonuses.
         if (itemData.included === 'True')

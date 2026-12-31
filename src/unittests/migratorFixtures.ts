@@ -213,12 +213,12 @@ export const MigrationStepFixtures: Record<string, StepFixtures> = {
             type: 'character',
             system: { special: 'magic', magic: {}, visibilityChecks: { meat: { hasHeat: true } } },
             prototypeToken: { detectionModes: { thermographic: { enabled: true } } },
-        }],
+        }, { type: 'vehicle', items: [{ type: 'modification', name: 'Rigger Interface', system: { type: 'vehicle', mod_vehicle: { is_rigger_interface: false } } }] }],
         Item: () => [{
             type: 'equipment',
             name: 'Thermographic Vision',
             system: { technology: {}, importFlags: { sourceid: 'f7f74a85-bd3b-4a46-9c3b-80688c72ef51' } },
-        }],
+        }, { type: 'modification', name: 'Rigger Interface', system: { type: 'vehicle', mod_vehicle: { is_rigger_interface: false } } }],
         ActiveEffect: () => [{ system: { changes: [{ key: 'system.visibilityChecks.meat.hasHeat', value: 'true' }] } }],
     },
 };

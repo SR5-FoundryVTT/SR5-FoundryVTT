@@ -1,3 +1,4 @@
+import { RiggingRules } from '@/module/rules/RiggingRules';
 import { VersionMigration } from '../VersionMigration';
 import { BonusConstant } from '@/module/apps/itemImport/helper/BonusConstant';
 import { FLAGS, SYSTEM_NAME } from '@/module/constants';
@@ -36,10 +37,17 @@ export class Version0_39_0 extends VersionMigration {
         this.migratePrototypeSenses(actor);
         this.migrateVision(actor);
         this.migrateMagicalType(actor);
+        this.migrateDriver(actor);
+        this.migrateRiggerInterfaces(actor);
+    }
+
+    override handlesItem(item: Readonly<any>): boolean {
+        return this.isRiggerInterfaceModification(item) || !!this.senseGrantOf(item);
     }
 
     override migrateItem(item: any): void {
         this.migrateSenseItem(item);
+        this.migrateRiggerInterface(item);
     }
 
     override migrateActiveEffect(effect: any): void {
@@ -50,16 +58,21 @@ export class Version0_39_0 extends VersionMigration {
     private migratePrototypeSenses(actor: any): void {
         const items: any[] = actor.items ?? [];
         const granted = items
-            .map(item => BonusConstant.senseGrants[item.system?.importFlags?.sourceid])
+            .map(item => this.senseGrantOf(item))
             .filter(sense => !!sense)
             .map(sense => SENSE_DETECTION_MODES[sense] as string);
         const manual = getManualSenses(actor.prototypeToken?.detectionModes).filter(id => !granted.includes(id));
         if (manual.length) setProperty(actor.prototypeToken, `flags.${SYSTEM_NAME}.${FLAGS.ManualSenses}`, manual);
     }
 
+    /** The sense a known item grants to its actor. */
+    private senseGrantOf(item: Readonly<any>) {
+        return BonusConstant.senseGrants[item?.system?.importFlags?.sourceid];
+    }
+
     /** Vision: items imported before they granted a sense get the same effect as newly imported ones. */
     private migrateSenseItem(item: any): void {
-        const sense = BonusConstant.senseGrants[item.system?.importFlags?.sourceid];
+        const sense = this.senseGrantOf(item);
         if (!sense) return;
 
         const key = `system.visibilityChecks.capabilities.physical.${sense}`;
@@ -139,5 +152,46 @@ export class Version0_39_0 extends VersionMigration {
             if (value === 'true' || value === '1') change.value = 'warm';
             else if (value === 'false' || value === '0') change.value = 'none';
         }
+    }
+
+    /** Rigger: the driver of a vehicle is stored by uuid. Older and imported vehicles only have the id of the actor. */
+    private migrateDriver(actor: any): void {
+        if (actor?.type !== 'vehicle' || !this.hasBareDriverId(actor)) return;
+        actor.system.driver = `Actor.${actor.system.driver}`;
+    }
+
+    /** Rigger: the modifications of a vehicle are migrated together with it. */
+    private migrateRiggerInterfaces(actor: any): void {
+        if (actor?.type !== 'vehicle' || !Array.isArray(actor.items)) return;
+        for (const item of actor.items) this.migrateRiggerInterface(item);
+    }
+
+    /** Rigger: modifications that are a rigger interface say so in their system data. */
+    private migrateRiggerInterface(item: any): void {
+        if (!this.isRiggerInterfaceModification(item)) return;
+        item.system ??= {};
+        if (!item.system.type) item.system.type = 'vehicle';
+        item.system.mod_vehicle ??= { is_rigger_interface: false };
+        item.system.mod_vehicle.is_rigger_interface = true;
+    }
+
+    private hasBareDriverId(vehicle: Readonly<any>): boolean {
+        const driver = vehicle.system?.driver;
+        return typeof driver === 'string' && driver !== '' && !driver.includes('.');
+    }
+
+    private isRiggerInterfaceModification(item: Readonly<any>): boolean {
+        if (item?.type !== 'modification') return false;
+        const modType = item.system?.type;
+        if (modType && modType !== 'vehicle' && modType !== 'drone') return false;
+
+        if (item.flags?.shadowrun5e?.isRiggerInterface === true) return true;
+
+        const importFlags = item.system?.importFlags;
+        return RiggingRules.isRiggerInterfaceImport({
+            sourceId: importFlags?.sourceid,
+            englishName: importFlags?.name,
+            fallbackName: item.name,
+        });
     }
 }

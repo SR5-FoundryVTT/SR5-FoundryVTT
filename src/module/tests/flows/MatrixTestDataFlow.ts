@@ -414,7 +414,7 @@ export const MatrixTestDataFlow = {
      */
     _prepareNetworkDevice(test: MatrixTest) {
         if (!(test.icon instanceof SR5Item)) return;
-        if (!test.icon.canBeSlave) return;
+        if (!test.icon.canBeMatrixIcon) return;
 
         // As a single device was pre-targeted by matrix icon list,
         // it's unlikely the user wants to select another device.

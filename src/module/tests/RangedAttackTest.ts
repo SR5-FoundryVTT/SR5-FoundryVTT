@@ -30,6 +30,8 @@ export interface RangedAttackTestData extends SuccessTestData, WeaponRangeTestDa
     targetRangesSelected: number
     // Distance to target in meters.
     distance: number
+    // Use the Sensor of a vehicle instead of the Accuracy of its weapon.
+    passiveTargeting: boolean
 }
 
 
@@ -50,6 +52,7 @@ export class RangedAttackTest extends SuccessTest<RangedAttackTestData> {
         prepared.fireMode = {defense: 0, label: '', ...prepared.fireMode, value: 0};
         prepared.suppressiveFireWidth = prepared.suppressiveFireWidth ?? 10;
         prepared.shotgunChoke = prepared.shotgunChoke ?? 'medium';
+        prepared.passiveTargeting ??= false;
         WeaponRangeTestBehavior.prepareData(this, prepared);
 
         return prepared as RangedAttackTestData;
@@ -77,6 +80,10 @@ export class RangedAttackTest extends SuccessTest<RangedAttackTestData> {
         await this.shotgunTemplateFlow.finalizePreview();
         await this.blastTemplateFlow.finalizePreview();
         await super._cleanUpAfterDialog();
+    }
+
+    get canTargetPassively(): boolean {
+        return !!this.actor?.isType('vehicle');
     }
 
     get canPlaceSuppressiveFireTemplate(): boolean {

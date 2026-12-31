@@ -35,15 +35,17 @@ import { RollDataOptions } from './Types';
 import { SetMarksOptions } from '../storage/MarksStorage';
 import { MatrixDeviceFlow } from './flows/MatrixDeviceFlow';
 import { StorageFlow } from '@/module/flows/StorageFlow';
+import { RiggerFlow } from '@/module/flows/RiggerFlow';
 import { ModifiableValueType } from '../types/template/Base';
 import { IconAssign } from 'src/module/apps/iconAssigner/IconAssign';
 import { allApplicableDocumentEffects } from '../effects';
 import { SR5ActiveEffect } from '../effect/SR5ActiveEffect';
 import GetEmbeddedDocumentOptions = foundry.abstract.Document.GetEmbeddedDocumentOptions;
 import { AoeFlow } from './flows/AoeFlow';
+import { RiggingRules } from '@/module/rules/RiggingRules';
 
 type OneOrMany<T> = T | T[];
-const { fromUuid, mergeObject, expandObject } = foundry.utils;
+const { fromUuid, fromUuidSync, mergeObject, expandObject } = foundry.utils;
 
 /**
  * Implementation of Shadowrun5e items (owned, unowned and nested).
@@ -958,9 +960,7 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         const track = this.getConditionMonitor();
         if (!track) return;
 
-        const toApply = Math.min(track.value + damage.value, track.max);
-
-        await this.update({ system: { technology: { condition_monitor: { value: toApply } } } });
+        await this.setMatrixDamage(track.value + damage.value);
     }
 
     /**
@@ -975,6 +975,9 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
         const toApply = Math.min(value, track.max);
 
         await this.update({ system: { technology: { condition_monitor: { value: toApply } } } });
+
+        // A rigger needs their commlink or RCC to stay jumped in.
+        if (this.actorOwner) await RiggerFlow.ejectWhenDestroyed(this.actorOwner);
     }
 
     getAction(this: SR5Item): ActionRollType | undefined {
@@ -1520,10 +1523,12 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
     }
 
     /**
-     * Assume all items with that are technology (therefore have a rating) are active matrix devices.
+     * Assume all items that are technology (therefore have a rating) are active matrix devices.
+     *
+     * Programs and SINs are only data on a device, which can't be slaved. See SR5#233 'PANs and WANs'
      */
     get canBeSlave(): boolean {
-        return this.isMatrixDevice;
+        return this.isMatrixDevice && !this.isType('program', 'sin');
     }
 
     /**
@@ -1565,7 +1570,7 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
      */
     async disconnectFromNetwork() {
         if (this.canBeMaster) await MatrixNetworkFlow.removeAllSlaves(this);
-        if (this.canBeSlave) await MatrixNetworkFlow.removeSlaveFromMaster(this);
+        await MatrixNetworkFlow.removeSlaveFromMaster(this);
     }
 
     /**
@@ -1659,6 +1664,28 @@ export class SR5Item<SubType extends Item.ConfiguredSubType = Item.ConfiguredSub
             UpdateActionFlow.injectActionTestsIntoChangeData(this.type, differences, changed, this);
             await UpdateActionFlow.onUpdateAlterActionData(changed, this);
             UpdateSkillFlow.injectSkillCategoryDefaults(changed, this);
+        }
+
+        if (this.isType('device') && this.system.category === 'rcc') {
+            const sys = changed.system as { sharing?: number; noise_reduction?: number; technology?: { rating?: number } } | undefined;
+            if (sys && (sys.sharing !== undefined || sys.noise_reduction !== undefined || sys.technology?.rating !== undefined)) {
+                const currentRating = sys.technology?.rating !== undefined
+                    ? Math.max(0, Number(sys.technology.rating) || 0)
+                    : this.getRating();
+                const rawSharing = sys.sharing !== undefined ? Number(sys.sharing) : Number(this.system.sharing || 0);
+                const rawNoise = sys.noise_reduction !== undefined ? Number(sys.noise_reduction) : Number(this.system.noise_reduction || 0);
+                const changedField = sys.sharing !== undefined && sys.noise_reduction === undefined
+                    ? 'sharing'
+                    : (sys.noise_reduction !== undefined && sys.sharing === undefined ? 'noise_reduction' : 'both');
+
+                const clamped = RiggingRules.clampRCCAllocation(currentRating, rawSharing, rawNoise, changedField);
+                if (sys.sharing !== undefined || clamped.sharing !== Number(this.system.sharing || 0)) {
+                    sys.sharing = clamped.sharing;
+                }
+                if (sys.noise_reduction !== undefined || clamped.noise_reduction !== Number(this.system.noise_reduction || 0)) {
+                    sys.noise_reduction = clamped.noise_reduction;
+                }
+            }
         }
 
         return super._preUpdate(...args);

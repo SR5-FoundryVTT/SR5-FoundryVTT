@@ -1,4 +1,5 @@
 import { Migrators } from './Migrators.spec';
+import { shadowrunCombat } from './sr5.Combat.spec';
 import { shadowrunDamage } from './sr5.Damage.spec';
 import { shadowrunTestValueResolution } from './sr5.TestValueResolution.spec';
 import { shadowrunMarks } from './sr5.Marks.spec';
@@ -35,7 +36,7 @@ import { spriteImporterTesting } from './actorImport/sr5.SpriteImporter.spec';
 import { shadowrunSR5ItemDataPrep } from './sr5.ItemDataPrep.spec';
 import { shadowrunMatrixTesting } from './sr5.MatrixTesting.spec';
 import { shadowrunDriver } from './sr5.Driver.spec';
-import { shadowrunCombat } from './sr5.Combat.spec';
+import { shadowrunInitiative } from './sr5.Initiative.spec';
 import { shadowrunTeamwork } from './sr5.Teamwork.spec';
 import { shadowrunNPC } from './sr5.NPC.spec';
 import { itemSkillTesting } from './ItemSkill.spec';
@@ -52,6 +53,11 @@ import { shadowrunAlchemy } from './sr5.Alchemy.spec';
 import { shadowrunSheets } from './sr5.Sheets.spec';
 import { shadowrunMacros } from './sr5.Macros.spec';
 import { importedGearTesting } from './sr5.ImportedGear.spec';
+import { shadowrunAutosofts } from './sr5.Autosofts.spec';
+import { shadowrunJumpIn } from './sr5.JumpIn.spec';
+import { shadowrunVehicleActions } from './sr5.VehicleActions.spec';
+import { shadowrunVehicleTests } from './sr5.VehicleTests.spec';
+import { shadowrunRiggerImport } from './sr5.RiggerImport.spec';
 
 import { Quench, QuenchRegisterBatchFunction, QuenchRegisterBatchOptions } from '@ethaks/fvtt-quench';
 import { shadowrunRiggerTesting } from '@/unittests/sr5.RiggerTesting.spec';
@@ -201,6 +207,14 @@ export const quenchRegister = (quench: Quench) => {
     registerBatch(quench, 'shadowrun5e.flow.rigger', shadowrunRiggerTesting, {
         displayName: 'SHADOWRUN5e: Rigger Flow Testing',
     });
+    registerBatch(quench, 'shadowrun5e.flow.autosofts', shadowrunAutosofts, {
+        displayName: 'SHADOWRUN5e: Autosofts and RCC',
+    });
+    registerBatch(quench, 'shadowrun5e.flow.jump_in', shadowrunJumpIn, { displayName: 'SHADOWRUN5e: Jumping In' });
+    registerBatch(quench, 'shadowrun5e.flow.vehicle_tests', shadowrunVehicleTests, { displayName: 'SHADOWRUN5e: Vehicle Tests' });
+    registerBatch(quench, 'shadowrun5e.flow.vehicle_actions', shadowrunVehicleActions, {
+        displayName: 'SHADOWRUN5e: Vehicle Actions',
+    });
     registerBatch(quench, 'shadowrun5e.flow.tests', shadowrunTesting, { displayName: 'SHADOWRUN5e: SuccessTest Test' });
     registerBatch(quench, 'shadowrun5e.flow.edge_reroll', shadowrunEdgeReroll, { displayName: 'SHADOWRUN5e: Edge after a roll' });
     registerBatch(quench, 'shadowrun5e.flow.tests_attack', shadowrunAttackTesting, {
@@ -236,6 +250,10 @@ export const quenchRegister = (quench: Quench) => {
     registerBatch(quench, 'shadowrun5e.parser.item_import', itemImportTesting, {
         displayName: 'SHADOWRUN5e: Data Importer Items',
     });
+    registerBatch(quench, 'shadowrun5e.parser.rigger', shadowrunRiggerImport, {
+        displayName: 'SHADOWRUN5e: Rigger Import',
+    });
+    registerBatch(quench, 'shadowrun5e.flow.initiative', shadowrunInitiative, { displayName: 'SHADOWRUN5e: Initiative' });
     registerBatch(quench, 'shadowrun5e.flow.damage', shadowrunDamage, {
         displayName: 'SHADOWRUN5e: Damage Application',
     });

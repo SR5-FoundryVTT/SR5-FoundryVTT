@@ -46,6 +46,15 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             assert.strictEqual(character.system.visibilityChecks.targets.matrix.runningSilent, false);
         });
 
+        it('sorts the items an actor is created with by their type', async () => {
+            const character = await factory.createActor({
+                type: 'character',
+                items: [{ type: 'device', name: 'Commlink' }],
+            });
+
+            assert.deepEqual(character.itemsForType.get('device')?.map(item => item.name), ['Commlink']);
+        });
+
         it('applies nested armor modifications to character armor value', async () => {
             const character = await factory.createActor({ type: 'character' });
             const armors = await character.createEmbeddedDocuments('Item', [{
@@ -579,6 +588,51 @@ export const shadowrunSR5CharacterDataPrep = (context: QuenchBatchContext) => {
             }]);
 
             assert.strictEqual(character.system.attributes.essence.value, SR.attributes.defaults['essence'] - 0.75);
+        });
+
+        describe('Control rig', () => {
+            const controlRig = (rating: number, system: Record<string, unknown> = {}) => ({
+                type: 'cyberware',
+                name: 'Riggerkontrolle',
+                system: foundry.utils.mergeObject({
+                    importFlags: { name: 'Control Rig', sourceid: '16b45886-2916-48eb-aea5-ecb74da835bd' },
+                    technology: { equipped: true, rating },
+                }, system),
+            }) as Item.CreateData;
+
+            it('has the rating of the best equipped implant', async () => {
+                const character = await factory.createActor({ type: 'character' });
+                assert.strictEqual(character.getControlRigRating(), 0);
+
+                await character.createEmbeddedDocuments('Item', [
+                    controlRig(1),
+                    controlRig(2),
+                    controlRig(3, { technology: { equipped: false } }),
+                ]);
+                assert.strictEqual(character.getControlRigRating(), 2);
+            });
+
+            it('gets better by an Active Effect', async () => {
+                const character = await factory.createActor({ type: 'character' });
+                await character.createEmbeddedDocuments('Item', [controlRig(2)]);
+                await character.createEmbeddedDocuments('ActiveEffect', [{
+                    name: 'Mind over Machine',
+                    system: { changes: [{ key: 'system.values.control_rig_rating', type: 'add', value: '1' }] },
+                }]);
+
+                assert.strictEqual(character.getControlRigRating(), 3);
+            });
+
+            it('is recognized by its name when it was made by hand', async () => {
+                const character = await factory.createActor({ type: 'character' });
+                await character.createEmbeddedDocuments('Item', [{
+                    type: 'cyberware',
+                    name: 'Control Rig',
+                    system: { technology: { equipped: true, rating: 1 } },
+                }]);
+
+                assert.strictEqual(character.getControlRigRating(), 1);
+            });
         });
     });
 
