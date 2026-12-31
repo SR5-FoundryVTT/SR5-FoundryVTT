@@ -6,7 +6,7 @@
   "img": "systems/shadowrun5e/dist/icons/importer/vehicle/boat.svg",
   "effects": [
     {
-      "_id": "capsizeSpeedLowr",
+      "_id": "ZpsjgI2le3v0UIBw",
       "name": "Capsize",
       "type": "base",
       "img": "systems/shadowrun5e/dist/icons/importer/vehicle/boat.svg",
@@ -51,7 +51,7 @@
           }
         ]
       },
-      "_key": "!items.effects!vMhwqID9nauiWVaF.capsizeSpeedLowr"
+      "_key": "!items.effects!vMhwqID9nauiWVaF.ZpsjgI2le3v0UIBw"
     }
   ],
   "system": {

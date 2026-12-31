@@ -6,7 +6,7 @@
   "img": "systems/shadowrun5e/dist/icons/atomic-slashes.svg",
   "effects": [
     {
-      "_id": "pitHandlingLower",
+      "_id": "jUc8wCoCBF6d0yHZ",
       "name": "PIT Maneuver",
       "type": "base",
       "img": "systems/shadowrun5e/dist/icons/atomic-slashes.svg",
@@ -39,7 +39,7 @@
           }
         ]
       },
-      "_key": "!items.effects!fZF85kf04CQrV05s.pitHandlingLower"
+      "_key": "!items.effects!fZF85kf04CQrV05s.jUc8wCoCBF6d0yHZ"
     }
   ],
   "system": {
